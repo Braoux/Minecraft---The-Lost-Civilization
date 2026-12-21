@@ -1,0 +1,62 @@
+name: Core rig one-shot (authorized project QA)
+on:
+  push:
+    branches:
+      - qa/core-rig-one-shot-20261221
+permissions:
+  contents: read
+concurrency:
+  group: core-rig-one-shot-20261221
+  cancel-in-progress: false
+jobs:
+  rig-once:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Validate exact one-shot event
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import sys
+          
+          repo = "Braoux/Minecraft---The-Lost-Civilization"
+          ref = "refs/heads/qa/core-rig-one-shot-20261221"
+          old = "ac32c33779b4bf2bae173f992a0ae62ebe62a6ac"
+          def permit(env, payload):
+              if (env.get("GITHUB_ACTIONS"), env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REPOSITORY"),
+                  env.get("GITHUB_REF"), env.get("GITHUB_ACTOR"), env.get("GITHUB_TRIGGERING_ACTOR"),
+                  env.get("GITHUB_REPOSITORY_OWNER"), env.get("GITHUB_RUN_ATTEMPT"),
+                  env.get("RUNNER_ENVIRONMENT"), env.get("RUNNER_OS")) != (
+                  "true", "push", repo, ref, "Braoux", "Braoux", "Braoux", "1", "github-hosted", "Linux"):
+                  return False
+              if any(payload.get(k) is not False for k in ("created", "deleted", "forced")):
+                  return False
+              sha = env.get("GITHUB_SHA", "")
+              return bool(re.fullmatch(r"[a-f0-9]{40}", sha)) and sha != old and (
+                  payload.get("ref"), payload.get("before"), payload.get("after"), payload.get("created"),
+                  payload.get("deleted"), payload.get("forced"), payload.get("repository", {}).get("full_name"),
+                  payload.get("sender", {}).get("login")
+              ) == (ref, old, sha, False, False, False, repo, "Braoux")
+          
+          try:
+              with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as fp:
+                  data = fp.read(1048577)
+              if len(data) > 1048576 or not permit(os.environ, json.loads(data)):
+                  raise ValueError("unapproved event")
+          except (AttributeError, OSError, KeyError, ValueError):
+              print("Refused one-shot QA event before checkout or Docker.", file=sys.stderr)
+              sys.exit(2)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              print("Validated the single owner-authorized Core rig QA event.", file=summary)
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Run trusted Core rig body on fresh data
+        run: bash tests/run-core-rig-oneshot.sh
