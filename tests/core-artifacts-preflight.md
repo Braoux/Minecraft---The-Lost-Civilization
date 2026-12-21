@@ -1,0 +1,5 @@
+# Qualification sans exécution — artefacts Core
+
+`python3 -B pack/verify_artifacts.py` vérifie les artefacts du profil Core verrouillé. Le script ne télécharge que les trois JAR de leur CDN officiel Modrinth et l’installateur NeoForge publié sur le Maven NeoForged. Les redirections sont refusées. Il lit les fichiers ZIP en mémoire, vérifie les tailles et empreintes des mods puis les métadonnées des dépendances imbriquées. Pour NeoForge, le SHA-256 épinglé est comparé à celui publié et le profil d’installation est lu **sans exécuter le JAR**.
+
+Le test n’obtient aucun fichier Minecraft de Mojang, n’accepte pas l’EULA, ne démarre pas le jeu et ne redistribue aucun JAR. Il ne prouve ni l’installation complète, ni le démarrage effectif, ni les comportements physiques ou multijoueurs. Ces étapes restent séparées : opérateur autorisé sur un hôte identifié, acceptation personnelle des conditions pertinentes, installation isolée et observation du lancement, puis tests de jeu en client et sauvegarde de monde.
