@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "revision": "09fa8768b7e714910e757e128bb9d67f1b8714fe",
+  "artifact": "sha256:bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+  "profile": "Core-1.21.1-NeoForge-21.1.268",
+  "scenario": "LAB-03-SERVER-RESTART",
+  "level": "real-server",
+  "result": "pass",
+  "limits": [
+    "clean-same-world-only",
+    "no-archive-restore",
+    "no-powered-motion",
+    "no-players-or-rendering"
+  ],
+  "observations": [
+    {
+      "id": "clean-world-flush-and-stop",
+      "kind": "server-log",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50844539005"
+    },
+    {
+      "id": "same-rig-after-restart",
+      "kind": "world-state",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50844539005",
+      "control": "new-container-same-disposable-world-original-uuid-vacant-source"
+    }
+  ]
+}
