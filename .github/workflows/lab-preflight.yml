@@ -1,0 +1,19 @@
+name: Lab preflight
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - "tests/check-lab-compose.sh"
+      - ".github/workflows/lab-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: bash tests/check-lab-compose.sh

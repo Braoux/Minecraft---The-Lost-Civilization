@@ -1,0 +1,23 @@
+name: tlc-lab
+services:
+  minecraft:
+    image: docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456
+    restart: "no"
+    ports:
+      - "127.0.0.1:25565:25565"
+    environment:
+      EULA: ${EULA:-FALSE}
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.268"
+      MEMORY: ${MEMORY:-4G}
+      ONLINE_MODE: "TRUE"
+      ENABLE_WHITELIST: "TRUE"
+      WHITELIST: ${WHITELIST:?Set authorized Minecraft usernames}
+      MAX_PLAYERS: "4"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+    volumes:
+      - minecraft-data:/data
+volumes:
+  minecraft-data:
