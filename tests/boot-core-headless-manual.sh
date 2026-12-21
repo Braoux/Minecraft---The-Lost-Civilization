@@ -10,6 +10,8 @@ if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_EVENT_NAME:-}" != workflow_disp
   echo "Refused: a new manual, owner-accepted, GitHub-hosted run is required." >&2
   exit 2
 fi
+mode="${TLC_TEST_MODE:-boot}"
+case "$mode" in boot|rig) ;; *) echo "Refused: unknown qualification mode." >&2; exit 2 ;; esac
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 docker_local() { env -u DOCKER_CONTEXT -u DOCKER_HOST docker --host unix:///var/run/docker.sock "$@"; }
 image='docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456'
@@ -21,6 +23,17 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir "$scratch/data"
+rcon_env=(--env ENABLE_RCON=FALSE)
+if [[ "$mode" == rig ]]; then
+  src="$root/tests/lab03-vehicle/datapack"
+  test -f "$src/data/tlc_lab03/function/spawn.mcfunction"
+  test -f "$src/data/tlc_lab03/function/assemble.mcfunction"
+  mkdir -p "$scratch/data/world/datapacks"
+  cp -R -- "$src" "$scratch/data/world/datapacks/tlc_lab03"
+  export RCON_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+  printf '::add-mask::%s\n' "$RCON_PASSWORD"
+  rcon_env=(--env ENABLE_RCON=TRUE --env RCON_PORT=25575 --env RCON_PASSWORD)
+fi
 python3 "$root/pack/build.py" --out "$scratch/packs"
 docker_local pull --quiet "$image" >/dev/null
 container="$(docker_local run --detach --pull never --network bridge --memory 6g --cpus 2 \
@@ -28,10 +41,13 @@ container="$(docker_local run --detach --pull never --network bridge --memory 6g
   --env "UID=$(id -u)" --env "GID=$(id -g)" --env MEMORY=3G \
   --env TYPE=MODRINTH --env VERSION=1.21.1 --env MODRINTH_LOADER=neoforge \
   --env MODRINTH_MODPACK=/pack/tlc-lab.mrpack --env MODRINTH_MODPACK_VERSION_TYPE=release \
-  --env ONLINE_MODE=TRUE --env ENABLE_WHITELIST=TRUE --env ENABLE_RCON=FALSE \
+  --env ONLINE_MODE=TRUE --env ENABLE_WHITELIST=TRUE --env LEVEL=world \
+  --env LEVEL_TYPE=minecraft:flat --env GENERATE_STRUCTURES=FALSE --env DIFFICULTY=peaceful \
+  "${rcon_env[@]}" \
   --env EULA=TRUE \
   --mount "type=bind,source=$scratch/packs/tlc-lab-core.mrpack,target=/pack/tlc-lab.mrpack,readonly" \
   --mount "type=bind,source=$scratch/data,target=/data" "$image")"
+unset RCON_PASSWORD
 if [[ -n "$(docker_local port "$container")" ]]; then
   echo 'Refused: unexpected host port.' >&2
   exit 3
@@ -55,7 +71,11 @@ if [[ "$ready" != 1 ]]; then
 fi
 docker_local exec "$container" grep -Fxq 'online-mode=true' /data/server.properties
 docker_local exec "$container" grep -Fxq 'white-list=true' /data/server.properties
-docker_local exec "$container" grep -Fxq 'enable-rcon=false' /data/server.properties
+if [[ "$mode" == rig ]]; then
+  docker_local exec "$container" grep -Fxq 'enable-rcon=true' /data/server.properties
+else
+  docker_local exec "$container" grep -Fxq 'enable-rcon=false' /data/server.properties
+fi
 python3 - "$scratch/packs/tlc-lab-core.mrpack" "$scratch/data" <<'PY'
 import hashlib
 import json
@@ -75,7 +95,41 @@ for entry in idx["files"]:
 args = data / "libraries/net/neoforged/neoforge/21.1.268/unix_args.txt"
 assert args.is_file()
 PY
+if [[ "$mode" == rig ]]; then
+  # The client is inside the container and uses loopback. No host port is published.
+  rcon() {
+    timeout --kill-after=2s 10s env -u DOCKER_CONTEXT -u DOCKER_HOST \
+      docker --host unix:///var/run/docker.sock exec "$container" \
+      rcon-cli --host 127.0.0.1 --port 25575 "$1"
+  }
+  position='execute in minecraft:overworld positioned 1600 80 1600 run'
+  evidence="$scratch/evidence"
+  mkdir "$evidence"
+  rcon 'execute in minecraft:overworld run forceload add 1600 1600' >"$scratch/rcon.log" 2>&1
+  rcon 'data modify storage tlc_lab03:probe loaded set value "TLC_CHUNK_LOADED"' >>"$scratch/rcon.log" 2>&1
+  rcon 'data modify storage tlc_lab03:probe placed set value "TLC_WHEEL_PLACED"' >>"$scratch/rcon.log" 2>&1
+  rcon 'data modify storage tlc_lab03:probe air set value "TLC_SOURCE_VACATED"' >>"$scratch/rcon.log" 2>&1
+  loaded=0
+  for _ in {1..5}; do
+    rcon 'execute in minecraft:overworld if loaded 1600 80 1600 run data get storage tlc_lab03:probe loaded' >"$evidence/loaded"
+    if grep -Fq 'has the following contents: "TLC_CHUNK_LOADED"' "$evidence/loaded"; then loaded=1; break; fi
+    sleep 2
+  done
+  [[ "$loaded" == 1 ]]
+  rcon 'execute in minecraft:overworld run fill 1600 79 1600 1604 79 1604 minecraft:stone keep' >>"$scratch/rcon.log" 2>&1
+  rcon "$position sable info @e" >"$evidence/before"
+  python3 "$root/tests/verify-headless-rig-evidence.py" --baseline-only "$evidence"
+  rcon "$position function tlc_lab03:spawn" >>"$scratch/rcon.log" 2>&1
+  rcon 'execute in minecraft:overworld if block 1601 81 1601 offroad:wheel_mount[facing=west] run data get storage tlc_lab03:probe placed' >"$evidence/placed"
+  python3 "$root/tests/verify-headless-rig-evidence.py" --before-assembly "$evidence"
+  rcon "$position function tlc_lab03:assemble" >"$evidence/assemble"
+  rcon 'execute in minecraft:overworld if block 1601 81 1601 minecraft:air run data get storage tlc_lab03:probe air' >"$evidence/vacated"
+  rcon "$position sable info @e" >"$evidence/all"
+  rcon "$position sable info @l" >"$evidence/latest"
+  python3 "$root/tests/verify-headless-rig-evidence.py" "$evidence" >>"${GITHUB_STEP_SUMMARY:?}"
+  rcon 'execute in minecraft:overworld run forceload remove 1600 1600' >>"$scratch/rcon.log" 2>&1
+fi
 docker_local stop --time 20 "$container" >/dev/null
 printf '%s\n' 'Core reached Done with NeoForge 21.1.268 metadata and all 3 pinned mod archives present.' \
-  'Online mode and whitelist enabled; RCON disabled; no host ports.' \
-  'No player, fixture placement, assembly, motion, or graphics tested.' >>"${GITHUB_STEP_SUMMARY:?}"
+  "Online mode and whitelist enabled; no host ports. Qualification mode: $mode." \
+  'No players, powered motion, multiplayer, or graphics tested.' >>"${GITHUB_STEP_SUMMARY:?}"

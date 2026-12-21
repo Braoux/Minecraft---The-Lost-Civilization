@@ -7,6 +7,12 @@ on:
         type: boolean
         default: false
         required: true
+      test_mode:
+        description: "Boot only, or prove bounded rig placement and assembly; no powered motion."
+        type: choice
+        default: boot
+        options: [boot, rig]
+        required: true
 permissions:
   contents: read
 jobs:
@@ -21,3 +27,4 @@ jobs:
       - run: bash tests/boot-core-headless-manual.sh
         env:
           TLC_OPERATOR_ACCEPTS_RUN: ${{ inputs.accept_eula }}
+          TLC_TEST_MODE: ${{ inputs.test_mode }}
