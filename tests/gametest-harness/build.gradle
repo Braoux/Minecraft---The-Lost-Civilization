@@ -30,3 +30,8 @@ tasks.named('processResources') {
     from(fixture)
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Explicitly opt in to compile the experimental fuel oracle; no Core JAR is bundled.
+if (providers.gradleProperty('tlcPoweredProbe').orNull == 'true') {
+    sourceSets.main.java.srcDir('src/poweredProbe/java')
+}
