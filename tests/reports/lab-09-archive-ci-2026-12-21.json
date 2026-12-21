@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "revision": "f574464efabbaaaeca407876a06f5a5f83f816c3",
+  "artifact": "sha256:bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+  "profile": "Core-1.21.1-NeoForge-21.1.268",
+  "scenario": "LAB-09-ARCHIVE",
+  "level": "real-server",
+  "result": "pass",
+  "limits": [
+    "disposable-world-only",
+    "no-players-or-player-inventory",
+    "no-disaster-recovery-or-retention-policy",
+    "no-powered-motion-or-rendering"
+  ],
+  "observations": [
+    {
+      "id": "archive-44-files-verified",
+      "kind": "server-log",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50845478800"
+    },
+    {
+      "id": "same-rig-from-isolated-restored-world",
+      "kind": "world-state",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50845478800",
+      "control": "independent-data-root-byte-verified-and-original-unchanged"
+    }
+  ]
+}
