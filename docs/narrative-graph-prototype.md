@@ -17,8 +17,10 @@ avec une nouvelle photographie avant chaque itération. Les nœuds requis
 doivent rester accessibles sans les nœuds optionnels et inter-arcs. Pour chaque
 nœud déclaré à double voie, retirer tour à tour chaque indice doit encore
 permettre de l'atteindre ; sans aucun indice, il ne doit pas être accessible.
-Il ne s'agit pas d'une preuve de qualité des énigmes, de timing réel, de
-résistance à deux pertes ni d'une garantie concernant le monde Minecraft.
+Le calcul simultané de l’accessibilité des faits est une analyse statique :
+ce n’est ni un moteur d’événements à l’exécution ni une validation de campagne.
+Chaque simulation retire un seul indice ; aucune garantie ne couvre des pertes
+simultanées, le timing réel ni le comportement du monde Minecraft.
 
 `python3 tools/narrative-graph.py < graphe-synthétique.json`
 valide ce format, code 0 ou 2. Les données de démonstration sont dans les tests :
