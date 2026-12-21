@@ -2,16 +2,64 @@
 # The owner personally opts in on GitHub (first attempt only), not here.
 set -euo pipefail
 export LC_ALL=C
-if [[ "${GITHUB_ACTIONS:-}" != true || "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ||
-      "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux ||
-      "${GITHUB_RUN_ATTEMPT:-}" != 1 || "${TLC_OPERATOR_ACCEPTS_RUN:-}" != true ||
-      -z "${GITHUB_REPOSITORY_OWNER:-}" || "${GITHUB_ACTOR:-}" != "$GITHUB_REPOSITORY_OWNER" ||
-      "${GITHUB_TRIGGERING_ACTOR:-}" != "$GITHUB_REPOSITORY_OWNER" ]]; then
-  echo "Refused: a new manual, owner-accepted, GitHub-hosted run is required." >&2
-  exit 2
-fi
-mode="${TLC_TEST_MODE:-boot}"
-case "$mode" in boot|rig) ;; *) echo "Refused: unknown qualification mode." >&2; exit 2 ;; esac
+mode="$(python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+import sys
+
+
+def validation():
+    if os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch":
+        return "manual dispatch required", None
+    if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("RUNNER_OS") != "Linux":
+        return "GitHub-hosted Linux runner required", None
+    if os.getenv("GITHUB_RUN_ATTEMPT") != "1":
+        return "re-run refused; use a new manual dispatch", None
+    owner = os.getenv("GITHUB_REPOSITORY_OWNER")
+    if not owner or os.getenv("GITHUB_ACTOR") != owner or os.getenv("GITHUB_TRIGGERING_ACTOR") != owner:
+        return "repository owner must dispatch the run personally", None
+    try:
+        with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as source:
+            raw = source.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            return "manual dispatch payload exceeds its safety bound", None
+        payload = json.loads(raw, object_pairs_hook=unique)
+    except (OSError, KeyError, ValueError, UnicodeError):
+        return "manual dispatch payload missing or unreadable", None
+    if not isinstance(payload, dict) or not isinstance(payload.get("inputs"), dict):
+        return "manual dispatch payload contains no inputs", None
+    inputs = payload["inputs"]
+    consent = inputs.get("accept_eula")
+    if not (consent is True or (type(consent) is str and consent == "true")):
+        return "manual dispatch payload does not contain explicit EULA=true", None
+    mode = inputs.get("test_mode")
+    if mode not in ("boot", "rig"):
+        return "manual dispatch payload must select boot or rig", None
+    return None, mode
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+reason, mode = validation()
+if not reason and os.getenv("TLC_PREFLIGHT_MODE") != mode:
+    reason = "validated mode differs from the original manual dispatch payload"
+if reason:
+    message = "Refused before Docker: " + reason
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as out:
+            print(message, file=out)
+    print(message, file=sys.stderr)
+    sys.exit(2)
+print(mode)
+PY
+)"
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 docker_local() { env -u DOCKER_CONTEXT -u DOCKER_HOST docker --host unix:///var/run/docker.sock "$@"; }
 image='docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456'
