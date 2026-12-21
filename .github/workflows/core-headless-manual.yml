@@ -1,0 +1,23 @@
+name: Core headless boot (owner opt-in)
+on:
+  workflow_dispatch:
+    inputs:
+      accept_eula:
+        description: "I personally accept the Minecraft EULA for this one disposable hosted Core server run."
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+jobs:
+  boot:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_eula == true && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: bash tests/boot-core-headless-manual.sh
+        env:
+          TLC_OPERATOR_ACCEPTS_RUN: ${{ inputs.accept_eula }}
