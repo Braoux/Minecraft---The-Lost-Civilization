@@ -61,7 +61,9 @@ def validate(report):
         require(outcomes == {"pass"}, "pass requires only passing observations")
     if result == "fail":
         require("fail" in outcomes, "fail requires a failed observation")
-    if report["scenario"] == "LAB-03" and result == "pass":
+    require(report["scenario"] != "LAB-03" or result != "pass",
+            "aggregate LAB-03 requires multiple evidence levels")
+    if report["scenario"] == "LAB-03-SERVER" and result == "pass":
         require(level == "real-server" and "world-state" in kinds, "LAB-03 pass requires observed real world state")
         require({"powered-motion", "restart-persistence"} <= seen, "LAB-03 needs motion and persistence observations")
         require(all(o["kind"] == "world-state" for o in observations
