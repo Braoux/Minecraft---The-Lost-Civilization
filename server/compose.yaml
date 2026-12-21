@@ -1,0 +1,22 @@
+services:
+  minecraft:
+    image: ${MINECRAFT_IMAGE:?Set a pinned image in .env}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:25565:25565"
+    environment:
+      EULA: ${EULA:-FALSE}
+      TYPE: NEOFORGE
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: ${NEOFORGE_VERSION:?Set exact qualified version}
+      MEMORY: ${MEMORY:-4G}
+      ONLINE_MODE: "TRUE"
+      ENABLE_WHITELIST: "TRUE"
+      WHITELIST: ${WHITELIST:?Set authorized Minecraft usernames}
+      MAX_PLAYERS: "4"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+    volumes:
+      - minecraft-data:/data
+volumes:
+  minecraft-data:
