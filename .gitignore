@@ -1,0 +1,8 @@
+*.jar
+.env
+world/
+worlds/
+logs/
+crash-reports/
+backups/
+*.zip
