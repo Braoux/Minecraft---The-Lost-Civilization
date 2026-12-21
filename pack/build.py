@@ -34,7 +34,9 @@ def build(index, tier):
 
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:
-        archive.writestr(zipfile.ZipInfo("modrinth.index.json"), json.dumps(index, sort_keys=True, indent=2) + "\n")
+        member = zipfile.ZipInfo("modrinth.index.json")
+        member.create_system = 3  # Canonical ZIP metadata on Windows and Unix.
+        archive.writestr(member, json.dumps(index, sort_keys=True, indent=2) + "\n")
     output = data.getvalue()
     with zipfile.ZipFile(io.BytesIO(output)) as archive:
         require(archive.namelist() == ["modrinth.index.json"], "unexpected archive content")
