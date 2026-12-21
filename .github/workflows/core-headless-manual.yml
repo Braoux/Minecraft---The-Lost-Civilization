@@ -17,14 +17,75 @@ permissions:
   contents: read
 jobs:
   boot:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.accept_eula == true && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
+      # No checkout, Docker or game download before this self-contained validation.
+      - name: Validate manual dispatch
+        id: dispatch
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+          
+          
+          def validation():
+              if os.getenv("GITHUB_ACTIONS") != "true" or os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch":
+                  return "manual dispatch required", None
+              if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("RUNNER_OS") != "Linux":
+                  return "GitHub-hosted Linux runner required", None
+              if os.getenv("GITHUB_RUN_ATTEMPT") != "1":
+                  return "re-run refused; use a new manual dispatch", None
+              owner = os.getenv("GITHUB_REPOSITORY_OWNER")
+              if not owner or os.getenv("GITHUB_ACTOR") != owner or os.getenv("GITHUB_TRIGGERING_ACTOR") != owner:
+                  return "repository owner must dispatch the run personally", None
+              try:
+                  with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as source:
+                      raw = source.read(1024 * 1024 + 1)
+                  if len(raw) > 1024 * 1024:
+                      return "manual dispatch payload exceeds its safety bound", None
+                  payload = json.loads(raw, object_pairs_hook=unique)
+              except (OSError, KeyError, ValueError, UnicodeError):
+                  return "manual dispatch payload missing or unreadable", None
+              if not isinstance(payload, dict) or not isinstance(payload.get("inputs"), dict):
+                  return "manual dispatch payload contains no inputs", None
+              inputs = payload["inputs"]
+              consent = inputs.get("accept_eula")
+              if not (consent is True or (type(consent) is str and consent == "true")):
+                  return "manual dispatch payload does not contain explicit EULA=true", None
+              mode = inputs.get("test_mode")
+              if mode not in ("boot", "rig"):
+                  return "manual dispatch payload must select boot or rig", None
+              return None, mode
+          
+          
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError("duplicate key")
+                  result[key] = value
+              return result
+          
+          reason, mode = validation()
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          if reason:
+              message = "Refused before checkout or Docker: " + reason
+              with summary.open("a", encoding="utf-8") as out:
+                  print(message, file=out)
+              print(message, file=sys.stderr)
+              sys.exit(2)
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as out:
+              print("mode=" + mode, file=out)
+          with summary.open("a", encoding="utf-8") as out:
+              print("Owner dispatch validated before checkout. Mode: " + mode, file=out)
+          PY
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
           persist-credentials: false
       - run: bash tests/boot-core-headless-manual.sh
         env:
-          TLC_OPERATOR_ACCEPTS_RUN: ${{ inputs.accept_eula }}
-          TLC_TEST_MODE: ${{ inputs.test_mode }}
+          TLC_PREFLIGHT_MODE: ${{ steps.dispatch.outputs.mode }}
