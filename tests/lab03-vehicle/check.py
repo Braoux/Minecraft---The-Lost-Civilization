@@ -18,7 +18,7 @@ def point(s):
     return tuple(int(i[1:] or "0") for i in s.split())
 
 def check(pack):
-    assert set(pack) == {"pack.mcmeta", F + "spawn.mcfunction", F + "private/place.mcfunction"}
+    assert set(pack) == {"pack.mcmeta", F + "spawn.mcfunction", F + "assemble.mcfunction", F + "private/place.mcfunction"}
     assert json.loads(pack["pack.mcmeta"])["pack"]["pack_format"] == 48
     gate, failure = pack[F + "spawn.mcfunction"].splitlines()
     assert failure.startswith("tellraw @s ")
@@ -60,6 +60,20 @@ def check(pack):
         (2,2,2): "simulated:physics_assembler[face=floor,facing=north]",
     }
     assert len(spots) == 8
+    assembly, rejected = pack[F + "assemble.mcfunction"].splitlines()
+    assert rejected.startswith("tellraw @s ")
+    json.loads(rejected.removeprefix("tellraw @s "))
+    suffix = " run return run sable assemble area ~1 ~1 ~1 ~3 ~1 ~3"
+    prefix = "execute unless entity @e[dx=4,dy=2,dz=4] "
+    assert assembly.startswith(prefix) and assembly.endswith(suffix)
+    cells = re.findall(r"if block (" + POS + r") (\S+)(?: |$)", assembly[len(prefix):-len(suffix)])
+    area = {(x,1,z): "minecraft:air" for x in range(1,4) for z in range(1,4)}
+    assert len(cells) == 9
+    for pos, block in spots:
+        if pos in area:
+            area[pos] = block
+    assert {point(pos): block for pos,block in cells} == area
+    assert assembly == prefix + " ".join("if block " + pos + " " + block for pos,block in cells) + suffix
 
 class PackTest(unittest.TestCase):
     def setUp(self):
@@ -75,6 +89,11 @@ class PackTest(unittest.TestCase):
 
     def test_missing_pad_cell_rejected(self):
         self.pack[F + "spawn.mcfunction"] = self.pack[F + "spawn.mcfunction"].replace("if block ~ ~ ~ minecraft:air ", "", 1)
+        with self.assertRaises(AssertionError):
+            check(self.pack)
+
+    def test_assembly_excludes_floor(self):
+        self.pack[F + "assemble.mcfunction"] = self.pack[F + "assemble.mcfunction"].replace("assemble area ~1 ~1 ~1", "assemble area ~1 ~ ~1")
         with self.assertRaises(AssertionError):
             check(self.pack)
 
