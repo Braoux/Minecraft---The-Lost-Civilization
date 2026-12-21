@@ -1,0 +1,27 @@
+name: Optional lab profiles
+on:
+  pull_request:
+    paths:
+      - "pack/**"
+      - ".github/workflows/optional-pack-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 pack/build_optional.py
+          python3 pack/build_optional.py --out second
+          cmp dist/tlc-lab-deep-seas.mrpack second/tlc-lab-deep-seas.mrpack
+          cmp dist/tlc-lab-sodium.mrpack second/tlc-lab-sodium.mrpack
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-optional-lab-mrpacks
+          path: dist/*.mrpack
+          if-no-files-found: error

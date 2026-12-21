@@ -1,0 +1,32 @@
+{
+  "deep-seas": {
+    "path": "mods/create_submarine-3.2.0.jar",
+    "fileSize": 8108420,
+    "hashes": {
+      "sha1": "19f86e4bfa8f4df16bdb7c54d6b033255600b507",
+      "sha512": "8204e67f7df63433eab0094390aa7ca4826811e39c06be98d9b027f2e69ff081116a7c84d226b13cbba84cbdb6488bb2e72f8f17499fa7cfa1ddac981c310e2f"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/mva5q4qZ/versions/HedLh8ql/create_submarine-3.2.0.jar"
+    ]
+  },
+  "sodium": {
+    "path": "mods/sodium-neoforge-0.6.13+mc1.21.1.jar",
+    "fileSize": 1162994,
+    "hashes": {
+      "sha1": "38af70fa4dc4b2aaac636e92fdba3bedd5a025e1",
+      "sha512": "ce58f34d05d96c0a109a5cea23c741f6bdb2e6be31fc087c5989274cefca5f10ba0c08c62083cf554a51f2c7667bf46e4164383f675c844e77633aef2659996b"
+    },
+    "env": {
+      "client": "required",
+      "server": "unsupported"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/AANobbMI/versions/Pb3OXVqC/sodium-neoforge-0.6.13%2Bmc1.21.1.jar"
+    ]
+  }
+}
