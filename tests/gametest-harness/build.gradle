@@ -22,13 +22,19 @@ neoForge {
 def tireProbe = providers.gradleProperty('tlcTireProbe').orNull == 'true'
 if (tireProbe) sourceSets.main.java.srcDir('src/tireProbe/java')
 
+// Isolate the assembled motion probe from every existing harness profile.
+def tractionProbe = providers.gradleProperty('tlcTractionProbe').orNull == 'true'
+if (tractionProbe) sourceSets.main.java.srcDir('src/tractionProbe/java')
+
 def fixture = layout.buildDirectory.dir('generated/fixture')
 def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.file('generate_fixture.py')
     inputs.property('tireProbe', tireProbe)
+    inputs.property('tractionProbe', tractionProbe)
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
     if (tireProbe) args '--tire-probe'
+    if (tractionProbe) args '--traction-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)

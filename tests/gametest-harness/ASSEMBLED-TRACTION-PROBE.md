@@ -1,0 +1,7 @@
+# GameTest comparé du rig assemblé (candidat, compilation seulement)
+
+`-PtlcTractionProbe=true` ajoute une dalle et un GameTest opt-in, absents du JAR par défaut ou du profil de rétention des pneus. Aucun JAR tiers n’est embarqué. Réf. #38. Ce code met en œuvre un oracle candidat, **pas** un relevé de traction.
+
+Deux motifs identiques, montés sans joueur et assemblés sur deux dalles de pierre disjointes. Le GameTest contrôle les identités Sable, les blocs et pneus originaux, la stabilité de 20 à 40 ticks, puis ne donne qu’un charbon au moteur relocalisé du candidat. Il refuse tout déplacement du témoin au-delà de 0,20 bloc X/Z, changement d’identité, sortie de dalle/obstacle/présence d’entité, perte de pneu, ou absence d’un régime attendu. Aux ticks 60 et 140, le régime moteur et moyeu doit être observé ; le tick 140 exige en plus un déplacement X/Z relatif de ≥ 1 bloc depuis le tick 40. Une roue qui tourne sans translation n’est pas un succès.
+
+Ce test n’a pas été exécuté dans Minecraft. Il ne valide ni la charge du monde, ni les performances/rendu, ni la direction, les passagers ou le multijoueur. La compilation ne prouve pas l’exécution des API externes, gardées derrière les méthodes publiques détectées sur les JAR verrouillés. Ne pas modifier les seuils en réponse à un résultat : si le témoin dérive ou si la trajectoire est confinée par le banc, il faut consigner l’échec distinctement.

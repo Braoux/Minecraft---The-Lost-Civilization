@@ -1,0 +1,265 @@
+package fr.tlc.lab;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("tlc_gametest")
+@PrefixGameTestTemplate(false)
+public final class AssembledTractionProbeTests {
+    private static final ResourceLocation MOUNT = ResourceLocation.parse("offroad:wheel_mount");
+    private static final ResourceLocation TIRE = ResourceLocation.parse("offroad:tire");
+    private static final ResourceLocation ENGINE = ResourceLocation.parse("simulated:white_portable_engine");
+    private static final String SABLE = "dev.ryanhcode.sable.";
+    private static final String OFFROAD = "dev.ryanhcode.offroad.";
+    private static final String WHEEL_CLASS = OFFROAD + "content.blocks.wheel_mount.WheelMountBlockEntity";
+    private static final String ENGINE_CLASS =
+            "dev.simulated_team.simulated.content.blocks.portable_engine.PortableEngineBlockEntity";
+    private static final int[][] WHEELS = {{0, 0}, {2, 0}, {0, 2}, {2, 2}};
+    private static final int STABLE_BEGIN = 20, FUEL = 40, POWER = 60, END = 140;
+    private static final double MAX_CONTROL_DRIFT = 0.20, MIN_POWERED_TRAVEL = 1.00;
+    private static final double RPM_EPS = 0.10, LANE_RADIUS = 5.0;
+
+    private record Rig(Object body, UUID id, BlockPos anchor, BlockPos center,
+                       List<ItemStack> tires, DataComponentType<?> component) {}
+    private record Drive(double burn, double generated, double driven) {}
+    private record Pose(double x, double y, double z) {
+        double horizontalFrom(Pose start) { return Math.hypot(x - start.x, z - start.z); }
+    }
+
+    @GameTest(template = "traction_probe_pad", timeoutTicks = 170)
+    public static void coalPropelsAssembledRigAgainstUnpoweredControl(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        BlockPos pad = PadTests.templateOrigin(helper);
+        Rig powered = assemble(helper, pad.offset(6, 1, 6));
+        Rig control = assemble(helper, pad.offset(28, 1, 6));
+        helper.assertTrue(!powered.id.equals(control.id) && !powered.center.equals(control.center),
+                "candidate and control must occupy distinct Sable identities and plots");
+        for (int i = 0; i < WHEELS.length; i++) {
+            helper.assertTrue(ItemStack.matches(powered.tires.get(i), control.tires.get(i)),
+                    "candidate/control original tires differ");
+        }
+
+        Pose[] settle = new Pose[2];
+        Pose[] start = new Pose[2];
+        for (int scheduled = STABLE_BEGIN; scheduled <= END; scheduled++) {
+            final int tick = scheduled;
+            helper.runAtTickTime(tick, () -> {
+                helper.assertTrue(helper.getLevel().players().isEmpty(), "player interference is not allowed");
+                Pose a = sample(helper, powered);
+                Pose b = sample(helper, control);
+                helper.assertTrue(a.horizontalFrom(b) > 10.0, "test lanes are no longer disjoint");
+                Drive controlDrive = engineState(helper, control, false);
+                if (tick <= FUEL) {
+                    Drive idleDrive = engineState(helper, powered, false);
+                    if (tick == STABLE_BEGIN) {
+                        settle[0] = a;
+                        settle[1] = b;
+                    }
+                    helper.assertTrue(a.horizontalFrom(settle[0]) <= MAX_CONTROL_DRIFT
+                                    && b.horizontalFrom(settle[1]) <= MAX_CONTROL_DRIFT,
+                            "both rigs must settle before fuel is inserted");
+                    if (tick == FUEL) {
+                        start[0] = a;
+                        start[1] = b;
+                        log(tick, powered, a, 0.0, idleDrive, true);
+                        log(tick, control, b, 0.0, controlDrive, false);
+                        fuelCandidate(helper, powered);
+                    }
+                } else {
+                    helper.assertTrue(b.horizontalFrom(start[1]) <= MAX_CONTROL_DRIFT,
+                            "unfueled control drifted outside its permitted window");
+                    if (tick == POWER || tick == END) {
+                        Drive poweredDrive = engineState(helper, powered, true);
+                        log(tick, powered, a, a.horizontalFrom(start[0]), poweredDrive, true);
+                        log(tick, control, b, b.horizontalFrom(start[1]), controlDrive, false);
+                    }
+                    if (tick == END) {
+                        helper.assertTrue(a.horizontalFrom(start[0]) >= MIN_POWERED_TRAVEL,
+                                "engine and mount RPM did not establish sufficient real X/Z movement");
+                        helper.succeed();
+                    }
+                }
+            });
+        }
+    }
+
+    private static Rig assemble(GameTestHelper helper, BlockPos first) throws ReflectiveOperationException {
+        ServerLevel level = helper.getLevel();
+        BlockPos anchor = helper.absolutePos(first);
+        helper.assertTrue(helper.absolutePos(first.east()).equals(anchor.east())
+                && helper.absolutePos(first.south()).equals(anchor.south()), "fixture must use Rotation.NONE");
+        Class<?> wheel = Class.forName(WHEEL_CLASS);
+        var data = Class.forName(OFFROAD + "index.OffroadDataComponents").getField("TIRE").get(null);
+        helper.assertTrue(data instanceof DataComponentType<?>, "unexpected stock tire component");
+        var component = (DataComponentType<?>) data;
+        var tire = BuiltInRegistries.ITEM.get(TIRE);
+        var mount = BuiltInRegistries.BLOCK.get(MOUNT);
+        var engine = BuiltInRegistries.BLOCK.get(ENGINE);
+        helper.assertTrue(TIRE.equals(BuiltInRegistries.ITEM.getKey(tire))
+                && MOUNT.equals(BuiltInRegistries.BLOCK.getKey(mount))
+                && ENGINE.equals(BuiltInRegistries.BLOCK.getKey(engine)), "expected Core registries not loaded");
+        List<BlockPos> blocks = new ArrayList<>();
+        List<ItemStack> tires = new ArrayList<>();
+        for (int[] w : WHEELS) {
+            BlockPos rel = first.offset(w[0], 0, w[1]);
+            helper.assertBlockPresent(Blocks.STONE, rel.below());
+            helper.assertBlockPresent(Blocks.AIR, rel);
+            helper.setBlock(rel, mount.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing(w)));
+            BlockEntity entity = exact(helper, helper.getBlockEntity(rel), WHEEL_CLASS);
+            Object inventory = wheel.getMethod("getInventory").invoke(entity);
+            Object slot = inventory.getClass().getField("slot").get(inventory);
+            ItemStack expected = new ItemStack(tire);
+            helper.assertTrue(expected.has(component), "stock tire lacks the recognized component");
+            slot.getClass().getMethod("setStack", ItemStack.class).invoke(slot, expected.copy());
+            wheel.getMethod("onStackChanged").invoke(entity);
+            entity.setChanged();
+            var installed = (ItemStack) call(entity, "getHeldItem");
+            helper.assertTrue(ItemStack.matches(expected, installed), "stock tire was not installed exactly");
+            tires.add(installed.copy());
+            blocks.add(helper.absolutePos(rel));
+        }
+        for (int z = 0; z < 3; z++) {
+            BlockPos rel = first.offset(1, 0, z);
+            helper.assertBlockPresent(Blocks.STONE, rel.below());
+            helper.assertBlockPresent(Blocks.AIR, rel);
+            helper.setBlock(rel, z == 2 ? engine.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST)
+                    .setValue(BlockStateProperties.LIT, false) : Blocks.OAK_PLANKS.defaultBlockState());
+            blocks.add(helper.absolutePos(rel));
+        }
+        Class<?> bounds = Class.forName(SABLE + "companion.math.BoundingBox3ic");
+        Object area = Class.forName(SABLE + "companion.math.BoundingBox3i")
+                .getConstructor(int.class, int.class, int.class, int.class, int.class, int.class)
+                .newInstance(anchor.getX(), anchor.getY(), anchor.getZ(),
+                        anchor.getX() + 2, anchor.getY(), anchor.getZ() + 2);
+        Object body = Class.forName(SABLE + "api.SubLevelAssemblyHelper")
+                .getMethod("assembleBlocks", ServerLevel.class, BlockPos.class, Iterable.class, bounds)
+                .invoke(null, level, anchor, blocks, area);
+        helper.assertTrue(body != null && body.getClass().getName().equals(SABLE + "sublevel.ServerSubLevel"),
+                "expected an assembled ServerSubLevel");
+        UUID id = (UUID) call(body, "getUniqueId");
+        BlockPos center = (BlockPos) call(call(body, "getPlot"), "getCenterBlock");
+        helper.assertTrue(id != null && !center.equals(anchor) && call(body, "getLevel") == level,
+                "Sable must retain an identified non-source plot in this dimension");
+        for (BlockPos source : blocks) {
+            helper.assertTrue(level.getBlockState(source).isAir(), "source block did not leave the pad");
+        }
+        return new Rig(body, id, anchor, center, List.copyOf(tires), component);
+    }
+
+    private static Pose sample(GameTestHelper helper, Rig rig) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(rig.id.equals(call(rig.body, "getUniqueId")) && !(boolean) call(rig.body, "isRemoved")
+                && call(rig.body, "getLevel") == level
+                && rig.center.equals(call(call(rig.body, "getPlot"), "getCenterBlock")), "rig identity or plot changed");
+        for (int i = 0; i < WHEELS.length; i++) {
+            int[] w = WHEELS[i];
+            BlockPos at = rig.center.offset(w[0], 0, w[1]);
+            var state = level.getBlockState(at);
+            helper.assertTrue(MOUNT.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()))
+                    && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing(w), "mapped mount changed");
+            var item = (ItemStack) call(exact(helper, level.getBlockEntity(at), WHEEL_CLASS), "getHeldItem");
+            helper.assertTrue(item.has(rig.component) && ItemStack.matches(rig.tires.get(i), item),
+                    "assembled tire changed at mount " + i);
+        }
+        Object vector = call(call(rig.body, "logicalPose"), "position");
+        Pose p = new Pose(number(vector, "x"), number(vector, "y"), number(vector, "z"));
+        helper.assertTrue(Math.abs(p.x - rig.anchor.getX()) <= LANE_RADIUS
+                && Math.abs(p.z - rig.anchor.getZ()) <= LANE_RADIUS
+                && Math.abs(p.y - rig.anchor.getY()) <= 3.0, "rig left its bounded lane");
+        var lane = new AABB(rig.anchor.getX() - 7, rig.anchor.getY() - 2, rig.anchor.getZ() - 7,
+                rig.anchor.getX() + 8, rig.anchor.getY() + 6, rig.anchor.getZ() + 8);
+        helper.assertTrue(level.getEntitiesOfClass(Entity.class, lane).isEmpty(),
+                "unexpected entity in a test lane; no external push is permitted");
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                BlockPos floor = BlockPos.containing(p.x, rig.anchor.getY() - 1, p.z).offset(x, 0, z);
+                helper.assertTrue(level.getBlockState(floor).is(Blocks.STONE)
+                        && level.getBlockState(floor.above()).isAir()
+                        && level.getBlockState(floor.above(2)).isAir(), "floor or obstacle changed beneath rig");
+            }
+        }
+        return p;
+    }
+
+    private static Drive engineState(GameTestHelper helper, Rig rig, boolean powered) {
+        ServerLevel level = helper.getLevel();
+        BlockPos engineAt = rig.center.offset(1, 0, 2);
+        var state = level.getBlockState(engineAt);
+        helper.assertTrue(ENGINE.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()))
+                && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.EAST
+                && state.getValue(BlockStateProperties.LIT) == powered, "mapped engine or fuel state changed");
+        var engine = exact(helper, level.getBlockEntity(engineAt), ENGINE_CLASS);
+        var rear = exact(helper, level.getBlockEntity(rig.center.offset(2, 0, 2)), WHEEL_CLASS);
+        double burn = number(engine, "getCurrentBurnTime");
+        double generated = Math.abs(number(engine, "getGeneratedSpeed"));
+        double driven = Math.abs(number(rear, "getSpeed"));
+        if (powered) {
+            helper.assertTrue(burn > 0 && Math.abs(generated - 32.0) <= RPM_EPS && driven > RPM_EPS,
+                    "fuel did not produce both expected engine RPM and driven-mount RPM");
+        } else {
+            var fuel = level.getCapability(Capabilities.ItemHandler.BLOCK, engineAt, null);
+            helper.assertTrue(fuel != null && fuel.getSlots() > 0 && fuel.getStackInSlot(0).isEmpty()
+                    && burn == 0 && generated <= RPM_EPS && driven <= RPM_EPS,
+                    "unfueled engine was not a zero-fuel / zero-RPM control");
+        }
+        return new Drive(burn, generated, driven);
+    }
+
+    private static void fuelCandidate(GameTestHelper helper, Rig rig) {
+        var fuel = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, rig.center.offset(1, 0, 2), null);
+        helper.assertTrue(fuel != null && fuel.getSlots() > 0 && fuel.getStackInSlot(0).isEmpty(),
+                "expected empty fuel slot 0 on the relocated engine");
+        helper.assertTrue(fuel.insertItem(0, new ItemStack(Items.COAL), false).isEmpty(), "candidate rejected one coal item");
+    }
+
+    private static Direction facing(int[] w) { return w[0] == 0 ? Direction.WEST : Direction.EAST; }
+
+    private static BlockEntity exact(GameTestHelper helper, BlockEntity entity, String className) {
+        helper.assertTrue(entity != null && entity.getClass().getName().equals(className),
+                "unexpected Core block entity " + className);
+        return entity;
+    }
+
+    private static Object call(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Pinned Core public API failed: " + method, e);
+        }
+    }
+
+    private static double number(Object target, String method) {
+        double n = ((Number) call(target, method)).doubleValue();
+        if (!Double.isFinite(n)) throw new IllegalStateException("Non-finite Core measurement: " + method);
+        return n;
+    }
+
+    private static void log(int tick, Rig rig, Pose p, double distance, Drive drive, boolean candidate) {
+        System.out.printf(Locale.ROOT,
+                "TLC_TRACTION tick=%d role=%s uuid=%s x=%.5f y=%.5f z=%.5f horizontal=%.5f "
+                        + "burn=%.0f engine_rpm=%.3f driven_rpm=%.3f original_tires=4%n",
+                tick, candidate ? "candidate" : "control", rig.id, p.x, p.y, p.z, distance,
+                drive.burn, drive.generated, drive.driven);
+    }
+}
