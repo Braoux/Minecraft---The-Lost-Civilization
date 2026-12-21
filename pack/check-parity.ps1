@@ -17,7 +17,19 @@ $Expected = @{
 function Read-PackHash([string]$Path) {
     $file = Get-Item -LiteralPath $Path
     if ($file.PSIsContainer -or $file.Length -gt 1MB) { throw 'Archive invalide ou trop grande.' }
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+    # Use the built-in .NET API even in Windows PowerShell hosts without a loaded Utility module.
+    $stream = [System.IO.File]::OpenRead($file.FullName)
+    try {
+        if ($stream.Length -gt 1MB) { throw 'Archive invalide ou trop grande.' }
+        $hash = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            return [System.BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '')
+        } finally {
+            $hash.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
 }
 try {
     $client = Read-PackHash $ClientArchive
