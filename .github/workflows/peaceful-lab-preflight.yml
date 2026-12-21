@@ -1,0 +1,30 @@
+name: Peaceful lab offline preflight
+on:
+  pull_request:
+    paths:
+      - "pack/build_peaceful_lab.py"
+      - "pack/PEACEFUL-LAB.md"
+      - "pack/build.py"
+      - "pack/core.index.json"
+      - ".github/workflows/peaceful-lab-preflight.yml"
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 pack/build.py --check
+          python3 pack/build_peaceful_lab.py
+          python3 pack/build_peaceful_lab.py --out second
+          cmp dist/tlc-lab-peaceful-food.mrpack second/tlc-lab-peaceful-food.mrpack
+          sha256sum dist/tlc-lab-peaceful-food.mrpack
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-peaceful-food-lab
+          path: dist/tlc-lab-peaceful-food.mrpack
+          if-no-files-found: error
