@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "revision": "cb6f405ab3ed3ab604bc06521375cc0ff5f57aac",
+  "artifact": "sha256:bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+  "profile": "Core-1.21.1-NeoForge-21.1.268",
+  "scenario": "LAB-03",
+  "level": "real-server",
+  "result": "partial",
+  "limits": [
+    "ephemeral-github-hosted-run",
+    "no-powered-motion",
+    "no-steering-or-passenger",
+    "no-restart-persistence",
+    "no-client-or-graphics"
+  ],
+  "observations": [
+    {
+      "id": "server-ready",
+      "kind": "server-log",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50843142595"
+    },
+    {
+      "id": "wheel-placed",
+      "kind": "world-state",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50843142595",
+      "control": "empty-loaded-pad-before-placement"
+    },
+    {
+      "id": "single-sub-level-assembled",
+      "kind": "world-state",
+      "outcome": "pass",
+      "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50843142595",
+      "control": "zero-global-before-source-vacated-after-and-matching-selectors"
+    }
+  ]
+}
