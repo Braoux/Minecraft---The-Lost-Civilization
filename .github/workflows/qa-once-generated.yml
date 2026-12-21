@@ -1,0 +1,83 @@
+name: Orbital fixture isolated one-shot
+on:
+  push:
+    branches:
+      - qa/orbit-runtime-6bc82262c0d81871c10bef98250442c2
+permissions:
+  contents: read
+concurrency:
+  group: qa/orbit-runtime-6bc82262c0d81871c10bef98250442c2
+  cancel-in-progress: false
+jobs:
+  orbit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 33
+    env:
+      TLC_ORBIT_EXPECTED_REF: refs/heads/qa/orbit-runtime-6bc82262c0d81871c10bef98250442c2
+      TLC_ORBIT_DEADLINE_UTC: "2026-12-21T18:15:00Z"
+    steps:
+      - name: Validate exact one-shot before checkout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          repo = "Braoux/Minecraft---The-Lost-Civilization"
+          ref = "refs/heads/qa/orbit-runtime-6bc82262c0d81871c10bef98250442c2"
+          base = "38cb85e5411061af124a878bdf67112a7d814a2d"
+          cutoff = datetime.strptime("2026-12-21T18:15:00Z", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError("duplicate event key")
+                  result[key] = value
+              return result
+          e = os.environ
+          required = {
+              "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push",
+              "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux",
+              "GITHUB_RUN_ATTEMPT": "1", "GITHUB_REPOSITORY": repo,
+              "GITHUB_REPOSITORY_OWNER": "Braoux", "GITHUB_ACTOR": "Braoux",
+              "GITHUB_TRIGGERING_ACTOR": "Braoux", "GITHUB_REF": ref,
+              "TLC_ORBIT_EXPECTED_REF": ref, "TLC_ORBIT_DEADLINE_UTC": "2026-12-21T18:15:00Z",
+          }
+          def reject():
+              sys.exit("Refused orbital one-shot before checkout; no game started.")
+          try:
+              if any(e.get(k) != v for k, v in required.items()) or not datetime.now(timezone.utc) < cutoff:
+                  reject()
+              sha = e["GITHUB_SHA"]
+              if not re.fullmatch(r"[a-f0-9]{40}", sha) or sha == base:
+                  reject()
+              with Path(e["GITHUB_EVENT_PATH"]).open("rb") as f:
+                  raw = f.read(1048577)
+              if len(raw) > 1048576:
+                  reject()
+              event = json.loads(raw, object_pairs_hook=unique)
+              if any(event.get(k) is not False for k in ("created", "deleted", "forced")):
+                  reject()
+              if (event["repository"]["full_name"], event["sender"]["login"], event["ref"], event["before"], event["after"]) != (repo, "Braoux", ref, base, sha):
+                  reject()
+          except (OSError, KeyError, TypeError, ValueError, AttributeError, RecursionError):
+              reject()
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact candidate before execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = '38cb85e5411061af124a878bdf67112a7d814a2d'
+          expected="$(printf 'A\t%s\n' .github/workflows/qa-once-generated.yml qa-once-runtime.sh)"
+          test "$(git diff --name-status '38cb85e5411061af124a878bdf67112a7d814a2d' HEAD)" = "$expected"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test -f qa-once-runtime.sh && test ! -L qa-once-runtime.sh
+          printf '%s  %s\n' '8ac7f56e5a2842eb4b8f6ae5273703c90836418323938162c65844b6102f0b17' qa-once-runtime.sh | sha256sum --strict -c -
+          test "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \< '2026-12-21T18:15:00Z'
+          bash qa-once-runtime.sh
