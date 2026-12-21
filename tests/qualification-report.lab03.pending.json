@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "revision": "664a0c2ff158bf8ea24337136eca3ac569c9f7aa",
+  "artifact": "pending-unselected",
+  "profile": "Core",
+  "scenario": "LAB-03",
+  "level": "real-server",
+  "result": "not_run",
+  "limits": [
+    "qualification-reelle-en-attente",
+    "mouvement-et-persistance-non-reconfirmes"
+  ],
+  "observations": []
+}
