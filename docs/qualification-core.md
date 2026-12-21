@@ -14,3 +14,10 @@ Tester d'abord Create/Sable/Aeronautics sans shader, puis Deep Seas, puis Sodium
 
 ## Reste à faire
 Identifier les artefacts publiés exacts et leurs dépendances transitives, vérifier licence Create et texte Aeronautics, vérifier règles de distribution via manifeste, enregistrer les empreintes, construire le laboratoire. Ticket #3 reste ouvert.
+
+## Distribution — décision de prudence (21 décembre 2026)
+
+- [Create](https://github.com/Creators-of-Create/Create/blob/mc1.21.1/dev/LICENSE.md) et [Aeronautics](https://github.com/Creators-of-Aeronautics/Simulated-Project/blob/main/LICENSE.md) : les sources amont distinguent code MIT et assets réservés. Ne pas traiter leurs JAR complets comme redistribuables sous MIT.
+- [Sable](https://github.com/ryanhcode/sable/blob/main/LICENSE.md) : PolyForm Shield 1.0.0, obligations de notices en cas de copie et exclusion des usages concurrents. [Deep Seas](https://modrinth.com/mod/create-deep-seas) : artefact tiers réservé ; reste isolé du socle.
+- Le dépôt et les archives du projet ne doivent contenir ni JAR, ni assets tiers copiés. Préférer un [manifeste .mrpack](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack) avec URL de distribution de l’éditeur, empreintes SHA-1/SHA-512 requises par le format et déclarations client/serveur explicites. Une URL publiée ne vaut pas autorisation de republier l’artefact.
+- Ce point documente les politiques amont, pas encore les exceptions d’une version exacte ni l’autorisation d’une place de marché. Avant de distribuer, conserver les liens et notices applicables de l’artefact choisi ; si téléchargement automatisé ou intégration refusés, utiliser la procédure officielle autorisée ou retirer le mod de cet ensemble. [#3](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) reste ouvert.

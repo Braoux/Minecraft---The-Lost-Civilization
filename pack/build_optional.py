@@ -33,7 +33,9 @@ def pack(base, add, layer):
                  files=[*base["files"], add])
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:
-        archive.writestr(zipfile.ZipInfo("modrinth.index.json"),
+        member = zipfile.ZipInfo("modrinth.index.json")
+        member.create_system = 3  # Match canonical Core ZIP metadata.
+        archive.writestr(member,
                          json.dumps(index, sort_keys=True, indent=2) + "\n")
     return data.getvalue()
 
