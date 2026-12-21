@@ -1,0 +1,19 @@
+# Banc orbital facultatif
+
+Réf. #56. Archive originale de qualification, **pas** une zone de campagne. Aucun mod ajouté, aucune activation automatique, aucun contenu de scénario. Le socle, le client et le serveur standard n’installent pas ce datapack.
+
+`python3 tests/orbit-fixture/build.py` contrôle sans créer de fichier. Pour obtenir l’archive : `python3 tests/orbit-fixture/build.py --out dist/tlc-orbit-fixture.zip`. La CI compare deux constructions octet pour octet. La liste blanche stricte ne permet que `pack.mcmeta` et la dimension stable `tlc_orbit_lab:fixture` : aucune entrée `data/minecraft/`, aucun remplacement Overworld, aucune fonction, aucun tag, aucune structure automatique. Les références aux types, biomes et blocs vanilla n’écrasent pas ces ressources. Le test offline atteste le **périmètre du fichier**, pas le décodage du jeu ni une identité des sauvegardes.
+
+## Schéma vérifié
+
+Le JAR serveur officiel Java 1.21.1 a été récupéré par le [manifeste Mojang](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) et comparé à sa taille et son SHA-1 officiel `59353fb40c36d304f2035d51e7d6e6baa98dc05c`, sans exécution. Son `version.json` indique le format datapack 48. Son preset plat indique les clés `type`, `generator`, `biome`, `features`, `lakes`, `layers` et `structure_overrides`, et le preset vide confirme `minecraft:the_void`. Ce fixture reprend le **schéma**, pas les fichiers Mojang : type d’End existant, générateur plat, plancher de deux couches sans lacs, structures ni végétation. C’est un banc technique, pas un rendu spatial définitif. Voir aussi la [documentation Minecraft sur les chemins des dimensions](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-16-2) et [les registres NeoForge chargés avec le monde](https://docs.neoforged.net/docs/1.21.1/concepts/registries/).
+
+## Essai administrateur sur un monde jetable uniquement
+
+1. **Ne pas utiliser le monde de jeu.** Avant tout lancement, créez un monde jetable ou copiez intégralement une sauvegarde à l’arrêt dans une instance distincte. L’opérateur accepte lui-même les conditions Minecraft ; aucun lancement automatique ici. Déposez explicitement le ZIP dans le dossier `datapacks/` du monde jetable seulement, puis démarrez à froid.
+2. Connectez un joueur de test volontaire. Depuis un point sûr dans l’Overworld, relevez sa dimension, sa position exacte et son mode de jeu. Conservez une copie hors du jeu et vérifiez que le point de retour restera dégagé. Pour le premier passage, mettez ce seul joueur en spectateur et gardez un accès console ; ne pas créer de portail ni utiliser de sélection de groupe.
+3. Depuis la console privée, avec le nom exact du seul joueur volontaire, exécutez `execute as <joueur> in tlc_orbit_lab:fixture run tp @s 0.5 4 0.5`. Ces valeurs sont des coordonnées artificielles de banc. Relevez l’apparition dans la dimension, la présence du sol, l’absence d’erreur de registre et l’état inchangé d’un éventuel deuxième joueur.
+4. Retour depuis la console : `execute as <joueur> in minecraft:overworld run tp @s <x> <y> <z>`, avec les coordonnées sûres notées à l’étape 2 (absolues, pas relatives). Vérifiez son retour avant de rétablir son mode habituel. Testez également un retour après reconnexion ou après redémarrage, sans dupliquer l’inventaire et sans déplacer les autres comptes.
+5. Conservez le monde jetable et les logs le temps de vérifier les résultats, puis mettez-le de côté. En cas d’échec, abandonnez ou restaurez la copie complète. Ne retirez jamais le pack de cette copie quand un joueur se trouve encore dans la dimension. Ne copiez pas des fichiers de dimension vers le monde de référence.
+
+Statut : contrôles de format et d’archive uniquement. Chargement 1.21.1, transfert, retour, reconnexion et persistance restent à vérifier.
