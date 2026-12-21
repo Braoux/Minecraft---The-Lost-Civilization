@@ -1,0 +1,53 @@
+name: Core wheel RPM GameTest one-shot (authorized project QA)
+on:
+  push:
+    branches:
+      - qa/gametest-core-rpm-once-20261221
+    paths:
+      - ".github/workflows/game-test-oneshot.yml"
+permissions:
+  contents: read
+concurrency:
+  group: tlc-core-rpm-gametest-20261221
+  cancel-in-progress: false
+jobs:
+  gametest-once:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Validate exact one-shot event before checkout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+          repo = "Braoux/Minecraft---The-Lost-Civilization"
+          ref = "refs/heads/qa/gametest-core-rpm-once-20261221"
+          before = "f6f5f3b1a02d5edac1bf40269c8182ba63fe5788"
+          def allowed(e, p):
+              keys = ("GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_ACTOR", "GITHUB_TRIGGERING_ACTOR", "GITHUB_REPOSITORY_OWNER", "GITHUB_RUN_ATTEMPT", "RUNNER_ENVIRONMENT", "RUNNER_OS")
+              if tuple(e.get(k) for k in keys) != ("true", "push", repo, ref, "Braoux", "Braoux", "Braoux", "1", "github-hosted", "Linux"):
+                  return False
+              sha = e.get("GITHUB_SHA", "")
+              return bool(re.fullmatch(r"[a-f0-9]{40}", sha)) and sha != before and (p.get("ref"), p.get("before"), p.get("after"), p.get("repository", {}).get("full_name"), p.get("sender", {}).get("login")) == (ref, before, sha, repo, "Braoux") and all(p.get(k) is False for k in ("created", "deleted", "forced"))
+          try:
+              with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as f:
+                  raw = f.read(1048577)
+              if len(raw) > 1048576 or not allowed(os.environ, json.loads(raw)):
+                  raise ValueError("unapproved event")
+          except (AttributeError, OSError, KeyError, ValueError):
+              print("Refusing non-approved event; no checkout or Minecraft execution.", file=sys.stderr)
+              sys.exit(2)
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Prove source pins and run the sole authorized test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "f6f5f3b1a02d5edac1bf40269c8182ba63fe5788"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = ".github/workflows/game-test-oneshot.yml"
+          bash tests/run-gametest-oneshot.sh
