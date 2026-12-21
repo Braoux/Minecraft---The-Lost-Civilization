@@ -1,0 +1,13 @@
+services:
+  minecraft:
+    environment:
+      TYPE: MODRINTH
+      MODRINTH_MODPACK: /pack/tlc-lab.mrpack
+      MODRINTH_LOADER: neoforge
+    volumes:
+      - type: bind
+        source: ./lab-pack.mrpack
+        target: /pack/tlc-lab.mrpack
+        read_only: true
+        bind:
+          create_host_path: false
