@@ -33,6 +33,8 @@ class ContractTests(unittest.TestCase):
         self.assert_status(report, 2)
         for observation in report["observations"]:
             observation.update(kind="world-state", source="fixture:world", control="fixture:control")
+        self.assert_status(report, 2)  # A single level cannot establish aggregate LAB-03.
+        report["scenario"] = "LAB-03-SERVER"
         self.assert_status(report, 0)  # Shape only; no such run occurred.
         alternative = copy.deepcopy(report)
         del alternative["observations"][0]["control"]
