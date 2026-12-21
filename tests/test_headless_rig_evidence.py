@@ -1,6 +1,11 @@
+import importlib.util
+from pathlib import Path
 import unittest
 
-from verify_headless_rig_evidence import verify
+spec = importlib.util.spec_from_file_location("verify_headless_rig_evidence", Path(__file__).with_name("verify-headless-rig-evidence.py"))
+verifier = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verifier)
+verify = verifier.verify
 
 IDENTITY = "b51a36f8-8572-418f-a14d-e8fcf0d7e088"
 OTHER = "06319fbd-20c4-45af-847d-a5a2c8968843"
