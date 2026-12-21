@@ -15,7 +15,9 @@ MAVEN = "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/"
 INSTALLER = MAVEN + "neoforge-21.1.268-installer.jar"
 INSTALLER_SHA = "6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff"
 MOD_URL = re.compile(r"https://cdn\.modrinth\.com/data/[A-Za-z0-9]{8}/versions/[A-Za-z0-9]{8}/[A-Za-z0-9._+\-]+\.jar")
-ZIP_ENTRY_LIMIT = 12 * 1024**2
+INSTALLER_LIMIT = 12 * 1024**2
+METADATA_LIMIT = 1024**2
+NESTED_JAR_LIMIT = 48 * 1024**2
 EXPECTED = {
     "create": ({"create", "flywheel", "ponder"}, "[21.1.219,)"),
     "sable": ({"sable", "sablecompanion", "veil"}, "[21.1.228,)"),
@@ -38,8 +40,8 @@ def download(url, limit):
     return data
 
 
-def pick(archive, name):
-    assert archive.getinfo(name).file_size <= ZIP_ENTRY_LIMIT, f"ZIP member too large: {name}"
+def pick(archive, name, limit=METADATA_LIMIT):
+    assert archive.getinfo(name).file_size <= limit, f"ZIP member too large: {name}"
     return archive.read(name)
 
 
@@ -66,7 +68,7 @@ def inspect_mod(entry):
         for jar in nested["jars"]:
             name = jar["path"]
             assert name.startswith("META-INF/jarjar/") and name.endswith(".jar")
-            with zipfile.ZipFile(io.BytesIO(pick(archive, name))) as inner:
+            with zipfile.ZipFile(io.BytesIO(pick(archive, name, NESTED_JAR_LIMIT))) as inner:
                 found.update(x["modId"] for x in metadata(inner).get("mods", []))
     expected, minimum = EXPECTED[mod_id]
     assert expected <= found, (expected, found)
@@ -83,7 +85,7 @@ def main():
     assert index["dependencies"] == {"minecraft": "1.21.1", "neoforge": "21.1.268"}
     assert {inspect_mod(entry) for entry in index["files"]} == set(EXPECTED)
     recorded = download(INSTALLER + ".sha256", 1024).decode("ascii").strip().split()[0]
-    installer = download(INSTALLER, ZIP_ENTRY_LIMIT)
+    installer = download(INSTALLER, INSTALLER_LIMIT)
     assert hashlib.sha256(installer).hexdigest() == recorded == INSTALLER_SHA
     with zipfile.ZipFile(io.BytesIO(installer)) as archive:
         profile = json.loads(pick(archive, "install_profile.json"))
