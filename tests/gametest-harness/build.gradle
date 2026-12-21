@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.lab'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'
+    mods {
+        tlc_gametest { sourceSet(sourceSets.main) }
+    }
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
+        }
+    }
+}
+
+def fixture = layout.buildDirectory.dir('generated/fixture')
+def generateFixture = tasks.register('generateFixture', Exec) {
+    inputs.file('generate_fixture.py')
+    outputs.dir(fixture)
+    commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
+}
+tasks.named('processResources') {
+    dependsOn(generateFixture)
+    from(fixture)
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
