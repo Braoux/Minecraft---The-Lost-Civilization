@@ -1,0 +1,27 @@
+name: Orbital fixture preflight
+on:
+  pull_request:
+    paths:
+      - "tests/orbit-fixture/**"
+      - ".github/workflows/orbit-fixture-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 tests/orbit-fixture/build.py
+          python3 tests/orbit-fixture/build.py --out dist/tlc-orbit-fixture.zip
+          python3 tests/orbit-fixture/build.py --out verify/tlc-orbit-fixture.zip
+          cmp dist/tlc-orbit-fixture.zip verify/tlc-orbit-fixture.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-orbit-fixture
+          path: dist/tlc-orbit-fixture.zip
+          if-no-files-found: error
