@@ -35,3 +35,13 @@ Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’
 - [PR #9](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/9) empilée sur #6 : deux variantes sans shaders, Create seul et Create/Sable/Aeronautics. Les trois JAR officiels ont été contrôlés par taille, empreintes et métadonnées déclarées, mais aucun n’a été exécuté.
 - [CI du pack](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815421726) verte pour `5e158fb08a9a97fb11ef02236dc6d50d5a94f61e` : compare les archives produites deux fois, valide le montage local en lecture seule et publie les `.mrpack` de test. Ce test n’importe pas le pack dans un vrai client.
 - [Run du guide durci](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815375864) : préflight LAB-00 vert sur `2a1f9ed42c799aef81c1bb23cd60259c876993e9`. Docker Engine 28+ requis avant démarrage sur boucle locale. Archive du profil Core non exigée pour LAB-01 : démarrage NeoForge sans mod et connexion en local d’abord, puis ajout des couches une par une.
+
+## 2026-12-21 — LAB-01 : première connexion locale
+
+**Résultat rapporté par l’opérateur : serveur prêt (Done) et connexion locale réussie.** Référence mise à disposition pour le test : `2a1f9ed42c799aef81c1bb23cd60259c876993e9` (LAB-01, NeoForge seul). Aucun log ni inventaire matériel collecté. La preuve porte sur le démarrage et la connexion rapportés, pas sur la persistance, la charge ou la compatibilité des mods.
+
+### LAB-02 — Create seul
+
+1. Arrêter le serveur LAB-01 sans supprimer son volume. Récupérer le [code exact de LAB-02](https://github.com/Braoux/Minecraft---The-Lost-Civilization/tree/5e158fb08a9a97fb11ef02236dc6d50d5a94f61e) et l’[artefact CI](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815421726/artifacts/17443567124). Extraire le ZIP extérieur, pas le fichier `.mrpack`. Importer `tlc-lab-create.mrpack` comme instance client séparée, sans modifier le profil de LAB-01.
+2. En gardant la configuration locale du premier test, copier **la même archive** dans le nouveau répertoire `server/` sous `lab-pack.mrpack`, et réutiliser le `.env` local sans le publier. Employer le projet Compose `tlc-create` (volume séparé) et l’override `compose.pack.yaml`. Le serveur reste joignable exclusivement à `127.0.0.1:25565` sur l’hôte.
+3. Vérifier démarrage, connexion du profil Create et fonctionnement d’un mécanisme simple : une roue à eau entraîne un arbre. Si possible, arrêter proprement, relancer et constater que le mécanisme est toujours présent. Relever séparément mécanique, persistance et train à deux (non demandé pour le premier essai). En cas d’échec, noter la première erreur et ne pas ajouter Sable, Aeronautics ou shaders.
