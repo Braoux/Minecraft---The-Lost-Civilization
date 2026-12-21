@@ -23,3 +23,9 @@ Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’
 - [CI du préflight LAB-00](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50814919094) verte au commit `cd203ea426b830112421d51b9aa4cbb0e29c4ec4` de la PR #6. C’est une validation du rendu de configuration, pas un serveur NeoForge lancé. Le journal de CI fait foi sur les sous-étapes testées.
 - La distribution de test privilégie une archive `.mrpack` sans dépendances intégrées (noms, URL de l’éditeur, empreintes, côtés client/serveur). Packwiz reste une option de maintenance si le volume justifie une seconde couche. Ne pas introduire deux formats sources.
 - Pas de demande de test graphique à ce stade. Préparer d’abord la configuration et le pack vérifiables ; ensuite, demander un premier démarrage local sur monde jetable, après l’acceptation personnelle de la licence, et garder la connexion en jeu comme résultat distinct.
+
+### Rendu 1080p : protocole à préparer avant le test matériel
+
+- Comparer d’abord sans shader, puis avec un seul shader léger. Même version du pack, même fenêtre 1920 × 1080, même distance de rendu/simulation et même itinéraire. Noter CPU, GPU, mémoire allouée et version du pilote sans publier de données privées.
+- Dans une copie du monde de laboratoire, chauffer les chunks et les shaders au premier passage. Mesurer ensuite trois passages d’une minute sur le même trajet : rive, intérieur du foyer, puis structure en mouvement. Noter les moyennes et les 1 % bas par passage si des temps d’image ont été capturés ; un compteur instantané ne remplace pas ces mesures. Consigner séparément les artefacts visuels (eau, surfaces, cockpit ou ballon).
+- Prioriser le PC minimal avant toute optimisation esthétique. Si le profil léger échoue, conserver le profil sans shaders et isoler la cause avant de changer plusieurs réglages. L’absence de différence de recettes et d’accès entre profils reste un critère séparé (REQ-029).
