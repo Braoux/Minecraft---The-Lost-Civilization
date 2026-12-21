@@ -13,8 +13,8 @@
 
 Aucune version opérationnelle publiée. Chaque jalon exige des preuves de validation.
 
-## Prochain verrou
+## Priorité immédiate : une première aventure jouable
 
-v0.2.0 : LAB-01/LAB-02 validés localement, LAB-03 partiel. Terminer la physique et la persistance du Core avant de qualifier le véhicule sous-marin ; mener Sodium et les vérifications de sauvegarde séparément. Voir [le changelog](CHANGELOG.md) et [la prochaine salve](tests/next-local-session.md). Le prototype du journal n’avance pas le statut de la campagne en jeu.
-
-**Priorité transversale P0 :** [automatisation QA](docs/qa-automation.md), suivi au [ticket #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32). La progression du modpack avance sur des profils séparés, sans hâter l’adoption au détriment des preuves.
+1. **Ouverture terrestre, 30 à 45 minutes visées.** Partir d’une partie Vanilla+ libre. Concevoir puis mettre en jeu une petite boucle : observation facultative, expédition courte, décision ou manipulation à deux, résultat observable, partage de la découverte à un joueur absent. Le contenu canonique et les indices restent dans la conception confidentielle ; le dépôt public ne reçoit que des mécanismes et des bancs fictifs. Prouver la boucle de bout en bout avant d’étendre géographie, quêtes ou dépendances.
+2. **Étendre la campagne par parcours, pas par liste de mods.** Ajouter une mécanique lorsqu’elle rend une scène meilleure et qu’un test ciblé peut lever le risque concret. Garder [le laboratoire](tests/next-local-session.md), la qualification graphique et le [chantier QA #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32) en soutien : ils ne bloquent pas l’écriture ou un prototype qui ne dépend pas d’eux. Les résultats passés et leurs limites restent dans [le journal](docs/project-progress.md).
+3. **Premier départ vers l’espace.** Un [trajet piloté à quatre postes actifs](docs/design/first-crewed-spaceflight.md), obligatoire pour cette étape de campagne, jamais pour la survie ordinaire. Le vol doit donner de vraies décisions à chacun et rester récupérable en cas de déconnexion. Les options de mods restent documentaires jusqu’à ce qu’un prototype de gameplay en ait besoin.
