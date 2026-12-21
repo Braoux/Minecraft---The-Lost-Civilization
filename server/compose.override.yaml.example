@@ -1,0 +1,6 @@
+services:
+  minecraft:
+    environment:
+      NEOFORGE_INSTALLER: /installer/neoforge-21.1.268-installer.jar
+    volumes:
+      - ./neoforge-21.1.268-installer.jar:/installer/neoforge-21.1.268-installer.jar:ro
