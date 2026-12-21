@@ -49,6 +49,10 @@ def check(pack):
         assert placement is not None, line
         pos, block = placement.groups()
         assert point(pos) in {point(x) for x in air}
+        tire = '{CurrentStack:{id:"offroad:small_tire",count:1}}'
+        if block.startswith("offroad:wheel_mount["):
+            assert block.endswith(tire)
+            block = block.removesuffix(tire)
         assert block in BLOCKS
         spots.append((point(pos), block))
     assert feedback == 1
@@ -94,6 +98,11 @@ class PackTest(unittest.TestCase):
 
     def test_assembly_excludes_floor(self):
         self.pack[F + "assemble.mcfunction"] = self.pack[F + "assemble.mcfunction"].replace("assemble area ~1 ~1 ~1", "assemble area ~1 ~ ~1")
+        with self.assertRaises(AssertionError):
+            check(self.pack)
+
+    def test_bad_tire_rejected(self):
+        self.pack[F + "private/place.mcfunction"] = self.pack[F + "private/place.mcfunction"].replace("offroad:small_tire", "minecraft:stone", 1)
         with self.assertRaises(AssertionError):
             check(self.pack)
 
