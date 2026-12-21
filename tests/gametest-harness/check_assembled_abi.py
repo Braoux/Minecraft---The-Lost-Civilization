@@ -21,9 +21,10 @@ CHECKS = {
         r"public static .*ServerSubLevel assembleBlocks\(net\.minecraft\.server\.level\.ServerLevel, net\.minecraft\.core\.BlockPos, java\.lang\.Iterable<.*BlockPos>, .*BoundingBox3ic\);",
     ),
     "dev.ryanhcode.sable.sublevel.SubLevel": (
-        r"public .* logicalPose\(\);", r"public .* getPlot\(\);",
+        r"public (?:final )?dev\.ryanhcode\.sable\.companion\.math\.Pose3d logicalPose\(\);", r"public .* getPlot\(\);",
         r"public .* getLevel\(\);", r"public java\.util\.UUID getUniqueId\(\);",
     ),
+    "dev.ryanhcode.sable.companion.math.Pose3d": (r"public (?:final )?org\.joml\.Vector3d position\(\);",),
     "dev.ryanhcode.sable.sublevel.plot.LevelPlot": (r"public .* getCenterBlock\(\);",),
     "dev.simulated_team.simulated.content.blocks.portable_engine.PortableEngineBlockEntity": (
         r"public int getCurrentBurnTime\(\);", r"public float getGeneratedSpeed\(\);",
@@ -97,7 +98,9 @@ def main():
             for pattern in patterns:
                 matches = [line.strip() for line in result.splitlines() if re.fullmatch(pattern, line.strip())]
                 if len(matches) != 1:
-                    failures.append(f"{classname}: public declaration did not match {pattern}")
+                    failures.append(f"{classname}: public declaration did not match exactly once {pattern}: {matches!r}")
+                    if "logicalPose" in pattern or "position" in pattern:
+                        print(result, file=sys.stderr)
                 else:
                     print(f"{classname}: {matches[0]}")
     if failures:
