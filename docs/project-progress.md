@@ -1,0 +1,19 @@
+# Journal de reprise
+
+## 2026-12-21 — Reprise du laboratoire v0.2.0
+
+- Socle adopté : [constitution v0.1.0 (#1)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/1) et [cahier des charges (#5)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/5), 45 exigences. Le statut historique en tête des documents n’est pas à lui seul un indicateur de fusion.
+- [Qualification des versions et licences (#3)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) et [laboratoire (#4)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4) ouverts. Le [laboratoire (#6)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/6) est une PR de travail. Lire les résultats au dernier commit de la PR, pas seulement la description d’origine.
+- Cible candidate : Minecraft Java 1.21.1, NeoForge et Java 21. Ordre : serveur de base, Create, Sable/Aeronautics sans shaders ; ensuite seulement Deep Seas, optimisation puis shaders. Pas de deuxième moteur physique dans le socle. Aucun monde définitif, accès public, achat ou service hébergé.
+
+## Ce qui constitue une preuve
+
+| Porte | Ce qui peut la franchir | Ce que cela ne prouve pas |
+|---|---|---|
+| Artefacts | Versions publiées exactes + dépendances et licences, empreintes vérifiées | Compatibilité à l’exécution |
+| Préflight | Configuration Compose valide, serveur limité à l’interface locale, whitelist, versions exactes, EULA inactive au repos | Démarrage Minecraft |
+| Démarrage | Monde jetable, après acceptation de l’EULA par l’opérateur ; versions et logs conservés | Connexion authentifiée ni jeu à plusieurs |
+| Premier jeu | Client importable et authentifié ; reconnexion et persistance ; deux joueurs à bord d’un véhicule, pas juste deux connexions | Stabilité quatre joueurs ni performances |
+| Qualité du groupe | Charge et endurance selon le protocole ; scène 1080p identique avec et sans shader sur les PC concernés | Qualité de toutes les scènes ou du monde définitif |
+
+Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’un build ou d’un démarrage à blanc. Le premier test utilisateur pertinent doit arriver avec un commit précis, la commande, le résultat attendu et un retour simple, sans publier de pseudonymes ni de logs sensibles. Les tests de performance sur le matériel de Sara restent distincts des vérifications de serveur et ne sont pas un préalable aux contrôles sans jeu.
