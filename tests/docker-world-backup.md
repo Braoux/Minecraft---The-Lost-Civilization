@@ -1,0 +1,7 @@
+# LAB-09 — Transfert Docker sur volumes factices
+
+Cette procédure est un **test CI uniquement**, pas un outil à pointer vers un volume Minecraft. Le script ne prend aucun nom de volume en paramètre et exige un runner Linux hébergé par GitHub. Il utilise le socket Docker local et des noms générés par le test, associés à une étiquette vérifiée. Le conteneur auxiliaire est l’image BusyBox officielle, épinglée à l’index OCI `sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028` du tag `1.37.0`, vérifié auprès de Docker Hub. Il n’a pas d’accès réseau, ne publie aucun port et n’utilise pas d’image Minecraft.
+
+Le test écrit deux fichiers factices dans une source jetable, vérifie le refus de l’export pendant qu’un conteneur l’utilise, puis exporte en lecture seule après l’avoir arrêté. L’outil `world_backup.py` vérifie l’archive et matérialise les fichiers dans un nouveau dossier. Le conteneur auxiliaire importe ces fichiers dans un volume factice vide puis refuse un deuxième import. Le test relit la destination, compare son contenu à l’export, vérifie que la source est inchangée et retire uniquement ses propres volumes.
+
+Le contrôle Docker des conteneurs actifs n’est pas atomique avec le montage. Il est ici suffisant car le runner est isolé et personne d’autre ne possède les volumes du test. La procédure opérateur sur un vrai monde nécessite un arrêt contrôlé sans redémarrage concurrent, une réimportation dans un autre volume avec les mêmes versions et une validation en jeu. Ce contrôle synthétique ne constitue pas un LAB-09 réel.
