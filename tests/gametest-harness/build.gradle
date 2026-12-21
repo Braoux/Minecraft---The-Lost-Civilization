@@ -19,11 +19,16 @@ neoForge {
     }
 }
 
+def tireProbe = providers.gradleProperty('tlcTireProbe').orNull == 'true'
+if (tireProbe) sourceSets.main.java.srcDir('src/tireProbe/java')
+
 def fixture = layout.buildDirectory.dir('generated/fixture')
 def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.file('generate_fixture.py')
+    inputs.property('tireProbe', tireProbe)
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
+    if (tireProbe) args '--tire-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)

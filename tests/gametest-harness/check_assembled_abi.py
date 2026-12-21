@@ -20,7 +20,11 @@ CHECKS = {
     "dev.ryanhcode.sable.api.SubLevelAssemblyHelper": (
         r"public static .*ServerSubLevel assembleBlocks\(net\.minecraft\.server\.level\.ServerLevel, net\.minecraft\.core\.BlockPos, java\.lang\.Iterable<.*BlockPos>, .*BoundingBox3ic\);",
     ),
+    "dev.ryanhcode.sable.companion.math.BoundingBox3i": (
+        r"public dev\.ryanhcode\.sable\.companion\.math\.BoundingBox3i\(int, int, int, int, int, int\);",
+    ),
     "dev.ryanhcode.sable.sublevel.SubLevel": (
+        r"public (?:final )?boolean isRemoved\(\);",
         r"public (?:final )?dev\.ryanhcode\.sable\.companion\.math\.Pose3d logicalPose\(\);", r"public .* getPlot\(\);",
         r"public .* getLevel\(\);", r"public java\.util\.UUID getUniqueId\(\);",
     ),

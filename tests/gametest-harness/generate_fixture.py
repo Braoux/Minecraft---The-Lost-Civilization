@@ -33,3 +33,20 @@ if __name__ == "__main__":
     path = Path(sys.argv[1]) / "data/tlc_gametest/structure/placement_pad.nbt"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(gzip.compress(payload, mtime=0))
+
+    tire_path = path.with_name("tire_probe_pad.nbt")
+    if "--tire-probe" in sys.argv[2:]:
+        def tire_block(x, y, z):
+            return tag(9, "pos", seq(3, [i(x), i(y), i(z)])) + tag(3, "state", i(int(y != 0))) + b"\0"
+        tire_payload = tag(10, "", b"".join([
+            tag(3, "DataVersion", i(3955)),
+            tag(9, "size", seq(3, [i(5), i(3), i(5)])),
+            tag(9, "palette", seq(10, [tag(8, "Name", utf(block_id)) + b"\0"
+                                      for block_id in ("minecraft:stone", "minecraft:air")])),
+            tag(9, "blocks", seq(10, [tire_block(x, y, z)
+                                    for y in range(3) for z in range(5) for x in range(5)])),
+            tag(9, "entities", seq(10, [])),
+        ]) + b"\0")
+        tire_path.write_bytes(gzip.compress(tire_payload, mtime=0))
+    else:
+        tire_path.unlink(missing_ok=True)
