@@ -7,7 +7,7 @@
   "level": "real-server",
   "result": "partial",
   "limits": [
-    "one-homed-ephemeral-runner",
+    "ephemeral-github-hosted-run",
     "no-powered-motion",
     "no-steering-or-passenger",
     "no-restart-persistence",
