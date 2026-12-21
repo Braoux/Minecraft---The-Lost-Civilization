@@ -77,7 +77,8 @@ def render(envelope, now):
     if type(envelope) is not dict or type(envelope.get("request")) is not dict:
         raise ValueError("canonical plan required")
     request = envelope["request"]
-    if envelope != PLAN.plan(request, now):
+    canonical = PLAN.plan(request, now)
+    if json.dumps(envelope, sort_keys=True, allow_nan=False) != json.dumps(canonical, sort_keys=True):
         raise ValueError("only a canonical inert plan can be rendered")
     suite = request["suite"]
     if not re.fullmatch(r"qa/" + re.escape(suite) + r"-[a-f0-9]{32}", request["ref"]):

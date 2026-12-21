@@ -58,6 +58,12 @@ class WrapperTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 wrapper.render({**valid, key: "granted"}, self.now)
 
+    def test_transport_comparison_preserves_json_bool_vs_int(self):
+        plan = self.envelope()
+        for key, impostor in (("runs", True), ("forks", 0), ("public_ports", 0)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                wrapper.render({**plan, "constraints": {**plan["constraints"], key: impostor}}, self.now)
+
     def test_generated_event_gate_accepts_exact_webhook_and_denies_deviations(self):
         wf = wrapper.render(self.envelope(), self.now)["workflow"]
         code = wf.split("          python3 - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
