@@ -6,6 +6,8 @@ on:
       - '.github/workflows/narrative-graph.yml'
       - 'tools/narrative-graph.py'
       - 'tests/test_narrative_graph.py'
+      - 'campaign/recap-fixture/**'
+      - 'tests/test_recap_fixture.py'
 
 permissions:
   contents: read
@@ -19,3 +21,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B tests/test_narrative_graph.py
+      - run: python3 -B tests/test_recap_fixture.py
