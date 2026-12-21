@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_gametest"
+version="0.1.0"
+displayName="TLC Internal GameTest Harness"
+description="Placement test only. Never include in player or world packs."
+[[dependencies.tlc_gametest]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_gametest]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
