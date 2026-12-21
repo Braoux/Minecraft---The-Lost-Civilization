@@ -1,0 +1,19 @@
+name: TLC assembled rig public ABI
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tlc-assembled-abi.yml"
+      - "tests/gametest-harness/check_assembled_abi.py"
+permissions:
+  contents: read
+jobs:
+  abi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          python3 tests/gametest-harness/check_assembled_abi.py
