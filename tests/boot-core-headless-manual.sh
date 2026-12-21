@@ -30,9 +30,11 @@ def validation():
     if not isinstance(payload, dict) or not isinstance(payload.get("inputs"), dict):
         return "manual dispatch payload contains no inputs", None
     inputs = payload["inputs"]
-    consent = inputs.get("accept_eula")
-    if not (consent is True or (type(consent) is str and consent == "true")):
-        return "manual dispatch payload does not contain explicit EULA=true", None
+    if "eula_confirmation" not in inputs:
+        return "manual dispatch payload is missing the EULA confirmation field", None
+    consent = inputs["eula_confirmation"]
+    if type(consent) is not str or consent != "J ACCEPTE":
+        return "EULA confirmation must be exactly J ACCEPTE; submitted text is not logged", None
     mode = inputs.get("test_mode")
     if mode not in ("boot", "rig"):
         return "manual dispatch payload must select boot or rig", None
