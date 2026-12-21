@@ -35,3 +35,8 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 if (providers.gradleProperty('tlcPoweredProbe').orNull == 'true') {
     sourceSets.main.java.srcDir('src/poweredProbe/java')
 }
+
+// Standalone RPM witness only; no Core binaries are build dependencies.
+if (providers.gradleProperty('tlcWheelProbe').orNull == 'true') {
+    sourceSets.main.java.srcDir('src/wheelProbe/java')
+}
