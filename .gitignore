@@ -6,4 +6,6 @@ logs/
 crash-reports/
 backups/
 *.zip
+*.mrpack
+/dist/
 /server/compose.override.yaml

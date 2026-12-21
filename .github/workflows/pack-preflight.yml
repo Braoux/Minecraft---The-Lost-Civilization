@@ -1,0 +1,32 @@
+name: Pack preflight
+on:
+  pull_request:
+    paths:
+      - "pack/**"
+      - "server/compose*.yaml"
+      - ".github/workflows/pack-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 pack/build.py
+          python3 pack/build.py --out second
+          cmp dist/tlc-lab-create.mrpack second/tlc-lab-create.mrpack
+          cmp dist/tlc-lab-core.mrpack second/tlc-lab-core.mrpack
+          cp dist/tlc-lab-core.mrpack server/lab-pack.mrpack
+          cd server
+          WHITELIST=LabPlayer EULA=FALSE docker compose -p tlc-core --env-file .env.example -f compose.yaml -f compose.pack.yaml config --format json |
+            jq -e '.services.minecraft | any(.volumes[]; .type == "bind" and .target == "/pack/tlc-lab.mrpack" and .read_only == true) and any(.ports[]; .host_ip == "127.0.0.1") and (.environment | .TYPE == "MODRINTH" and .MODRINTH_LOADER == "neoforge" and .MODRINTH_MODPACK == "/pack/tlc-lab.mrpack" and .VERSION == "1.21.1" and .NEOFORGE_VERSION == "21.1.268" and .EULA == "FALSE")' >/dev/null
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-lab-mrpacks
+          path: dist/*.mrpack
+          if-no-files-found: error
