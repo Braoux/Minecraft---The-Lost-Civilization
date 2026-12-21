@@ -16,3 +16,13 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/lab03-vehicle/check.py
+      - name: Package server-only datapack
+        working-directory: tests/lab03-vehicle/datapack
+        run: |
+          python3 -m zipfile -c "$RUNNER_TEMP/tlc-lab03-datapack.zip" pack.mcmeta data
+          python3 -m zipfile -t "$RUNNER_TEMP/tlc-lab03-datapack.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-lab03-datapack
+          path: ${{ runner.temp }}/tlc-lab03-datapack.zip
+          if-no-files-found: error
