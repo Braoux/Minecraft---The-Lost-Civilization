@@ -32,3 +32,4 @@ jobs:
           fi
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcPoweredProbe=true
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/EngineFuelProbeTests.class'
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon -PtlcPoweredProbe=true compileJava
