@@ -17,3 +17,9 @@
 | Qualité du groupe | Charge et endurance selon le protocole ; scène 1080p identique avec et sans shader sur les PC concernés | Qualité de toutes les scènes ou du monde définitif |
 
 Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’un build ou d’un démarrage à blanc. Le premier test utilisateur pertinent doit arriver avec un commit précis, la commande, le résultat attendu et un retour simple, sans publier de pseudonymes ni de logs sensibles. Les tests de performance sur le matériel de Sara restent distincts des vérifications de serveur et ne sont pas un préalable aux contrôles sans jeu.
+
+### Point de contrôle de la reprise
+
+- [CI du préflight LAB-00](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50814919094) verte au commit `cd203ea426b830112421d51b9aa4cbb0e29c4ec4` de la PR #6. C’est une validation du rendu de configuration, pas un serveur NeoForge lancé. Le journal de CI fait foi sur les sous-étapes testées.
+- La distribution de test privilégie une archive `.mrpack` sans dépendances intégrées (noms, URL de l’éditeur, empreintes, côtés client/serveur). Packwiz reste une option de maintenance si le volume justifie une seconde couche. Ne pas introduire deux formats sources.
+- Pas de demande de test graphique à ce stade. Préparer d’abord la configuration et le pack vérifiables ; ensuite, demander un premier démarrage local sur monde jetable, après l’acceptation personnelle de la licence, et garder la connexion en jeu comme résultat distinct.
