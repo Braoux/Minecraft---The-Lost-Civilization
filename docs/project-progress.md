@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-21 — Reprise : traction, dimensions et extensions
+
+- **Tests réels sur runner éphémère.** Rétention : [2/2 tests requis, quatre pneus conservés après assemblage](../tests/reports/gametest-assembled-tire-ci-2026-12-21.md). Persistance : [deux démarrages, deux sentinelles relues sans réécriture](qa/orbit-headless-evidence.md). Ni déplacement sous motorisation, ni trajet joueur, ni rendu validés par ces deux essais.
+- **Hors jeu.** [Prototype de compatibilité des extensions](extension-compatibility-prototype.md) fusionné après CI ; valide uniquement des manifestes fictifs. Aucune sauvegarde lue ou migrée.
+- **Prochaines preuves.** Priorité à [#38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) : comparer le déplacement horizontal d’un rig alimenté à celui d’un témoin sans carburant. Pour [#56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56), garder les bancs publics non canoniques et séparer accès serveur, trajet et conservation des sauvegardes. Aucun nouveau test sur une machine de joueur n’est requis à ce point.
+
 ## 2026-12-21 — Reprise du laboratoire v0.2.0
 
 - Socle adopté : [constitution v0.1.0 (#1)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/1) et [cahier des charges (#5)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/5), 45 exigences. Le statut historique en tête des documents n’est pas à lui seul un indicateur de fusion.
