@@ -13,12 +13,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PadTests {
     @GameTest(template = "placement_pad", timeoutTicks = 20)
     public static void boundedPlacement(GameTestHelper helper) {
-        // Helper coordinates are relative to the controller, not the NBT placement origin.
-        helper.assertBlockPresent(Blocks.STRUCTURE_BLOCK, BlockPos.ZERO);
-        if (!(helper.getBlockEntity(BlockPos.ZERO) instanceof StructureBlockEntity controller)) {
-            throw new IllegalStateException("GameTest structure controller missing");
-        }
-        BlockPos pad = controller.getStructurePos();
+        BlockPos pad = templateOrigin(helper);
         BlockPos target = pad.east();
         BlockPos witness = target.east();
         helper.assertBlockPresent(Blocks.STONE, pad);
@@ -29,5 +24,14 @@ public final class PadTests {
         helper.assertBlockPresent(Blocks.STONE, pad);
         helper.assertBlockPresent(Blocks.AIR, witness);
         helper.succeed();
+    }
+
+    static BlockPos templateOrigin(GameTestHelper helper) {
+        // Helper coordinates are relative to the controller, not the NBT placement origin.
+        helper.assertBlockPresent(Blocks.STRUCTURE_BLOCK, BlockPos.ZERO);
+        if (!(helper.getBlockEntity(BlockPos.ZERO) instanceof StructureBlockEntity controller)) {
+            throw new IllegalStateException("GameTest structure controller missing");
+        }
+        return controller.getStructurePos();
     }
 }
