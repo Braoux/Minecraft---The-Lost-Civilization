@@ -15,8 +15,11 @@ humaine ou l'adoption d'une version. Le code de sortie est 0 si valide, 2 sinon.
   (`source`, pas le journal brut), une catégorie et un résultat `pass` ou `fail`.
   Un état du monde ou une mesure matérielle exige en plus un témoin ou un protocole
   de référence (`control`). Un journal serveur atteste seulement du signal déclaré.
-- LAB-03 réel reste à qualifier. Pour un `pass`, renseigner l'état du monde d'un vrai
-  serveur pour `powered-motion` et `restart-persistence`, pas deux marqueurs de journal.
+- LAB-03 agrégé reste au plus `partial` après une observation serveur : une preuve
+  serveur seule ne couvre pas les interactions à deux joueurs. Le format v1 refuse
+  `pass` pour LAB-03. Pour le sous-scénario `LAB-03-SERVER`, un `pass` exige l'état
+  du monde d'un vrai serveur pour `powered-motion` et `restart-persistence`, pas
+  deux marqueurs de journal.
   Les identifiants ne sont pas un substitut à l'inspection des preuves.
 
 Vérifications hors jeu : `python3 -B tests/test_qualification_report.py`.
