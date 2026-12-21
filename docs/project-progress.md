@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-21 — Début de la première ouverture
+
+- Priorité produit actée dans [#71](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/71) : une ouverture jouable avant la qualification générale des mods. Le premier vol est conçu pour quatre joueurs actifs ; aucun vol adopté ni validé.
+- [#73](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/73) clos : déroulé et plan de conception prêts, hors dépôt public. [#74](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/74) clos : première interaction exécutée sur Minecraft Java 1.21.1 sans mod, avec répétition après redémarrage. Vérification serveur, pas une partie avec joueurs.
+- [#75](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) en cours : premier monde d’essai privé empaqueté puis ouvert depuis l’archive dans un dossier distinct ; Vanilla seul et interaction conservée. Ce n’est ni le parcours complet ni une preuve client. Prochain pas : une entrée naturelle en survie et un parcours de bout en bout.
+- [#72](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/72) intégré : carnet facultatif sur données fictives, contrôles hors jeu seulement. Le [résultat sans mesures exploitables du test de traction](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) est conservé sans relance : cette preuve n’est pas nécessaire à l’ouverture.
+
 ## 2026-12-21 — Reprise : traction, dimensions et extensions
 
 - **Tests réels sur runner éphémère.** Rétention : [2/2 tests requis, quatre pneus conservés après assemblage](../tests/reports/gametest-assembled-tire-ci-2026-12-21.md). Persistance : [deux démarrages, deux sentinelles relues sans réécriture](qa/orbit-headless-evidence.md). Ni déplacement sous motorisation, ni trajet joueur, ni rendu validés par ces deux essais.
