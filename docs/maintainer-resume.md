@@ -14,10 +14,9 @@
 
 | Priorité | Axe | Preuve suivante ou décision technique |
 |---|---|---|
-| P0 | [Automatisation QA #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32) | Rendre les essais autorisés reproductibles sur hôtes temporaires du dépôt, ne jamais confier de PR publique à un runner personnel, améliorer diagnostics et planification limitée. |
-| P0 | [Traction #38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) | Vérifier les pneus effectivement reconnus avant et après assemblage, puis mesurer la course X/Z contre un témoin non alimenté. API ABI vérifiées, dynamique réelle non validée. |
-| P0 | [Narration, exploration et extensions #56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) | Prototyper le contrôle hors jeu sur données strictement fictives ; définir migration et espace séparément. La bible et les données de campagne ne sont pas dans ce dépôt public. |
-| P1 | [Laboratoire #4](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4) et [licences #3](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) | Contrôles de passager/clients, charge et rendu, essais indépendants des profils optionnels. Aucun pack ou monde de production activé sans validation. |
+| P0 | [Première boucle de campagne #56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) | Mettre en jeu une ouverture Vanilla+ d’exploration et de coopération. La bible et les données de campagne restent privées ; le dépôt public ne reçoit que les mécanismes et les données factices. |
+| En soutien | [QA #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32), [traction #38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) | Exécuter un test ciblé s’il lève un blocage du prochain parcours jouable. Les quatre pneus restent après assemblage ; cette preuve ne vaut pas déplacement. Pas de relance d’un test inchangé pour le rendre vert. |
+| Selon le parcours | [Premier vol à quatre](design/first-crewed-spaceflight.md), [laboratoire #4](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4) et [licences #3](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) | Traiter vol, passagers, extensions et rendu au moment où le parcours l’exige, hors sauvegarde des joueurs. Pas de qualification exhaustive avant l’ouverture. |
 
 ## Derniers constats vérifiés
 
