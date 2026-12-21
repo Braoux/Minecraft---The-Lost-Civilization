@@ -4,7 +4,7 @@ Exécutez `python3 pack/build.py` depuis la racine, ou récupérez les deux fich
 
 ## Même archive côté serveur
 
-Acceptez les conditions Minecraft vous-même avant de démarrer. Dans `server/`, configurez `.env` comme dans le guide serveur et copiez le même fichier que celui donné au client sous `lab-pack.mrpack`. Utilisez un nom de projet distinct pour chaque monde jetable (`tlc-create` ou `tlc-core`) et lancez un seul profil à la fois sur le même port.
+Vérifiez que le moteur Docker local est au moins en version 28.0.0 et utilisez un terminal sans variables de laboratoire héritées, conformément au [guide serveur](../server/README.md). Acceptez les conditions Minecraft vous-même avant de démarrer. Dans `server/`, configurez `.env` comme dans le guide serveur et copiez le même fichier que celui donné au client sous `lab-pack.mrpack`. Utilisez un nom de projet distinct pour chaque monde jetable (`tlc-create` ou `tlc-core`) et lancez un seul profil à la fois sur le même port.
 
 ```sh
 docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml config --quiet

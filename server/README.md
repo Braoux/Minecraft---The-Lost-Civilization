@@ -2,8 +2,8 @@
 
 Premier jalon LAB-01, sans aucun mod ni shader. N’utilisez pas le monde définitif. Aucun démarrage ni accès public n’a été effectué.
 
-1. Installer Docker et Compose v2 si ce n’est pas déjà fait. Dans `server/`, copier `.env.example` vers `.env` et compléter `WHITELIST` avec vos pseudos Minecraft Java séparés par des virgules.
-2. En laissant `EULA=FALSE`, exécuter `docker compose config --quiet`. Cette vérification ne démarre rien.
+1. Utiliser Docker Engine **28.0.0 minimum** et Compose v2, avec le moteur Docker local. Vérifier la version serveur avec `docker version --format '{{.Server.Version}}'` (Docker Desktop inclus). [Avant 28.0.0, Docker indique qu’un autre hôte du même réseau local peut joindre certains ports publiés sur localhost](https://docs.docker.com/engine/network/port-publishing/). Ne pas démarrer sur une version plus ancienne. Dans `server/`, copier `.env.example` vers `.env` et compléter `WHITELIST` avec vos pseudos Minecraft Java séparés par des virgules.
+2. Utiliser un terminal sans variables `EULA`, `WHITELIST` ou `MEMORY` héritées (les variables du terminal priment sur `.env`). En laissant `EULA=FALSE` dans `.env`, exécuter `docker compose config --quiet`. Cette vérification ne démarre rien.
 3. Lire et accepter personnellement https://www.minecraft.net/eula avant de passer `EULA` à `TRUE`. Ne pas démarrer sinon. Une fois prêt, lancer `docker compose up -d` puis `docker compose logs -f minecraft`; relever la version et la ligne de disponibilité `Done`.
 4. Dans un profil client indépendant avec Java 21, utiliser Minecraft Java 1.21.1 et NeoForge 21.1.268, sans mod ni shader. Depuis la machine hôte, se connecter à `127.0.0.1:25565` avec un compte présent dans la liste. Le port est limité à la boucle locale : n’ouvrez pas le port pour ce test.
 5. Arrêter avec `docker compose stop`; la commande ne supprime pas le monde. Ne pas utiliser `down -v` sauf destruction volontaire du laboratoire. Pour un monde de test distinct, choisir explicitement un autre nom de projet avec `docker compose -p <nom> …` sur chaque commande, sans démarrer simultanément deux instances sur le même port.
