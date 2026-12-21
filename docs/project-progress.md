@@ -57,3 +57,7 @@ Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’
 
 - Fusionné : laboratoire et packs (#6/#9), retours et matrice (#8), parité (#16), outil de restauration hors ligne (#13), modèle du carnet (#12), [protocole groupé et graphismes (#17)](../tests/next-local-session.md), qualification sur documentation du premier mod de cuisine (#18). #3 et #4 restent ouverts ; #7, #10 et #11 sont clos pour leur périmètre exact.
 - Toujours expérimentaux, hors du pack par défaut : Deep Seas et Sodium (#14), datapack Pionniers (#15). Aucun JAR tiers redistribué. Le passage à deux joueurs, la restauration de la copie en jeu et le rendu sur GTX 1660 Ti sont des vérifications séparées.
+
+## Reprise autonome
+
+Pour reprendre à une autre session, commencer par [le guide du mainteneur](maintainer-resume.md), relire les dernières preuves du dépôt, puis choisir une action bornée et vérifiable. Le public et le privé restent séparés : ne pas verser de contenu narratif dans ce journal.
