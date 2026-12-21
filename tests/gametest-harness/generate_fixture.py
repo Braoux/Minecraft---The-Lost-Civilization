@@ -50,3 +50,22 @@ if __name__ == "__main__":
         tire_path.write_bytes(gzip.compress(tire_payload, mtime=0))
     else:
         tire_path.unlink(missing_ok=True)
+
+    traction_path = path.with_name("traction_probe_pad.nbt")
+    if "--traction-probe" in sys.argv[2:]:
+        # Two identical pads, 7 air blocks apart; no entities or world data.
+        def traction_block(x, y, z):
+            floor = y == 0 and (x < 15 or x >= 22)
+            return tag(9, "pos", seq(3, [i(x), i(y), i(z)])) + tag(3, "state", i(int(not floor))) + b"\0"
+        traction_payload = tag(10, "", b"".join([
+            tag(3, "DataVersion", i(3955)),
+            tag(9, "size", seq(3, [i(37), i(4), i(15)])),
+            tag(9, "palette", seq(10, [tag(8, "Name", utf(block_id)) + b"\0"
+                                      for block_id in ("minecraft:stone", "minecraft:air")])),
+            tag(9, "blocks", seq(10, [traction_block(x, y, z)
+                                    for y in range(4) for z in range(15) for x in range(37)])),
+            tag(9, "entities", seq(10, [])),
+        ]) + b"\0")
+        traction_path.write_bytes(gzip.compress(traction_payload, mtime=0))
+    else:
+        traction_path.unlink(missing_ok=True)
