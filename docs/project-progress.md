@@ -1,0 +1,55 @@
+# Journal de reprise
+
+## 2026-12-21 — Reprise du laboratoire v0.2.0
+
+- Socle adopté : [constitution v0.1.0 (#1)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/1) et [cahier des charges (#5)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/5), 45 exigences. Le statut historique en tête des documents n’est pas à lui seul un indicateur de fusion.
+- [Qualification des versions et licences (#3)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) et [laboratoire (#4)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4) ouverts. Le [laboratoire (#6)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/6) est une PR de travail. Lire les résultats au dernier commit de la PR, pas seulement la description d’origine.
+- Cible candidate : Minecraft Java 1.21.1, NeoForge et Java 21. Ordre : serveur de base, Create, Sable/Aeronautics sans shaders ; ensuite seulement Deep Seas, optimisation puis shaders. Pas de deuxième moteur physique dans le socle. Aucun monde définitif, accès public, achat ou service hébergé.
+
+## Ce qui constitue une preuve
+
+| Porte | Ce qui peut la franchir | Ce que cela ne prouve pas |
+|---|---|---|
+| Artefacts | Versions publiées exactes + dépendances et licences, empreintes vérifiées | Compatibilité à l’exécution |
+| Préflight | Configuration Compose valide, serveur limité à l’interface locale, whitelist, versions exactes, EULA inactive au repos | Démarrage Minecraft |
+| Démarrage | Monde jetable, après acceptation de l’EULA par l’opérateur ; versions et logs conservés | Connexion authentifiée ni jeu à plusieurs |
+| Premier jeu | Client importable et authentifié ; reconnexion et persistance ; deux joueurs à bord d’un véhicule, pas juste deux connexions | Stabilité quatre joueurs ni performances |
+| Qualité du groupe | Charge et endurance selon le protocole ; scène 1080p identique avec et sans shader sur les PC concernés | Qualité de toutes les scènes ou du monde définitif |
+
+Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’un build ou d’un démarrage à blanc. Le premier test utilisateur pertinent doit arriver avec un commit précis, la commande, le résultat attendu et un retour simple, sans publier de pseudonymes ni de logs sensibles. Les tests de performance sur le matériel de Sara restent distincts des vérifications de serveur et ne sont pas un préalable aux contrôles sans jeu.
+
+### Point de contrôle de la reprise
+
+- [CI du préflight LAB-00](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50814919094) verte au commit `cd203ea426b830112421d51b9aa4cbb0e29c4ec4` de la PR #6. C’est une validation du rendu de configuration, pas un serveur NeoForge lancé. Le journal de CI fait foi sur les sous-étapes testées.
+- La distribution de test privilégie une archive `.mrpack` sans dépendances intégrées (noms, URL de l’éditeur, empreintes, côtés client/serveur). Packwiz reste une option de maintenance si le volume justifie une seconde couche. Ne pas introduire deux formats sources.
+- Pas de demande de test graphique à ce stade. Préparer d’abord la configuration et le pack vérifiables ; ensuite, demander un premier démarrage local sur monde jetable, après l’acceptation personnelle de la licence, et garder la connexion en jeu comme résultat distinct.
+
+### Rendu 1080p : protocole à préparer avant le test matériel
+
+- Comparer d’abord sans shader, puis avec un seul shader léger. Même version du pack, même fenêtre 1920 × 1080, même distance de rendu/simulation et même itinéraire. Noter CPU, GPU, mémoire allouée et version du pilote sans publier de données privées.
+- Dans une copie du monde de laboratoire, chauffer les chunks et les shaders au premier passage. Mesurer ensuite trois passages d’une minute sur le même trajet : rive, intérieur du foyer, puis structure en mouvement. Noter les moyennes et les 1 % bas par passage si des temps d’image ont été capturés ; un compteur instantané ne remplace pas ces mesures. Consigner séparément les artefacts visuels (eau, surfaces, cockpit ou ballon).
+- Prioriser le PC minimal avant toute optimisation esthétique. Si le profil léger échoue, conserver le profil sans shaders et isoler la cause avant de changer plusieurs réglages. L’absence de différence de recettes et d’accès entre profils reste un critère séparé (REQ-029).
+
+### Assemblage du pack de laboratoire
+
+- [PR #9](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/9) empilée sur #6 : deux variantes sans shaders, Create seul et Create/Sable/Aeronautics. Les trois JAR officiels ont été contrôlés par taille, empreintes et métadonnées déclarées, mais aucun n’a été exécuté.
+- [CI du pack](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815421726) verte pour `5e158fb08a9a97fb11ef02236dc6d50d5a94f61e` : compare les archives produites deux fois, valide le montage local en lecture seule et publie les `.mrpack` de test. Ce test n’importe pas le pack dans un vrai client.
+- [Run du guide durci](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815375864) : préflight LAB-00 vert sur `2a1f9ed42c799aef81c1bb23cd60259c876993e9`. Docker Engine 28+ requis avant démarrage sur boucle locale. Archive du profil Core non exigée pour LAB-01 : démarrage NeoForge sans mod et connexion en local d’abord, puis ajout des couches une par une.
+
+## 2026-12-21 — LAB-01 : première connexion locale
+
+**Résultat rapporté par l’opérateur : serveur prêt (Done) et connexion locale réussie.** Référence mise à disposition pour le test : `2a1f9ed42c799aef81c1bb23cd60259c876993e9` (LAB-01, NeoForge seul). Aucun log ni inventaire matériel collecté. La preuve porte sur le démarrage et la connexion rapportés, pas sur la persistance, la charge ou la compatibilité des mods.
+
+### LAB-02 — Create seul
+
+1. Arrêter le serveur LAB-01 sans supprimer son volume. Récupérer le [code exact de LAB-02](https://github.com/Braoux/Minecraft---The-Lost-Civilization/tree/5e158fb08a9a97fb11ef02236dc6d50d5a94f61e) et l’[artefact CI](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/50815421726/artifacts/17443567124). Extraire le ZIP extérieur, pas le fichier `.mrpack`. Importer `tlc-lab-create.mrpack` comme instance client séparée, sans modifier le profil de LAB-01.
+2. En gardant la configuration locale du premier test, copier **la même archive** dans le nouveau répertoire `server/` sous `lab-pack.mrpack`, et réutiliser le `.env` local sans le publier. Employer le projet Compose `tlc-create` (volume séparé) et l’override `compose.pack.yaml`. Le serveur reste joignable exclusivement à `127.0.0.1:25565` sur l’hôte.
+3. Vérifier démarrage, connexion du profil Create et fonctionnement d’un mécanisme simple : une roue à eau entraîne un arbre. Si possible, arrêter proprement, relancer et constater que le mécanisme est toujours présent. Relever séparément mécanique, persistance et train à deux (non demandé pour le premier essai). En cas d’échec, noter la première erreur et ne pas ajouter Sable, Aeronautics ou shaders.
+
+### Résultats opérateur et incident de manifeste
+
+- LAB-01 validé : Minecraft 1.21.1 / NeoForge 21.1.268, démarrage Docker et connexion locale Prism. Le rapport serveur garde la trace de l’incident Maven HTTP 502 et de l’installateur officiel local en lecture seule.
+- LAB-02 validé : pack Create côté client et serveur, connexion réussie et rotation mécanique avec roue à eau, arbres et engrenages. Aucun test de train ou de reprise du monde rapporté.
+- LAB-03 partiel : versions 6.0.10 / 2.0.6 / 1.3.3, démarrage et connexion du client moddé, pièces disponibles et véhicule terrestre initial construit. Assemblage physique, moteur, conduite, passager, changement de chunks et persistance restent non testés.
+- Incident résolu : le serveur Core montait le manifeste Create seul, d’où une erreur attribuée à NeoForge. Copie du fichier Core sous le nom attendu, recréation du conteneur Core et reconnexion réussie. Ne pas supprimer le volume pour ce diagnostic.
+- Regrouper les essais humains : assembler et déplacer un véhicule sur monde jetable, embarquer un deuxième joueur si accessible sans ouverture publique, passer une frontière de chunks, reconnecter et redémarrer. Préparer séparément les profils graphiques et la qualification sous-marine ; ne pas réclamer un nouveau test avant que les prérequis soient prêts.
