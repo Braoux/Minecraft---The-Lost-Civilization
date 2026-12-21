@@ -1,0 +1,10 @@
+Synthetic transcript; never an actual run.
+TLC_GAMETEST_NETNS_LOOPBACK_ONLY
+[00:00:00] [Server thread/INFO] [minecraft/GameTestServer]: All 5 required tests passed :)
+[STDOUT] TLC_FUEL_CORE_IDS=create,sable,aeronautics_bundled,flywheel,ponder,sablecompanion,veil,aeronautics,offroad,simulated
+[STDOUT] TLC_FUEL_OBSERVATION tick=20 coal=true lit=true
+[STDOUT] TLC_FUEL_OBSERVATION tick=20 coal=false lit=false
+[STDOUT] TLC_WHEEL_OBSERVATION tick=40 coal=true generated_rpm=-32.000 engine_rpm=-32.000 mount_rpm=32.000
+[STDOUT] TLC_WHEEL_OBSERVATION tick=41 coal=true generated_rpm=-32.000 engine_rpm=32.000 mount_rpm=-32.000
+[STDOUT] TLC_WHEEL_OBSERVATION tick=40 coal=false generated_rpm=0.000 engine_rpm=-0.000 mount_rpm=0.000
+[STDOUT] TLC_WHEEL_OBSERVATION tick=41 coal=false generated_rpm=0.000 engine_rpm=0.000 mount_rpm=-0.000
