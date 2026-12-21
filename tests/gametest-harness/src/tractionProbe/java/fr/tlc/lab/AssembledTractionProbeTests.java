@@ -1,6 +1,7 @@
 package fr.tlc.lab;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -49,11 +50,16 @@ public final class AssembledTractionProbeTests {
     @GameTest(template = "traction_probe_pad", timeoutTicks = 170)
     public static void coalPropelsAssembledRigAgainstUnpoweredControl(GameTestHelper helper)
             throws ReflectiveOperationException {
+        Object container = Class.forName(SABLE + "api.sublevel.SubLevelContainer")
+                .getMethod("getContainer", ServerLevel.class).invoke(null, helper.getLevel());
+        helper.assertTrue(container != null && loaded(container).isEmpty() && occupied(container) == 0,
+                "traction inconclusive: dimension must be fresh with no occupied Sable plots");
         BlockPos pad = PadTests.templateOrigin(helper);
         Rig powered = assemble(helper, pad.offset(6, 1, 6));
         Rig control = assemble(helper, pad.offset(28, 1, 6));
         helper.assertTrue(!powered.id.equals(control.id) && !powered.center.equals(control.center),
                 "candidate and control must occupy distinct Sable identities and plots");
+        assertPair(helper, container, powered, control);
         for (int i = 0; i < WHEELS.length; i++) {
             helper.assertTrue(ItemStack.matches(powered.tires.get(i), control.tires.get(i)),
                     "candidate/control original tires differ");
@@ -61,10 +67,12 @@ public final class AssembledTractionProbeTests {
 
         Pose[] settle = new Pose[2];
         Pose[] start = new Pose[2];
+        Pose[] firstPowered = new Pose[1];
         for (int scheduled = STABLE_BEGIN; scheduled <= END; scheduled++) {
             final int tick = scheduled;
             helper.runAtTickTime(tick, () -> {
                 helper.assertTrue(helper.getLevel().players().isEmpty(), "player interference is not allowed");
+                assertPair(helper, container, powered, control);
                 Pose a = sample(helper, powered);
                 Pose b = sample(helper, control);
                 helper.assertTrue(a.horizontalFrom(b) > 10.0, "test lanes are no longer disjoint");
@@ -90,12 +98,15 @@ public final class AssembledTractionProbeTests {
                             "unfueled control drifted outside its permitted window");
                     if (tick == POWER || tick == END) {
                         Drive poweredDrive = engineState(helper, powered, true);
+                        if (tick == POWER) firstPowered[0] = a;
                         log(tick, powered, a, a.horizontalFrom(start[0]), poweredDrive, true);
                         log(tick, control, b, b.horizontalFrom(start[1]), controlDrive, false);
                     }
                     if (tick == END) {
+                        System.out.printf(Locale.ROOT, "TLC_TRACTION_DIAGNOSTIC from=60 to=140 horizontal=%.5f%n",
+                                a.horizontalFrom(firstPowered[0]));
                         helper.assertTrue(a.horizontalFrom(start[0]) >= MIN_POWERED_TRAVEL,
-                                "engine and mount RPM did not establish sufficient real X/Z movement");
+                                "insufficient X/Z endpoint displacement despite verified RPM samples");
                         helper.succeed();
                     }
                 }
@@ -167,6 +178,22 @@ public final class AssembledTractionProbeTests {
         return new Rig(body, id, anchor, center, List.copyOf(tires), component);
     }
 
+    private static List<?> loaded(Object container) {
+        return (List<?>) call(container, "getAllSubLevels");
+    }
+
+    private static int occupied(Object container) {
+        return ((BitSet) call(container, "getOccupancy")).cardinality();
+    }
+
+    private static void assertPair(GameTestHelper helper, Object container, Rig powered, Rig control) {
+        List<?> rigs = loaded(container);
+        helper.assertTrue(occupied(container) == 2 && rigs.size() == 2
+                        && rigs.stream().anyMatch(x -> x == powered.body)
+                        && rigs.stream().anyMatch(x -> x == control.body),
+                "traction inconclusive: expected exactly the two original loaded/occupied Sable plots");
+    }
+
     private static Pose sample(GameTestHelper helper, Rig rig) {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(rig.id.equals(call(rig.body, "getUniqueId")) && !(boolean) call(rig.body, "isRemoved")
@@ -186,7 +213,7 @@ public final class AssembledTractionProbeTests {
         Pose p = new Pose(number(vector, "x"), number(vector, "y"), number(vector, "z"));
         helper.assertTrue(Math.abs(p.x - rig.anchor.getX()) <= LANE_RADIUS
                 && Math.abs(p.z - rig.anchor.getZ()) <= LANE_RADIUS
-                && Math.abs(p.y - rig.anchor.getY()) <= 3.0, "rig left its bounded lane");
+                && Math.abs(p.y - rig.anchor.getY()) <= 3.0, "traction inconclusive: rig exited finite lane; enlarge fixture before estimating motion");
         var lane = new AABB(rig.anchor.getX() - 7, rig.anchor.getY() - 2, rig.anchor.getZ() - 7,
                 rig.anchor.getX() + 8, rig.anchor.getY() + 6, rig.anchor.getZ() + 8);
         helper.assertTrue(level.getEntitiesOfClass(Entity.class, lane).isEmpty(),
@@ -196,7 +223,7 @@ public final class AssembledTractionProbeTests {
                 BlockPos floor = BlockPos.containing(p.x, rig.anchor.getY() - 1, p.z).offset(x, 0, z);
                 helper.assertTrue(level.getBlockState(floor).is(Blocks.STONE)
                         && level.getBlockState(floor.above()).isAir()
-                        && level.getBlockState(floor.above(2)).isAir(), "floor or obstacle changed beneath rig");
+                        && level.getBlockState(floor.above(2)).isAir(), "traction inconclusive: sampled floor or clearance changed");
             }
         }
         return p;
