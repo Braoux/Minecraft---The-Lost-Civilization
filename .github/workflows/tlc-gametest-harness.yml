@@ -30,6 +30,12 @@ jobs:
             echo 'Powered probe unexpectedly present in default harness' >&2
             exit 1
           fi
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/WheelRpmProbeTests.class'; then
+              echo "Wheel RPM probe leaked into default build" >&2
+              exit 1
+          fi
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcPoweredProbe=true
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/EngineFuelProbeTests.class'
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon -PtlcPoweredProbe=true compileJava
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcWheelProbe=true
+          jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/WheelRpmProbeTests.class'
