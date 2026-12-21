@@ -1,0 +1,35 @@
+"""Write a tiny, original Minecraft structure template with a deterministic gzip header."""
+import gzip
+from pathlib import Path
+import struct
+import sys
+
+def utf(s):
+    b = s.encode("utf-8")
+    return struct.pack(">H", len(b)) + b
+
+def tag(kind, name, data):
+    return bytes([kind]) + utf(name) + data
+
+def i(value):
+    return struct.pack(">i", value)
+
+def seq(kind, entries):
+    return bytes([kind]) + i(len(entries)) + b"".join(entries)
+
+def block(x, state):
+    return tag(9, "pos", seq(3, [i(x), i(0), i(0)])) + tag(3, "state", i(state)) + b"\0"
+
+payload = tag(10, "", b"".join([
+    tag(3, "DataVersion", i(3955)),
+    tag(9, "size", seq(3, [i(3), i(1), i(1)])),
+    tag(9, "palette", seq(10, [tag(8, "Name", utf(id_)) + b"\0"
+                                for id_ in ("minecraft:stone", "minecraft:air")])),
+    tag(9, "blocks", seq(10, [block(0, 0), block(1, 1), block(2, 1)])),
+    tag(9, "entities", seq(10, [])),
+]) + b"\0")
+
+if __name__ == "__main__":
+    path = Path(sys.argv[1]) / "data/tlc_gametest/structure/placement_pad.nbt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(payload, mtime=0))
