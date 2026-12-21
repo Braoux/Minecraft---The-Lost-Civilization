@@ -20,3 +20,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B tests/test_qualification_report.py
+      - name: Validate committed CI reports
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for report in tests/reports/*-ci-*.json; do
+            python3 -B tools/qualification-report.py < "$report"
+          done
