@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Restauration du runtime privé et preuve native locale
+
+- #162 : serveur NeoForge exact restauré par installer officiel + proxy configuré, source Java privée compilée contre classes exactes installées. Pose puis réouverture, témoin sans travaux puis réouverture (4 processus privés, tous exit zéro et marqueurs stricts), 12 ajouts, 254 observations, 35 arêtes de gabarit revérifiées. Garde absolue refusée : écarts feuilles hors scène ; contrôle apparié après deux boots = 12 blocs attendus, zéro autre état bloc/chunk ajouté ou retiré, mais différences sur quatre entités de bloc existantes hors emprise. [Rapport](../tests/reports/private-material-observation-proof-2026-12-22.md). Deltas privés restaurés exactement, original et #75 intacts. Preuve native locale uniquement, **pas** de promotion, qualité humaine non testée. Prochaine vérification A/A si utile, sans normaliser les différences. #162 ouvert.
+
 ## 2026-12-22 — Contenu d'auteur et préparation matérielle
 
 - #191 : [#194](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/194), [CI 51140531967](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51140531967) success. Huit assets privés rédigés en français, 14 exigences déclarées non vérifiées, deux exports identiques; négatif sans écho, mode local 0600 et non-écrasement. Source et bundle privé durable hors dépôt, non installé/non adopté, pas de test de rendu ou joueur. Préserver #75.

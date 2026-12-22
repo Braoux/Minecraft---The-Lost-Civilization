@@ -23,10 +23,10 @@ Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou port
 | P0-02 | #32 QA autonome | Preuves ciblées pour #123 et les tranches jouables ; tests transversaux, aucune validation inventée. |
 | P0-03 | #75 Première aventure | Candidat privé figé, essai humain à l'aveugle quand disponible ; aucune attente bloquante ni modification du candidat. |
 | P1-01 | R&D game design (socle #124 clos) | Enrichissement transversal dans les lots actifs, #177 deux fiches révisées/évaluées, v9 corridor-inspectable ; ne pas retarder une tâche P0. |
-| P1-02 | #56 Campagne extensible | Contrats génériques et canon privé ; #173/#187 modèles et raccord inactif clos, #184 banc matériel natif clos et #191 contenu privé à valider ; #156 préimplantation close, #162 copie revalidée mais pose/native à faire hors environnement public ; prototypes conservés. |
+| P1-02 | #56 Campagne extensible | Contrats génériques et canon privé ; #173/#187 modèles et raccord inactif clos, #184 banc matériel natif clos et #191 contenu privé à valider ; #156 préimplantation close, #162 pose privée et lecture à froid prouvées au périmètre local mais garde de promotion refusée ; #191 lot de contenu privé exporté, non installé ; prototypes conservés. |
 | P1-03 | Carte commune et liaisons (#118 clos au périmètre géométrique) | Réutiliser preuves géométriques sur copie, orienter les nouvelles implantations par #123, aucune conduite/durée qualifiée. |
 | P1-04 | #38 Propulsion réelle | Diagnostic et témoin ; accélérer la sous-preuve si elle bloque un lot de #123/#120. |
-| P1-05 | #120 Expéditions à quatre | Quatre fonctions actives, première traversée physique, incident et progression ; exercice #190 en préparation sans crédit de trajet. |
+| P1-05 | #120 Expéditions à quatre | Quatre fonctions actives, première traversée physique, incident et progression ; exercice #190 natif partiel prouvé, sans crédit de trajet ni joueur. |
 | P2-01 | #3 Socle et licences | Qualification générale ; toute obligation de licence d'un artefact livré est une porte bloquante à traiter immédiatement. |
 | P2-02 | #4 Laboratoire global | Préuves ciblées d'abord ; endurance, quatre joueurs et graphisme selon disponibilité. |
 | P2-03 | #121 Archétypes narratifs | Contrat puis prototype, après les fondations nécessaires ; ne pas modifier le candidat #75. |

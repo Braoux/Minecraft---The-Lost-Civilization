@@ -31,3 +31,5 @@
 ## Limites d’exploitation
 
 Budget nul sans autorisation, pas de nouveau service ni nouvelle permission par défaut, pas de serveur public, pas de sauvegarde personnelle utilisée, pas de dépôt public pour le canon, pas de redistribution de JAR ou assets tiers. Les lancements réels se limitent à des hôtes temporaires, une révision vérifiée et une licence autorisée pour le projet ; aucune autorisation générale pour une autre licence, aucun exécuteur auto-hébergé ouvert aux forks. Les validations de vrai client, de joueurs humains et de GTX 1660 Ti sont à regrouper seulement quand le protocole est mûr.
+
+**Dernière preuve privée #162 :** pose et lecture à froid sur copie locales réussies, contrôle apparié deux boots exact pour les 12 états de blocs voulus ; garde globale refusée (entités de bloc hors emprise). Original et #75 intacts, deltas privés restaurés à l'identique, pas de promotion. #190 banc matériel et #191 contenu privé clos à leurs périmètres, vraie expérience/transport restent à réaliser.
