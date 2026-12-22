@@ -1,0 +1,33 @@
+name: Atlas synthetic corridor fixture (compile only)
+
+on:
+  pull_request:
+    paths:
+      - 'tests/atlas-corridor-fixture/**'
+      - 'runtime/atlas/**'
+      - '.github/workflows/atlas-corridor-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/atlas-corridor-fixture/test_build.py
+      - run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Compile only; never start a world
+        run: |
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p runtime/atlas --no-daemon clean jar
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/atlas-corridor-fixture --no-daemon clean jar
+          jar tf tests/atlas-corridor-fixture/build/libs/tlc-synthetic-corridor-proof-0.1.0.jar | grep -Fx 'fr/tlc/proof/RuntimeProof.class'

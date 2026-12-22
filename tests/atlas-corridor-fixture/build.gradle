@@ -1,0 +1,21 @@
+plugins {
+ id 'java'
+ id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.proof'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+ version = '21.1.268'
+ mods { tlc_atlas_proof { sourceSet(sourceSets.main) } }
+ runs {
+  server {
+   type = 'server'
+   systemProperty "tlc.runtimeProofMode", providers.gradleProperty("runtimeProofMode").getOrElse("disabled")
+   systemProperty "tlc.syntheticProofEnabled", providers.gradleProperty("syntheticProofEnabled").getOrElse("false")
+   jvmArguments.addAll(['-Xms1G','-Xmx3G'])
+  }
+ }
+}
+dependencies { runtimeOnly files('../../runtime/atlas/build/libs/tlc-atlas-runtime-0.1.2.jar') }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
