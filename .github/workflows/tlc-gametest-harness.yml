@@ -26,7 +26,7 @@ jobs:
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/placement_pad.nbt'
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/PadTests.class'
-          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/ReconstructionProbeTests\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$)'; then
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/ReconstructionProbeTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$)'; then
             echo 'Reconstruction probe unexpectedly present in default harness' >&2
             exit 1
           fi
@@ -61,3 +61,8 @@ jobs:
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcReconstructionProbe=true
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/ReconstructionProbeTests.class'
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/reconstruction_probe_pad.nbt'
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcReconstructionProbe=false
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/ReconstructionProbeTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$)'; then
+            echo 'Reconstruction probe leaked after non-clean opt-out' >&2
+            exit 1
+          fi

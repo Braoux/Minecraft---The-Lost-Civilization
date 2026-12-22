@@ -114,6 +114,7 @@ public final class ReconstructionProbeTests {
         untouched(level, c, barrel, new ItemStack(Items.STONE));
         require(exact(level, c.target(), Blocks.STONE) && exact(level, c.foundation(), Blocks.STONE)
             && exact(level, c.witness(), Blocks.AIR), "replay changed footprint");
+        System.out.println("TLC_RECONSTRUCTION_PROBE_PASS draws-one-and-rejects-replay");
         h.succeed();
     }
 
@@ -133,6 +134,7 @@ public final class ReconstructionProbeTests {
         barrel.setItem(0, new ItemStack(Items.STONE));
         require(placeOne(level, origin) && exact(level, c.target(), Blocks.STONE), "last item placement failed");
         untouched(level, c, barrel, ItemStack.EMPTY);
+        System.out.println("TLC_RECONSTRUCTION_PROBE_PASS rejects-invalid-stock");
         h.succeed();
     }
 
@@ -146,6 +148,7 @@ public final class ReconstructionProbeTests {
         untouched(level, c, barrel, stock);
         require(exact(level, c.target(), Blocks.DIRT) && exact(level, c.foundation(), Blocks.STONE)
             && exact(level, c.witness(), Blocks.AIR), "late conflict changed footprint");
+        System.out.println("TLC_RECONSTRUCTION_PROBE_PASS refuses-late-target");
         h.succeed();
     }
 
@@ -165,6 +168,7 @@ public final class ReconstructionProbeTests {
         untouched(level, c, barrel, stock);
         require(exact(level, c.target(), Blocks.AIR) && exact(level, c.foundation(), Blocks.STONE)
             && exact(level, c.witness(), Blocks.DIRT), "witness refusal changed footprint");
+        System.out.println("TLC_RECONSTRUCTION_PROBE_PASS refuses-foundation-and-witness");
         h.succeed();
     }
 }
