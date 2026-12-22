@@ -34,7 +34,7 @@ public final class SharedPhaseNotes {
     private record Key(UUID actor,long phase,Post post){}
     private static final class Connection {
         final Object identity;
-        long lastTick=-1;
+        long lastTick=-1,lastOrdinal=-1;
         Offer pending;
         Connection(Object identity){this.identity=identity;}
     }
@@ -65,19 +65,19 @@ public final class SharedPhaseNotes {
     }
 
     /** Only the host's ordered authoritative local witness (from TrialClock.witness plus actual sight). */
-    public Optional<Offer> offer(UUID actor,Object connection,Token token,Post post,Value reading,long tick){
+    public Optional<Offer> offer(UUID actor,Object connection,Token token,Post post,Value reading,long tick,long ordinal){
         var c=active(actor,connection);
         if(c==null||token==null||!trial.equals(token.trial())||post==null||reading==null||
-                reading==Value.UNKNOWN||token.phase()<latestPhase||tick<0||tick<=c.lastTick)return Optional.empty();
-        c.lastTick=tick;c.pending=null;latestPhase=token.phase();
+                reading==Value.UNKNOWN||token.phase()<latestPhase||tick<0||tick<c.lastTick||ordinal<0||ordinal<=c.lastOrdinal)return Optional.empty();
+        c.lastTick=tick;c.lastOrdinal=ordinal;c.pending=null;latestPhase=token.phase();
         c.pending=new Offer(token,post,reading,tick);
         return Optional.of(c.pending);
     }
     /** Authoritative unknown: no qualified token is expected. Invalid/stale/foreign inputs cannot purge. */
-    public Change unknown(UUID actor,Object connection,long tick){
+    public Change unknown(UUID actor,Object connection,long tick,long ordinal){
         var c=active(actor,connection);
-        if(c==null||tick<0||tick<=c.lastTick)return Change.REFUSED;
-        c.lastTick=tick;boolean had=c.pending!=null;c.pending=null;return had?Change.CHANGED:Change.UNCHANGED;
+        if(c==null||tick<0||tick<c.lastTick||ordinal<0||ordinal<=c.lastOrdinal)return Change.REFUSED;
+        c.lastTick=tick;c.lastOrdinal=ordinal;boolean had=c.pending!=null;c.pending=null;return had?Change.CHANGED:Change.UNCHANGED;
     }
 
     /** Confirm exactly the latest prepared reading, not the actor's entire diary. No replay. */
@@ -112,7 +112,11 @@ public final class SharedPhaseNotes {
     }
 
     /** Views include only voluntarily shared values. Empty phases are not announced. No exact timing or actor IDs. */
-    public List<View> shared(){
+    public Optional<List<View>> shared(UUID actor,Object connection){
+        if(active(actor,connection)==null)return Optional.empty();
+        return Optional.of(views());
+    }
+    private List<View> views(){
         var grouped=new TreeMap<Long,EnumMap<Post,EnumSet<Value>>>();
         shares.forEach((key,values)->grouped.computeIfAbsent(key.phase,k->new EnumMap<>(Post.class))
             .computeIfAbsent(key.post,p->EnumSet.noneOf(Value.class)).addAll(values));
