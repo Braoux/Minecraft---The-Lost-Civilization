@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_atlas_proof"
+version="0.1.0"
+displayName="TLC Atlas Runtime Internal Proof"
+description="Disposable test only; never include in released modpack."
+[[dependencies.tlc_atlas_proof]]
+modId="tlc_atlas"
+type="required"
+versionRange="[0.1.2]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.tlc_atlas_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_atlas_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
