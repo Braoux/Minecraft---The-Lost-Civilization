@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-22 — Incréments publics atlas, réseau et progression
+
+- #127 : runtime atlas 0.1.2, poids borné 3D de corridor, 21 assertions Java hors jeu et compilation. Pas de preuve de génération avec cette densité.
+- #129 : noyau générique de progression, carnet volontaire et horloge d'essai, 49 assertions hors jeu ; pas de joueur réel, ni synchronisation Minecraft démontrée.
+- #130 : #131 et #132 livrent le banc natif synthétique et le comparateur strict, 11 tests Python et compilation. #134 prépare un seul test sur source revue, standard hébergé isolé ; aucune génération native n'est revendiquée avant résultat effectif.
+- #133 : planificateur directionnel de tronçons préévalués, coûts distincts, seuils et retours explicites ; sept tests hors jeu dont un oracle exhaustif sur 25 mini-graphes. Il reste à raccorder le modèle à des tronçons préévalués à partir d'un relief natif et à construire/qualifier des ouvrages sur un monde jetable. Ne pas traiter une proposition de réseau comme une voie circulable ni une autorisation d'édition.
+
 ## 2026-12-22 — Incréments de développement privés et périmètre publiable
 
 Réconciliation avec la dernière révision publique : les candidats privés et les preuves restent séparés du contenu canonique. Le dépôt expose les mécanismes génériques et les fixtures synthétiques, sans graine, coordonnées, condition d'événement réelle ni archive du monde.
