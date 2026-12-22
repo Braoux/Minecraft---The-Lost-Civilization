@@ -47,7 +47,8 @@ def layer_pins(scope, cols):
 
 def compile_profiles(doc):
     fields(doc,"version scope layers observations nodes routes origin destination profile")
-    need(integer(doc["version"],1,1))
+    need(integer(doc["version"],1,2))
+    directional_costs=doc["version"]==2
     scope=doc["scope"]; fields(scope,"world dimension")
     need(valid(scope["world"],PIN) and type(scope["dimension"]) is str
          and len(scope["dimension"])<=128 and valid(scope["dimension"],DIM))
@@ -108,6 +109,18 @@ def compile_profiles(doc):
         peak_fill=max((max(0,h) for h in heights),default=0)
         wet=[row["hydrology"]=="wet" for row in layers]
         spans=sum(v and (i==0 or not wet[i-1]) for i,v in enumerate(wet))
+        # v1 includes both endpoints for historical reproducibility. v2 prices
+        # directed steps on arrival and hence never counts a split point twice.
+        if directional_costs:
+            arrivals=[y-row["relief"] for (_,y),row in zip(path[1:],layers[1:]) if row["relief"] is not None]
+            charged_cut=sum(-h for h in arrivals if h<0)
+            charged_fill=sum(h for h in arrivals if h>0)
+            wet_entries=sum(a["hydrology"]=="dry" and b["hydrology"]=="wet"
+                            for a,b in zip(layers,layers[1:]))
+            exposure=sum(row["exposure"] or 0 for row in layers[1:])
+        else:
+            charged_cut,charged_fill,wet_entries=cut,fill,spans
+            exposure=sum(row["exposure"] or 0 for row in layers)
         protections={row["protection"] for row in layers}
         water={row["hydrology"] for row in layers}
         unknown_geometry=len(heights)!=len(path) or any(row["exposure"] is None for row in layers)
@@ -116,8 +129,7 @@ def compile_profiles(doc):
         steep=up>profile["max_up"] or down>profile["max_down"]
         deep=peak_cut>profile["max_cut"] or peak_fill>profile["max_fill"]
         over=steep or deep
-        metrics=dict(length=len(path)-1,earthwork=cut+fill,structures=spans,
-                     exposure=sum(row["exposure"] or 0 for row in layers))
+        metrics=dict(length=len(path)-1,earthwork=charged_cut+charged_fill,structures=wet_entries,exposure=exposure)
         reasons=[]
         if unknown_geometry: reasons.append("unknown-relief-or-exposure")
         if protection!="clear": reasons.append("protection-"+protection)
@@ -133,12 +145,18 @@ def compile_profiles(doc):
             descent=sum(max(-v,0) for v in deltas),max_up=up,max_down=down,
             peak_cut=peak_cut,peak_fill=peak_fill,wet_runs=spans,
             metrics_complete=not unknown_geometry and "unknown" not in water,reasons=reasons))
+        if directional_costs:
+            diagnostics[-1].update(charged_cut=charged_cut,charged_fill=charged_fill,wet_entries=wet_entries)
         geometry.append(dict(id=rid, **{"from":a,"to":b}, path=path))
     graph=dict(version=1,nodes=sorted(by_name),links=sorted(links,key=lambda x:x["id"]),origin=first,destination=last,
                profile=dict(id=profile["id"],priority=priority.copy(),max_link=dict(ceilings)))
     evidence=dict(scope=scope,layers=received,profile=profile,nodes=sorted(by_name.items()),
                   routes=sorted(geometry,key=lambda x:x["id"]),graph=graph)
-    return dict(graph=graph,evidence=pin(evidence),diagnostics=sorted(diagnostics,key=lambda x:x["id"]))
+    meta={}
+    if directional_costs:
+        meta=dict(version=2,cost_model="directed-arrival")
+        evidence.update(meta)
+    return dict(graph=graph,evidence=pin(evidence),diagnostics=sorted(diagnostics,key=lambda x:x["id"]),**meta)
 
 
 def unique(items):
