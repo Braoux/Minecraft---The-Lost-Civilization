@@ -2,7 +2,7 @@
 
 | ID | Concept | Famille | État | Ticket | Tags |
 |---|---|---|---|---|---|
-| anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | évaluée | #123 | monde, anti-pattern |
+| anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | documentée | #123 | monde, anti-pattern |
 | boussole-qui-efface | Apprendre une méthode de route, puis s’en passer | exploration | documentée | #123 | monde, orientation, accessibilite, expedition |
 | cargaison-choisie | Cargaison qui engage un choix de route | voyage | documentée | #123 | monde, voyage |
 | carte-revisable | La carte comme hypothèse révisable | exploration | documentée | #201 | monde, cartographie, cooperation, accessibilite |

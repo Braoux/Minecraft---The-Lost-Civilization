@@ -31,7 +31,7 @@
         "anti-trajet-vide"
       ],
       "result": "pass",
-      "limits": "Comparaison hors jeu et contrefactuel sur observations privées agrégées, ni trajet humain, durée, sécurité ou expérience mesurée."
+      "limits": "Comparaison hors jeu et contrefactuel sur observations privées agrégées, ni trajet humain, durée, sécurité ou expérience mesurée. Preuve historique v5 uniquement ; ni protocole d'aller-retour v6 exécuté ni expérience humaine."
     },
     "ESSAI-PLAN-EQUIPAGE.md": {
       "level": "synthetic",

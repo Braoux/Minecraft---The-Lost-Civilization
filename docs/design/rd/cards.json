@@ -437,7 +437,7 @@
     },
     {
       "id": "anti-trajet-vide",
-      "version": 5,
+      "version": 6,
       "title": "Jalon narratif sans remplissage",
       "family": "anti-pattern",
       "tags": [
@@ -445,36 +445,39 @@
         "anti-pattern"
       ],
       "ticket": 123,
-      "status": "évaluée",
+      "status": "documentée",
       "author": "Dot / TLC R&D",
       "date": "2026-12-22",
       "problem": "détecter la marche sans décision",
-      "intention": "Préserver la sensation de voyage et l'utilité d'un repli sans affirmer un choix entre deux trajets lorsque les critères mesurés préfèrent déjà le même.",
-      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
-      "loop": "Comparer distance, couverture ou autre contrainte lisible ; si un parcours est dominé pour ces critères, garder l'autre comme repli et non comme défi artificiellement imposé. Laisser des intervalles calmes utiles.",
+      "intention": "Préserver la sensation de voyage et l'utilité d'un repli sans affirmer un choix entre deux trajets lorsque les critères mesurés préfèrent déjà le même. Juger aussi l'aller-retour complet, en séparant exploration volontaire, mouvement, décision et contrainte technique. Ne jamais ajuster la distance à un temps cible sans mesure réelle ni densifier par une suite d'événements obligatoires.",
+      "context": "Sur itinéraire témoin puis sortie d'exploration générique : 1–3 peuvent préparer/reconnaître librement, 4 contributions utiles seulement pour le premier voyage collectif qualifié, >4 aide facultative ; absent reprend volontairement à un point sûr, sans crédit ni conclusion imposés.",
+      "loop": "Avant départ, choisir un objectif utile et un repli, emporter juste ce qui sert. En route, une observation de terrain vérifiable permet de confirmer ou de réviser le plan ; aucun incident obligatoire. Halte utile ou passage libre. À destination, agir ou mesurer ; au retour, choisir conserver la trace, utiliser la route acquise ou rentrer sans compte-rendu. Deux approches n'existent que si leur compromis est constaté ; garder une solution dominée comme repli et non défi forcé.",
       "risk": "Un détour seulement plus long ou un taux d'exposition trompeur ne justifie pas une décision ; total, proportion et plus longue séquence répondent à des questions distinctes. Ne jamais présenter les proxies comme durée/danger.",
-      "variants": "A : trajet préférable et détour explicitement disponible si le premier est inaccessible. B : deux options dont un compromis réellement perceptible reste à construire, sans modifier la distance juste pour le test. Témoin : trajet simple sans halte forcée.",
-      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "variants": "A : trajet préférable avec éventuelle halte choisie et repli visible, sans autre problème. B : même objectif, géométrie comparable, un constat modifie réellement une option (sans événement imposé si l'équipe poursuit), plan révisable, retour libre. Si deux options non dominées existent, les tester ; si non, conserver une variante comme secours. Compare en ordre alterné et distinguer reconnaissance de familiarité, arrêt choisi et arrêt contraint.",
+      "tech": "Banc papier ou Vanilla à pied/bateau seulement après qualification locale ; #199 agrège des intervalles déjà mesurés (aller, halte, retour), aucun temps déduit du nombre de blocs. #190 et #220 sont des bancs partiels distincts, pas une preuve de transport. Les modes Create/Sable/Aeronautics et futurs véhicules restent sans durée tant que mouvement, retour, embarquement et contrôles sont réellement qualifiés.",
       "effort": "faible",
-      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
-      "hypothesis": "Si le groupe ne peut citer ni anticipation ni observation ni respiration voulue sur un tronçon répété, réduire ou transformer; rejouer avec témoin.",
-      "test": "Sur carte fictive appariée, demander aux joueurs quel choix ils feraient et ce qui les ferait changer. Observer un obstacle réversible, sans casser une construction ni forcer l'usage de l'alternative. Puis comparer capacité à revenir et intérêt du voyage; chronométrer pour détecter remplissage, pas pour optimiser la vitesse.",
-      "failure": "Retirer la contrainte si le choix n'est qu'une durée supplémentaire, si on pénalise le même parcours découpé en plusieurs tronçons ou si le repli n'est pas compréhensible. Ne pas supprimer un moment de calme uniquement parce qu'il ne déclenche pas d'action.",
+      "fallback": "Repli naturel préservé, aucune dépense ni prise de risque imposée ; sans équipage, préparation/jeu libre ou pratique sans crédit. Aucun acteur n'est retenu en ligne et aucun récit n'est diffusé à son retour sans choix.",
+      "hypothesis": "Un aller-retour court et utile peut donner envie d'une expédition plus loin : chaque arrêt obligatoire sans effet perceptible rend le concept moins convaincant. Dans une sortie exploratoire, l'équipage peut indiquer son objectif, pourquoi il a choisi ou changé sa route et ce qu'il rapporte ou laisse ouvert, sans instruction de solution. Une différence de temps seule ne décide jamais de la maturité ou de l'échelle. Hypothèse à observer, non une cible de chrono.",
+      "test": "Réutiliser preuve d'alternatives (v5) : garder une route dominée uniquement comme secours. Puis comparer deux sorties de même objectif et contexte (première découverte, relecture séparée) où le second tracé contient une décision optionnelle issue d'une observation, pas une taxe ; relever début/fin des phases #199, annoter préparation, mouvement, décision, observation volontaire, manœuvre nécessaire ou interruption technique hors agrégateur. Mesurer chaque mode authentique séparément, retour et abstention ; si incomplet, garder null. Interroger sans guider : pourquoi ce trajet, pourquoi cet arrêt, quelle trace ou bénéfice reste ? Tester reprise volontaire d'un absent. Critère anti-grind : supprimer les tâches répétées sans conséquence, ne pas augmenter durée/volume du dépôt pour atteindre une cible arbitraire.",
+      "failure": "Écarter un trajet qui ne contient que marche passive ou clics répétitifs imposés, une fausse alternative, une halte indispensable sans utilité ou un événement qui bloque tout retour. Ne jamais confondre temps d'un banc, déplacement réellement piloté et intérêt humain. Si la distance souhaitée n'est pas atteinte mais le parcours est déjà intense, élargir le territoire seulement après mesure et choix d'auteur ; pas de ralentissement artificiel.",
       "source": {
         "name": "Kojima Productions",
         "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
         "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
         "date": "2026-12-22"
       },
-      "transfer": "Constat de #170 : les deux critères agrégés ont sélectionné le même parcours; un repli restait calculable sous réservation fictive. Conserver cette distinction et vérifier les avantages perçus lors d'un vrai essai, sans révéler la carte.",
+      "transfer": "Héritage : la source et l'essai v5 justifient seulement l'absence de faux compromis. Cette extension documentaire ajoute un protocole de calibration et une boucle complète à vérifier en jeu, pas une preuve nouvelle. Utiliser les repères naturels et infrastructures sans reproduire les cartes, tâches ou interface de l'œuvre source.",
       "evidence": [
         "ESSAI-ALTERNATIVES.md"
       ],
       "related": [
-        "relief-oriente"
+        "relief-oriente",
+        "haltes-utiles",
+        "relance-absent",
+        "plan-revisable-equipage"
       ],
       "decision": "non-adoptée",
-      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+      "estimate": "Banc papier puis essais courts et volontaires ; aucune durée d'expédition mesurée ni calibrage de carte déduit."
     },
     {
       "id": "chantier-suspendu",
