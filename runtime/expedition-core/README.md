@@ -14,3 +14,7 @@ javac -d /tmp/tlc-expedition-tests runtime/expedition-core/src/main/java/fr/tlc/
 java -cp /tmp/tlc-expedition-tests ObservationJournalTest
 java -cp /tmp/tlc-expedition-tests TrialClockTest
 ```
+
+## Faits narratifs conditionnels (#251)
+
+[CampaignFacts](CAMPAIGN-FACTS.md) est le premier noyau pur des événements conditionnels : proposition explicite, témoin positif/effet vérifié, attente incertaine, no-effect prouvé, occurrence et réarmement, journal borné, rejeu strict, identité complète de catalogue et migration additive. Aucun partage d'observation privé ne devient progression. 597 checks Java21 locaux, aucun handler, sauvegarde disque, client ou activation. Les preuves Minecraft et persistance sont des tranches distinctes.

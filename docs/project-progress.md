@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Premier moteur de faits et événements
+
+- #251 : [noyau conditionnel](../runtime/expedition-core/CAMPAIGN-FACTS.md) Java pur, propositions/effets attestés/inconnu, no-effect prouvé, occurrence/rejeu et migration additive. Revue P1 identité du catalogue corrige substitution même révision ; preuve unique, réservation de règlement, 597 checks synthétiques + neuf suites antérieures passés. Aucune persistance disque, joueur, moteur natif ou effet. #253 tracé d’auteur indépendant de #238 en cours.
+
 ## 2026-12-22 — Premier lot matériel et arc majeur suivant
 
 - #248 : [rapport](../tests/reports/author-flat-batch-lab-2026-12-22.md). 26 084 enveloppes / 0 admissible sur #237 intact, maquettage séparé. Stage natif + froid distinct success, 23 ajouts/333 gardes/48 balayages/935 halo/3 BE/6 unités textuelles, 0 joueur. 892 chunks appariés, zéro différence bloc/biome/BE/statut, 8 autres fichiers différents. Archive privée vérifiée ; plat fictif, ni lieu régional ni expérience joueur. Ne pas imposer la pose sur #237, #75 intact.
