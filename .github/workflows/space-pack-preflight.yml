@@ -1,0 +1,27 @@
+name: Experimental space manifest (offline)
+on:
+  pull_request:
+    paths:
+      - "pack/build_space.py"
+      - "pack/test_space.py"
+      - "pack/space.index.json"
+      - "pack/core.index.json"
+      - "pack/build.py"
+      - ".github/workflows/space-pack-preflight.yml"
+permissions:
+  contents: read
+jobs:
+  refs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B pack/build.py --check
+          python3 -B pack/build_space.py --check
+          python3 -B pack/test_space.py
+          python3 -B pack/build_space.py --out "$RUNNER_TEMP/space-1.mrpack"
+          python3 -B pack/build_space.py --out "$RUNNER_TEMP/space-2.mrpack"
+          cmp "$RUNNER_TEMP/space-1.mrpack" "$RUNNER_TEMP/space-2.mrpack"

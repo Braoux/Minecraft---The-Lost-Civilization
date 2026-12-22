@@ -1,0 +1,32 @@
+[
+  {
+    "path": "mods/create_aeronauten-0.2.0-alpha6c.jar",
+    "fileSize": 1747448,
+    "hashes": {
+      "sha1": "8e952a68148ca9cfeb3d8baf0fd8e7742af1dada",
+      "sha512": "49a0828e5c1fb95940f8e2f71ebe8f3927c37dae306388c91d2973c464b973c7b9c7cb8f05a9588f257a31ae41bc0e8a0d2be9a67b3dfd1fc1703c7347a303fa"
+    },
+    "env": {
+      "client": "required",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/CUxOFv8t/versions/PJMYWmPj/create_aeronauten-0.2.0-alpha6c.jar"
+    ]
+  },
+  {
+    "path": "mods/dimensional_sable-1.1.0.jar",
+    "fileSize": 32240,
+    "hashes": {
+      "sha1": "81024809175b3745d8c0dea5cb95c7b78b0a6a9e",
+      "sha512": "3d9fa7e5eda317bcc42c51235dcdde3b58451bba117d1169cafedf69ee6a65f32f1e0b9ec65f8dbbe4f2a6a7eefb6d803b5098fdc170eb55f6c978a977067657"
+    },
+    "env": {
+      "client": "unsupported",
+      "server": "required"
+    },
+    "downloads": [
+      "https://cdn.modrinth.com/data/Iq9c4mLa/versions/qU6WVBqC/dimensional_sable-1.1.0.jar"
+    ]
+  }
+]
