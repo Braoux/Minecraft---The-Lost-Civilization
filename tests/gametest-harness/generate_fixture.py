@@ -108,3 +108,35 @@ if __name__ == "__main__":
         observation_path.write_bytes(gzip.compress(observation_payload, mtime=0))
     else:
         observation_path.unlink(missing_ok=True)
+
+    four_post_path = path.with_name("four_post_practice_pad.nbt")
+    if "--four-post-practice" in sys.argv[2:]:
+        def palette_row(name, properties=None):
+            data = tag(8, "Name", utf(name))
+            if properties:
+                data += tag(10, "Properties",
+                            b"".join(tag(8,k,utf(v)) for k,v in sorted(properties.items())) + b"\0")
+            return data + b"\0"
+
+        elements = {(5,1,1):2,(5,1,4):3,(5,1,5):0,(9,1,0):4,(9,1,6):5,
+                    (9,1,4):6,(0,1,8):7,(2,1,8):7,(4,1,8):7}
+        def practice_block(x,y,z):
+            state = 0 if y == 0 else elements.get((x,y,z),1)
+            return tag(9,"pos",seq(3,[i(x),i(y),i(z)])) + tag(3,"state",i(state)) + b"\0"
+
+        palette = [
+            palette_row("minecraft:stone"), palette_row("minecraft:air"),
+            palette_row("minecraft:lever", {"face":"floor","facing":"north","powered":"false"}),
+            palette_row("minecraft:sticky_piston", {"facing":"south","extended":"false"}),
+            palette_row("minecraft:white_wool"), palette_row("minecraft:black_wool"),
+            palette_row("minecraft:bricks"), palette_row("minecraft:barrel",{"facing":"north","open":"false"}),
+        ]
+        practice_payload = tag(10,"",b"".join([
+            tag(3,"DataVersion",i(3955)),tag(9,"size",seq(3,[i(11),i(4),i(9)])),
+            tag(9,"palette",seq(10,palette)),
+            tag(9,"blocks",seq(10,[practice_block(x,y,z) for y in range(4) for z in range(9) for x in range(11)])),
+            tag(9,"entities",seq(10,[])),
+        ]) + b"\0")
+        four_post_path.write_bytes(gzip.compress(practice_payload,mtime=0))
+    else:
+        four_post_path.unlink(missing_ok=True)

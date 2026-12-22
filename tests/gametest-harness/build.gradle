@@ -51,6 +51,10 @@ if (tractionProbe) sourceSets.main.java.srcDir('src/tractionProbe/java')
 def materialObservationProbe = providers.gradleProperty('tlcMaterialObservationProbe').orNull == 'true'
 if (materialObservationProbe) sourceSets.main.java.srcDir('src/materialObservationProbe/java')
 
+// Four-function practice bench, opt-in and test-only.
+def fourPostPractice = providers.gradleProperty('tlcFourPostPractice').orNull == 'true'
+if (fourPostPractice) sourceSets.main.java.srcDir('src/fourPostPractice/java')
+
 // Native reconstruction fixture is opt-in and unavailable to default/vehicle packs.
 def reconstructionProbe = providers.gradleProperty('tlcReconstructionProbe').orNull == 'true'
 if (reconstructionProbe) sourceSets.main.java.srcDir('src/reconstructionProbe/java')
@@ -78,12 +82,14 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('reconstructionProbe', reconstructionProbe)
     inputs.property('fundingTransferProbe', fundingTransferProbe)
     inputs.property('materialObservationProbe', materialObservationProbe)
+    inputs.property('fourPostPractice', fourPostPractice)
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
     if (tireProbe) args '--tire-probe'
     if (tractionProbe) args '--traction-probe'
     if (reconstructionProbe || fundingTransferProbe) args '--reconstruction-probe'
     if (materialObservationProbe) args '--material-observation-probe'
+    if (fourPostPractice) args '--four-post-practice'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)
