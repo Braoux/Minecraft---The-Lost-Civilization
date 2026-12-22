@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Premier lot matériel et arc majeur suivant
+
+- #248 : [rapport](../tests/reports/author-flat-batch-lab-2026-12-22.md). 26 084 enveloppes / 0 admissible sur #237 intact, maquettage séparé. Stage natif + froid distinct success, 23 ajouts/333 gardes/48 balayages/935 halo/3 BE/6 unités textuelles, 0 joueur. 892 chunks appariés, zéro différence bloc/biome/BE/statut, 8 autres fichiers différents. Archive privée vérifiée ; plat fictif, ni lieu régional ni expérience joueur. Ne pas imposer la pose sur #237, #75 intact.
+- #250 : [dossier d'auteur](design/major-arc-author-v01.md), 9 scènes, 16 contenus compilés/reproduits, 12 exigences non vérifiées, 8236 assertions papier dont 2792 symétries; ni accessibilité conjointe ni retour réel/jeu humain. Dossier privé et quatre incréments, #251 moteur de faits/événements et suite indépendants.
+
 ## 2026-12-22 — Raccord de session d’essai
 
 - #247 : pont opt-in d’événements serveur et routeur stable, retrait à départ/dimension/clone, fermeture et groupe explicitement accordé ; ticket à usage unique lié à l’essai, ensemble exact d’acteurs/listeners et TTL. Revue indépendante, compile locale Core exacte, 13 framing + 539 scoped + 31 roster passés ; bootstrap non branché, vraie chronologie/commandes/client non testés. #244 reste la preuve à deux clients authentifiés, #248 préimplantation de la nouvelle expédition. Aucun monde joueur touché.
