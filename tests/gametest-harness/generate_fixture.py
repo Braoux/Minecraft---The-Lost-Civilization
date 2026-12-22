@@ -69,3 +69,20 @@ if __name__ == "__main__":
         traction_path.write_bytes(gzip.compress(traction_payload, mtime=0))
     else:
         traction_path.unlink(missing_ok=True)
+
+    reconstruction_path = path.with_name("reconstruction_probe_pad.nbt")
+    if "--reconstruction-probe" in sys.argv[2:]:
+        def reconstruction_block(x, y, z):
+            return tag(9, "pos", seq(3, [i(x), i(y), i(z)])) + tag(3, "state", i(int(y != 0))) + b"\0"
+        reconstruction_payload = tag(10, "", b"".join([
+            tag(3, "DataVersion", i(3955)),
+            tag(9, "size", seq(3, [i(5), i(3), i(3)])),
+            tag(9, "palette", seq(10, [tag(8, "Name", utf(block_id)) + b"\0"
+                                       for block_id in ("minecraft:stone", "minecraft:air")])),
+            tag(9, "blocks", seq(10, [reconstruction_block(x, y, z)
+                                    for y in range(3) for z in range(3) for x in range(5)])),
+            tag(9, "entities", seq(10, [])),
+        ]) + b"\0")
+        reconstruction_path.write_bytes(gzip.compress(reconstruction_payload, mtime=0))
+    else:
+        reconstruction_path.unlink(missing_ok=True)
