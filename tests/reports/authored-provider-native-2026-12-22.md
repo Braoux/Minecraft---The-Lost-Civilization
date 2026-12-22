@@ -1,0 +1,10 @@
+# Fournisseur natif d'observation — preuve locale #206
+
+Le fournisseur générique est un point d'intégration **inerte** : pas d'événements, de commandes, de configuration d'auteur ni de distribution. L'hôte doit encore câbler le cycle de vie, les permissions et la présentation de l'offre. La portée du test est réelle et bornée, pas un essai d'un joueur.
+
+- Compilation Java 21 du provider, de l'adaptateur et du banc contre classes installées de NeoForge 21.1.268/Minecraft 1.21.1 (patched, universal, SRG, classpath fourni par l'installation officielle). Recompilation des 25 classes : octets identiques.
+- Monde plat neuf jetable, trois JARs Core épinglés avant/après, propriété d'activation QA explicite, root neuf privé, loopback et port 0, whitelist/ops vides, environnement dépourvu de credentials. Aucun compte connecté ni marqueur d'arrivée ; gardes vérifiées au début et à la fin. Pas de preuve d'isolement réseau sortant global.
+- Processus réel, exit 0, un marqueur exact `TLC_AUTHORED_PROVIDER_PROBE_OK STATES_RAYS_REMOTE_CONFIG`, zéro marqueur d'échec, arrêt propre et sauvegarde jetable. Assertions : trame A/B puis UNKNOWN explicite, refus état non configuré (trame non qualifiée), mauvais scope/tick, absence d'acteur ; vraie outline de bloc ciblée depuis un œil factice, face/portée/visée/départ intérieur refusés, obstruction puis retour de visibilité après retrait. Poste distant absent avant/après la tentative de lecture ; mauvaises configurations refusées.
+- Source/artefact exact du banc : JAR SHA-256 `a562228be64afc43ff0b8e8a7d17e14fc870883665cfdaaacf9cbebf508cc843`, classe(s) relues et intègres après run. Revue indépendante de code, gardes, limites et plan ; **pas** une deuxième exécution indépendante.
+
+Le raycast utilise une forme native et un contexte vide synthétique, pas la posture d'un client. Le contrôle d'un poste distant non chargé ne prouve pas tous les cas de rayon traversant un chunk périphérique absent. Aucune interaction authentifiée positive, visibilité côté client, partage, rendu, déplacement, temps, solution d'enquête ou progression testée. L'accès réel reste à raccorder au serveur dans un site d'auteur privé.

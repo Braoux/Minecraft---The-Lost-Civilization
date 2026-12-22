@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_authored_provider_probe"
+version="0.1.0"
+displayName="TLC Authored Provider QA"
+description="Discardable test-only fixture. No default activation."
+[[dependencies.tlc_authored_provider_probe]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_authored_provider_probe]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
