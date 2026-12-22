@@ -95,6 +95,8 @@ jobs:
             test "${#scripts[@]}" -eq 1
             script="${scripts[0]}"
             bash -n "$script"
+            grep -qF "$fixture/run" "$script"
+            sha256sum -c "$root/input-sha256.txt"
             mapfile -t vmargs < <(find "$fixture/build" -type f -iname '*runvmargs.txt')
             test "${#vmargs[@]}" -eq 1
             grep -qF "tlc.runtimeProofMode=$mode" "${vmargs[0]}"
@@ -159,7 +161,9 @@ jobs:
                   while p.poll() is None:
                       if log.stat().st_size>8_000_000:
                           abort='log limit';break
-                      if refuse.search(log.read_bytes()):
+                      with log.open('rb') as current:
+                          prefix=current.read(8_000_001)
+                      if len(prefix)>8_000_000 or refuse.search(prefix):
                           abort='fixture refused/inconclusive';break
                       if time.monotonic()-start>255:
                           abort='outer time limit';break
@@ -173,7 +177,10 @@ jobs:
                           try: os.killpg(p.pid,signal.SIGKILL)
                           except ProcessLookupError: pass
                           p.wait(timeout=10)
-          raw=log.read_bytes()[:8_000_000]
+          with log.open('rb') as finished:
+              raw=finished.read(8_000_001)
+          if len(raw)>8_000_000:
+              sys.exit('Native run not proven: log too large')
           for line in raw.splitlines():
               if b'TLC_CORRIDOR_PAIR_' in line:
                   print(line.decode('utf-8','replace')[:500])
