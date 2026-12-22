@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Choix d'un ouvrage à besoin observable
+
+- #185 : comparaison de deux options limitées et témoins sans travaux ; l'escale naturelle et la maquette #184 sont prioritaires, un correctif sec local uniquement si un arrêt/accès/reprise ou retour échoue réellement et ne se règle pas autrement. [Décision](../tests/reports/expedition-infrastructure-selection-2026-12-22.md). Aucun devis, pose, profil d'engin qualifié ni nouveau test de mod. #123 reste ouvert pour preuves nécessaires à une expédition.
+
 ## 2026-12-22 — Reconnaissance avant terrassement
 
 - #181 : 4 791 colonnes sur archive privée intacte ; aucun corridor strict à halo 1 dans l'enveloppe de rayon 5. Chemin d'inspection de 301 arêtes, 80 incidences de blocage et 42 cellules uniques à inspecter (34 obstruction, 7 hauteur latérale, 1 appui non reconnu). Ce n'est pas un devis, une réduction comparée à l'ancien tracé ou un trajet en jeu. [Rapport](../tests/reports/observed-corridor-search-2026-12-22.md). Pas de plan de pose retenu ; définir un ouvrage utile à la prochaine expédition plutôt que d'élargir systématiquement les chemins.
