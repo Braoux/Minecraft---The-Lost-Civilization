@@ -25,3 +25,4 @@ jobs:
           javac -d "$RUNNER_TEMP/expedition-tests" runtime/expedition-core/src/main/java/fr/tlc/expedition/core/*.java runtime/expedition-core/model-tests/*.java
           java -cp "$RUNNER_TEMP/expedition-tests" ObservationJournalTest
           java -cp "$RUNNER_TEMP/expedition-tests" TrialClockTest
+          java -cp "$RUNNER_TEMP/expedition-tests" WorkFundingLedgerTest

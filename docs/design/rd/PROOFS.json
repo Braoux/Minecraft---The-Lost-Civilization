@@ -8,6 +8,14 @@
       ],
       "result": "pass",
       "limits": "Trois cellules fictives, ni serveur, ni acteur, ni pose réelle, ni qualité vécue."
+    },
+    "ESSAI-DEVIS.md": {
+      "level": "synthetic",
+      "subjects": [
+        "corridor-inspectable"
+      ],
+      "result": "pass",
+      "limits": "Cinq tests Python du devis conditionnel et 40 assertions Java de reçus, indépendants du jeu. Aucun inventaire, transfert, placement, propriété, crash, client ni jugement humain."
     }
   }
 }
