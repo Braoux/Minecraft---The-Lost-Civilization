@@ -1,0 +1,14 @@
+# Reconstruction — preuve native #153, contribution et retour bornés
+
+**PASS**, [run 51127718195](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51127718195), job 157889845862. Source fusionnée `a0ef618b583e205aee33b01e1f678d962e115ad8` (#155 head 0be5b4cc67dfe76221591f477d9bdcf7bf4920e0 revue, CI 51126367188 et 51126367321 success), workflow #159 armement `acdf89dd57c0856a209271e7d515f8bb1248ae18`. Hôte GitHub standard jetable, Minecraft Java 1.21.1 / NeoForge 21.1.268, harnais transfer-only. Aucune entrée joueur. JAR opt-in vérifié pré-exécution SHA-256 `47cdc0e59bdac9969b222d64c732827207df3eb6f80cc07a088fb898ec42d4c0`. Lancement ModDevGradle depuis la source exacte.
+
+Les trois sentinelles distinctes ont été émises après les assertions de vrais états des deux tonneaux, et la sortie globale indique quatre GameTests requis réussis, arrêt propre et namespace loopback :
+
+- `ROUND_TRIP_OK` : 5/0 → 3/2 → 5/0 unités de pierre simple dans deux vrais tonneaux ; dépôt et retour liés dans le registre synthétique, reçu de retour exact, rejeu des deux sans nouveau mouvement, quantité et autres slots/témoins relus.
+- `STOCK_REFUSALS_OK` : réserve insuffisante, capacité destination insuffisante, type différent, composants personnalisés refusés ; retour avec stock/capacité insuffisante refusé sur états de fixture initialisés à cet effet. Pas de changement attendu dans les conteneurs lors des refus.
+- `CONFLICT_REFUSALS_OK` : attente de stock obsolète, témoin modifié, reçu contradictoire pendant que le devis permet encore la contribution refusés. Contrôle positif : nouvel identifiant avec même contributeur et montant accepté dans ce même état, puis phase de remboursement prématurée et mauvais contributeur refusés.
+- Quatrième test : témoin de placement du harnais par défaut, établi par composition du JAR et verdict global.
+
+Logs observés : `TLC_FUNDING_TRANSFER_NETNS_LOOPBACK_ONLY`, les trois marqueurs `TLC_FUNDING_TRANSFER ...`, `All 4 required tests passed`, `TLC_FUNDING_TRANSFER_REAL_RESULT=PASS count=3 plus baseline=1; no players or persistent world`.
+
+**Périmètre clos :** preuve physique sur deux conteneurs du banc, matériau simple, acteur/identifiants fictifs. L'action privée calcule un candidat logique avant les mutations, puis ne retourne ce candidat qu'après vérification des deux slots et des témoins. Les deux écritures sont distinctes : en cas d'erreur entre elles, il peut exister une mutation partielle, aucun rollback/compensation/atomicité disque n'est ici démontré. Le rejeu logique n'est pas réconciliation de stock ni preuve de cause. Le #147 a prouvé SavedData synthétique et le #151 l'index logique hors jeu ; aucune liaison transactionnelle durable, transfert joueur authentifié, permissions, sauvegarde jouée ni mise en production. La suite #158 porte sur intention journalisée, observations de reprise et quarantaine avant une autorisation de travaux.
