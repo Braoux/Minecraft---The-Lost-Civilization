@@ -1,5 +1,15 @@
 # Journal de reprise
 
+## 2026-12-22 — Décision de distribution du monde de campagne
+
+Le commanditaire valide une **carte de départ commune préparée et une graine de référence** pour chaque nouvelle instance de la campagne initiale. La topographie et les structures narratives arrangées ne sont donc pas promises pour une graine arbitraire. Le monde hors de la zone construite continue de se générer selon Minecraft et le profil exact ; aucune restriction de construction ou de déplacement des joueurs n'est induite. Il ne s'agit pas d'une carte à remplacer à chaque mise à jour.
+
+- Distribuer séparément le manifeste exact du pack et une archive de départ versionnée, vérifiée et privée jusqu'à la livraison ; importer dans une instance/dossier/volume neuf. Ne jamais écraser un monde déjà joué. Le canon, la graine exacte, les coordonnées et le contenu du monde ne sont pas publiés.
+- Les mises à jour du modpack et les futures extensions doivent rester additives : identifier l'état du monde, les versions compatibles et les collisions avant de déployer ; refuser les modifications de zones occupées sans migration explicite et sauvegarde/restauration vérifiée. Les installations futures doivent utiliser des modèles de structures et des contrats de positionnement plutôt que remplacer le monde des joueurs.
+- Les versions privées 0.2.x et 0.3.x sont toujours des prototypes sur une graine de référence, non la version de lancement. La procédure d'installation réelle, le parcours joueur, le multijoueur et le matériel restent à qualifier. Le candidat #75 reste distinct.
+
+- [#117](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/117) clos : Core 0.3.6, deux sites de campagne et leurs accès locaux. Quatre démarrages du Core exact et relecture depuis l'archive extraite ; 180 cellules d'installation, 3 453 cellules des voies locales et 48 cellules de dégagement relues. Revue narrative séparée et correction de conception. Graphe de cohérence privé actualisé, six fixtures négatives rejetées. Ni parcours global, client, coopération ni rendu qualifiés. Suite [#118](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/118) : raccord naturel continu sur le monde commun.
+
 ## 2026-12-21 — Début de la première ouverture
 
 - Priorité produit actée dans [#71](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/71) : une ouverture jouable avant la qualification générale des mods. Le premier vol est conçu pour quatre joueurs actifs ; aucun vol adopté ni validé.
