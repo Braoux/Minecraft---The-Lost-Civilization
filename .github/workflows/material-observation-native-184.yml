@@ -1,0 +1,152 @@
+name: Material observation native GameTest (one approved source)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/material-observation-native-184.yml']
+permissions:
+  contents: read
+jobs:
+  gametest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    env:
+      PIN: f45936c57403217cf2b36b3a9fd2d4deab7fe0f1
+    steps:
+      - name: Validate owner event on the approved merged source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          e=os.environ
+          required={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push',
+                    'GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                    'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux',
+                    'GITHUB_TRIGGERING_ACTOR':'Braoux','GITHUB_REF':'refs/heads/main',
+                    'GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted',
+                    'RUNNER_OS':'Linux'}
+          if any(e.get(k)!=v for k,v in required.items()): sys.exit('REFUSED: execution context')
+          with pathlib.Path(e['GITHUB_EVENT_PATH']).open('rb') as f: raw=f.read(1048577)
+          if len(raw)>1048576: sys.exit('REFUSED: push payload size')
+          p=json.loads(raw)
+          if (p.get('ref')!='refs/heads/main' or p.get('before')!=e['PIN']
+              or p.get('after')!=e['GITHUB_SHA'] or p.get('forced') is not False
+              or p.get('created') is not False or p.get('deleted') is not False
+              or p.get('repository',{}).get('full_name')!=e['GITHUB_REPOSITORY']
+              or p.get('sender',{}).get('login')!='Braoux'):
+              sys.exit('REFUSED: unexpected push, no game or network setup')
+          print('Authorized bounded synthetic material observation test source:',e['PIN'])
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Preload exact optional fixture and dependencies without a game
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' '.github/workflows/material-observation-native-184.yml')"
+          test -z "$(git status --porcelain)"
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-material-observation.XXXXXXXX")
+          echo "OBSERVATION_SCRATCH=$scratch" >> "$GITHUB_ENV"
+          git archive "$PIN" tests/gametest-harness > "$scratch/source.tar"
+          sha256sum "$scratch/source.tar" > "$scratch/source.sha"
+          tar -xf "$scratch/source.tar" -C "$scratch"
+          module="$scratch/tests/gametest-harness"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export GRADLE_USER_HOME="$scratch/gradle-home"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          zip="$scratch/gradle.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$scratch"
+          gradle="$scratch/gradle-9.2.1/bin/gradle"
+          cat >"$scratch/prefetch.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def root = gradle.rootProject
+              root.tasks.register('tlcPrefetchRuntimeClasspath') {
+                  doLast {
+                      def artifacts = root.configurations.getByName('runtimeClasspath').files
+                      if (artifacts.empty || artifacts.any { !it.isFile() }) {
+                          throw new GradleException('Missing runtime classpath materialization')
+                      }
+                      println('Resolved runtime classpath: ' + artifacts.size() + ' local artifacts')
+                  }
+              }
+          }
+          GRADLE
+          "$gradle" -I "$scratch/prefetch.gradle" -p "$module" --no-daemon --max-workers=2 -PtlcMaterialObservationProbe=true clean jar prepareGameTestServerRun tlcPrefetchRuntimeClasspath
+          "$gradle" -I "$scratch/prefetch.gradle" -p "$module" --offline --no-daemon --max-workers=2 -PtlcMaterialObservationProbe=true prepareGameTestServerRun tlcPrefetchRuntimeClasspath
+          jar="$module/build/libs/tlc-gametest-harness-0.1.0.jar"
+          "$JAVA_HOME/bin/jar" tf "$jar" > "$scratch/entries"
+          grep -Fx 'fr/tlc/lab/PadTests.class' "$scratch/entries"
+          grep -Fx 'fr/tlc/lab/MaterialObservationProbeTests.class' "$scratch/entries"
+          grep -Fx 'data/tlc_gametest/structure/material_observation_probe_pad.nbt' "$scratch/entries"
+          if grep -Eq 'fr/tlc/lab/(EngineFuelProbeTests|WheelRpmProbeTests|AssembledTractionProbeTests|AssembledTireProbeTests|FundingStorageRuntimeProof|FundingRecoveryRuntimeProof|FundingTransferProbeTests|FundingCodecProbeTests|ReconstructionProbeTests)' "$scratch/entries"; then
+            echo 'Unrelated probe is present' >&2; exit 1
+          fi
+          sha256sum "$jar" > "$scratch/fixture-jar.sha256"
+          cat "$scratch/fixture-jar.sha256"
+          find "$module/build/classes/java/main" "$module/build/resources/main" -type f -print0 | sort -z | xargs -0 -r sha256sum > "$scratch/classes.sha"
+          test -s "$scratch/classes.sha"
+          sha256sum "$scratch/classes.sha"
+      - name: Execute the five required GameTests in a fresh loopback-only process
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$OBSERVATION_SCRATCH"
+          module="$scratch/tests/gametest-harness"
+          gradle="$scratch/gradle-9.2.1/bin/gradle"
+          sha256sum -c "$scratch/fixture-jar.sha256"
+          sha256sum -c "$scratch/source.sha"
+          sha256sum -c "$scratch/classes.sha" >/dev/null
+          mkdir -p "$module/run" "$scratch/home"
+          test -z "$(find "$module/run" -name level.dat -print -quit)"
+          # Owner-approved Minecraft EULA exclusively for this ephemeral project test.
+          printf 'eula=true\n' > "$module/run/eula.txt"
+          printf 'server-ip=127.0.0.1\nserver-port=0\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nenable-query=false\nenable-rcon=false\n' > "$module/run/server.properties"
+          printf '[]\n' > "$module/run/whitelist.json"
+          set +e
+          timeout --kill-after=15s 6m sudo -n unshare --net --pid --fork --kill-child --mount-proc /bin/bash -c '
+            set -euo pipefail
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test "$(ip -o link show | awk -F": " "{print \$2}")" = lo
+            test -z "$(ip -o -4 route show default)"
+            test -z "$(ip -o -6 route show default)"
+            ulimit -f 65536
+            echo TLC_MATERIAL_OBSERVATION_NETNS_LOOPBACK_ONLY
+            exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+              env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+              "$6" -p "$7" --offline --no-daemon --max-workers=2 -PtlcMaterialObservationProbe=true runGameTestServer
+          ' tlc "$(id -u)" "$(id -g)" "$scratch/home" "$scratch/gradle-home" "$JAVA_HOME" "$gradle" "$module" > "$scratch/game.log" 2>&1
+          status=$?
+          set -e
+          sha256sum -c "$scratch/fixture-jar.sha256"
+          sha256sum -c "$scratch/classes.sha" >/dev/null
+          python3 - "$scratch/game.log" "$status" <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path(sys.argv[1])
+          with p.open('rb') as f: raw=f.read(8_000_001)
+          if len(raw)>8_000_000: sys.exit('INCONCLUSIVE: log bound')
+          lines=re.sub(r'\x1b\[[0-9;]*m','',raw.decode('utf-8','replace')).splitlines()
+          names=['BASELINE_OK','SCREEN_VS_ABSENCE_OK','REFERENCE_CONTROL_OK','ACCESS_CONTROLS_OK']
+          matching=[line for line in lines if 'TLC_MATERIAL_OBSERVATION' in line or 'required tests passed' in line]
+          for line in matching[:24]: print(line[:600])
+          hits=[sum(line.rstrip().endswith('TLC_MATERIAL_OBSERVATION '+name) for line in lines) for name in names]
+          verdict=sum(line.rstrip().endswith('All 5 required tests passed :)') for line in lines)
+          net=lines.count('TLC_MATERIAL_OBSERVATION_NETNS_LOOPBACK_ONLY')
+          failure=any(re.search(r'[1-9][0-9]* required tests? failed|gametest.*(?:exception|crash)',line,re.I) for line in lines)
+          if int(sys.argv[2])!=0 or net!=1 or hits!=[1]*4 or verdict!=1 or failure:
+              for line in [x for x in lines if 'ERROR' in x or 'Exception' in x][-20:]: print(line[:500])
+              sys.exit('INCONCLUSIVE: exit, exact sentinels or game result')
+          print('TLC_MATERIAL_OBSERVATION_REAL_RESULT=PASS count=4 plus baseline=1; no players or persistent world')
+          PY
