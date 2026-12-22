@@ -4,7 +4,7 @@
 
 - #127 : runtime atlas 0.1.2, poids borné 3D de corridor, 21 assertions Java hors jeu et compilation. Pas de preuve de génération avec cette densité.
 - #129 : noyau générique de progression, carnet volontaire et horloge d'essai, 49 assertions hors jeu ; pas de joueur réel, ni synchronisation Minecraft démontrée.
-- #130 : #131 et #132 livrent le banc natif synthétique et le comparateur strict, 11 tests Python et compilation. #134 prépare un seul test sur source revue, standard hébergé isolé ; aucune génération native n'est revendiquée avant résultat effectif.
+- #130 : #131/#132 livrent le banc et le comparateur, 11 tests hors jeu + compilation. #134 a exécuté le vrai A/B natif isolé ([run 51118416664](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51118416664) vert). 28 160 colonnes lues et 110 entrées de chunks sauvegardées contrôlées ; 1 445 hauteurs diffèrent hors bande et des identifiants profonds diffèrent. Candidat non adopté ; [rapport](../tests/reports/atlas-corridor-ab-2026-12-22.md). Le contrôle A/A reste à faire, aucun effet de circulation ni hydrologie prouvé.
 - #133 : planificateur directionnel de tronçons préévalués, coûts distincts, seuils et retours explicites ; sept tests hors jeu dont un oracle exhaustif sur 25 mini-graphes. Il reste à raccorder le modèle à des tronçons préévalués à partir d'un relief natif et à construire/qualifier des ouvrages sur un monde jetable. Ne pas traiter une proposition de réseau comme une voie circulable ni une autorisation d'édition.
 
 ## 2026-12-22 — Incréments de développement privés et périmètre publiable
