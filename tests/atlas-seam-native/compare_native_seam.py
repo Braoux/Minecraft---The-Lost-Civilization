@@ -91,7 +91,7 @@ def status_name(raw):
     return status
 
 
-def chunks(root,loads):
+def chunks(root,loads,visit=None):
     kept={}; statuses={};total=0
     reg=root/"region"
     need(reg.is_dir() and not reg.is_symlink())
@@ -119,6 +119,7 @@ def chunks(root,loads):
             key=(rx*32+i%32,rz*32+i//32)
             need(key not in statuses and (obj["xPos"],obj["zPos"])==key and type(obj["Status"]) is str)
             statuses[key]=status_name(obj["Status"])
+            if visit is not None:visit(key,obj,statuses[key])
             if key in (BASE,ADD):kept[key]=obj
     return statuses,kept
 
