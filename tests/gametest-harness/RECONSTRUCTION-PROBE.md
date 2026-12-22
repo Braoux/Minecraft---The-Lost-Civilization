@@ -1,0 +1,9 @@
+# Reconstruction — premier banc de placement conditionnel (optionnel)
+
+#142, prépare une preuve native de la mécanique de chantier. Le profil `-PtlcReconstructionProbe=true` ajoute quatre GameTests et une NBT originale 5 × 3 × 3, générée de façon déterministe ; absent du profil par défaut. La fixture est fictive, pas un site ni une réserve de campagne.
+
+Action privée synchrone sur thread serveur, position issue de l'origine réelle et transformation GameTest, orientation strictement NONE, aucun chargement intentionnel. La cible air, la fondation pierre, le témoin air et le tonneau exact doivent être conformes. La réserve est un vrai `BarrelBlockEntity`, slot 0 pierre simple (composants identiques à un item standard), slot 1 témoin indépendant. L'action pose directement un bloc simple, vérifie état et stock inchangé, puis retire exactement une unité et relit le bloc, l'emprise et la réserve. Le drapeau UPDATE_KNOWN_SHAPE est utilisé pour une fixture inerte, pas une preuve d'interactions des blocs complexes. Un échec après mutation fait échouer le test ; **aucune compensation automatique** n'est revendiquée.
+
+Quatre GameTests : positif deux unités → une + refus de rejeu ; refus vide/mauvais/nom personnalisé et dernier item ; divergence tardive cible ; divergence fondation ou témoin. Les stocks sont initialisés par le harnais, aucune contribution par joueur. Toutes les assertions portant sur les vrais états sont à exécuter sur un serveur isolé, jamais depuis PR/fork ni sur un monde existant. La CI compile uniquement.
+
+Ne pas installer dans le pack de jeu. Aucun registre de financement raccordé, transfert de joueur authentifié, traitement de concurrence ou d'édition tierce hors dispositif, pose durable, persistance après arrêt, crash/rollback, permissions ou fonctionnement de véhicule ne sont prouvés par ces jeux de test. L'édition réelle de plusieurs blocs restera un chantier séparé.
