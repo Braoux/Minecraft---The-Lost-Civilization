@@ -30,6 +30,12 @@ if (tractionProbe) sourceSets.main.java.srcDir('src/tractionProbe/java')
 def reconstructionProbe = providers.gradleProperty('tlcReconstructionProbe').orNull == 'true'
 if (reconstructionProbe) sourceSets.main.java.srcDir('src/reconstructionProbe/java')
 
+// Minecraft NBT codec and synthetic witnesses are never in the default harness.
+def fundingCodecProbe = providers.gradleProperty('tlcFundingCodecProbe').orNull == 'true'
+if (fundingCodecProbe) {
+    sourceSets.main.java.srcDirs('src/fundingProbe/java', '../../runtime/expedition-core/src/main/java', '../../runtime/expedition-core/src/minecraft/java')
+}
+
 def fixture = layout.buildDirectory.dir('generated/fixture')
 def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.file('generate_fixture.py')

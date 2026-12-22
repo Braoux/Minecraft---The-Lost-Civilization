@@ -1,0 +1,45 @@
+name: Work funding NBT codec (compile only)
+on:
+  pull_request:
+    paths:
+      - 'runtime/expedition-core/src/minecraft/**'
+      - 'runtime/expedition-core/src/main/java/**'
+      - 'tests/gametest-harness/src/fundingProbe/**'
+      - 'tests/gametest-harness/build.gradle'
+      - '.github/workflows/work-funding-codec.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Compile optional NBT codec and verify removal (no game)
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          gradle="$RUNNER_TEMP/gradle-9.2.1/bin/gradle"
+          module=tests/gametest-harness
+          jar="$module/build/libs/tlc-gametest-harness-0.1.0.jar"
+          "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingCodecProbe=true
+          jar tf "$jar" > "$RUNNER_TEMP/codec-entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingNbt.class' "$RUNNER_TEMP/codec-entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingLedger.class' "$RUNNER_TEMP/codec-entries"
+          grep -Fx 'fr/tlc/lab/FundingCodecProbeTests.class' "$RUNNER_TEMP/codec-entries"
+          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false
+          jar tf "$jar" > "$RUNNER_TEMP/default-entries"
+          grep -Fx 'fr/tlc/lab/PadTests.class' "$RUNNER_TEMP/default-entries"
+          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/FundingCodecProbeTests(\$[^/]+)?\.class$' "$RUNNER_TEMP/default-entries"; then
+            echo 'Optional codec leaked after opt-out' >&2
+            exit 1
+          fi
