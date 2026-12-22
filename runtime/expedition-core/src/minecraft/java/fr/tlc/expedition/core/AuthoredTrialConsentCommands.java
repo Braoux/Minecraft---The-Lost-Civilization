@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -74,7 +75,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
 
     private boolean live(ServerPlayer p, ServerGamePacketListenerImpl listener) {
         return !closed && server.usesAuthentication() && server.enforceSecureProfile() && server.getLevel(level.dimension()) == level
-            && p != null && listener != null && !(p instanceof FakePlayer) && !p.isRemoved()
+            && p != null && listener != null && !(p instanceof FakePlayer) && !p.isRemoved() && p.isAlive()
             && p.serverLevel() == level && p.connection == listener && listener.isAcceptingMessages()
             && server.getPlayerList().getPlayer(p.getUUID()) == p;
     }
@@ -179,6 +180,19 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if(listedMember!=null&&listedMember.player()==actor&&listedMember.listener()==listener)revoke();
     }
 
+    /** Synchronous first-party lifecycle only: resolve retained exact old listener(s)
+     * by object identity, not UUID alone and not the current mutable p.connection.
+     * Asynchronous integrations must instead carry and use the exact departing pair.
+     */
+    void departedTrackedActor(ServerPlayer old){
+        requireThread();
+        if(closed||old==null)return;
+        var attachment=attachments.get(old.getUUID());
+        var member=listed.get(old.getUUID());
+        if(attachment!=null&&attachment.player()==old)departed(old,attachment.listener());
+        if(member!=null&&member.player()==old)departed(old,member.listener());
+    }
+
     /** Opt-in fixed server phase before observe/consent. No auto-regrant on return. */
     public boolean advance() {
         requireThread();
@@ -236,11 +250,22 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     /** Called only by an opt-in author registration hook with this server's dispatcher. */
     public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         requireThread();
-        if (closed || dispatcher.getRoot().getChild(COMMAND) != null)
-            throw new IllegalStateException("closed or command already installed");
-        dispatcher.register(Commands.literal(COMMAND)
-            .requires(source -> !closed && source.getServer() == server)
-            .then(Commands.argument(ACTION, MessageArgument.message()).executes(this::run)));
+        if (closed) throw new IllegalStateException("closed");
+        registerRoute(dispatcher, source -> !closed && source.getServer()==server ? this : null);
+    }
+
+    /** One stable command node per disposable dispatcher. A closed/missing trial returns zero. */
+    static void registerRoute(CommandDispatcher<CommandSourceStack> dispatcher,
+            Function<CommandSourceStack,AuthoredTrialConsentCommands> resolver){
+        Objects.requireNonNull(dispatcher);
+        Objects.requireNonNull(resolver);
+        if(dispatcher.getRoot().getChild(COMMAND)!=null)
+            throw new IllegalStateException("command already installed");
+        dispatcher.register(Commands.literal(COMMAND).then(Commands.argument(ACTION,MessageArgument.message())
+            .executes(context -> {
+                var target=resolver.apply(context.getSource());
+                return target==null?0:target.run(context);
+            })));
     }
 
     private int run(CommandContext<CommandSourceStack> context) {
