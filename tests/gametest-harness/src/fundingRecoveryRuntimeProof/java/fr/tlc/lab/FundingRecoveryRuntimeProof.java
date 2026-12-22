@@ -159,7 +159,7 @@ public final class FundingRecoveryRuntimeProof {
     private static Physical physical(ServerLevel l){
         if(!l.getServer().isSameThread()||!loaded(l)||!exact(l,S,Blocks.BARREL)||!exact(l,T,Blocks.BARREL)||
            !(l.getBlockEntity(S) instanceof BarrelBlockEntity a)||
-           !(l.getBlockEntity(T) instanceof BarrelBlockEntity b)||a==b)return null;
+           !(l.getBlockEntity(T) instanceof BarrelBlockEntity b)||a==b||a.getLootTable()!=null||b.getLootTable()!=null)return null;
         Slot x=slot(a,WALLET),y=slot(b,ESCROW);if(x==null||y==null)return null;
         boolean witness=exact(l,S.below(),Blocks.STONE)&&exact(l,T.below(),Blocks.STONE)&&exact(l,MARK,Blocks.GOLD_BLOCK)
             &&rest(a,new ItemStack(Items.DIRT,2))&&rest(b,new ItemStack(Items.COBBLESTONE,3));
@@ -204,6 +204,7 @@ public final class FundingRecoveryRuntimeProof {
             var post=expected(i.candidate(),p);
             storage.set(key,create(new Snapshot(post.scope(),post.revision(),post.knownLedger()),post));
         }
+        if(cut==Cut.RECEIPT_ONLY)must(i.before().equals(physical(l)));
         if(cut==Cut.PARTIAL){
             var observed=physical(l);must(observed!=null&&observed.source().count()==4&&observed.destination().count()==0
                   &&classify(i,i.base(),observed)==Decision.PARTIAL_PHYSICAL_QUARANTINE);
