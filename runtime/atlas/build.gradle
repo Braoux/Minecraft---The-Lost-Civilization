@@ -1,0 +1,16 @@
+plugins {
+ id 'java'
+ id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.atlas'
+version = '0.1.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+ version = '21.1.268'
+ mods { tlc_atlas { sourceSet(sourceSets.main) } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar {
+ reproducibleFileOrder = true
+ preserveFileTimestamps = false
+}
