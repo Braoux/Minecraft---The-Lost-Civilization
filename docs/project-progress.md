@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Frontière humide native et dossier d’auteur
+
+- #232 : [rapport](../tests/reports/atlas-wet-native-2026-12-22.md), une réouverture locale Core, code 0 et MATCH unique ; 4 colonnes (2 eau au plafond 12, 2 inconnues), 51 chunks FULL, 5 013 504 états de blocs et 78 336 quartiles de biomes sans différence, zéro ajout/retrait de record ; 6 autres fichiers changés, source inchangée. Aucun joueur, aucune demande de chunk par le harnais, aucune profondeur totale, écoulement ni promotion. #235 : conception d'une fenêtre régionale privée ouverte en parallèle ; ni génération ni carte officielle.
+
 ## 2026-12-22 — Restauration du runtime privé et preuve native locale
 
 - #162 : serveur NeoForge exact restauré par installer officiel + proxy configuré, source Java privée compilée contre classes exactes installées. Pose puis réouverture, témoin sans travaux puis réouverture (4 processus privés, tous exit zéro et marqueurs stricts), 12 ajouts, 254 observations, 35 arêtes de gabarit revérifiées. Garde absolue refusée : écarts feuilles hors scène ; contrôle apparié après deux boots = 12 blocs attendus, zéro autre état bloc/chunk ajouté ou retiré, mais différences sur quatre entités de bloc existantes hors emprise. [Rapport](../tests/reports/private-material-observation-proof-2026-12-22.md). Deltas privés restaurés exactement, original et #75 intacts. Preuve native locale uniquement, **pas** de promotion, qualité humaine non testée. Prochaine vérification A/A si utile, sans normaliser les différences. #162 ouvert.
