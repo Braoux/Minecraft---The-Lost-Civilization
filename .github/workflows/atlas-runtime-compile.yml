@@ -1,0 +1,39 @@
+name: Atlas runtime (compile only)
+
+on:
+  pull_request:
+    paths:
+      - 'runtime/atlas/**'
+      - '.github/workflows/atlas-runtime-compile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Synthetic influence controls
+        run: |
+          mkdir -p "$RUNNER_TEMP/corridor-tests"
+          javac -d "$RUNNER_TEMP/corridor-tests" runtime/atlas/src/main/java/fr/tlc/atlas/CorridorInfluence.java runtime/atlas/model-tests/CorridorInfluenceTest.java
+          java -cp "$RUNNER_TEMP/corridor-tests" CorridorInfluenceTest
+      - name: Compile codecs only
+        run: |
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p runtime/atlas --no-daemon clean jar
+          jar tf runtime/atlas/build/libs/tlc-atlas-runtime-0.1.2.jar | grep -Fx 'fr/tlc/atlas/CorridorWeight.class'
+          jar tf runtime/atlas/build/libs/tlc-atlas-runtime-0.1.2.jar | grep -Fx 'fr/tlc/atlas/CorridorInfluence.class'
+          if jar tf runtime/atlas/build/libs/tlc-atlas-runtime-0.1.2.jar | grep -E '^data/|CorridorInfluenceTest|/proof/'; then
+            echo "Unexpected author data or test harness"; exit 1
+          fi
