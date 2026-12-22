@@ -27,3 +27,4 @@ jobs:
           java -cp "$RUNNER_TEMP/expedition-tests" TrialClockTest
           java -cp "$RUNNER_TEMP/expedition-tests" WorkFundingLedgerTest
           java -cp "$RUNNER_TEMP/expedition-tests" WorldFundingRegistryTest
+          java -cp "$RUNNER_TEMP/expedition-tests" FundingTransferRecoveryTest
