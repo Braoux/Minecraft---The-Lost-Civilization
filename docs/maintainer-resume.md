@@ -15,8 +15,9 @@
 | Priorité | Axe | Preuve suivante ou décision technique |
 |---|---|---|
 | P0-01 | [Monde et reconstruction #123](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/123) | Priorité géographie : #142 première pose conditionnelle sur réserve réelle ; #130/#139 natifs clos, candidat densité non adopté ; #133/#136/#137 contrats hors jeu clos. Préserver la carte observée et archivée. |
+| P0-02 | [QA #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32) | Exécuter un test ciblé s’il lève un blocage du prochain parcours jouable. Les quatre pneus restent après assemblage ; cette preuve ne vaut pas déplacement. Pas de relance d’un test inchangé pour le rendre vert. |
 | P0-03 / P1-02 | [Ouverture #75](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) / [campagne #56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) | Candidat #75 figé et distinct ; ne pas attendre un test humain pour faire avancer les autres scènes/capacités privées. Le dépôt ne reçoit que des mécanismes et données factices. |
-| P0-02 | [QA #32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32), [traction #38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) | Exécuter un test ciblé s’il lève un blocage du prochain parcours jouable. Les quatre pneus restent après assemblage ; cette preuve ne vaut pas déplacement. Pas de relance d’un test inchangé pour le rendre vert. |
+| P1-04 (si blocage concret) | [Traction #38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38) | Preuve ciblée si elle débloque la prochaine expédition ; pas de relance d'un échec inchangé. |
 | Selon le parcours | [Premier vol à quatre](design/first-crewed-spaceflight.md), [laboratoire #4](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4) et [licences #3](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/3) | Traiter vol, passagers, extensions et rendu au moment où le parcours l’exige, hors sauvegarde des joueurs. Pas de qualification exhaustive avant l’ouverture. |
 
 ## Derniers constats vérifiés
