@@ -1,0 +1,25 @@
+name: Atlas and expedition contracts (offline)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/atlas-expedition-contracts.yml'
+      - 'tools/atlas-corridor-contract.py'
+      - 'tools/expedition-observation-contract.py'
+      - 'tests/test_atlas_corridor_contract.py'
+      - 'tests/test_expedition_observation_contract.py'
+      - 'runtime/atlas/**'
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/test_atlas_corridor_contract.py
+      - run: python3 -B tests/test_expedition_observation_contract.py
