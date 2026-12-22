@@ -1,0 +1,10 @@
+# Accès locaux alternatifs — preuve native #211
+
+Suite #209 et #205, nouvelle copie jetable du monde source exact et non promu, aucun contenu d'auteur ni coordonnées publiés. Les deux positions sont des **alternatives** pour un second poste, pas deux stations qualifiées ni un voyage complet.
+
+- Un lancement réel Minecraft 1.21.1 / NeoForge 21.1.268 avec cinq JARs exacts épinglés, environnement local isolé, loopback et port 0, liste d'accès et ops vides, aucun joueur. Compilation initiale impossible avec l'outil choisi, corrigée avec module Java21 et classes patched/SRG ; pas de serveur avant résolution.
+- Processus exit 0 avec marqueur exact unique. 54 états déclarés relus et 20 balayages AABB natifs échantillonnés : deux accès de cinq arêtes, chaque sens, dimensions de joueur et appuis UP. Halo contrôlé. Pas de pose ni mutation de bloc par le code de test ; le serveur sauvegarde sa copie et peut charger le halo.
+- Comparateur de sauvegarde distinct : original épinglé intact avant/après, 54/54 gardes locales, aucun changement mesuré d'état de bloc local ou ambiant dans les régions analysées, aucun chunk ajouté/retiré, aucune entité de bloc locale modifiée. Deux listes d'entités de bloc ambiantes et sept autres fichiers diffèrent. Aucune causalité ni innocuité déduite, ni garantie globale. Garde stricte #162 inchangée, pas de promotion.
+- Revue indépendante du code et agrégat GO pour l'accès statique, sans reproduire une seconde exécution. Source et preuve complètes privées conservées.
+
+Limites : AABB échantillonnée n'est pas déplacement humain, passage véhicule, appréciation de la route ni accessibilité de toutes postures ; les contacts sont ceux d'un plan d'approche. Pas de raycasts de la scène, le support était absent du monde source, ni rendu, perception, partage ou progression. Ne pas adopter une position à partir de la seule géométrie ; #213 doit vérifier le support et le contraste matériel sur copie, puis test à l'aveugle séparé. Aucun monde d'origine ou joueur modifié.
