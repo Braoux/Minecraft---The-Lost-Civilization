@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — R&D : une expédition complète sans remplissage
+
+- #241 : fiche `anti-trajet-vide` v6 **documentée**, [protocole générique](design/rd/PROPOSITION-BOUCLE-EXPEDITION.md), application au dossier auteur privée. Préparation libre, choix réellement distincts, observation facultative, halte utile, retour et reprise des absents ; étalonnage #199 par mode observé, pas de chronométrage fictif. Revue indépendante et 13 tests catalogue, 18 fiches (une révisée), preuve v5 conservée à son périmètre historique. Aucune durée, nouveau gameplay, transport ou expérience humaine validée.
+
 ## 2026-12-22 — Conception régionale et partage volontaire
 
 - #235 : [dossier d’auteur régional](design/atlas-author-region-r1.md), deuxième fenêtre prospective et raccord, 128 tuiles, 129 nœuds de couture identiques selon dessin, drainage #229 exécuté avec exutoires inconnus retenus ; revue indépendante GO conception, archive privée exacte, pas de génération. #238 prochaine coupe native.
