@@ -1,0 +1,11 @@
+# #184 — Maquette comparative matérielle (22 décembre 2026)
+
+**Résultat vérifié :** [run 51138976940](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51138976940), job 157929286756 success, source exacte `f45936c57403217cf2b36b3a9fd2d4deab7fe0f1` (#186, trois CI success), wrapper #189 commit push `afc97870a8928c148283139f0325785b9a746f45`. Éphémère, runner standard, namespace réseau loopback et PID, dépendances préfetch puis offline, sans compte/port public/joueur/sauvegarde réelle. JAR et manifeste de classes vérifiés avant/après, SHA-256 `dbab727a4ee923208d2800401447dc0c5b8f7d0e6a5b7b45cf5d8cdb784a0e6a` / `90ef0e7ea28a6b8588f0f07a92c6ab84ae03dc37d9cc10ab43c33326ad7e88bb`. Garde exacte du parent et ajout unique wrapper; revue indépendante.
+
+- BASELINE_OK : template exact, deux points rayons réels, témoin physique (un seul commun, distinct des cibles), deux approches et retour AABB/appuis de fixture.
+- SCREEN_VS_ABSENCE_OK : vrai premier hit sur écran alors que cible présente, retrait de l'écran restitue le rayon, cible ôtée produit MISS, restauration observable ; autre voie et référence intactes. Les mutations sont programmatiques dans la fixture, pas des actions de joueur.
+- REFERENCE_CONTROL_OK : référence ôtée donne MISS sur rayon propre, les deux autres lectures restent lisibles ; rétablissement exact.
+- ACCESS_CONTROLS_OK : obstruction et appui ôté invalident l'accès indépendamment du rayon, restauration et retour vérifiés.
+
+Quatre marqueurs exacts + baseline, le log confirme « All 5 required tests passed :) » et sortie zéro. 
+**Limites :** collisions et rayons sur forme synthétique, AABB fixe balayée cardinalement : pas une caméra humaine, vision avec shaders, éclairage, marche, vol, transport, synchronisation d'acteurs ou lisibilité en jeu. Aucune preuve de calibration matérielle d'une vraie scène ni d'indépendance causale des faits. Oracle auteur Python (7 suites) sans effet de progression, données fictives. Protocole à l'aveugle préparé, non joué. #184 aboutit à un banc et critères de test, pas une scène de campagne installée. #187 raccord hôte compile-only et #190 exercice de préparation restent séparés. Aucune solution/condition/position canonique publiée ; #75 inchangé. 
