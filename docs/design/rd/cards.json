@@ -81,7 +81,7 @@
     },
     {
       "id": "corridor-inspectable",
-      "version": 7,
+      "version": 8,
       "title": "Infrastructure précalculée, visible avant dépôt",
       "family": "infrastructure",
       "tags": [
@@ -103,7 +103,7 @@
       "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
       "hypothesis": "Une cellule protégée tardive bloque toute pose et toute consommation; rejeu et double clic ne dupliquent rien.",
       "test": "Deux copies du même petit corridor, coût et gain identiques ; témoin devis visible mais non exécutable. Injecter une occupation tardive, un montant insuffisant et un rejeu, comparer blocs et réserve avant/après. Puis essai à l’aveugle : demander de montrer la limite et le bénéfice attendu avant engagement, et trouver l’ancien chemin après.",
-      "failure": "Refus insuffisance/conflit, rollback avant/après débit et rejeu vérifiés sur copie fictive; les critères humains de compréhension, liberté de retour et bénéfice restent non testés. Ne pas adopter avant validation de ces limites.",
+      "failure": "Refus sans mutation et rejeu vérifiés sur banc synthétique ; rollback après débit et critères humains non testés. Ne pas adopter avant validation de ces limites.",
       "source": {
         "name": "Kojima Productions",
         "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
