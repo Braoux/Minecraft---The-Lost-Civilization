@@ -6,12 +6,26 @@ group = 'fr.tlc.lab'
 version = '0.1.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+def fundingStorageRuntimeProof = providers.gradleProperty('tlcFundingStorageRuntimeProof').orNull == 'true'
+
 neoForge {
     version = '21.1.268'
     mods {
         tlc_gametest { sourceSet(sourceSets.main) }
     }
     runs {
+        if (fundingStorageRuntimeProof) {
+            server {
+                type = 'server'
+                gameDirectory.set(file(providers.gradleProperty('tlcFundingRoot').getOrElse('build/funding-runtime-disabled')))
+                if (providers.gradleProperty('tlcFundingMode').isPresent()) {
+                    systemProperty 'tlc.qa.funding.mode', providers.gradleProperty('tlcFundingMode').get()
+                    systemProperty 'tlc.qa.funding.nonce', providers.gradleProperty('tlcFundingNonce').getOrElse('')
+                    systemProperty 'tlc.qa.funding.root', providers.gradleProperty('tlcFundingRoot').getOrElse('')
+                }
+                jvmArguments.addAll(['-Xms1G','-Xmx3G'])
+            }
+        }
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
@@ -32,8 +46,10 @@ if (reconstructionProbe) sourceSets.main.java.srcDir('src/reconstructionProbe/ja
 
 // Minecraft NBT codec and synthetic witnesses are never in the default harness.
 def fundingCodecProbe = providers.gradleProperty('tlcFundingCodecProbe').orNull == 'true'
-if (fundingCodecProbe) {
-    sourceSets.main.java.srcDirs('src/fundingProbe/java', '../../runtime/expedition-core/src/main/java', '../../runtime/expedition-core/src/minecraft/java')
+if (fundingCodecProbe) sourceSets.main.java.srcDir('src/fundingProbe/java')
+if (fundingStorageRuntimeProof) sourceSets.main.java.srcDir('src/fundingStorageRuntimeProof/java')
+if (fundingCodecProbe || fundingStorageRuntimeProof) {
+    sourceSets.main.java.srcDirs('../../runtime/expedition-core/src/main/java', '../../runtime/expedition-core/src/minecraft/java')
 }
 
 def fixture = layout.buildDirectory.dir('generated/fixture')
