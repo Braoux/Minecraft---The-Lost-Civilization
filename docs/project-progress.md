@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-22 — Reprise à froid des transferts et préparation des itinéraires
+
+- #158 : #165/#166 fusionnées ; [run 51131332875](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51131332875) success, cinq coupes de transfert fabriquées/sauvegardées proprement dans cinq mondes puis relues en cinq processus distincts. Dix démarrages, journal et registre strictement inchangés après observation, distinction avant/partiel/complet sans reçu/complet avec reçu/reçu sans mouvement. [Rapport](../tests/reports/funding-recovery-native-2026-12-22.md). Pas de crash, transaction durable, autorité acteur, preuve de causalité ou anti-rollback ; #123 reste ouvert.
+- #162 : source de pose privée et vérificateur de diff préparés et revus ; refus de faux marqueur sur copie inchangée, 0/12 ajouts détectés. Cinq JAR exacts restaurés et Gradle vérifié ; compilation locale bloquée par la résolution de net.neoforged.moddev 2.0.150. Aucun bloc posé et source/#75 inchangées. Ne pas publier les artefacts privés, reprendre si le toolchain résolu est disponible.
+- #167 : prochain incrément P0, profil longitudinal observé et coûts du graphe directionnel ; aucun résultat physique revendiqué.
+
 ## 2026-12-22 — Incréments publics atlas, réseau et progression
 
 - #127 : runtime atlas 0.1.2, poids borné 3D de corridor, 21 assertions Java hors jeu et compilation. Pas de preuve de génération avec cette densité.
