@@ -81,7 +81,7 @@
     },
     {
       "id": "corridor-inspectable",
-      "version": 8,
+      "version": 9,
       "title": "Infrastructure précalculée, visible avant dépôt",
       "family": "infrastructure",
       "tags": [
@@ -97,13 +97,13 @@
       "context": "1–3 : devis et collecte étalée ; 4 : repérage, stock, chantier, essai distincts mais facultatifs ; >4 : fronts différents, jamais deux engagements sur le même lot. Absent : voit le tracé et le reçu, peut contester un prochain lot, aucun prélèvement sur ses possessions.",
       "loop": "Inspecter le tracé et les impacts, fournir un lot local exact, poser seulement les cellules vérifiées libres, sinon garder le stock et signaler le conflit.",
       "risk": "Un tracé sédimente le monde si tout devient automatique ; garder un itinéraire sauvage et le pouvoir de refuser.",
-      "variants": "A : premier lot de 16 mètres fictifs sur ancien chemin et un raccourci facultatif. B : deux lots, passage sauvable puis rail séparé. Surface normale toujours franchissable ; pas de frais d'entretien répétés durant l'essai.",
-      "tech": "Banc synthétique pur : lot conditionné par coût et occupation, refus sans débit, rejeu idempotent. Aucun bloc réel, concurrence ou stockage joueur.",
+      "variants": "A (à tester en priorité) : un lot visible de reprise de pente ou de passage, ancien chemin toujours libre. Si deux emprises indépendantes et deux bénéfices réels sont prouvés, proposer en plus une aire latérale où se croiser ou faire halte ; sinon aucun faux choix. B : mini-gabarit démontable pour montrer un usage sans imposer de construire deux fois. Pas de frais d'entretien répétés.",
+      "tech": "Bancs synthétiques distincts : compilateur exact de devis/empreinte/protection et modèle de reçus de contribution/retour. Aucun runtime de pose ou transfert d'inventaire dans ces modèles. Voir #136/#137 et l'essai initial fictif.",
       "effort": "faible",
       "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
-      "hypothesis": "Une cellule protégée tardive bloque toute pose et toute consommation; rejeu et double clic ne dupliquent rien.",
-      "test": "Deux copies du même petit corridor, coût et gain identiques ; témoin devis visible mais non exécutable. Injecter une occupation tardive, un montant insuffisant et un rejeu, comparer blocs et réserve avant/après. Puis essai à l’aveugle : demander de montrer la limite et le bénéfice attendu avant engagement, et trouver l’ancien chemin après.",
-      "failure": "Refus sans mutation et rejeu vérifiés sur banc synthétique ; rollback après débit et critères humains non testés. Ne pas adopter avant validation de ces limites.",
+      "hypothesis": "Un conflit tardif refuse le plan sans mutation ; les reçus de contribution/retour ne se dupliquent pas. En jeu, un groupe montre le bénéfice et l'emprise avant engagement, un absent retrouve son propre reçu, le refus conserve le vieux chemin. Hypothèses de jeu et transaction non vérifiées.",
+      "test": "Bancs : devis réel à la source, garde, replay logique et retours exacts. Sur une copie serveur ensuite, comparer blocs et véritable stock avant/après, injecter occupation tardive et reprise ambiguë ; ne pas créditer par simple compteur. Humain sans consigne : montrer emprise et bénéfice avant paiement, choisir librement investir ou passer, retrouver l'ancien sentier, expliquer les contributions au retour. Comparer à borne payer/poser, tester acteur absent.",
+      "failure": "Modèles de devis/reçus et refus synthétiques vérifiés séparément, aucune preuve de transaction, d'édition étrangère intacte en jeu, de stock réel, de reprise native ou d'expérience. Écarter tout faux choix, verrouillage du sentier, double débit, correction silencieuse ou coût d'entretien artificiel.",
       "source": {
         "name": "Kojima Productions",
         "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
@@ -112,7 +112,8 @@
       },
       "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
       "evidence": [
-        "ESSAI.md"
+        "ESSAI.md",
+        "ESSAI-DEVIS.md"
       ],
       "related": [
         "dette-retour"

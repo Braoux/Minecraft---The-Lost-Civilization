@@ -1,0 +1,7 @@
+# Essai R&D — devis visible et chemin ancien
+
+Conception examinée séparément de la technique. Deux pistes : **deux devis et ancien sentier** (jusqu'à deux usages réels et emprises prouvées) ou **calepin de maquette démontable**. Choix de prototypage : d'abord un seul lot visible, facultatif, coût intelligible, chemin ancien toujours franchissable. Le second lot ne vaut que s'il offre un bénéfice différent réellement pertinent; la maquette ne doit pas obliger à construire deux fois.
+
+Preuve **hors jeu** de deux facettes logiques : `python3 -B tests/test_atlas_construction_plan.py` (5 tests) et `WorkFundingLedgerTest` (40 assertions Java). Le premier traite un devis exact depuis une demande et des observations fictives séparées, le second vérifie des reçus fictifs, des retours et des snapshots. Ce ne sont ni un passage ou un chantier exécuté, ni une transaction atomique ou un stock Minecraft.
+
+Prochain test natif sur monde jetable : comparer blocs/stock avant-après et cas de conflit tardif, confirmer l'absence de mutation d'une édition tierce ; vérifier compensation/persistance avant d'exposer le dispositif. Test humain ultérieur : demander de montrer l'emprise, le bénéfice, puis expliquer investir/passer et retrouver le chemin gratuit. Aucun résultat de perception revendiqué. Ne pas adopter si le système force un détour, fait payer sans résultat ou ne laisse pas revoir la contribution après absence.
