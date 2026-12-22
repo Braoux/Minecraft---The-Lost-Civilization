@@ -201,6 +201,11 @@ public final class AuthoredPhaseTrialHost {
   var b=active(actor,session);
   if(b!=null&&key!=null&&b.pending!=null&&b.pending.key()==key)b.pending=null;
  }
+ /** Package-scoped: host-owned current projection only; not a private observation frame. */
+ Optional<java.util.List<SharedPhaseNotes.View>> sharedForCurrentAudience(ServerPlayer actor,Session session){
+  requireThread();
+  return active(actor,session)==null?Optional.empty():adapter.sharedScoped(actor);
+ }
  public void close(){
   requireThread();if(closed)return;
   closed=true;actors.clear();adapter.close();
