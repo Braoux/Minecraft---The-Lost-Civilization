@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Profils observés et alternatives d'expédition
+
+- #167 : [#169](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/169) fusionnée, [CI 51132811715](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51132811715) success, cinq suites locales. Quatre couches épinglées au scope, profil longitudinal de conception, refus humide/inconnu/protection et limites locales. Graphe du solveur #133 admis uniquement comme proposition hors jeu ; compatibilité des emprises et autorité séparées.
+- #170 : 504 colonnes de terrain réelles relues sur archive privée intacte ; deux alternatives de 233/271 arêtes, retour explicite, comparaison de deux objectifs. L'alternative longue reste un repli et non une fausse préférence ; réservation fictive force le repli et couche incohérente refusée. [Rapport](../tests/reports/observed-network-export-2026-12-22.md). Aucun déplacement, durée, carte ou pose ; suite #171 invariance du coût au découpage.
+
 ## 2026-12-22 — Reprise à froid des transferts et préparation des itinéraires
 
 - #158 : #165/#166 fusionnées ; [run 51131332875](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51131332875) success, cinq coupes de transfert fabriquées/sauvegardées proprement dans cinq mondes puis relues en cinq processus distincts. Dix démarrages, journal et registre strictement inchangés après observation, distinction avant/partiel/complet sans reçu/complet avec reçu/reçu sans mouvement. [Rapport](../tests/reports/funding-recovery-native-2026-12-22.md). Pas de crash, transaction durable, autorité acteur, preuve de causalité ou anti-rollback ; #123 reste ouvert.
