@@ -46,10 +46,16 @@ if (reconstructionProbe) sourceSets.main.java.srcDir('src/reconstructionProbe/ja
 
 // Minecraft NBT codec and synthetic witnesses are never in the default harness.
 def fundingCodecProbe = providers.gradleProperty('tlcFundingCodecProbe').orNull == 'true'
+// Native escrow transfer probe is test-only and uses pure ledgers, not SavedData.
+def fundingTransferProbe = providers.gradleProperty('tlcFundingTransferProbe').orNull == 'true'
+if (fundingTransferProbe) sourceSets.main.java.srcDir('src/fundingTransferProbe/java')
 if (fundingCodecProbe) sourceSets.main.java.srcDir('src/fundingProbe/java')
 if (fundingStorageRuntimeProof) sourceSets.main.java.srcDir('src/fundingStorageRuntimeProof/java')
+if (fundingCodecProbe || fundingStorageRuntimeProof || fundingTransferProbe) {
+    sourceSets.main.java.srcDir('../../runtime/expedition-core/src/main/java')
+}
 if (fundingCodecProbe || fundingStorageRuntimeProof) {
-    sourceSets.main.java.srcDirs('../../runtime/expedition-core/src/main/java', '../../runtime/expedition-core/src/minecraft/java')
+    sourceSets.main.java.srcDir('../../runtime/expedition-core/src/minecraft/java')
 }
 
 def fixture = layout.buildDirectory.dir('generated/fixture')
@@ -58,11 +64,12 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('tireProbe', tireProbe)
     inputs.property('tractionProbe', tractionProbe)
     inputs.property('reconstructionProbe', reconstructionProbe)
+    inputs.property('fundingTransferProbe', fundingTransferProbe)
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
     if (tireProbe) args '--tire-probe'
     if (tractionProbe) args '--traction-probe'
-    if (reconstructionProbe) args '--reconstruction-probe'
+    if (reconstructionProbe || fundingTransferProbe) args '--reconstruction-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)
