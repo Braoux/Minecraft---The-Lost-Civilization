@@ -55,11 +55,11 @@ public final class AuthoredPhaseTrialHost {
  /** Same trusted author specs for provider and native event routing. */
  public AuthoredPhaseTrialHost(ServerLevel level,UUID trial,int quietTicks,
      AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
-     Predicate<ServerPlayer> member,BiPredicate<ServerPlayer,Post> access){
+     Predicate<ServerPlayer> member,BiPredicate<ServerPlayer,Post> access,PhaseObservationNativeAdapter.AudienceAuthority audience){
   this.level=Objects.requireNonNull(level);server=level.getServer();requireThread();
   this.first=new Site(first.pos(),first.face());this.second=new Site(second.pos(),second.face());
   provider=new AuthoredPhaseObservationProvider(level,first,second,member,access);
-  adapter=new PhaseObservationNativeAdapter(level,trial,quietTicks,provider);
+  adapter=new PhaseObservationNativeAdapter(level,trial,quietTicks,provider,Objects.requireNonNull(audience));
  }
  private void requireThread(){if(!server.isSameThread())throw new IllegalStateException("server thread required");}
  private boolean registered(){return !closed&&server.getLevel(level.dimension())==level;}
@@ -161,8 +161,38 @@ public final class AuthoredPhaseTrialHost {
   var b=active(actor,session);if(b==null||key==null)return Change.REFUSED;
   var p=b.pending;
   if(p==null||p.key()!=key||level.getGameTime()<=p.tick())return Change.REFUSED;
-  var result=adapter.confirm(actor,p.offer());
+  var result=adapter.confirmScoped(actor,p.offer());
   if(result==Change.CHANGED||result==Change.UNCHANGED||result==Change.EXPIRED)b.pending=null;
+  return result;
+ }
+ /**
+  * Trusted host presents precisely one own preview through a server-owned presentation callback.
+  * The callback returns true only after accepted presentation to this actor, never a client claim.
+  * It must not re-enter this host. No audience-facing read is wired here.
+  */
+ public boolean presentOwn(ServerPlayer actor,Session session,ConsentKey key,Predicate<SharedPhaseNotes.Preview> presenter){
+  requireThread();
+  var b=active(actor,session);if(b==null||key==null||presenter==null)return false;
+  var pending=b.pending;if(pending==null||pending.key()!=key)return false;
+  var preview=adapter.previewScoped(actor,pending.offer());
+  if(preview.isEmpty()||active(actor,session)!=b||b.pending!=pending)return false;
+  try {if(!presenter.test(preview.get().projection()))return false;}catch(RuntimeException refused){return false;}
+  return active(actor,session)==b&&b.pending==pending&&adapter.markPresentedScoped(actor,pending.offer(),preview.get());
+ }
+ /** Explicit actor-owned withdrawal, including quarantined historical revisions of this reading. */
+ public Change withdrawOwn(ServerPlayer actor,Session session,long phase,Post post){
+  requireThread();var b=active(actor,session);
+  if(b==null||phase<0||post==null)return Change.REFUSED;
+  var result=adapter.withdraw(actor,phase,post);
+  if(result==Change.CHANGED&&b.pending!=null&&b.pending.offer().phase()==phase&&b.pending.offer().post()==post)b.pending=null;
+  return result;
+ }
+ /** Explicit actor-owned deletion; a new audience cannot inherit old notes automatically. */
+ public Change forgetOwn(ServerPlayer actor,Session session){
+  requireThread();var b=active(actor,session);
+  if(b==null)return Change.REFUSED;
+  var result=adapter.forget(actor);
+  if(result==Change.CHANGED||result==Change.NOT_OPEN)b.pending=null;
   return result;
  }
  /** Explicit host UX cancellation, no effect on historically shared notes. */
@@ -176,3 +206,4 @@ public final class AuthoredPhaseTrialHost {
   closed=true;actors.clear();adapter.close();
  }
 }
+

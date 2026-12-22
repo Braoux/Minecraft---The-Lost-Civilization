@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Conception régionale et partage volontaire
+
+- #235 : [dossier d’auteur régional](design/atlas-author-region-r1.md), deuxième fenêtre prospective et raccord, 128 tuiles, 129 nœuds de couture identiques selon dessin, drainage #229 exécuté avec exutoires inconnus retenus ; revue indépendante GO conception, archive privée exacte, pas de génération. #238 prochaine coupe native.
+- #230 : registre même source de vérité, aperçu personnel et audience révision, confirmation ultérieure, garde monotone, retrait propre, filtrage avant agrégation. 539 checks synthétiques nouveaux, 1340 historiques, 13 framing et compile Core exacte locale. Hôte inactif, pas de vraie interface, joueur ni autorité de groupe en production. #237 : prochaine scène écrite en privé, préimplantation et pose restant à vérifier.
+
 ## 2026-12-22 — Frontière humide native et dossier d’auteur
 
 - #232 : [rapport](../tests/reports/atlas-wet-native-2026-12-22.md), une réouverture locale Core, code 0 et MATCH unique ; 4 colonnes (2 eau au plafond 12, 2 inconnues), 51 chunks FULL, 5 013 504 états de blocs et 78 336 quartiles de biomes sans différence, zéro ajout/retrait de record ; 6 autres fichiers changés, source inchangée. Aucun joueur, aucune demande de chunk par le harnais, aucune profondeur totale, écoulement ni promotion. #235 : conception d'une fenêtre régionale privée ouverte en parallèle ; ni génération ni carte officielle.

@@ -28,6 +28,10 @@ public final class PhaseObservationNativeAdapter {
                                                     TrialClock.Post post, long authoritativeTick);
     }
 
+    /** Trusted server authority; pure, non-reentrant and no re-use of withdrawn audience revisions. */
+    @FunctionalInterface public interface AudienceAuthority {
+        Optional<SharedPhaseNotes.AudienceStamp> current(ServerLevel scope,ServerPlayer actor);
+    }
     public static final class AttachmentHandle { private AttachmentHandle(){} }
     public record AttachResult(SharedPhaseNotes.Change change,Optional<AttachmentHandle> handle){
         public AttachResult {
@@ -40,13 +44,22 @@ public final class PhaseObservationNativeAdapter {
     private final ServerLevel level;
     private final MinecraftServer server;
     private final Provider provider;
+    private final UUID trial;
+    private final AudienceAuthority audience;
+    private final AudienceRevisionFence revisions;
     private final Map<UUID,Bound> attached = new HashMap<>();
     private PhaseObservationCoordinator coordinator;
     private long attemptedTick=-1, advancedTick=-1, sampledTick=-1;
     private TrialClock.Frame sampledFrame;
 
     public PhaseObservationNativeAdapter(ServerLevel level, UUID trial, int quietTicks, Provider provider) {
-        this.level=Objects.requireNonNull(level);
+        this(level,trial,quietTicks,provider,null);
+    }
+
+    /** Explicit scoped runtime constructor; legacy path remains separate. */
+    public PhaseObservationNativeAdapter(ServerLevel level, UUID trial, int quietTicks, Provider provider,AudienceAuthority audience) {
+        this.level=Objects.requireNonNull(level);this.trial=Objects.requireNonNull(trial);this.audience=audience;
+        this.revisions=new AudienceRevisionFence(trial);
         this.server=level.getServer();
         this.provider=Objects.requireNonNull(provider);
         requireThread();
@@ -73,6 +86,39 @@ public final class PhaseObservationNativeAdapter {
             return null;
         }
         return b;
+    }
+
+    private Optional<SharedPhaseNotes.AudienceStamp> stamp(Bound b) {
+        if(audience==null||!boundCurrent(b))return Optional.empty();
+        try {
+            var s=audience.current(level,b.player());
+            if(!boundCurrent(b)||s==null)return Optional.empty();
+            return s.flatMap(revisions::observe);
+        }catch(RuntimeException refused){return Optional.empty();}
+    }
+
+    private boolean boundCurrent(Bound b) {
+        return b!=null&&attached.get(b.player().getUUID())==b&&isCurrent(b.player(),b.connection());
+    }
+
+    private boolean sameAudience(Bound b,Optional<SharedPhaseNotes.AudienceStamp> expected,long tick) {
+        return sameAudience(b,expected,tick,true);
+    }
+
+    private boolean sameAudience(Bound b,Optional<SharedPhaseNotes.AudienceStamp> expected,long tick,boolean reconcile) {
+        if(!boundCurrent(b)||level.getGameTime()!=tick)return false;
+        if(audience==null)return true;
+        var now=stamp(b);
+        final boolean same=now.isPresent()&&now.equals(expected)&&boundCurrent(b)&&level.getGameTime()==tick;
+        if(reconcile&&!same&&boundCurrent(b)&&level.getGameTime()==tick)
+            coordinator.reconcileAudience(b.player().getUUID(),b.connection(),now.orElse(null),tick);
+        return same;
+    }
+
+    private PhaseObservationCoordinator.Capture record(Bound b,TrialClock.Post post,TrialClock.Value value,long tick,
+            Optional<SharedPhaseNotes.AudienceStamp> stamp) {
+        return audience==null?coordinator.capture(b.player().getUUID(),b.connection(),post,value,tick)
+            :coordinator.captureScoped(b.player().getUUID(),b.connection(),post,value,tick,stamp.orElseThrow());
     }
 
     private void retire(UUID id,Bound bound){
@@ -122,6 +168,11 @@ public final class PhaseObservationNativeAdapter {
         for(var e:List.copyOf(attached.entrySet()))
             if(!isCurrent(e.getValue().player(),e.getValue().connection())
                ||!provider.mayParticipate(level,e.getValue().player()))retire(e.getKey(),e.getValue());
+        if(audience!=null)for(var b:List.copyOf(attached.values())){
+            var now=stamp(b);
+            if(boundCurrent(b)&&level.getGameTime()==tick)
+                coordinator.reconcileAudience(b.player().getUUID(),b.connection(),now.orElse(null),tick);
+        }
         var frame=Objects.requireNonNull(provider.frame(level,tick));
         if(!registered()||level.getGameTime()!=tick)return false;
         if(frame.isEmpty()||frame.get().tick()!=tick){
@@ -141,32 +192,78 @@ public final class PhaseObservationNativeAdapter {
         if(b==null)return Optional.empty();
         long tick=level.getGameTime();
         if(tick!=advancedTick)return Optional.empty();
+        var scope=stamp(b);
+        if(!sameAudience(b,scope,tick))return Optional.empty();
         var reading=Objects.requireNonNull(provider.localMeasurement(level,p,post,tick));
-        if(reading.isEmpty()||attached.get(p.getUUID())!=b||!isCurrent(p,b.connection())||level.getGameTime()!=tick)
-            return Optional.empty();
-        if(tick!=sampledTick)return Optional.of(coordinator.capture(p.getUUID(),b.connection(),post,TrialClock.Value.UNKNOWN,tick));
+        if(!sameAudience(b,scope,tick)||reading.isEmpty())return Optional.empty();
+        if(tick!=sampledTick)return Optional.of(record(b,post,TrialClock.Value.UNKNOWN,tick,scope));
         // Re-read the actual pair privately. A same-tick block change at either post
         // must never turn a stale qualified frame into shareable evidence.
         var live=Objects.requireNonNull(provider.frame(level,tick));
-        if(attached.get(p.getUUID())!=b||!isCurrent(p,b.connection())||level.getGameTime()!=tick)
-            return Optional.empty();
+        if(!sameAudience(b,scope,tick))return Optional.empty();
         if(live.isEmpty()||!live.get().equals(sampledFrame)){
             // An authenticated local attempt did occur, but its phase cannot be attested.
             // Invalidate the clock on a conflicting observation at this same tick, and the
             // actor's pending offer. Do not recast an inaccessible request as UNKNOWN.
             coordinator.advance(new TrialClock.Frame(tick,TrialClock.Value.UNKNOWN,TrialClock.Value.UNKNOWN));
-            return Optional.of(coordinator.capture(p.getUUID(),b.connection(),post,TrialClock.Value.UNKNOWN,tick));
+            return Optional.of(record(b,post,TrialClock.Value.UNKNOWN,tick,scope));
         }
-        return Optional.of(coordinator.capture(p.getUUID(),b.connection(),post,reading.get(),tick));
+        return Optional.of(record(b,post,reading.get(),tick,scope));
     }
 
     /** Offer object must come from host-owned pending state, never client deserialization. */
     public SharedPhaseNotes.Change confirm(ServerPlayer p, SharedPhaseNotes.Offer hostOwnedOffer) {
         requireThread();
-        if(hostOwnedOffer==null)return SharedPhaseNotes.Change.REFUSED;
+        if(audience!=null||hostOwnedOffer==null)return SharedPhaseNotes.Change.REFUSED;
         var b=active(p);
         if(b==null)return SharedPhaseNotes.Change.REFUSED;
         return coordinator.confirm(p.getUUID(),b.connection(),hostOwnedOffer,level.getGameTime());
+    }
+
+    private Optional<SharedPhaseNotes.AudienceStamp> freshScope(Bound b,SharedPhaseNotes.Offer offer,long tick,boolean invalidate) {
+        if(audience==null||offer==null||tick!=advancedTick||tick!=sampledTick||!boundCurrent(b))return Optional.empty();
+        var scope=stamp(b);
+        if(!sameAudience(b,scope,tick,invalidate))return Optional.empty();
+        var local=Objects.requireNonNull(provider.localMeasurement(level,b.player(),offer.post(),tick));
+        if(!sameAudience(b,scope,tick,invalidate))return Optional.empty();
+        var frame=Objects.requireNonNull(provider.frame(level,tick));
+        if(!sameAudience(b,scope,tick,invalidate))return Optional.empty();
+        if(frame.isEmpty()||!frame.get().equals(sampledFrame)){
+            if(invalidate)coordinator.advance(new TrialClock.Frame(tick,TrialClock.Value.UNKNOWN,TrialClock.Value.UNKNOWN));
+            return Optional.empty();
+        }
+        return local.isPresent()&&local.get()==offer.value()?scope:Optional.empty();
+    }
+
+    public Optional<SharedPhaseNotes.OwnPreview> previewScoped(ServerPlayer p,SharedPhaseNotes.Offer offer) {
+        requireThread();
+        var b=active(p);if(b==null)return Optional.empty();
+        long tick=level.getGameTime();
+        return freshScope(b,offer,tick,false).flatMap(scope->coordinator.previewScoped(p.getUUID(),b.connection(),offer,scope,tick));
+    }
+
+    public boolean markPresentedScoped(ServerPlayer p,SharedPhaseNotes.Offer offer,SharedPhaseNotes.OwnPreview preview) {
+        requireThread();
+        var b=active(p);if(b==null)return false;
+        long tick=level.getGameTime();
+        return freshScope(b,offer,tick,true).map(scope->coordinator.markPresentedScoped(p.getUUID(),b.connection(),offer,preview,scope,tick)).orElse(false);
+    }
+
+    public SharedPhaseNotes.Change confirmScoped(ServerPlayer p,SharedPhaseNotes.Offer offer) {
+        requireThread();
+        var b=active(p);if(b==null)return SharedPhaseNotes.Change.REFUSED;
+        long tick=level.getGameTime();
+        return freshScope(b,offer,tick,true).map(scope->coordinator.confirmScoped(p.getUUID(),b.connection(),offer,scope,tick))
+            .orElse(SharedPhaseNotes.Change.REFUSED);
+    }
+
+    /** Server-only use after a separate audience UI authorization; no Host UI in this increment. */
+    public Optional<List<SharedPhaseNotes.View>> sharedScoped(ServerPlayer p) {
+        requireThread();
+        var b=active(p);if(b==null)return Optional.empty();
+        long tick=level.getGameTime();
+        var scope=stamp(b);
+        return sameAudience(b,scope,tick)&&scope.isPresent()?coordinator.sharedScoped(p.getUUID(),b.connection(),scope.get()):Optional.empty();
     }
 
     public SharedPhaseNotes.Change withdraw(ServerPlayer p,long phase,TrialClock.Post post) {
@@ -185,6 +282,7 @@ public final class PhaseObservationNativeAdapter {
 
     public Optional<List<SharedPhaseNotes.View>> shared(ServerPlayer p) {
         requireThread();
+        if(audience!=null)return Optional.empty();
         var b=active(p);
         return b==null?Optional.empty():coordinator.shared(p.getUUID(),b.connection());
     }
@@ -197,3 +295,4 @@ public final class PhaseObservationNativeAdapter {
         attached.clear();coordinator=null;advancedTick=-1;sampledTick=-1;sampledFrame=null;
     }
 }
+
