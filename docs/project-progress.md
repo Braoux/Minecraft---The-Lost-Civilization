@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-22 — Interaction et préparation du premier départ spatial
+
+- #258 : [rapport](../tests/reports/active-bay-lab-2026-12-22.md), stage et froid distinct success local, 1 163 états/17 ajouts/38 segments par phase, action native programmatique deux fois, passage alternatif libre; aucune différence bloc/biome/BE/statut sur 918 chunks stage→cold, 6144 variations ambiantes +26 nouveaux chunks vs #248, hold global. Archives privées locales vérifiées, pas de joueur/placement régional.
+- #261 : [épisode](design/first-space-episode-author-v02.md) dix scènes, quatre rôles actifs et choix révisés, 18 assets privés exportés byte-identiques, 19 exigences unverified. Oracle abstrait historique distinct, aucun vol/joueur.
+- #263/#264 : [recherche et profil expérimental](design/space-mod-candidates-2026-12-22.md), Aeronauten alpha candidat Core exact déclaré, Dimensional Sable, 4/5 références épinglées, conflit de documentation côté client explicite et trois tests hors jeu. Aucun JAR téléchargé, serveur ou shader. #264 smoke dédié reste ouvert.
+
 ## 2026-12-22 — Catalogues data-driven
 
 - #262 : [compilateur et chargeur exact](../runtime/expedition-core/CAMPAIGN-CATALOG.md), format auteur strict, catalogue binaire canonique compatible identité #251, whitelist d'effets et pin indépendants. 29 checks Python +22 Java croisés, 281 octets fixture synthétique identiques, régressions et revue GO. Aucun catalogue réel, activation, acteur ou mécanisme Minecraft qualifié. #259 et #264 restent bancs distincts ; #261 épisode spatial auteur en cours d’intégration.
