@@ -1,0 +1,473 @@
+{
+  "kind": "public synthetic native A/A repeat comparison",
+  "labels": {
+    "candidate": "second fresh control preset; same exact preset as first",
+    "control": "first fresh control preset"
+  },
+  "limits": "Horizontal potential support only; axis overlaps core and edge. Samples at fixed Y, not all depths. No global parity, movement, player or campaign proof. No threshold-based acceptance inferred.",
+  "profiles": {
+    "all": {
+      "changed": {
+        "biomeY0": 0,
+        "biomeY120": 0,
+        "biomeY40": 0,
+        "biomeY80": 0,
+        "blockY0": 21,
+        "blockY120": 0,
+        "blockY40": 60,
+        "blockY80": 38,
+        "floor": 865,
+        "floorBlock": 602,
+        "surface": 882,
+        "surfaceBiome": 9,
+        "surfaceBlock": 565,
+        "waterSurface": 0
+      },
+      "heights": {
+        "floor": {
+          "candidate": {
+            "max": 97,
+            "mean": 85.642543,
+            "min": 72,
+            "n": 14080,
+            "p05": 76,
+            "p50": 85,
+            "p95": 93
+          },
+          "control": {
+            "max": 97,
+            "mean": 85.578977,
+            "min": 72,
+            "n": 14080,
+            "p05": 76,
+            "p50": 85,
+            "p95": 92
+          },
+          "delta": {
+            "max": 13,
+            "mean": 0.063565,
+            "min": -10,
+            "n": 14080,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0.282031
+        },
+        "surface": {
+          "candidate": {
+            "max": 98,
+            "mean": 86.258665,
+            "min": 72,
+            "n": 14080,
+            "p05": 77,
+            "p50": 86,
+            "p95": 93
+          },
+          "control": {
+            "max": 98,
+            "mean": 86.195668,
+            "min": 72,
+            "n": 14080,
+            "p05": 77,
+            "p50": 86,
+            "p95": 93
+          },
+          "delta": {
+            "max": 13,
+            "mean": 0.062997,
+            "min": -10,
+            "n": 14080,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0.282031
+        }
+      },
+      "n": 14080,
+      "water": {
+        "0->0": 14080
+      }
+    },
+    "axis": {
+      "changed": {
+        "biomeY0": 0,
+        "biomeY120": 0,
+        "biomeY40": 0,
+        "biomeY80": 0,
+        "blockY0": 0,
+        "blockY120": 0,
+        "blockY40": 0,
+        "blockY80": 0,
+        "floor": 0,
+        "floorBlock": 0,
+        "surface": 0,
+        "surfaceBiome": 0,
+        "surfaceBlock": 0,
+        "waterSurface": 0
+      },
+      "heights": {
+        "floor": {
+          "candidate": {
+            "max": 94,
+            "mean": 85.283465,
+            "min": 80,
+            "n": 127,
+            "p05": 81,
+            "p50": 84,
+            "p95": 92
+          },
+          "control": {
+            "max": 94,
+            "mean": 85.283465,
+            "min": 80,
+            "n": 127,
+            "p05": 81,
+            "p50": 84,
+            "p95": 92
+          },
+          "delta": {
+            "max": 0,
+            "mean": 0,
+            "min": 0,
+            "n": 127,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0
+        },
+        "surface": {
+          "candidate": {
+            "max": 95,
+            "mean": 85.897638,
+            "min": 81,
+            "n": 127,
+            "p05": 82,
+            "p50": 85,
+            "p95": 92
+          },
+          "control": {
+            "max": 95,
+            "mean": 85.897638,
+            "min": 81,
+            "n": 127,
+            "p05": 82,
+            "p50": 85,
+            "p95": 92
+          },
+          "delta": {
+            "max": 0,
+            "mean": 0,
+            "min": 0,
+            "n": 127,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0
+        }
+      },
+      "n": 127,
+      "water": {
+        "0->0": 127
+      }
+    },
+    "core": {
+      "changed": {
+        "biomeY0": 0,
+        "biomeY120": 0,
+        "biomeY40": 0,
+        "biomeY80": 0,
+        "blockY0": 0,
+        "blockY120": 0,
+        "blockY40": 0,
+        "blockY80": 0,
+        "floor": 0,
+        "floorBlock": 0,
+        "surface": 6,
+        "surfaceBiome": 0,
+        "surfaceBlock": 6,
+        "waterSurface": 0
+      },
+      "heights": {
+        "floor": {
+          "candidate": {
+            "max": 95,
+            "mean": 85.868925,
+            "min": 79,
+            "n": 679,
+            "p05": 81,
+            "p50": 84,
+            "p95": 92
+          },
+          "control": {
+            "max": 95,
+            "mean": 85.868925,
+            "min": 79,
+            "n": 679,
+            "p05": 81,
+            "p50": 84,
+            "p95": 92
+          },
+          "delta": {
+            "max": 0,
+            "mean": 0,
+            "min": 0,
+            "n": 679,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0
+        },
+        "surface": {
+          "candidate": {
+            "max": 96,
+            "mean": 86.496318,
+            "min": 80,
+            "n": 679,
+            "p05": 82,
+            "p50": 85,
+            "p95": 92
+          },
+          "control": {
+            "max": 96,
+            "mean": 86.505155,
+            "min": 80,
+            "n": 679,
+            "p05": 82,
+            "p50": 85,
+            "p95": 92
+          },
+          "delta": {
+            "max": 0,
+            "mean": -0.008837,
+            "min": -1,
+            "n": 679,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0.008837
+        }
+      },
+      "n": 679,
+      "water": {
+        "0->0": 679
+      }
+    },
+    "edge": {
+      "changed": {
+        "biomeY0": 0,
+        "biomeY120": 0,
+        "biomeY40": 0,
+        "biomeY80": 0,
+        "blockY0": 0,
+        "blockY120": 0,
+        "blockY40": 3,
+        "blockY80": 0,
+        "floor": 4,
+        "floorBlock": 4,
+        "surface": 13,
+        "surfaceBiome": 0,
+        "surfaceBlock": 12,
+        "waterSurface": 0
+      },
+      "heights": {
+        "floor": {
+          "candidate": {
+            "max": 95,
+            "mean": 85.135153,
+            "min": 73,
+            "n": 3004,
+            "p05": 74,
+            "p50": 85,
+            "p95": 92
+          },
+          "control": {
+            "max": 95,
+            "mean": 85.139481,
+            "min": 73,
+            "n": 3004,
+            "p05": 74,
+            "p50": 85,
+            "p95": 92
+          },
+          "delta": {
+            "max": 0,
+            "mean": -0.004328,
+            "min": -4,
+            "n": 3004,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0.004328
+        },
+        "surface": {
+          "candidate": {
+            "max": 96,
+            "mean": 85.820905,
+            "min": 74,
+            "n": 3004,
+            "p05": 75,
+            "p50": 86,
+            "p95": 93
+          },
+          "control": {
+            "max": 96,
+            "mean": 85.82723,
+            "min": 74,
+            "n": 3004,
+            "p05": 75,
+            "p50": 86,
+            "p95": 93
+          },
+          "delta": {
+            "max": 0,
+            "mean": -0.006325,
+            "min": -3,
+            "n": 3004,
+            "p05": 0,
+            "p50": 0,
+            "p95": 0
+          },
+          "meanAbsDelta": 0.006325
+        }
+      },
+      "n": 3004,
+      "water": {
+        "0->0": 3004
+      }
+    },
+    "outside": {
+      "changed": {
+        "biomeY0": 0,
+        "biomeY120": 0,
+        "biomeY40": 0,
+        "biomeY80": 0,
+        "blockY0": 21,
+        "blockY120": 0,
+        "blockY40": 57,
+        "blockY80": 38,
+        "floor": 861,
+        "floorBlock": 598,
+        "surface": 863,
+        "surfaceBiome": 9,
+        "surfaceBlock": 547,
+        "waterSurface": 0
+      },
+      "heights": {
+        "floor": {
+          "candidate": {
+            "max": 97,
+            "mean": 85.774358,
+            "min": 72,
+            "n": 10397,
+            "p05": 76,
+            "p50": 86,
+            "p95": 93
+          },
+          "control": {
+            "max": 97,
+            "mean": 85.687025,
+            "min": 72,
+            "n": 10397,
+            "p05": 76,
+            "p50": 86,
+            "p95": 93
+          },
+          "delta": {
+            "max": 13,
+            "mean": 0.087333,
+            "min": -10,
+            "n": 10397,
+            "p05": 0,
+            "p50": 0,
+            "p95": 1
+          },
+          "meanAbsDelta": 0.380687
+        },
+        "surface": {
+          "candidate": {
+            "max": 98,
+            "mean": 86.369626,
+            "min": 72,
+            "n": 10397,
+            "p05": 78,
+            "p50": 86,
+            "p95": 93
+          },
+          "control": {
+            "max": 98,
+            "mean": 86.281908,
+            "min": 72,
+            "n": 10397,
+            "p05": 78,
+            "p50": 86,
+            "p95": 93
+          },
+          "delta": {
+            "max": 13,
+            "mean": 0.087718,
+            "min": -10,
+            "n": 10397,
+            "p05": 0,
+            "p50": 0,
+            "p95": 1
+          },
+          "meanAbsDelta": 0.379533
+        }
+      },
+      "n": 10397,
+      "water": {
+        "0->0": 10397
+      }
+    }
+  },
+  "schema": 1,
+  "shape": {
+    "axisFloorNeighborDelta": {
+      "candidate": {
+        "max": 9,
+        "mean": 0.936508,
+        "min": 0,
+        "n": 126,
+        "p05": 0,
+        "p50": 0,
+        "p95": 7
+      },
+      "control": {
+        "max": 9,
+        "mean": 0.936508,
+        "min": 0,
+        "n": 126,
+        "p05": 0,
+        "p50": 0,
+        "p95": 7
+      }
+    },
+    "transverseFloorNeighborDelta": {
+      "candidate": {
+        "max": 14,
+        "mean": 0.932508,
+        "min": 0,
+        "n": 3556,
+        "p05": 0,
+        "p50": 0,
+        "p95": 5
+      },
+      "control": {
+        "max": 14,
+        "mean": 0.935321,
+        "min": 0,
+        "n": 3556,
+        "p05": 0,
+        "p50": 0,
+        "p95": 5
+      }
+    }
+  }
+}
