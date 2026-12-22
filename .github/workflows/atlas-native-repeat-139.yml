@@ -1,0 +1,240 @@
+name: Atlas synthetic native A-A (one approved source)
+
+# One-time, disposable standard hosted run. Never runs for a PR, a fork
+# or a repeat. Does not change the separate owner-dispatch Core workflow.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/atlas-native-repeat-139.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    env:
+      PIN: 90942df07f67525247bb26b97f471628ea1a2528
+      ARM_BASE: d56605433189c592c09483d3049fda97c03f4b49
+    steps:
+      - name: Validate owner event, exact previous reviewed main and disposable host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          e=os.environ
+          required={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push',
+                    'GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                    'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux',
+                    'GITHUB_TRIGGERING_ACTOR':'Braoux','GITHUB_REF':'refs/heads/main',
+                    'GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted',
+                    'RUNNER_OS':'Linux'}
+          if any(e.get(k)!=v for k,v in required.items()):
+              sys.exit('REFUSED: execution context')
+          with pathlib.Path(e['GITHUB_EVENT_PATH']).open('rb') as f:
+              raw=f.read(1048577)
+          if len(raw)>1048576:
+              sys.exit('REFUSED: push payload size')
+          p=json.loads(raw)
+          if (p.get('ref')!='refs/heads/main' or p.get('before')!=e['ARM_BASE']
+              or p.get('after')!=e['GITHUB_SHA'] or p.get('forced') is not False
+              or p.get('created') is not False or p.get('deleted') is not False):
+              sys.exit('REFUSED: unexpected push, no game or network setup')
+          print('Authorized bounded synthetic A/A source:',e['PIN'])
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: 90942df07f67525247bb26b97f471628ea1a2528
+          persist-credentials: false
+      - name: Prepare dependencies and source fixture without starting Minecraft
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PIN"
+          test -z "$(git status --porcelain)"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export GRADLE_USER_HOME="$RUNNER_TEMP/qa130-gradle-home"
+          echo "GRADLE_USER_HOME=$GRADLE_USER_HOME" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/qa130-material"
+          root="$RUNNER_TEMP/qa130-material"
+          zip="$root/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$root"
+          gradle="$root/gradle-9.2.1/bin/gradle"
+          python3 -B tests/atlas-corridor-fixture/test_build.py
+          python3 -B tests/atlas-corridor-fixture/test_compare.py
+          "$gradle" -p runtime/atlas --no-daemon --max-workers=2 clean jar
+          "$gradle" -p tests/atlas-corridor-fixture --no-daemon --max-workers=2 clean jar
+          runtime=runtime/atlas/build/libs/tlc-atlas-runtime-0.1.2.jar
+          proof=tests/atlas-corridor-fixture/build/libs/tlc-synthetic-corridor-proof-0.1.0.jar
+          resources=runtime/atlas/build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar
+          test -f "$resources" && test -f "$runtime" && test -f "$proof"
+          sha256sum "$resources" "$runtime" "$proof" > "$root/input-sha256.txt"
+          checksum=$(sha256sum "$resources" | cut -d' ' -f1)
+          python3 -B tests/atlas-corridor-fixture/build.py --resources "$resources" --sha256 "$checksum" --output "$root/fixture.zip" > "$root/pack-manifest.json"
+          sha256sum "$root/fixture.zip" >> "$root/input-sha256.txt"
+          cat "$root/input-sha256.txt"
+          cat "$root/pack-manifest.json"
+      - name: Execute only the two identical-preset disposable synthetic worlds in a loopback namespace
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/qa130-material"
+          fixture="$GITHUB_WORKSPACE/tests/atlas-corridor-fixture"
+          gradle="$root/gradle-9.2.1/bin/gradle"
+          # The licensed Minecraft test is already approved by the project owner.
+          # No player account or persistent world is used. No fallback to shared networking.
+          for label in a b; do
+            mode=control
+            test ! -e "$fixture/run" || test -z "$(ls -A "$fixture/run")"
+            "$gradle" -p "$fixture" --no-daemon --max-workers=2 -PruntimeProofMode="$mode" -PsyntheticProofEnabled=true createLaunchScripts
+            mapfile -t scripts < <(find "$fixture/build" -type f -name runServer.sh)
+            test "${#scripts[@]}" -eq 1
+            script="${scripts[0]}"
+            bash -n "$script"
+            grep -qF "$fixture/run" "$script"
+            sha256sum -c "$root/input-sha256.txt"
+            mapfile -t vmargs < <(find "$fixture/build" -type f -iname '*runvmargs.txt')
+            test "${#vmargs[@]}" -eq 1
+            grep -qF "tlc.runtimeProofMode=$mode" "${vmargs[0]}"
+            grep -qF 'tlc.syntheticProofEnabled=true' "${vmargs[0]}"
+            mkdir -p "$fixture/run"
+            world="$fixture/run/TLCSyntheticCorridorSandbox"
+            test ! -e "$world"
+            mkdir -p "$world/datapacks"
+            cp "$root/fixture.zip" "$world/datapacks/fixture.zip"
+            cmp "$root/fixture.zip" "$world/datapacks/fixture.zip"
+            test ! -e "$world/level.dat"
+            cat > "$fixture/run/eula.txt" <<'EULA'
+          eula=true
+          EULA
+            cat > "$fixture/run/server.properties" <<PROPS
+          level-name=TLCSyntheticCorridorSandbox
+          level-seed=424242
+          level-type=tlc_atlas:public_corridor_$mode
+          initial-enabled-packs=vanilla,file/fixture.zip
+          server-ip=127.0.0.1
+          server-port=0
+          online-mode=true
+          white-list=true
+          enforce-whitelist=true
+          enable-rcon=false
+          enable-query=false
+          allow-nether=false
+          view-distance=4
+          simulation-distance=4
+          max-players=1
+          PROPS
+            mkdir "$root/home-$label"
+            printf '[]\n' > "$fixture/run/whitelist.json"
+            python3 - "$mode" "$label" "$script" "$root" "$JAVA_HOME" <<'PY'
+          import os, pathlib, re, signal, subprocess, sys, time
+          mode,label,script,root,java=sys.argv[1:]
+          root=pathlib.Path(root)
+          log=root/f'{label}.log'
+          # Only the namespace/loopback setup runs privileged. Drop UID/GID and
+          # capabilities, disallow privilege regain, strip the runner environment.
+          ns=r'''
+          set -euo pipefail
+          ip link set lo up
+          test "$(ip -o link show | wc -l)" -eq 1
+          test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
+          test -z "$(ip -o -4 route show default)"
+          test -z "$(ip -o -6 route show default)"
+          exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+              --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+              env -i HOME="$3" JAVA_HOME="$4" PATH="$4/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+              /bin/bash "$5"
+          '''
+          command=['timeout','--kill-after=10s','240s','sudo','-n','unshare',
+                   '--net','--pid','--fork','--kill-child','--mount-proc','/bin/bash','-c',ns,
+                   'isolated-atlas',str(os.getuid()),str(os.getgid()),str(root/f'home-{label}'),java,script]
+          refuse=re.compile(rb'TLC_CORRIDOR_PAIR_(REFUSED|INCONCLUSIVE|CLEANUP)')
+          abort=None
+          with log.open('xb') as output:
+              p=subprocess.Popen(command,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
+              start=time.monotonic()
+              try:
+                  while p.poll() is None:
+                      if log.stat().st_size>8_000_000:
+                          abort='log limit';break
+                      with log.open('rb') as current:
+                          prefix=current.read(8_000_001)
+                      if len(prefix)>8_000_000 or refuse.search(prefix):
+                          abort='fixture refused/inconclusive';break
+                      if time.monotonic()-start>255:
+                          abort='outer time limit';break
+                      time.sleep(0.5)
+              finally:
+                  if p.poll() is None:
+                      try: os.killpg(p.pid,signal.SIGTERM)
+                      except ProcessLookupError: pass
+                      try: p.wait(timeout=12)
+                      except subprocess.TimeoutExpired:
+                          try: os.killpg(p.pid,signal.SIGKILL)
+                          except ProcessLookupError: pass
+                          p.wait(timeout=10)
+          with log.open('rb') as finished:
+              raw=finished.read(8_000_001)
+          if len(raw)>8_000_000:
+              sys.exit('Native run not proven: log too large')
+          for line in raw.splitlines():
+              if b'TLC_CORRIDOR_PAIR_' in line:
+                  print(line.decode('utf-8','replace')[:500])
+          req=re.findall(rb'TLC_CORRIDOR_PAIR_REQUEST '+mode.encode()+rb' source=\S+ chunks=55\b',raw)
+          passed=re.findall(rb'TLC_CORRIDOR_PAIR_PASS '+mode.encode()+rb' columns=14080 no player, seconds=',raw)
+          if abort or p.returncode!=0 or refuse.search(raw) or len(req)!=1 or len(passed)!=1:
+              print('Native run not proven:',label,mode,'exit',p.returncode,'reason',abort or 'missing/failed witness')
+              for line in [x for x in raw.splitlines() if b'ERROR' in x or b'Exception' in x][-12:]:
+                  print(line.decode('utf-8','replace')[:400])
+              sys.exit(1)
+          PY
+            test -s "$world/level.dat"
+            test -s "$fixture/run/sample-$mode.csv"
+            # Inspect the saved Anvil location records, not just a success message.
+            # This proves requested records exist after shutdown, not full NBT re-open.
+            python3 - "$world" <<'PY'
+          import pathlib,struct,sys
+          p=pathlib.Path(sys.argv[1])/'region'/'r.0.0.mca'
+          size=p.stat().st_size
+          with p.open('rb') as f:
+              hdr=f.read(8192)
+              if len(hdr)!=8192: sys.exit('short Anvil header')
+              for cx in range(3,14):
+                  for cz in range(2,7):
+                      index=4*(cx+cz*32)
+                      loc=hdr[index:index+4]
+                      pos=int.from_bytes(loc[:3],'big'); sectors=loc[3]
+                      if pos<2 or sectors<1 or (pos+sectors)*4096>size:
+                          sys.exit('missing or truncated chunk record')
+                      f.seek(pos*4096)
+                      n=struct.unpack('>I',f.read(4))[0]
+                      if not 1<=n<=sectors*4096-4: sys.exit('invalid chunk record length')
+          print('55 requested saved region records present')
+          PY
+            mv "$fixture/run" "$root/run-$label"
+            sha256sum "$root/run-$label/sample-$mode.csv"
+          done
+          cd "$GITHUB_WORKSPACE"
+          sha256sum -c "$root/input-sha256.txt"
+          python3 -B tests/atlas-corridor-fixture/compare.py "$root/run-a/sample-control.csv" "$root/run-b/sample-control.csv" > "$root/comparison-raw.json"
+          python3 - "$root/comparison-raw.json" "$root/comparison.json" <<'PY'
+          import json, pathlib, sys
+          d=json.loads(pathlib.Path(sys.argv[1]).read_text())
+          d["kind"]="public synthetic native A/A repeat comparison"
+          d["labels"]={"control":"first fresh control preset","candidate":"second fresh control preset; same exact preset as first"}
+          pathlib.Path(sys.argv[2]).write_text(json.dumps(d,sort_keys=True,allow_nan=False,indent=2)+"\n")
+          PY
+          cat "$root/comparison.json"
+          {
+            echo '### Synthetic native A/A — same preset, paired samples only'
+            echo 'Both identical-preset disposable servers emitted their exact positive witnesses, exited, and saved all 55 requested region records. No human, route, whole-world parity, or reopening claim.'
+            echo '```json'
+            cat "$root/comparison.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
