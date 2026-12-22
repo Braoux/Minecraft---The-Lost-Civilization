@@ -1,0 +1,254 @@
+name: Funding native restart (one approved source)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/funding-native-once-147.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: ada48bde86f6281d06cdc39a9dfd8d0a6fed4ffd
+      WRAPPER: .github/workflows/funding-native-once-147.yml
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/main','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN']))
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f: raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==e['GITHUB_SHA']
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('sender',{}).get('login')=='Braoux'
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build exact archive; reopen and deny corrupt copy in isolated processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          tmp=$(realpath "$RUNNER_TEMP")
+          lab=$(mktemp -d "$tmp/tlc-funding-native.XXXXXXXX")
+          archive="$lab/source.tar"
+          git archive --format=tar "$PIN" tests/gametest-harness runtime/expedition-core >"$archive"
+          sha256sum "$archive" >"$lab/archive.sha"
+          mkdir "$lab/src"
+          tar -xf "$archive" -C "$lab/src"
+          module="$lab/src/tests/gametest-harness"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
+          export GRADLE_USER_HOME="$lab/gradle-home"
+          distribution="$lab/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 --max-time 120 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$distribution"
+          printf '72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  %s\n' "$distribution" | sha256sum -c
+          unzip -q "$distribution" -d "$lab"
+          gradle="$lab/gradle-9.2.1/bin/gradle"
+          g() { "$gradle" -p "$module" --no-daemon --max-workers=2 -PtlcFundingStorageRuntimeProof=true "$@"; }
+          # Dependency prefetch/compile on hosted runner. Native processes never use Gradle or shared network.
+          g clean jar
+          g createLaunchScripts
+          artifact="$module/build/libs/tlc-gametest-harness-0.1.0.jar"
+          jar tf "$artifact" >"$lab/entries"
+          grep -Fx 'fr/tlc/lab/FundingStorageRuntimeProof.class' "$lab/entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingSavedData.class' "$lab/entries"
+          if grep -Eq 'fr/tlc/lab/(EngineFuelProbeTests|WheelRpmProbeTests|AssembledTractionProbeTests|AssembledTireProbeTests|FundingCodecProbeTests|ReconstructionProbeTests)' "$lab/entries"; then
+            echo 'Unrelated probe is present' >&2; exit 1
+          fi
+          sha256sum "$artifact" > "$lab/jar.sha"
+          cat "$lab/jar.sha"
+          class_manifest() {
+            local dir
+            for dir in "$module/build/classes/java/main" "$module/build/resources/main"; do
+              test -d "$dir"
+              test -z "$(find "$dir" -type l -print -quit)"
+              find "$dir" -type f -print0
+            done | sort -z | xargs -0 -r sha256sum
+          }
+          class_manifest > "$lab/classes.sha"
+          test -s "$lab/classes.sha"
+          sha256sum "$lab/classes.sha"
+          a=$(python3 -c 'import secrets;print(secrets.token_hex(16))')
+          b=$(python3 -c 'import secrets;print(secrets.token_hex(16))')
+          test "$a" != "$b"
+          world=tlc-funding-world
+          mkdir -p "$lab/tlc-funding-proof-$a/$world/data"
+          original="$lab/tlc-funding-proof-$a/$world"
+          test ! -e "$original/level.dat"
+          test -z "$(ls -A "$original/data")"
+          copy="$lab/tlc-funding-proof-$b/$world"
+          fname=tlc_funding_00000000-0000-0055-0000-000000000001.dat
+          good="$original/data/$fname"
+          bad="$copy/data/$fname"
+          material_hash() { git archive --format=tar "$PIN" tests/gametest-harness runtime/expedition-core | sha256sum | cut -d' ' -f1; }
+          check_source() {
+            sha256sum -c "$lab/archive.sha"
+            sha256sum -c "$lab/jar.sha"
+            class_manifest > "$lab/classes-current.sha"
+            cmp "$lab/classes-current.sha" "$lab/classes.sha"
+            test "$(material_hash)" = "$(cut -d' ' -f1 "$lab/archive.sha")"
+            python3 - "$archive" "$lab/src" <<'PY'
+          import pathlib,sys,tarfile
+          base=pathlib.Path(sys.argv[2])
+          with tarfile.open(sys.argv[1]) as f:
+              for m in f:
+                  if m.isdir(): continue
+                  p=base/m.name
+                  if not m.isfile() or not p.is_file() or p.is_symlink() or p.resolve()!=p or p.read_bytes()!=f.extractfile(m).read():
+                      sys.exit('staged source drift')
+          PY
+          }
+          for mode in write read corrupt; do
+            nonce="$a"
+            if [[ "$mode" == corrupt ]]; then
+              nonce="$b"
+              mkdir "$lab/tlc-funding-proof-$b"
+              test ! -e "$copy"
+              python3 - "$original" "$copy" "$fname" <<'PY'
+          import os,pathlib,shutil,stat,sys
+          source,target=map(pathlib.Path,sys.argv[1:3]); fname=sys.argv[3]
+          assert source.is_dir() and source.resolve()==source and not target.exists()
+          count=total=0
+          for base,ds,fs in os.walk(source,followlinks=False):
+              for name in ds+fs:
+                  p=pathlib.Path(base)/name;s=p.lstat();count+=1
+                  if stat.S_ISREG(s.st_mode):total+=s.st_size
+                  elif not stat.S_ISDIR(s.st_mode):sys.exit('non-regular fixture entry')
+                  if count>4096 or total>134217728:sys.exit('fixture copy bounds')
+          shutil.copytree(source,target)
+          p=target/'data'/fname
+          assert p.is_file() and not p.is_symlink() and p.read_bytes()==(source/'data'/fname).read_bytes()
+          p.write_bytes(bytes((0,1,2,3)))
+          PY
+              printf '\000\001\002\003' >"$lab/broken.expected"
+              cmp "$bad" "$lab/broken.expected"
+            fi
+            root="$lab/tlc-funding-proof-$nonce"
+            test "$(realpath "$root")" = "$root"
+            test -d "$root/$world/data" && test ! -L "$root/$world/data"
+            printf 'TLC_FUNDING_PROOF_V1\n%s\n' "$nonce" >"$root/.tlc-funding-proof"
+            printf '[]\n' >"$root/whitelist.json"
+            printf '[]\n' >"$root/ops.json"
+            printf 'eula=true\n' >"$root/eula.txt"
+            cat >"$root/server.properties" <<'PROPS'
+          level-name=tlc-funding-world
+          level-seed=424243
+          level-type=minecraft:flat
+          generate-structures=false
+          server-ip=127.0.0.1
+          server-port=0
+          online-mode=true
+          white-list=true
+          enforce-whitelist=true
+          enable-rcon=false
+          enable-query=false
+          enable-jmx-monitoring=false
+          allow-nether=false
+          view-distance=3
+          simulation-distance=3
+          max-players=1
+          PROPS
+            g --offline -PtlcFundingRoot="$root" -PtlcFundingMode="$mode" -PtlcFundingNonce="$nonce" createLaunchScripts
+            mapfile -t scripts < <(find "$module/build" -type f -name runServer.sh)
+            test "${#scripts[@]}" = 1
+            script="${scripts[0]}"
+            bash -n "$script"
+            grep -qF "$root" "$script"
+            mapfile -t args < <(grep -rlF --include='*.txt' -- "tlc.qa.funding.mode=$mode" "$module/build")
+            test "${#args[@]}" = 1
+            grep -qF "tlc.qa.funding.root=$root" "${args[0]}"
+            grep -qF "tlc.qa.funding.nonce=$nonce" "${args[0]}"
+            check_source
+            mkdir "$lab/home-$mode"
+            if [[ "$mode" == write ]]; then
+              test ! -e "$original/level.dat" && test ! -e "$good"
+            else
+              sha256sum -c "$lab/original.sha"
+            fi
+            python3 - "$mode" "$script" "$lab" "$JAVA_HOME" <<'PY'
+          import os,pathlib,re,signal,subprocess,sys,time
+          mode,script,lab,java=sys.argv[1:]; lab=pathlib.Path(lab)
+          ns=r'''
+          set -euo pipefail
+          ip link set lo up
+          test "$(ip -o link show | wc -l)" -eq 1
+          test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
+          test -z "$(ip -o -4 route show default)"
+          test -z "$(ip -o -6 route show default)"
+          ulimit -f 65536
+          echo TLC_FUNDING_NAMESPACE_LOOPBACK_ONLY
+          exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+              --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+              env -i HOME="$3" JAVA_HOME="$4" PATH="$4/bin:/usr/bin:/bin" LANG=C.UTF-8 /bin/bash "$5"
+          '''
+          cmd=['timeout','--kill-after=10s','220s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
+               '/bin/bash','-c',ns,'isolated-funding',str(os.getuid()),str(os.getgid()),str(lab/f'home-{mode}'),java,script]
+          log=lab/f'log-{mode}';limit=8000000;abort=False
+          bad=re.compile(rb'TLC_FUNDING_RUNTIME (REFUSED|FAILED)\s*$',re.M)
+          with log.open('xb') as f:
+              p=subprocess.Popen(cmd,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
+              start=time.monotonic()
+              try:
+                  while p.poll() is None:
+                      if log.stat().st_size>limit or time.monotonic()-start>235:
+                          abort=True;break
+                      with log.open('rb') as snapshot:
+                          raw=snapshot.read(limit+1)
+                      if len(raw)>limit or bad.search(raw):
+                          abort=True;break
+                      time.sleep(.25)
+              finally:
+                  if p.poll() is None:
+                      try: os.killpg(p.pid,signal.SIGTERM)
+                      except ProcessLookupError: pass
+                      try:p.wait(timeout=12)
+                      except subprocess.TimeoutExpired:
+                          try:os.killpg(p.pid,signal.SIGKILL)
+                          except ProcessLookupError:pass
+                          p.wait(timeout=10)
+          with log.open('rb') as logf: raw=logf.read(limit+1)
+          markers=re.findall(rb'TLC_FUNDING_RUNTIME ([A-Z_]+)\s*$',raw,re.M)
+          namespace=len(re.findall(rb'^TLC_FUNDING_NAMESPACE_LOOPBACK_ONLY\s*$',raw,re.M))
+          want={'write':[b'MAX_MODEL_OK',b'WRITE_OK'],'read':[b'READ_OK'],'corrupt':[b'CORRUPT_REFUSED']}[mode]
+          if abort or p.returncode!=0 or len(raw)>limit or namespace!=1 or markers!=want:
+              print('Native funding',mode,'exit',p.returncode,'markers',[x.decode() for x in markers])
+              for line in raw.splitlines()[-25:]:
+                  print(line.decode('utf-8','replace')[:400])
+              sys.exit(f'Funding native {mode} not proven: clean exit/markers required')
+          print('Funding native',mode,'confirmed:',','.join(x.decode() for x in markers))
+          PY
+            test -s "$root/$world/level.dat"
+            if [[ "$mode" == write ]]; then
+              test -f "$good" && test ! -L "$good" && test -s "$good"
+              test "$(stat -c %s "$good")" -le 131072
+              sha256sum "$good" >"$lab/original.sha"
+              cat "$lab/original.sha"
+              printf 'Funding saved size: %s bytes\n' "$(stat -c %s "$good")"
+            else
+              sha256sum -c "$lab/original.sha"
+            fi
+            if [[ "$mode" == corrupt ]]; then cmp "$bad" "$lab/broken.expected"; fi
+          done
+          printf '%s\n' 'Native #147: cold read and corrupt-copy refusal verified; no anti-rollback or transaction claim.'
