@@ -142,7 +142,7 @@ jobs:
           matching=[line for line in lines if 'TLC_MATERIAL_OBSERVATION' in line or 'required tests passed' in line]
           for line in matching[:24]: print(line[:600])
           hits=[sum(line.rstrip().endswith('TLC_MATERIAL_OBSERVATION '+name) for line in lines) for name in names]
-          verdict=sum(line.rstrip().endswith('All 5 required tests passed') for line in lines)
+          verdict=sum(line.rstrip().endswith('All 5 required tests passed :)') for line in lines)
           net=lines.count('TLC_MATERIAL_OBSERVATION_NETNS_LOOPBACK_ONLY')
           failure=any(re.search(r'[1-9][0-9]* required tests? failed|gametest.*(?:exception|crash)',line,re.I) for line in lines)
           if int(sys.argv[2])!=0 or net!=1 or hits!=[1]*4 or verdict!=1 or failure:
