@@ -172,3 +172,7 @@ Le journal ne marque aucune porte franchie sur la seule foi d’une notice, d’
 
 Pour reprendre à une autre session, commencer par [le guide du mainteneur](maintainer-resume.md), relire les dernières preuves du dépôt, puis choisir une action bornée et vérifiable. Le public et le privé restent séparés : ne pas verser de contenu narratif dans ce journal.
 
+
+- **#162 A/A supplémentaire :** deux nouveaux boots sans travaux, sortie 0 et marqueurs stricts ; 254 observations exactes, 0 écart de bloc, 0 chunk ajouté/retiré, 0 écart de liste d'entités de bloc. Sept fichiers hors régions diffèrent. Le contrôle ne reproduit pas les écarts d'ordonnancement de la paire scène/contrôle ; garde stricte, aucune promotion. #75 intact.
+- **#199 :** matrice de temps déclarés (4 suites CLI vertes, pas de temps de jeu déduit). Commit objet 2da6d10ee7d4c250a8df1f38f3b6b79143842d17 créé, ref dédiée encore au point de départ après erreur UNKNOWN, pas de PR/CI/fusion.
+- **#200/#201 :** aperçu local des couches et tracés refus/candidats, aucune coordonnée absolue ni autorité de poser, géométrie relative toujours sensible ; quatre suites CLI locales, revue indépendante. Nouvelle fiche R&D sur une carte révisable (13 tests d'index/catalogue). Source primaire en psychologie environnementale, aucune validation de plaisir ou expérience joueur, décision non adoptée.

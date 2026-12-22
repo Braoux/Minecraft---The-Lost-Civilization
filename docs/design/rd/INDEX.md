@@ -5,6 +5,7 @@
 | anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | évaluée | #123 | monde, anti-pattern |
 | boussole-qui-efface | Apprendre une méthode de route, puis s’en passer | exploration | documentée | #123 | monde, orientation, accessibilite, expedition |
 | cargaison-choisie | Cargaison qui engage un choix de route | voyage | documentée | #123 | monde, voyage |
+| carte-revisable | La carte comme hypothèse révisable | exploration | documentée | #201 | monde, cartographie, cooperation, accessibilite |
 | chantier-suspendu | Chantier suspendu : reprendre sans deviner | infrastructure | documentée | #123 | monde, infrastructure, reprise |
 | corridor-inspectable | Infrastructure précalculée, visible avant dépôt | infrastructure | prototype-vérifié | #123 | monde, infrastructure |
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
