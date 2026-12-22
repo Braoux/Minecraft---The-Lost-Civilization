@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Roster, commandes et fabrication d’auteur
+
+- #240 : autorité roster exacte et monotone, affichage de la propre lecture/du public, commandes vanilla signées et vue volontaire filtrée, retrait/oubli ; 31 checks roster, 539 scoped, 1340 historiques, 13 cadrage et compile exacte locale. Raccord opt-in **inactif** ; callbacks synchrones de sortie, vraie session signée et deux acteurs à vérifier, non testés.
+- #238 : coupe d’auteur sélectionnée, nouveau pack de données compilé en privé (12 entrées, provenance serveur explicitement versionnée, ancien pack reconstruisible octet pour octet). Son harnais A/B compilé ; namespace réseau requis indisponible sur cet hôte, aucun lancement de nouveaux mondes ni substitution, preuve de relief/eaux/écologie encore ouverte. #237 : stage natif positif sur clone de laboratoire, garde globale non passée et lecture froide à part en préparation ; historique du vérificateur conservé, aucun monde de référence promu.
+
 ## 2026-12-22 — R&D : une expédition complète sans remplissage
 
 - #241 : fiche `anti-trajet-vide` v6 **documentée**, [protocole générique](design/rd/PROPOSITION-BOUCLE-EXPEDITION.md), application au dossier auteur privée. Préparation libre, choix réellement distincts, observation facultative, halte utile, retour et reprise des absents ; étalonnage #199 par mode observé, pas de chronométrage fictif. Revue indépendante et 13 tests catalogue, 18 fiches (une révisée), preuve v5 conservée à son périmètre historique. Aucune durée, nouveau gameplay, transport ou expérience humaine validée.
