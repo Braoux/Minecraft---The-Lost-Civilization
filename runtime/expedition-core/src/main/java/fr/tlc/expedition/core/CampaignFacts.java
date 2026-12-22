@@ -91,6 +91,11 @@ public final class CampaignFacts {
 
         /** Identity of the complete canonical catalog; scope/authority must be pinned independently by the host. */
         public String identity(){
+            try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonicalBytes()));}
+            catch(NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
+        }
+
+        byte[] canonicalBytes(){
             var bytes=new ByteArrayOutputStream();
             try(var out=new DataOutputStream(bytes)){
                 out.writeUTF("TLC-CAMPAIGN-CATALOG-1");
@@ -106,8 +111,7 @@ public final class CampaignFacts {
                     writeStrings(out,rule.grants());
                 }
             }catch(IOException impossible){throw new IllegalStateException(impossible);}
-            try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes.toByteArray()));}
-            catch(NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
+            return bytes.toByteArray();
         }
         private static void writeStrings(DataOutputStream out,java.util.Collection<String> xs)throws IOException{
             out.writeInt(xs.size());

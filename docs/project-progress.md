@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Catalogues data-driven
+
+- #262 : [compilateur et chargeur exact](../runtime/expedition-core/CAMPAIGN-CATALOG.md), format auteur strict, catalogue binaire canonique compatible identité #251, whitelist d'effets et pin indépendants. 29 checks Python +22 Java croisés, 281 octets fixture synthétique identiques, régressions et revue GO. Aucun catalogue réel, activation, acteur ou mécanisme Minecraft qualifié. #259 et #264 restent bancs distincts ; #261 épisode spatial auteur en cours d’intégration.
+
 ## 2026-12-22 — Mémoire durable du moteur de faits
 
 - #256 : [codec et dépôt prototype](../runtime/expedition-core/CAMPAIGN-SNAPSHOT-STORE.md), snapshot canonique/rejeu, fichier avec verrou JVM puis OS, CAS, atomic move/fsync et relecture, marqueur anti-reset. 31 wire +41 tests POSIX réels, une course 2 threads +1 processus : un commit/deux conflits. Revue indépendante et correction P1. Dix suites historiques passées. Pas de crash réel, transaction avec effet Minecraft ou sauvegarde joueur. #259 banc d'effet natif distinct, #258 second lot d'auteur en cours.

@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'runtime/expedition-core/**'
+      - 'tools/compile-campaign-catalog.py'
+      - 'tests/campaign_catalog_test.py'
+      - 'tests/fixtures/campaign-catalog-synthetic.*'
       - '.github/workflows/expedition-core.yml'
 
 permissions:
@@ -34,3 +37,6 @@ jobs:
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ExpeditionAudienceRosterTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CampaignFactsTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CampaignSnapshotCodecTest --filesystem
+          python3 -B tests/campaign_catalog_test.py
+          python3 -B tools/compile-campaign-catalog.py < tests/fixtures/campaign-catalog-synthetic.json > "$RUNNER_TEMP/tlc-catalog.bin"
+          java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CampaignCatalogCodecTest tests/fixtures/campaign-catalog-synthetic.bin.hex "$RUNNER_TEMP/tlc-catalog.bin"
