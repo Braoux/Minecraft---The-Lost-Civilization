@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-22 — Une maquette réelle avant l'expédition
+
+- #185 : décision et rapport préparés sur branche [64cf705c](https://github.com/Braoux/Minecraft---The-Lost-Civilization/commit/64cf705cd86ce9ce26516d7a81813dd7977bf723), PR a échoué UNKNOWN (lecture : branche présente, aucune PR). Comparaison deux options et témoins sans travaux ; aucun besoin d'ouvrage démontré à ce stade. Ne pas traiter branche comme main ni élargir sentier. #185 reste ouvert à publication.
+- #184 : [#186](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/186), [#189](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/189) fusionnées, [run 51138976940](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51138976940) success, quatre GameTests matériels (mesures, écran/cible absente, référence, accès/retour) plus baseline. [Rapport](../tests/reports/science-observation-native-2026-12-22.md). 7 suites Python, protocole humain préparé mais non joué ; pas d'acteur, de vision client ou de trajet. #75 intact.
+- #187 : [#188](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/188) fusionnée, [CI Java](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51138496693) et [compile-only](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51138496652) success. Coordinateur et couture NeoForge inertes, 320 assertions locales (boucles de capacité), confirmation après tick clos, offres du tick contesté invalidées et génération d'attachement. Aucun provider réel, client, persistance, commande ou progression ; cycle de vie réel à prouver.
+- #190 : maquette vanilla de préparation à quatre fonctions et états observables, [#192](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/192) en revue/CI ; aucune preuve avant compte rendu. #191 contenu d'auteur privé en cours. 
+
 ## 2026-12-22 — Reconnaissance avant terrassement
 
 - #181 : 4 791 colonnes sur archive privée intacte ; aucun corridor strict à halo 1 dans l'enveloppe de rayon 5. Chemin d'inspection de 301 arêtes, 80 incidences de blocage et 42 cellules uniques à inspecter (34 obstruction, 7 hauteur latérale, 1 appui non reconnu). Ce n'est pas un devis, une réduction comparée à l'ancien tracé ou un trajet en jeu. [Rapport](../tests/reports/observed-corridor-search-2026-12-22.md). Pas de plan de pose retenu ; définir un ouvrage utile à la prochaine expédition plutôt que d'élargir systématiquement les chemins.
