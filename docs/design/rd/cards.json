@@ -318,7 +318,7 @@
     },
     {
       "id": "preuves-concurrentes",
-      "version": 3,
+      "version": 4,
       "title": "Deux preuves, aucune exposition forcée",
       "family": "mystere",
       "tags": [
@@ -326,34 +326,36 @@
         "mystere"
       ],
       "ticket": 56,
-      "status": "documentée",
+      "status": "évaluée",
       "author": "Dot / TLC R&D",
       "date": "2026-12-22",
       "problem": "laisser enquêter au lieu de dévoiler",
-      "intention": "Donner deux observations de modalités différentes",
-      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
-      "loop": "Donner deux observations de modalités différentes ; chacune laisse une autre explication, la combinaison réduit le doute ; joueur note ou saute.",
-      "risk": "Ne pas confondre deux copies d'un même indice avec des preuves indépendantes ; aide neutre et rejouable.",
-      "variants": "Essai témoin sans concept, puis variante légère.",
-      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "intention": "Laisser chaque observation porter sa propre limite et donner au groupe un moyen volontaire de comparer sans transformer l'outil en verdict.",
+      "context": "Un joueur peut relever deux postes, quatre peuvent répartir les observations, un absent retrouve seulement les lectures encore partagées sur demande, >4 sans quota de lecture. Aucun rôle obligatoire pour l'enquête libre.",
+      "loop": "Observer volontairement, recopier une lecture exacte au carnet, publier après aperçu ; rapprocher deux cartes éventuellement corrélées, formuler une hypothèse puis la vérifier soi-même ailleurs. Retirer ou ignorer la table sans perdre son jeu.",
+      "risk": "Même phase ne signifie ni simultanéité ni indépendance causale ; deux copies du même fait ne suffisent pas. Une coche, un score ou un avertissement qui indique la bonne théorie trahit la déduction.",
+      "variants": "A : deux cartes exactes sur une table, sans verdict. B : carnet individuel seulement. Variante C : les deux lectures appartiennent à des phases différentes ; les présenter avec cette limite, pas une erreur. Faire varier l'ordre et la présence du groupe.",
+      "tech": "Contrat Java #173 hors jeu : partage exact, rétractation, groupes de phase et ambiguité, jamais une quête. Adaptateur et interface encore à intégrer. Maquette papier possible.",
       "effort": "faible",
       "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
-      "hypothesis": "Essais isolés A/B ne justifient pas la conclusion ; A+B permet de l'expliquer avec ses propres mots.",
-      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
-      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "hypothesis": "Après 10 à 15 minutes sans consigne, les joueurs peuvent expliquer ce qu'ils ont comparé, pourquoi c'est comparable et une explication alternative ; une lecture seule ne les oblige pas à deviner. Seuil local qualitatif, pas preuve générale.",
+      "test": "Alterner table facultative vs carnet individuel, à un et à deux puis reprise tardive. Demander « Qu'avez-vous comparé ? Pourquoi ? Quelle autre explication reste possible ? » sans valider leur théorie. Observer retrait, abstention et mélange de phases. Toute personne doit pouvoir continuer sa survie.",
+      "failure": "Revoir si les joueurs attendent une coche, assimilent concordance à explication, recopient sans comprendre, ou si absence/retrait retarde le départ. Aucun succès de logique technique ne vaut qualité de l'énigme.",
       "source": {
-        "name": "Mobius Digital",
-        "url": "https://www.mobiusdigitalgames.com/outer-wilds.html",
-        "observation": "Présentation d'un mystère à explorer dans un monde ouvert; ne prouve pas l'efficacité de fiches d'indices.",
+        "name": "Kelsey Beachum, GDC 2021",
+        "url": "https://gdcvault.com/play/1027008/Independent-Games-Summit-Sparking-Curiosity",
+        "observation": "La présentation de la conférence expose une progression motivée par les questions des joueurs et le monde plutôt que des missions assignées ; elle ne qualifie pas les comparaisons coopératives TLC.",
         "date": "2026-12-22"
       },
-      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
-      "evidence": [],
+      "transfer": "Transposition originale : distinguer collecte, publication, comparaison et hypothèse, sans indicateur de résolution ni reproduction d'intrigue. #173 ne vérifie que le contrat de partage.",
+      "evidence": [
+        "ESSAI-LECTURES.md"
+      ],
       "related": [
         "recap-choisi"
       ],
       "decision": "non-adoptée",
-      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+      "estimate": "Maquette courte 10–15 min ; qualité et durée de jeu non mesurées."
     },
     {
       "id": "recap-choisi",
@@ -435,7 +437,7 @@
     },
     {
       "id": "anti-trajet-vide",
-      "version": 4,
+      "version": 5,
       "title": "Jalon narratif sans remplissage",
       "family": "anti-pattern",
       "tags": [
@@ -443,29 +445,31 @@
         "anti-pattern"
       ],
       "ticket": 123,
-      "status": "documentée",
+      "status": "évaluée",
       "author": "Dot / TLC R&D",
       "date": "2026-12-22",
       "problem": "détecter la marche sans décision",
-      "intention": "Comparer deux tronçons d'égale longueur",
+      "intention": "Préserver la sensation de voyage et l'utilité d'un repli sans affirmer un choix entre deux trajets lorsque les critères mesurés préfèrent déjà le même.",
       "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
-      "loop": "Comparer deux tronçons d'égale longueur ; retirer le jalon décoratif qui n'oriente, ne recontextualise ni ne change un geste ; garder du silence utile.",
-      "risk": "Ne pas saturer chaque minute ; un vide peut installer l'échelle ou faire respirer s'il prépare une décision perceptible.",
-      "variants": "Essai témoin sans concept, puis variante légère.",
+      "loop": "Comparer distance, couverture ou autre contrainte lisible ; si un parcours est dominé pour ces critères, garder l'autre comme repli et non comme défi artificiellement imposé. Laisser des intervalles calmes utiles.",
+      "risk": "Un détour seulement plus long ou un taux d'exposition trompeur ne justifie pas une décision ; total, proportion et plus longue séquence répondent à des questions distinctes. Ne jamais présenter les proxies comme durée/danger.",
+      "variants": "A : trajet préférable et détour explicitement disponible si le premier est inaccessible. B : deux options dont un compromis réellement perceptible reste à construire, sans modifier la distance juste pour le test. Témoin : trajet simple sans halte forcée.",
       "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
       "effort": "faible",
       "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
       "hypothesis": "Si le groupe ne peut citer ni anticipation ni observation ni respiration voulue sur un tronçon répété, réduire ou transformer; rejouer avec témoin.",
-      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
-      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "test": "Sur carte fictive appariée, demander aux joueurs quel choix ils feraient et ce qui les ferait changer. Observer un obstacle réversible, sans casser une construction ni forcer l'usage de l'alternative. Puis comparer capacité à revenir et intérêt du voyage; chronométrer pour détecter remplissage, pas pour optimiser la vitesse.",
+      "failure": "Retirer la contrainte si le choix n'est qu'une durée supplémentaire, si on pénalise le même parcours découpé en plusieurs tronçons ou si le repli n'est pas compréhensible. Ne pas supprimer un moment de calme uniquement parce qu'il ne déclenche pas d'action.",
       "source": {
         "name": "Kojima Productions",
         "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
         "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
         "date": "2026-12-22"
       },
-      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
-      "evidence": [],
+      "transfer": "Constat de #170 : les deux critères agrégés ont sélectionné le même parcours; un repli restait calculable sous réservation fictive. Conserver cette distinction et vérifier les avantages perçus lors d'un vrai essai, sans révéler la carte.",
+      "evidence": [
+        "ESSAI-ALTERNATIVES.md"
+      ],
       "related": [
         "relief-oriente"
       ],

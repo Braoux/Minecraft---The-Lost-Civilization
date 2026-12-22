@@ -1,0 +1,3 @@
+# Essai de contrat des lectures (#173)
+
+[PR #175](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/175) fusionnée ; [CI Java](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51134329990) et [compile-only](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51134330067) success. Offre exacte, consentement, phase qualifiée, valeurs ambiguës, rétractation et accès par connexion active. 839 assertions locales incluent les boucles de capacité ; ce n'est pas un nombre de scénarios humains. L'oracle de compréhension (comparaison, raison de comparabilité, autre explication) n'a pas été joué. Contrat technique seulement, aucun canon.

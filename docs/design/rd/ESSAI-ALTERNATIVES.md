@@ -1,0 +1,3 @@
+# Essai de comparaison/repli (#170 et #171)
+
+[Rapport #170](../../../tests/reports/observed-network-export-2026-12-22.md) et [#174](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/174) : deux critères calculables choisissent le même trajet ; le contrefactuel réservation force le repli. La v2 élimine un double compte de jonction, ancienne preuve conservée. Ce sont des contrôles de calcul hors jeu, pas des tests de durée ou d'expérience. Ne pas inventer un avantage du détour, vérifier un compromis réellement perceptible si l'on souhaite en faire une décision de joueur. Aucune carte ni histoire publiée.
