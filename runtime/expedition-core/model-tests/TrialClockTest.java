@@ -12,6 +12,8 @@ public class TrialClockTest{
   x.advance(f(20,N,N));x.advance(f(21,N,N));x.advance(f(22,N,N));c(x.witness(f(22,N,N),src,N).orElseThrow().phase()==6,"tick gap");
   x.advance(f(21,N,N));c(x.witness(f(22,N,N),src,N).isEmpty(),"out-of-order invalidates");x.advance(f(23,N,N));x.advance(f(24,N,N));x.advance(f(25,N,N));c(x.witness(f(25,N,N),src,N).orElseThrow().phase()==8,"new epoch");
   var y=new TrialClock(new UUID(0,2),2);y.advance(f(0,O,O));y.advance(f(1,O,O));c(!y.witness(f(1,O,O),src,O).orElseThrow().trial().equals(a.trial()),"trial identity");y.advance(f(2,N,O));y.advance(f(3,N,O));c(y.witness(f(3,N,O),dst,O).isPresent(),"stable mismatch is evidence not false");c(y.witness(f(3,N,O),dst,U).isEmpty(),"unknown witness");
+  var transientClock=new TrialClock(new UUID(0,3),3);transientClock.advance(f(0,O,O));transientClock.advance(f(1,O,O));transientClock.advance(f(2,O,O));
+  transientClock.advance(f(3,N,O));transientClock.advance(f(4,O,O));transientClock.advance(f(5,O,O));transientClock.advance(f(6,O,O));c(transientClock.witness(f(6,O,O),src,O).orElseThrow().phase()==1,"only qualified phases, not physical transitions");
   out.println("PASS "+n+" Java assertions");
  }
 }

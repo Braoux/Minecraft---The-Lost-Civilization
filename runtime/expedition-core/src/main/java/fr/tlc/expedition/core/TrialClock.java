@@ -10,7 +10,7 @@ public final class TrialClock {
  public TrialClock(UUID trial,int quietTicks){this.trial=Objects.requireNonNull(trial);if(quietTicks<2||quietTicks>40)throw new IllegalArgumentException("quietTicks");this.quietTicks=quietTicks;}
  private static boolean same(Frame a,Frame b){return a!=null&&b!=null&&a.first==b.first&&a.second==b.second;}
  private void invalidate(boolean discontinuity){if(discontinuity&&(phase>=0||stable!=null))gap=true;candidate=null;stable=null;count=0;}
- /** Only a consecutive sequence of known server samples can produce an opaque phase. */
+ /** Only a consecutive sequence of known server samples can produce an opaque phase. Phase IDs enumerate qualified phases, not all physical transitions; a short known transient can be omitted. Caller must collect one authoritative frame per tick before any witness. */
  public void advance(Frame f){
   Objects.requireNonNull(f);
   if(last!=null&&f.tick<=last.tick){if(f.tick==last.tick&&same(f,last))return;invalidate(true);return;}
