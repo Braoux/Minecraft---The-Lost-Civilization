@@ -1,5 +1,7 @@
 import copy
 import json
+import os
+import stat
 import runpy
 import subprocess
 import sys
@@ -71,7 +73,8 @@ class ContentPackTest(unittest.TestCase):
     def test_cli_summary_and_refusal_no_content_leak(self):
         def run(raw,*args):
             return subprocess.run([sys.executable,str(TOOL),*args],input=raw,
-                text=True,capture_output=True,check=False)
+                text=True,capture_output=True,check=False,
+                **({"umask":0o022} if os.name=="posix" else {}))
         d=fixture();d["scope"]="PRIVATE_SENTINEL"
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"candidate.json"
@@ -79,6 +82,7 @@ class ContentPackTest(unittest.TestCase):
             self.assertEqual(ok.returncode,0)
             self.assertNotIn("PRIVATE_SENTINEL",ok.stdout+ok.stderr)
             self.assertEqual(json.loads(out.read_text())["scope"],"PRIVATE_SENTINEL")
+            if os.name=="posix":self.assertEqual(stat.S_IMODE(out.stat().st_mode),0o600)
             before=out.read_bytes()
             again=run(json.dumps(d),"--output",str(out))
             self.assertEqual(again.returncode,2);self.assertEqual(out.read_bytes(),before)
@@ -88,6 +92,8 @@ class ContentPackTest(unittest.TestCase):
             self.assertNotIn("SECRET",fail.stdout+fail.stderr);self.assertNotIn("PRIVATE_SENTINEL",fail.stdout+fail.stderr)
             oversize=run('PRIVATE_SENTINEL'+('x'*131072))
             self.assertEqual(oversize.returncode,2);self.assertNotIn("PRIVATE_SENTINEL",oversize.stderr)
+            invalid_arg=run(json.dumps(d),"--PRIVATE_SENTINEL")
+            self.assertEqual(invalid_arg.returncode,2);self.assertNotIn("PRIVATE_SENTINEL",invalid_arg.stderr)
             dup=run('{"scope":"PRIVATE_SENTINEL","scope":"other"}')
             self.assertEqual(dup.returncode,2);self.assertNotIn("PRIVATE_SENTINEL",dup.stderr)
 

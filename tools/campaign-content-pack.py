@@ -4,6 +4,7 @@ Only synthetic examples belong in the repository. Never send private input to CI
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -114,8 +115,13 @@ def compile_pack(raw):
     return bundle,summary
 
 
+class PrivateArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2,"CONTENT_INVALID_OR_OUTPUT_REFUSED\n")
+
+
 def main():
-    parser=argparse.ArgumentParser(description="Local authoring validator. Stdout aggregate only.")
+    parser=PrivateArgumentParser(description="Local authoring validator. Stdout aggregate only.")
     parser.add_argument("--output",type=Path,help="new local private JSON file; no overwrite")
     args=parser.parse_args()
     try:
@@ -124,7 +130,8 @@ def main():
         bundle,summary=compile_pack(json.loads(raw.decode("utf-8"),object_pairs_hook=unique))
         if args.output is not None:
             data=json.dumps(bundle,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+"\n"
-            with args.output.open("x",encoding="utf-8",newline="\n") as f:f.write(data)
+            fd=os.open(args.output,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,"w",encoding="utf-8",newline="\n") as f:f.write(data)
         print(json.dumps(summary,sort_keys=True))
     except (ValueError,TypeError,UnicodeError,RecursionError,OSError) as exc:
         # Never echo text, filenames, IDs, JSON fragments or exception arguments.
