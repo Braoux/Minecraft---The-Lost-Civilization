@@ -1,0 +1,641 @@
+{
+  "schema": 1,
+  "cards": [
+    {
+      "id": "relief-oriente",
+      "version": 6,
+      "title": "Relief lisible sans flèche",
+      "family": "voyage",
+      "tags": [
+        "monde",
+        "voyage"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "directions sans HUD",
+      "intention": "Apprendre un itinéraire par sa géographie, pouvoir le raconter à quelqu'un, et sentir la différence entre être désorienté et choisir un détour.",
+      "context": "1–3 : chacun reconnaît une silhouette; 4 : confronter 2 observations sans s'imposer un guide permanent; >4 : deux groupes se rejoignent au replat. Absent : carte papier montrant seulement les silhouettes déjà relevées, aucune marque de destination révélée.",
+      "loop": "Comparer deux repères de formes distinctes à un profil d'horizon, choisir un col, vérifier au prochain changement de pente, rebrousser vers le même repère.",
+      "risk": "Un relief seul devient indiscernable dans le brouillard ; contrepoint avec silhouette basse et carte papier facultative.",
+      "variants": "A : crête à deux pointes et souche en contrebas visibles à des distances différentes. B : visibilité réduite, paire de repères proches distinguables par relief et texture. Dans les deux cas demi-tour et carte papier facultative.",
+      "tech": "Maquette Vanilla sans balise HUD; qualifier lignes de vue et repères accessibles sans couleur, puis collision et parcours.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Après un aller dans un terrain inconnu, au moins trois groupes pilotes sur quatre savent indiquer deux repères dans le bon ordre et retrouver le point de retour, sans attendre de consigne. Petit seuil de décision local, pas une généralisation.",
+      "test": "Deux parcours de même distance et dénivelé, ordre alterné : relief seul puis relief + repère proche, carte de secours toujours accessible. Noter erreurs de bifurcation, retours réussis et repères cités; passer une fois sous visibilité dégradée. Ne jamais donner le nombre de repères à trouver.",
+      "failure": "Réviser si les joueurs n'ont qu'à suivre la première personne, si l'aide doit être lue à chaque carrefour ou si mauvais éclairage supprime l'unique moyen de retour.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "La section de planification décrit l'utilisation de la carte et de la pente pour choisir une traversée ; elle ne prétend pas qu'un trajet sans HUD soit plus facile ou plus amusant.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "haltes-utiles"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "haltes-utiles",
+      "version": 4,
+      "title": "Haltes qui changent la suite",
+      "family": "voyage",
+      "tags": [
+        "monde",
+        "voyage"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "longueur sans remplissage",
+      "intention": "Faire ressentir la distance comme un engagement ponctué de décisions et de respiration, sans transformer chaque arrêt en taxe ou contrat.",
+      "context": "1–3 : s'arrêter seul ou continuer ; 4 : discuter charge, repérage et facteur distance; >4 : regroupement facultatif sans écran ou quota. Absent : proposition de prochain repli au carnet, aucun effet rétroactif ni rétention du groupe.",
+      "loop": "À chaque halte, choisir entre charger du ravitaillement, déposer du matériel ou raccourcir le détour ; une halte sautée n'empêche jamais le retour.",
+      "risk": "Éviter le chapelet de distributeurs : chaque halte doit modifier une conséquence observable, supprimer celle qui ne le fait pas.",
+      "variants": "A : halte abritée qui permet de laisser une caisse ou de repartir avec un raccourci encore visible. B : halte de vue qui permet de comparer deux cols, sans achat. Une halte purement décorative est le témoin. Aucune collecte répétable à rendement forcé.",
+      "tech": "Prototype Vanilla possible : abri, aire de dépôt réversible et lignes de vue. Aucun stock automatique gratuit.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Par rapport au témoin à distance égale, au moins deux décisions distinctes sont effectivement choisies puis citées par différents groupes, sans que la halte allonge le trajet de tous de façon imposée.",
+      "test": "Alterner ordre AB/BA sur deux parcours appariés ; chronométrer pour détecter arrêt forcé, pas optimiser la vitesse. Coder arrêt motivé, passage volontaire, choix de charge/col, référence au retour. Tester aussi départ en retard et reprise de groupe qui a déjà passé la halte.",
+      "failure": "Écarter une halte si utilisée seulement pour récupérer une récompense répétable, si le détour est toujours dominé, ou si un absent perd stock ou récit. Garder les espaces de respiration même sans récompense.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide distingue la planification de route et des structures utiles partagées. L'idée qu'une halte TLC devrait changer une décision est une hypothèse, non un résultat emprunté.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "corridor-inspectable"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "corridor-inspectable",
+      "version": 8,
+      "title": "Infrastructure précalculée, visible avant dépôt",
+      "family": "infrastructure",
+      "tags": [
+        "monde",
+        "infrastructure"
+      ],
+      "ticket": 123,
+      "status": "prototype-vérifié",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "reconstruction sans écrasement",
+      "intention": "S'engager avec confiance dans un chantier qui améliore les trajets sans prendre le contrôle du monde ; hésiter entre deux usages du stock, pas entre payer ou rester bloqué.",
+      "context": "1–3 : devis et collecte étalée ; 4 : repérage, stock, chantier, essai distincts mais facultatifs ; >4 : fronts différents, jamais deux engagements sur le même lot. Absent : voit le tracé et le reçu, peut contester un prochain lot, aucun prélèvement sur ses possessions.",
+      "loop": "Inspecter le tracé et les impacts, fournir un lot local exact, poser seulement les cellules vérifiées libres, sinon garder le stock et signaler le conflit.",
+      "risk": "Un tracé sédimente le monde si tout devient automatique ; garder un itinéraire sauvage et le pouvoir de refuser.",
+      "variants": "A : premier lot de 16 mètres fictifs sur ancien chemin et un raccourci facultatif. B : deux lots, passage sauvable puis rail séparé. Surface normale toujours franchissable ; pas de frais d'entretien répétés durant l'essai.",
+      "tech": "Banc synthétique pur : lot conditionné par coût et occupation, refus sans débit, rejeu idempotent. Aucun bloc réel, concurrence ou stockage joueur.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Une cellule protégée tardive bloque toute pose et toute consommation; rejeu et double clic ne dupliquent rien.",
+      "test": "Deux copies du même petit corridor, coût et gain identiques ; témoin devis visible mais non exécutable. Injecter une occupation tardive, un montant insuffisant et un rejeu, comparer blocs et réserve avant/après. Puis essai à l’aveugle : demander de montrer la limite et le bénéfice attendu avant engagement, et trouver l’ancien chemin après.",
+      "failure": "Refus sans mutation et rejeu vérifiés sur banc synthétique ; rollback après débit et critères humains non testés. Ne pas adopter avant validation de ces limites.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide décrit le partage de structures comme des échelles et des ponts entre joueurs ; il ne valide ni pose atomique, ni protection des constructions TLC.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [
+        "ESSAI.md"
+      ],
+      "related": [
+        "dette-retour"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "dette-retour",
+      "version": 2,
+      "title": "Retour qui change l'effort",
+      "family": "infrastructure",
+      "tags": [
+        "monde",
+        "infrastructure"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "préserver le sentiment de voyage après la reconstruction",
+      "intention": "Choisir une liaison de retour plus sûre contre ressources, sans effacer le relief ni substituer un déplacement instantané",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Choisir une liaison de retour plus sûre contre ressources, sans effacer le relief ni substituer un déplacement instantané ; mesurer deux sens.",
+      "risk": "Si le chemin amélioré domine tous les autres usages, le choix disparaît ; garder une option lente aux usages différents.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Les joueurs peuvent motiver un choix différent à l'aller et au retour ; comparer durée et décisions, pas seulement la vitesse.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "cargaison-choisie"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "cargaison-choisie",
+      "version": 1,
+      "title": "Cargaison qui engage un choix de route",
+      "family": "voyage",
+      "tags": [
+        "monde",
+        "voyage"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "approvisionnement sans grind",
+      "intention": "Montrer longueur et contraintes de deux parcours, prendre soit du volume utile soit du matériel de repli, essayer une halte et réaffecter le stock.",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Montrer longueur et contraintes de deux parcours, prendre soit du volume utile soit du matériel de repli, essayer une halte et réaffecter le stock.",
+      "risk": "Pas de coûts cachés ni de cargaison unique perdue ; variante panier témoin sans consommation réelle.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Deux chargements sont choisis et défendus par des groupes indépendants ; un chargement systématiquement dominant impose révision.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "poste-causal"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "poste-causal",
+      "version": 2,
+      "title": "Quatre postes avec effets distincts",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "cooperation"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "quatre joueurs ni boutons ni passagers",
+      "intention": "Chaque poste choisit une action qui change l'état commun : passage, confirmation d'observation, allocation ou repli. Tous répondent à ce qui change",
+      "context": "Première mission collective, quatre actifs; invités facultatifs.",
+      "loop": "Chaque poste choisit une action qui change l'état commun : passage, confirmation d'observation, allocation ou repli. Tous répondent à ce qui change ; aucune synchronisation à la seconde.",
+      "risk": "Au-delà de quatre, observateurs et logisticiens volontaires ; pas de doublon pour le quorum. Si un poste n'affecte aucun résultat, le revoir.",
+      "variants": "Essai sec avant équipage réel; mode observateur sans crédit.",
+      "tech": "Serveur requis pour identité et états; manipulation réelle à qualifier.",
+      "effort": "moyen",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Retirer l'effet de chaque poste à tour de rôle change au moins un scénario atteignable sans empêcher la sortie de secours.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "NASA – JSC Mission Control Center",
+        "url": "https://www.nasa.gov/johnson/jsc-mission-control-center/",
+        "observation": "Des rôles spécialisés et un coordinateur ont des responsabilités distinctes au service d’un but partagé. Transfert de principe seulement, pas de procédure spatiale réelle.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "incident-lisible"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "incident-lisible",
+      "version": 2,
+      "title": "Panne à diagnostic observable",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "cooperation"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "maintenance sans punition arbitraire",
+      "intention": "Montrer symptôme et témoin, isoler un circuit, choisir détour ou pièce de rechange, vérifier récupération à faible coût.",
+      "context": "Première mission collective, quatre actifs; invités facultatifs.",
+      "loop": "Montrer symptôme et témoin, isoler un circuit, choisir détour ou pièce de rechange, vérifier récupération à faible coût.",
+      "risk": "Pas de chronomètre ni RNG opaque ; défaut borné au véhicule, les réserves survivent à un repli.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Sans connaître le scénario d'avance, l'équipe distingue au moins deux causes à partir de retours visuels différents et peut expliquer son choix.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "NASA – Crew & Operations Training",
+        "url": "https://www.nasa.gov/reference/jsc-crew-operations-training/",
+        "observation": "Les équipes s’entraînent à répondre aux incidents dans un cadre simulé avant une mission. Inspirer une panne lisible et réversible, sans reproduire une procédure de vol réelle.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "relance-absent"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "relance-absent",
+      "version": 2,
+      "title": "Reprise au point sûr",
+      "family": "absence",
+      "tags": [
+        "equipage",
+        "absence"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "groupe saisonnier ou occasionnel",
+      "intention": "Geler les actions transitoires, laisser lire un résumé neutre, réattribuer avec consentement ou reprendre, confirmer à nouveau seulement l'étape courante.",
+      "context": "Première mission collective, quatre actifs; invités facultatifs.",
+      "loop": "Geler les actions transitoires, laisser lire un résumé neutre, réattribuer avec consentement ou reprendre, confirmer à nouveau seulement l'étape courante.",
+      "risk": "Sortie libre et aucun rôle permanent ; ne pas réutiliser une validation de poste obsolète.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Absence puis remplacement ne consomme rien deux fois et les revenants comprennent l'action présente sans exposer de découverte.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "NASA – Simpler ISS Flight Control Communications and Log Keeping",
+        "url": "https://ntrs.nasa.gov/citations/20120015222",
+        "observation": "La tenue d’un journal des décisions et des raisons facilite le passage de relais. Transfert de principe à un récapitulatif facultatif, pas de contrainte de présence.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "preuves-concurrentes"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "preuves-concurrentes",
+      "version": 3,
+      "title": "Deux preuves, aucune exposition forcée",
+      "family": "mystere",
+      "tags": [
+        "campagne",
+        "mystere"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "laisser enquêter au lieu de dévoiler",
+      "intention": "Donner deux observations de modalités différentes",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Donner deux observations de modalités différentes ; chacune laisse une autre explication, la combinaison réduit le doute ; joueur note ou saute.",
+      "risk": "Ne pas confondre deux copies d'un même indice avec des preuves indépendantes ; aide neutre et rejouable.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Essais isolés A/B ne justifient pas la conclusion ; A+B permet de l'expliquer avec ses propres mots.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Mobius Digital",
+        "url": "https://www.mobiusdigitalgames.com/outer-wilds.html",
+        "observation": "Présentation d'un mystère à explorer dans un monde ouvert; ne prouve pas l'efficacité de fiches d'indices.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "recap-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "recap-choisi",
+      "version": 3,
+      "title": "Récapitulatif à profondeur choisie",
+      "family": "absence",
+      "tags": [
+        "campagne",
+        "absence"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "reprendre sans voler une découverte",
+      "intention": "Ouvrir d'abord activité et faits non secrets",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Ouvrir d'abord activité et faits non secrets ; développer des observations sur demande, proposer une remise en situation courte plutôt qu'un résumé imposé.",
+      "risk": "Pas de mise à jour spoileuse à la connexion ; les absents ne deviennent pas témoins par héritage.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Contrat synthétique de partage choisi et retrait, sans données de campagne ni rendu de client.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Après reprise de chaque niveau choisi, personne ne reçoit de conclusion non demandée et une action ordinaire reste accessible.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Mobius Digital",
+        "url": "https://www.mobiusdigitalgames.com/outer-wilds.html",
+        "observation": "Présentation d'un mystère à explorer dans un monde ouvert; ne prouve pas l'efficacité de fiches d'indices.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "tension-reversible"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "tension-reversible",
+      "version": 1,
+      "title": "Tension adaptative sans escalade punitive",
+      "family": "rythme",
+      "tags": [
+        "campagne",
+        "rythme"
+      ],
+      "ticket": 122,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "éviter pression après un échec",
+      "intention": "Observer activité et pauses, privilégier une opportunité ou rien si reprise fragile, annoncer puis laisser ignorer. Limiter la fréquence et ne jamais décider du canon.",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Observer activité et pauses, privilégier une opportunité ou rien si reprise fragile, annoncer puis laisser ignorer. Limiter la fréquence et ne jamais décider du canon.",
+      "risk": "Ne pas collecter de profil psychologique; regard sur états de jeu locaux, aucun événement en zone sûre ni pendant un repli.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Séquences de pause/déconnexion ne causent aucun événement forcé et scénarios actifs restent différents malgré plafonds.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Valve / Mike Booth",
+        "url": "https://cdn.cloudflare.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf",
+        "observation": "Présente un Director qui module le déroulement des combats; ne démontre ni les pistes TLC ni nécessairement un LLM.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "anti-trajet-vide"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "anti-trajet-vide",
+      "version": 4,
+      "title": "Jalon narratif sans remplissage",
+      "family": "anti-pattern",
+      "tags": [
+        "monde",
+        "anti-pattern"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "détecter la marche sans décision",
+      "intention": "Comparer deux tronçons d'égale longueur",
+      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+      "loop": "Comparer deux tronçons d'égale longueur ; retirer le jalon décoratif qui n'oriente, ne recontextualise ni ne change un geste ; garder du silence utile.",
+      "risk": "Ne pas saturer chaque minute ; un vide peut installer l'échelle ou faire respirer s'il prépare une décision perceptible.",
+      "variants": "Essai témoin sans concept, puis variante légère.",
+      "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+      "effort": "faible",
+      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+      "hypothesis": "Si le groupe ne peut citer ni anticipation ni observation ni respiration voulue sur un tronçon répété, réduire ou transformer; rejouer avec témoin.",
+      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "relief-oriente"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+    },
+    {
+      "id": "chantier-suspendu",
+      "title": "Chantier suspendu : reprendre sans deviner",
+      "family": "infrastructure",
+      "related": [
+        "corridor-inspectable",
+        "relance-absent"
+      ],
+      "tags": [
+        "monde",
+        "infrastructure",
+        "reprise"
+      ],
+      "status": "documentée",
+      "problem": "Après interruption, une équipe ne sait ni ce qui a été débité ni si reprendre menacera un bloc posé entre-temps.",
+      "intention": "Pouvoir passer la main sans appréhension : distinguer dépôt gardé, résultat confirmé et étape à examiner sans accuser un absent.",
+      "context": "1–3 : bilan au retour ; 4 : relecture à deux volontaires ; >4 : lecture partagée, action au seul propriétaire du lot autorisé. Un absent n'est ni débitable ni seul détenteur de la vérité.",
+      "loop": "Le panneau du lot propose pause et bilan. Au retour, trois états distincts : non commencé, confirmé, suspendu à vérifier. Relire le devis, observer le terrain et choisir de reprendre si exact ou de laisser en attente. L’ancien trajet reste ouvert.",
+      "variants": "Banc : trois états sur papier, puis journal isolé avec injections. Dans un serveur test, reprise du lot exact seulement après relecture de blocs, stock et reçu. Aucune compensation supposée si preuve contradictoire.",
+      "risk": "Une belle UI peut affirmer un résultat erroné ou inciter à relancer. Dépôt immobilisé = friction; afficher statut et possibilité de recours, ne pas transformer attente en dette ni faire payer une reprise.",
+      "tech": "Modèle de journal de transaction séparant débit, écriture et reçu; arrêt abrupt à qualifier en environnement jetable avant usage.",
+      "hypothesis": "Après pause ou coupure, aucun débit n'est répété ; un nouvel arrivant distingue les trois états et montre une action sûre sans demander au déposant initial.",
+      "test": "Synthétique : interruption avant dépôt, après débit, après modification et après reçu; comparer trois registres, rejouer et introduire une édition étrangère. Puis serveur : arrêt forcé/relecture sur copie. Humain : fiches anonymisées avec états permutés, faire expliquer montant détenu et prochain geste sûr.",
+      "failure": "Échec si un état ambigu permet une reprise automatique, si un débit se répète, ou si un lecteur ne sait pas si ses ressources sont encore disponibles.",
+      "source": {
+        "name": "PostgreSQL",
+        "url": "https://www.postgresql.org/docs/current/wal-intro.html",
+        "observation": "Le journal est persisté avant les pages qu'il décrit pour permettre une récupération par rejeu ; ce principe ne garantit pas la cohérence entre données Minecraft et inventaires TLC.",
+        "date": "2026-12-22"
+      },
+      "version": 3,
+      "ticket": 123,
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "effort": "moyen",
+      "fallback": "Conserver le trajet connu et laisser les tâches ordinaires accessibles; aucun crédit fictif.",
+      "transfer": "Principe adapté au bac à sable original; le test de source n'est pas une preuve TLC.",
+      "evidence": [],
+      "decision": "non-adoptée",
+      "estimate": "Banc court ; durée ressentie inconnue avant essai à l'aveugle."
+    },
+    {
+      "id": "ouvrage-refuse",
+      "title": "Ouvrage refusé : un débouché sans faux pont",
+      "family": "voyage",
+      "related": [
+        "corridor-inspectable",
+        "relief-oriente",
+        "dette-retour"
+      ],
+      "tags": [
+        "monde",
+        "voyage",
+        "detour"
+      ],
+      "status": "documentée",
+      "problem": "Le joueur atteint un ouvrage non viable : une flèche bloquée le pousse à reconstruire au mauvais endroit ou à abandonner.",
+      "intention": "Comprendre le refus comme une découverte géographique, puis choisir un chemin de rechange qui a sa propre logique.",
+      "context": "1–3 : contourner sans autorisation collective ; 4 : l'équipage reporte le transport lourd mais peut atteindre l'autre rive à pied ; >4 : deux groupes explorent, aucun n'obtient seul un crédit de traversée collective. Absent : accès au constat et choix à sa propre reprise.",
+      "loop": "À l'approche, une coupe de terrain montre la contrainte exacte et deux destinations proches, pas de promesse de franchissement. Choisir une boucle haute à pied ou un transbordement compatible seulement si réellement qualifié. Rejoindre à nouveau la route, sans payer l'ouvrage refusé.",
+      "variants": "A : boucle cotée et visible sur terrain sec. B : deux rives avec transbordement manuel non obligatoire, à garder seulement après validation du moyen. Si aucune alternative sûre n'existe, annoncer impasse au départ et faire demi-tour par le connu.",
+      "risk": "Un détour trop long devient une punition; un aller-retour obligatoire vide le voyage. Ne pas abaisser les seuils de clearance, ni faire du chemin de reconnaissance une route véhicule.",
+      "tech": "Contrat de refus puis alternative à qualifier par mode, aucun achat forcé ni construction automatisée.",
+      "hypothesis": "Le groupe identifie la contrainte et choisit un repli sans ressource perdue, et ne prend jamais le chemin piéton pour une route certifiée véhicule.",
+      "test": "Synthétique : aucun pont strict qualifié, distinguer profils par mode, aucun achat. Serveur sur copie : atteindre dans les deux sens via chemin piéton et garder l'ouvrage intact. Humain : comparer aperçu explicatif et simple panneau fermé; compter tentatives de forcer, replanification et compréhension du mode.",
+      "failure": "Rejeter tout chemin qui perd le retour, promet sans preuve le passage d'un transport ou coûte au joueur avant de révéler le refus.",
+      "source": {
+        "name": "Kojima Productions",
+        "url": "https://www.kojimaproductions.jp/en/death-stranding-directors-cut-beginners-guide",
+        "observation": "Le guide oppose détour en pente douce et montée directe ; la raison d'un refus d'ouvrage n'y est pas étudiée.",
+        "date": "2026-12-22"
+      },
+      "version": 3,
+      "ticket": 123,
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "effort": "faible",
+      "fallback": "Conserver le trajet connu et laisser les tâches ordinaires accessibles; aucun crédit fictif.",
+      "transfer": "Principe adapté au bac à sable original; le test de source n'est pas une preuve TLC.",
+      "evidence": [],
+      "decision": "non-adoptée",
+      "estimate": "Banc court ; durée ressentie inconnue avant essai à l'aveugle."
+    },
+    {
+      "version": 3,
+      "family": "exploration",
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "decision": "non-adoptée",
+      "evidence": [],
+      "estimate": "À mesurer sur deux trajets comparables ; aucune durée ou préférence revendiquée.",
+      "id": "boussole-qui-efface",
+      "title": "Apprendre une méthode de route, puis s’en passer",
+      "tags": [
+        "monde",
+        "orientation",
+        "accessibilite",
+        "expedition"
+      ],
+      "problem": "Un itinéraire opaque décourage un débutant ; une ligne GPS permanente transforme le voyage en obéissance.",
+      "intention": "Apprendre à lire pente, passage et refuge sur une courte route ordinaire, puis laisser le joueur tracer et vérifier ses propres hypothèses.",
+      "context": "Premier trajet non mystérieux, deux routes possibles. Ensuite carte normale, aide consultable au besoin et aucun marqueur secret révélé.",
+      "loop": "Comparer deux reliefs, choisir un itinéraire, rencontrer une difficulté lisible, noter un repère, et réinvestir le raisonnement lors d’un trajet nouveau.",
+      "risk": "Tutoriel forcé, disparition d’une aide d’accessibilité, une option objectivement supérieure, cartes révélant les destinations cachées.",
+      "variants": "A : exemples facultatifs de lecture du terrain, sans dessin de chemin parfait. B : carte seule (témoin). Toujours laisser une explication consultable ; pas de difficulté imposée.",
+      "tech": "Carte Vanilla et exemples dans un lieu sûr ; données géographiques réellement échantillonnées ; pas de position dynamique ni carte du secret.",
+      "effort": "faible à moyen",
+      "fallback": "Aide consultable et accessible sans pénalité ; retour ordinaire et liberté de construire.",
+      "hypothesis": "Après une courte initiation facultative, un joueur formule et vérifie une hypothèse topographique sans que le jeu lui indique la destination.",
+      "test": "Comparer première et deuxième route, mesurer choix argumenté par pente/repères, demi-tours utiles, frustration, aide réouverte et état absent ; ne pas assimiler longueur de proxy à durée.",
+      "failure": "Abandonner la forme si les joueurs cherchent la ligne plutôt que le terrain, ou si les absents ne savent plus s’orienter.",
+      "source": {
+        "name": "Kojima Productions / PlayStation Blog — Early route planning",
+        "url": "https://blog.playstation.com/2021/09/24/what-new-and-returning-players-can-expect-in-death-stranding-directors-cut-out-today-on-ps5/",
+        "observation": "L’équipe introduit des exemples d’itinéraires au début, puis retire ces guides afin de développer l’autonomie de lecture. TLC ne reprend ni les lieux ni les guides imposés.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Distinguer l’aide pédagogique à la lecture des réponses aux mystères. La première reste consultable ; les secondes ne sont jamais révélées automatiquement.",
+      "related": [
+        "relief-oriente"
+      ]
+    },
+    {
+      "version": 1,
+      "family": "infrastructure",
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "decision": "non-adoptée",
+      "evidence": [],
+      "estimate": "À mesurer uniquement après choix d’un véhicule de référence et traversée réelle.",
+      "id": "ouvrage-geographie",
+      "title": "L’ouvrage explique la géographie",
+      "tags": [
+        "monde",
+        "infrastructure",
+        "expedition",
+        "ingenierie"
+      ],
+      "problem": "Un réseau parfait posé sur une carte sans tenir compte des reliefs efface les raisons de voyager et construire.",
+      "intention": "Faire comprendre par le tracé et des ouvrages différenciés pourquoi une infrastructure suit le relief, contourne un obstacle ou nécessite un franchissement.",
+      "context": "Deux itinéraires d’expédition fictive de coût et contexte différents, avec un relief lisible. Aucun corridor historique ou lieu canonique révélé.",
+      "loop": "Lire les pentes et l’eau, comparer un détour avec un franchissement, préparer l’ouvrage si utile, constater le service rendu et conserver un retour libre.",
+      "risk": "Le joueur résout un problème artificiel de grind ; un pont systématique efface la géographie ; un tracé hypothétique est présenté comme circulable.",
+      "variants": "A : détour naturel, terrain préservé. B : ouvrage local légitimé par les contraintes, choix libre. C : profil non admissible, maintenir le passage à pied. Comparer les coûts en ressources réellement qualifiés, pas le nombre de colonnes.",
+      "tech": "Profil longitudinal et transversal réservés en amont ; classement des franchissements et coupes ; preuve native des blocs puis vraie enveloppe du véhicule, autorisation et matériaux séparés.",
+      "effort": "moyen à fort",
+      "fallback": "Trace naturelle accessible sans véhicule ni ouvrage ; refus explicite plutôt que chantier disproportionné.",
+      "hypothesis": "Les joueurs peuvent argumenter pourquoi un ouvrage est utile ou non, et choisir de construire ou contourner sans perdre l’aventure.",
+      "test": "Comparer détour vs ouvrage, observer usage répété et raisons de choix ; relever coût réel, temps, risques, terrain préservé et accès alternatif. Ne pas confondre différence d’altitude et volume ou coût.",
+      "failure": "Refuser si le tracé exige de gommer les paysages, si l’ouvrage n’est pas utile ou reste illisible, ou si un seul choix est artificiellement viable.",
+      "source": {
+        "name": "Galin, Peytavie, Maréchal, Guérin — Procedural Generation of Roads (Eurographics 2010)",
+        "url": "https://diglib.eg.org/items/0aba12a9-bdbc-43a2-982c-5d1a9a43a2ba",
+        "observation": "L’approche distingue les contraintes du relief, les obstacles et les franchissements dans la recherche de tracés. Transfert : des alternatives et coûts de construction explicables, pas leur algorithme ni géométrie copiée.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Dans TLC, réserver les corridors avant la génération définitive, traiter les franchissements séparément, ne jamais présumer la vraie géométrie des véhicules ou autoriser une pose sur des données de profil seuls.",
+      "related": [
+        "corridor-inspectable",
+        "ouvrage-refuse"
+      ]
+    }
+  ]
+}

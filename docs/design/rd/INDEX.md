@@ -1,0 +1,20 @@
+# Catalogue synthétique R&D
+
+| ID | Concept | Famille | État | Ticket | Tags |
+|---|---|---|---|---|---|
+| anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | documentée | #123 | monde, anti-pattern |
+| boussole-qui-efface | Apprendre une méthode de route, puis s’en passer | exploration | documentée | #123 | monde, orientation, accessibilite, expedition |
+| cargaison-choisie | Cargaison qui engage un choix de route | voyage | documentée | #123 | monde, voyage |
+| chantier-suspendu | Chantier suspendu : reprendre sans deviner | infrastructure | documentée | #123 | monde, infrastructure, reprise |
+| corridor-inspectable | Infrastructure précalculée, visible avant dépôt | infrastructure | prototype-vérifié | #123 | monde, infrastructure |
+| dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
+| haltes-utiles | Haltes qui changent la suite | voyage | documentée | #123 | monde, voyage |
+| incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
+| ouvrage-geographie | L’ouvrage explique la géographie | infrastructure | documentée | #123 | monde, infrastructure, expedition, ingenierie |
+| ouvrage-refuse | Ouvrage refusé : un débouché sans faux pont | voyage | documentée | #123 | monde, voyage, detour |
+| poste-causal | Quatre postes avec effets distincts | cooperation | documentée | #120 | equipage, cooperation |
+| preuves-concurrentes | Deux preuves, aucune exposition forcée | mystere | documentée | #56 | campagne, mystere |
+| recap-choisi | Récapitulatif à profondeur choisie | absence | documentée | #56 | campagne, absence |
+| relance-absent | Reprise au point sûr | absence | documentée | #120 | equipage, absence |
+| relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
+| tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |

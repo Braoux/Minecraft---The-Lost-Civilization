@@ -1,0 +1,38 @@
+{
+  "id": "nouveau-concept",
+  "version": 1,
+  "title": "Titre à compléter",
+  "family": "voyage",
+  "tags": [
+    "monde",
+    "voyage"
+  ],
+  "ticket": 123,
+  "status": "documentée",
+  "author": "Dot / TLC R&D",
+  "date": "2026-12-22",
+  "problem": "directions sans HUD",
+  "intention": "Comparer deux repères de formes distinctes à un profil d'horizon, choisir un col, vérifier au prochain changement de pente, rebrousser vers le même repère.",
+  "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
+  "loop": "Comparer deux repères de formes distinctes à un profil d'horizon, choisir un col, vérifier au prochain changement de pente, rebrousser vers le même repère.",
+  "risk": "Un relief seul devient indiscernable dans le brouillard ; contrepoint avec silhouette basse et carte papier facultative.",
+  "variants": "Essai témoin sans concept, puis variante légère.",
+  "tech": "Vanilla papier/blocs ou banc synthétique avant toute intégration.",
+  "effort": "faible",
+  "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
+  "hypothesis": "Sans flèche, 3 groupes sur 4 peuvent expliquer leur choix en désignant deux repères ; sinon ajouter un repère de proximité.",
+  "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
+  "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+  "source": {
+    "name": "Kojima Productions",
+    "url": "https://www.kojimaproductions.jp/index.php/en/death-stranding-directors-cut-beginners-guide",
+    "observation": "Le guide décrit le partage de structures de traversée entre joueurs.",
+    "date": "2026-12-22"
+  },
+  "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+  "evidence": [],
+  "related": [],
+  "decision": "non-adoptée",
+  "estimate": "Banc court 15–30 min; durée jouée inconnue."
+}
+
