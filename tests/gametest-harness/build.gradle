@@ -7,6 +7,8 @@ version = '0.1.0'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 def fundingStorageRuntimeProof = providers.gradleProperty('tlcFundingStorageRuntimeProof').orNull == 'true'
+def fundingRecoveryRuntimeProof = providers.gradleProperty('tlcFundingRecoveryRuntimeProof').orNull == 'true'
+if (fundingStorageRuntimeProof && fundingRecoveryRuntimeProof) throw new GradleException('Select one runtime proof')
 
 neoForge {
     version = '21.1.268'
@@ -14,11 +16,16 @@ neoForge {
         tlc_gametest { sourceSet(sourceSets.main) }
     }
     runs {
-        if (fundingStorageRuntimeProof) {
+        if (fundingStorageRuntimeProof || fundingRecoveryRuntimeProof) {
             server {
                 type = 'server'
-                gameDirectory.set(file(providers.gradleProperty('tlcFundingRoot').getOrElse('build/funding-runtime-disabled')))
-                if (providers.gradleProperty('tlcFundingMode').isPresent()) {
+                gameDirectory.set(file(fundingRecoveryRuntimeProof ? providers.gradleProperty('tlcRecoveryRoot').getOrElse('build/recovery-runtime-disabled') : providers.gradleProperty('tlcFundingRoot').getOrElse('build/funding-runtime-disabled')))
+                if (fundingRecoveryRuntimeProof && providers.gradleProperty('tlcRecoveryMode').isPresent()) {
+                    ['Root','Mode','Case','Nonce'].each { part ->
+                        systemProperty 'tlc.qa.fundingRecovery.' + part.toLowerCase(), providers.gradleProperty('tlcRecovery' + part).getOrElse('')
+                    }
+                }
+                if (fundingStorageRuntimeProof && providers.gradleProperty('tlcFundingMode').isPresent()) {
                     systemProperty 'tlc.qa.funding.mode', providers.gradleProperty('tlcFundingMode').get()
                     systemProperty 'tlc.qa.funding.nonce', providers.gradleProperty('tlcFundingNonce').getOrElse('')
                     systemProperty 'tlc.qa.funding.root', providers.gradleProperty('tlcFundingRoot').getOrElse('')
@@ -51,10 +58,11 @@ def fundingTransferProbe = providers.gradleProperty('tlcFundingTransferProbe').o
 if (fundingTransferProbe) sourceSets.main.java.srcDir('src/fundingTransferProbe/java')
 if (fundingCodecProbe) sourceSets.main.java.srcDir('src/fundingProbe/java')
 if (fundingStorageRuntimeProof) sourceSets.main.java.srcDir('src/fundingStorageRuntimeProof/java')
-if (fundingCodecProbe || fundingStorageRuntimeProof || fundingTransferProbe) {
+if (fundingRecoveryRuntimeProof) sourceSets.main.java.srcDir('src/fundingRecoveryRuntimeProof/java')
+if (fundingCodecProbe || fundingStorageRuntimeProof || fundingTransferProbe || fundingRecoveryRuntimeProof) {
     sourceSets.main.java.srcDir('../../runtime/expedition-core/src/main/java')
 }
-if (fundingCodecProbe || fundingStorageRuntimeProof) {
+if (fundingCodecProbe || fundingStorageRuntimeProof || fundingRecoveryRuntimeProof) {
     sourceSets.main.java.srcDir('../../runtime/expedition-core/src/minecraft/java')
 }
 
