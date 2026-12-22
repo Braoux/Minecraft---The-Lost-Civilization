@@ -7,6 +7,9 @@ on:
       - 'tools/atlas-corridor-contract.py'
       - 'tools/atlas-network-plan.py'
       - 'tools/atlas-observed-network.py'
+      - 'tools/atlas-network-audit.py'
+      - 'tests/test_atlas_network_audit.py'
+      - 'docs/design/atlas-network-audit.md'
       - 'tests/test_atlas_observed_network.py'
       - 'docs/design/atlas-observed-network.md'
       - 'tools/atlas-construction-plan.py'
@@ -33,5 +36,6 @@ jobs:
       - run: python3 -B tests/test_atlas_corridor_contract.py
       - run: python3 -B tests/test_atlas_network_plan.py
       - run: python3 -B tests/test_atlas_observed_network.py
+      - run: python3 -B tests/test_atlas_network_audit.py
       - run: python3 -B tests/test_atlas_construction_plan.py
       - run: python3 -B tests/test_expedition_observation_contract.py
