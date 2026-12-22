@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Une scène persistante et l’expédition suivante écrite
+
+- #237 : [rapport](../tests/reports/next-regional-scene-lab-2026-12-22.md), stage natif success local (417 gardes, 56 AABB, 4 anciens rayons, 10 ajouts). Arrêt du lanceur sur erreur du lecteur disque corrigée hors jeu ; vérification exacte du stage, puis cold indépendant sur clone byte-exact succès sans pose. 10 anciens/6 nouveaux éléments textuels et 3 entités nouvelles conformes, zéro changement bloc/chunk vs stage, 2 listes BE/7 fichiers autres ; 148 changements blocs ambiants historiques vs source. Archives privées vérifiées, hold non levé, ni acteur ni promotion.
+- #245 : 7 scènes, 3 espaces fonctionnels, 4 observations/gestes, texte français et liens de mystères, repli et reprise. Révision éditoriale v0.2 après revue indépendante, 10 éléments compilés/8 exigences explicitement non vérifiées, reproduction indépendante octet par octet ; 32 cas abstraits/368 assertions logiques. Dossier privé, pas d’implantation, joueur ni lieu présumé. Prochain : première tranche matérielle sur copie distincte une fois emplacement observé. #244 réel client reste séparé.
+
 ## 2026-12-22 — Roster, commandes et fabrication d’auteur
 
 - #240 : autorité roster exacte et monotone, affichage de la propre lecture/du public, commandes vanilla signées et vue volontaire filtrée, retrait/oubli ; 31 checks roster, 539 scoped, 1340 historiques, 13 cadrage et compile exacte locale. Raccord opt-in **inactif** ; callbacks synchrones de sortie, vraie session signée et deux acteurs à vérifier, non testés.
