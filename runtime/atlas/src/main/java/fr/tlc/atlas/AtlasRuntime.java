@@ -15,6 +15,6 @@ public final class AtlasRuntime {
      DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE,"tlc_atlas");
  private static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOMES =
      DeferredRegister.create(Registries.BIOME_SOURCE,"tlc_atlas");
- static { TYPES.register("heightfield_v1",()->AtlasField.MAP_CODEC);BIOMES.register("author_surface_v1",()->AuthorSurfaceBiomeSource.CODEC); }
+ static { TYPES.register("heightfield_v1",()->AtlasField.MAP_CODEC);TYPES.register("corridor_weight_v1",()->CorridorWeight.MAP_CODEC);BIOMES.register("author_surface_v1",()->AuthorSurfaceBiomeSource.CODEC); }
  public AtlasRuntime(IEventBus modBus){ TYPES.register(modBus); BIOMES.register(modBus); }
 }
