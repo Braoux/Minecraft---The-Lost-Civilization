@@ -68,7 +68,7 @@ public final class FourPostPracticeTests {
         }
         var f=new Fixture(level,o,barrel(level,o.offset(0,1,8)),barrel(level,o.offset(2,1,8)),barrel(level,o.offset(4,1,8)));
         must(f.supply()!=f.sample()&&f.supply()!=f.kept()&&f.sample()!=f.kept(),"dedicated distinct barrels");
-        must(f.state(SWITCH).getValue(LeverBlock.FACE)==AttachFace.FLOOR&&!f.state(SWITCH).getValue(LeverBlock.POWERED)
+        must(f.state(SWITCH).getValue(LeverBlock.FACE)==AttachFace.FLOOR&&f.state(SWITCH).getValue(LeverBlock.FACING)==Direction.NORTH&&!f.state(SWITCH).getValue(LeverBlock.POWERED)
             &&f.state(PISTON).getValue(PistonBaseBlock.FACING)==Direction.SOUTH&&!f.state(PISTON).getValue(PistonBaseBlock.EXTENDED),"template orientation/power");
         for(var b:List.of(f.supply(),f.sample(),f.kept()))for(int i=0;i<b.getContainerSize();i++)
             must(b.getItem(i).isEmpty(),"unexpected initial inventory");
@@ -158,7 +158,7 @@ public final class FourPostPracticeTests {
                          &&f.exact(SCREEN,Blocks.AIR)&&f.state(LINE).getValue(RedStoneWireBlock.POWER)==0
                          &&f.state(GAP).getValue(RedStoneWireBlock.POWER)==0&&validReading(f,Route.B),"genuine sticky retraction");
                     must(operations(f,Route.B,true)&&!operations(f,Route.B,true),"explicit selection/replay");
-                    witness(f,true);
+                    witness(f,true);must(f.supply().getItem(0).isEmpty(),"allocated stock restored unexpectedly");
                     System.out.println("TLC_FOUR_POSTS COUPLED_REHEARSAL_OK");h.succeed();
                 });
             });
@@ -172,6 +172,7 @@ public final class FourPostPracticeTests {
                 &&!f.state(PISTON).getValue(PistonBaseBlock.EXTENDED)&&validReading(f,Route.A)&&validReading(f,Route.B),
                 "empty reserve mutated structure");
             must(f.state(LINE).getValue(RedStoneWireBlock.POWER)>0,"pilot pulse absent in decline case");
+            must(!systems(f)&&f.exact(GAP,Blocks.AIR)&&!f.state(PISTON).getValue(PistonBaseBlock.EXTENDED)&&f.supply().getItem(0).isEmpty(),"powered empty reserve caused mutation");
             must(!operations(f,Route.A,false),"decline created receipt");witness(f,false);
             pilot(f,false);
             h.runAfterDelay(12,()->{
