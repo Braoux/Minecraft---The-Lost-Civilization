@@ -19,6 +19,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B tests/atlas-corridor-fixture/test_build.py
+      - run: python3 -B tests/atlas-corridor-fixture/test_compare.py
       - run: |
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
