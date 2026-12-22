@@ -9,6 +9,7 @@ on:
       - 'tools/atlas-observed-network.py'
       - 'tools/atlas-preview-svg.py'
       - 'tests/test_atlas_preview_svg.py'
+      - 'tests/test_atlas_preview_tiled.py'
       - 'docs/design/atlas-preview-svg.md'
       - 'tools/atlas-network-audit.py'
       - 'tests/test_atlas_network_audit.py'
@@ -40,6 +41,7 @@ jobs:
       - run: python3 -B tests/test_atlas_network_plan.py
       - run: python3 -B tests/test_atlas_observed_network.py
       - run: python3 -B tests/test_atlas_preview_svg.py
+      - run: python3 -B tests/test_atlas_preview_tiled.py
       - run: python3 -B tests/test_atlas_network_audit.py
       - run: python3 -B tests/test_atlas_construction_plan.py
       - run: python3 -B tests/test_expedition_observation_contract.py
