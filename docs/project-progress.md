@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Contenu d'auteur et préparation matérielle
+
+- #191 : [#194](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/194), [CI 51140531967](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51140531967) success. Huit assets privés rédigés en français, 14 exigences déclarées non vérifiées, deux exports identiques; négatif sans écho, mode local 0600 et non-écrasement. Source et bundle privé durable hors dépôt, non installé/non adopté, pas de test de rendu ou joueur. Préserver #75.
+- #190 : [#192](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/192) et [#195](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/195), [run 51140878223](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51140878223) success. Deux GameTests de causalité redstone/piston et refus/retour + baseline. [Rapport](../tests/reports/four-post-practice-native-2026-12-22.md). Levier et inventaire actions programmées sur fixture, aucun joueur ni voyage réel, pas de crédit. #120 demeure distinct.
+
 ## 2026-12-22 — Une maquette réelle avant l'expédition
 
 - #185 : décision et rapport préparés sur branche [64cf705c](https://github.com/Braoux/Minecraft---The-Lost-Civilization/commit/64cf705cd86ce9ce26516d7a81813dd7977bf723), PR a échoué UNKNOWN (lecture : branche présente, aucune PR). Comparaison deux options et témoins sans travaux ; aucun besoin d'ouvrage démontré à ce stade. Ne pas traiter branche comme main ni élargir sentier. #185 reste ouvert à publication.
