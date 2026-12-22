@@ -15,3 +15,7 @@ The former #227 precondition is now implemented at the server contract seam: exa
 ## #240 — roster and opt-in vanilla signed commands
 
 The direct script now compiles the dedicated-server command adapter against the pinned installed runtime and runs `ExpeditionAudienceRosterTest` (31 checks) in addition to the prior two tests. No Minecraft server or signed command is executed. A real trusted host must supply lifecycle callbacks synchronously in exact order (including same-tick exits) and register the vanilla dispatcher explicitly; after close the node stays disabled until dispatcher rebuild. Actual Minecraft client signing, display, withdrawal, reentry and shared-view privacy must be tested separately; no fake account is a substitute.
+
+## #247 — optional lab lifecycle / stable router
+
+The direct script compiles the opt-in lab lifecycle and stable command routing. It runs only the existing pure test mains (13 framing, 539 scoped, 31 roster), not Minecraft or NeoForge event dispatch. In an isolated lab a trusted bootstrap explicitly registers one dispatcher route and synchronous level tick/right-click/logout/dimension/clone/unload/stopping hooks. The admission ticket binds the exact proposed group/player-listener snapshot, current trial and expiry; a fresh actual affirmative decision is required. No activation by default, no player save. The #244 real two-client protocol remains unexecuted.

@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Raccord de session d’essai
+
+- #247 : pont opt-in d’événements serveur et routeur stable, retrait à départ/dimension/clone, fermeture et groupe explicitement accordé ; ticket à usage unique lié à l’essai, ensemble exact d’acteurs/listeners et TTL. Revue indépendante, compile locale Core exacte, 13 framing + 539 scoped + 31 roster passés ; bootstrap non branché, vraie chronologie/commandes/client non testés. #244 reste la preuve à deux clients authentifiés, #248 préimplantation de la nouvelle expédition. Aucun monde joueur touché.
+
 ## 2026-12-22 — Une scène persistante et l’expédition suivante écrite
 
 - #237 : [rapport](../tests/reports/next-regional-scene-lab-2026-12-22.md), stage natif success local (417 gardes, 56 AABB, 4 anciens rayons, 10 ajouts). Arrêt du lanceur sur erreur du lecteur disque corrigée hors jeu ; vérification exacte du stage, puis cold indépendant sur clone byte-exact succès sans pose. 10 anciens/6 nouveaux éléments textuels et 3 entités nouvelles conformes, zéro changement bloc/chunk vs stage, 2 listes BE/7 fichiers autres ; 148 changements blocs ambiants historiques vs source. Archives privées vérifiées, hold non levé, ni acteur ni promotion.
