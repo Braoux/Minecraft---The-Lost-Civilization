@@ -29,13 +29,24 @@ public record WorldFundingRegistry(UUID worldId, long revision, Map<UUID, Entry>
     public WorldFundingRegistry {
         need(worldId != null && revision >= 0 && works != null && works.size() <= MAX_ORDERS, "registry bounds");
         var receipts = new HashSet<UUID>();
+        long minRevision=0, maxRevision=0;
         for (var entry : works.entrySet()) {
             var value=entry.getValue();
             need(value != null && value.ledger.plan().workId().equals(entry.getKey()), "work binding");
             // Include returned/terminal work: no silently recycled identifiers.
             for (var receipt : value.ledger.deposits().keySet()) need(receipts.add(receipt),"duplicate receipt across work");
             for (var receipt : value.ledger.returns().keySet()) need(receipts.add(receipt),"duplicate receipt across work");
+            // V1 never removes work or receipts: each order has exactly one provision, one mutation per receipt,
+            // one transition out of FUNDING, and possibly an earlier prepare before a full order requests return.
+            var ledger=value.ledger;
+            long min=1L+ledger.deposits().size()+ledger.returns().size()
+                +(ledger.phase()==WorkFundingLedger.Phase.FUNDING?0:1);
+            boolean mayHavePrepared=(ledger.phase()==WorkFundingLedger.Phase.RETURNING
+                ||ledger.phase()==WorkFundingLedger.Phase.RETURNED)&&ledger.depositedTotals().equals(ledger.plan().bill());
+            minRevision+=min;
+            maxRevision+=min+(mayHavePrepared?1:0);
         }
+        need(revision>=minRevision && revision<=maxRevision,"impossible revision for V1 snapshot");
         works = Map.copyOf(works);
     }
 

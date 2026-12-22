@@ -68,8 +68,13 @@ public final class WorldFundingRegistryTest {
         denied(()->new Entry("bad",WorkFundingLedger.open(p)));
         var mutable=new HashMap<>(three.works());var snap=new WorldFundingRegistry(WORLD,8,mutable);mutable.clear();
         ok(snap.works().equals(three.works())&&snap.equals(three));
-        var exhausted=new WorldFundingRegistry(WORLD,Long.MAX_VALUE,Map.of());
-        denied(()->exhausted.provision(WORLD,Long.MAX_VALUE,A,p));
+        denied(()->new WorldFundingRegistry(WORLD,Long.MAX_VALUE,Map.of()));
+        denied(()->new WorldFundingRegistry(WORLD,0,one.works()));
+        denied(()->new WorldFundingRegistry(WORLD,2,one.works()));
+        denied(()->new WorldFundingRegistry(WORLD,6,three.works()));
+        // Both possible histories with/without an explicit prepare before returning are representable.
+        ok(new WorldFundingRegistry(WORLD,7,three.works()).works().equals(three.works()));
+        denied(()->new WorldFundingRegistry(WORLD,9,three.works()));
         denied(()->new WorldFundingRegistry(WORLD,-1,Map.of()));
         var cap=WorldFundingRegistry.open(WORLD);
         for(int i=1;i<=MAX_ORDERS;i++)cap=cap.provision(WORLD,cap.revision(),A,plan(2000+i,"d",1));
