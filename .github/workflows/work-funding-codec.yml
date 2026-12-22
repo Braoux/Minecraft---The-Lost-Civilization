@@ -1,4 +1,4 @@
-name: Work funding NBT codec (compile only)
+name: Work funding adapters (compile only)
 on:
   pull_request:
     paths:
@@ -6,6 +6,7 @@ on:
       - 'runtime/expedition-core/src/main/java/**'
       - 'tests/gametest-harness/src/fundingProbe/**'
       - 'tests/gametest-harness/src/fundingStorageRuntimeProof/**'
+      - 'tests/gametest-harness/src/fundingTransferProbe/**'
       - 'tests/gametest-harness/build.gradle'
       - '.github/workflows/work-funding-codec.yml'
 permissions:
@@ -41,10 +42,19 @@ jobs:
           jar tf "$jar" > "$RUNNER_TEMP/storage-entries"
           grep -Fx 'fr/tlc/expedition/core/WorkFundingSavedData.class' "$RUNNER_TEMP/storage-entries"
           grep -Fx 'fr/tlc/lab/FundingStorageRuntimeProof.class' "$RUNNER_TEMP/storage-entries"
-          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false -PtlcFundingStorageRuntimeProof=false
+          "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingTransferProbe=true
+          jar tf "$jar" > "$RUNNER_TEMP/transfer-entries"
+          grep -Fx 'fr/tlc/lab/FundingTransferProbeTests.class' "$RUNNER_TEMP/transfer-entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingLedger.class' "$RUNNER_TEMP/transfer-entries"
+          grep -Fx 'data/tlc_gametest/structure/reconstruction_probe_pad.nbt' "$RUNNER_TEMP/transfer-entries"
+          if grep -Eq '^fr/tlc/lab/(FundingStorageRuntimeProof|FundingCodecProbeTests|ReconstructionProbeTests)(\$[^/]+)?\.class$|^fr/tlc/expedition/core/(WorkFundingNbt|WorkFundingSavedData)(\$[^/]+)?\.class$' "$RUNNER_TEMP/transfer-entries"; then
+            echo 'Unrelated probe is present in transfer profile' >&2
+            exit 1
+          fi
+          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false -PtlcFundingStorageRuntimeProof=false -PtlcFundingTransferProbe=false
           jar tf "$jar" > "$RUNNER_TEMP/default-entries"
           grep -Fx 'fr/tlc/lab/PadTests.class' "$RUNNER_TEMP/default-entries"
-          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/(FundingCodecProbeTests|FundingStorageRuntimeProof)(\$[^/]+)?\.class$' "$RUNNER_TEMP/default-entries"; then
+          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/(FundingCodecProbeTests|FundingStorageRuntimeProof|FundingTransferProbeTests)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$' "$RUNNER_TEMP/default-entries"; then
             echo 'Optional codec leaked after opt-out' >&2
             exit 1
           fi
