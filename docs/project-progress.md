@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-22 — Tracés d’auteur et phase de recherche
+
+- #253 : [deux formes d’auteur](design/author-terrestrial-trace.md), 192/240 unités bloc sur modèle support 16/256, 400 colonnes, 32 arêtes communes; solveur/audit no-round-trip et emprise refusée, hydro/protection/exposition inconnues, exports privés byte-identiques. Aucun site/rail/trajet réel ; #238 garde native conservée.
+- #255 : [phase de recherche](design/planetary-research-author-v01.md), 10 scènes, 14 contenus compilés/reproduits, 15 exigences non vérifiées, modèle papier couplé 1 048 576 configurations, 8 392 707 vérifications simples dont garde de retour, six contre-exemples ciblés. Revue indépendante : nécessité spatiale réfutable, candidat de discussion seulement, pas couverture/ou vol qualifiés. Dossier privé et quatre incréments. #256 stockage durable en cours ; aucun monde officiel.
+
 ## 2026-12-22 — Premier moteur de faits et événements
 
 - #251 : [noyau conditionnel](../runtime/expedition-core/CAMPAIGN-FACTS.md) Java pur, propositions/effets attestés/inconnu, no-effect prouvé, occurrence/rejeu et migration additive. Revue P1 identité du catalogue corrige substitution même révision ; preuve unique, réservation de règlement, 597 checks synthétiques + neuf suites antérieures passés. Aucune persistance disque, joueur, moteur natif ou effet. #253 tracé d’auteur indépendant de #238 en cours.
