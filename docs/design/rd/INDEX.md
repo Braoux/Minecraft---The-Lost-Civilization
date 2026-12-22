@@ -13,6 +13,7 @@
 | incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
 | ouvrage-geographie | L’ouvrage explique la géographie | infrastructure | documentée | #123 | monde, infrastructure, expedition, ingenierie |
 | ouvrage-refuse | Ouvrage refusé : un débouché sans faux pont | voyage | documentée | #123 | monde, voyage, detour |
+| plan-revisable-equipage | Un plan de bord construit avec quatre informations incomplètes | cooperation | évaluée | #220 | equipage, cooperation, expedition, accessibilite |
 | poste-causal | Quatre postes avec effets distincts | cooperation | documentée | #120 | equipage, cooperation |
 | preuves-concurrentes | Deux preuves, aucune exposition forcée | mystere | évaluée | #56 | campagne, mystere |
 | recap-choisi | Récapitulatif à profondeur choisie | absence | documentée | #56 | campagne, absence |

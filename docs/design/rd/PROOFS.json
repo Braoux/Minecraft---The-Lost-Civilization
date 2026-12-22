@@ -32,6 +32,14 @@
       ],
       "result": "pass",
       "limits": "Comparaison hors jeu et contrefactuel sur observations privées agrégées, ni trajet humain, durée, sécurité ou expérience mesurée."
+    },
+    "ESSAI-PLAN-EQUIPAGE.md": {
+      "level": "synthetic",
+      "subjects": [
+        "plan-revisable-equipage"
+      ],
+      "result": "pass",
+      "limits": "732 assertions de modèle papier, 114 états et retours abstraits; ni communication humaine, utilité de chaque poste sur toutes les routes, physique, bateau, acteur authentique, ni attribution réelle."
     }
   }
 }

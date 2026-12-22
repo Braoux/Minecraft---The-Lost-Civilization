@@ -685,6 +685,52 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Banc papier 15–25 minutes par binôme ; coût d'intégration et durée jouée inconnus."
+    },
+    {
+      "id": "plan-revisable-equipage",
+      "version": 1,
+      "title": "Un plan de bord construit avec quatre informations incomplètes",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "cooperation",
+        "expedition",
+        "accessibilite"
+      ],
+      "ticket": 220,
+      "status": "évaluée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "Quatre postes matériellement actifs ne garantissent pas une décision collective : chacun peut exécuter sa routine, ou le pilote décider seul sans échange.",
+      "intention": "Faire discuter quatre contraintes localement observables et permettre à chaque poste de réviser un plan de voyage déjà annoncé, y compris choisir de ne pas poursuivre. Les informations sont communicables, jamais des fragments de code à réciter.",
+      "context": "Pratique à 1–3 : alterner les fonctions ou lire les cartes de rôle, sans crédit d'épisode. Premier véritable trajet collectif : quatre joueurs distincts actifs à bord, capacités et retour à qualifier. Plus de quatre : contributions facultatives pertinentes, pas de quorum artificiel. Un absent peut reprendre au point sûr et consulter une synthèse volontairement partagée, sans recevoir de conclusion non demandée.",
+      "loop": "Choisir une traversée à partir de la manœuvre observable, du profil de passage, de la réserve disponible et de la configuration de la charge ; annoncer le plan. Un obstacle de fixture change ensuite une seule contrainte. Le pilote immobilise ou repart, le navigateur choisit le nouvel itinéraire, l'ingénieur choisit allocation ou conservation de la réserve et l'opérateur adapte concrètement la charge. Le groupe confirme ou redéfinit la mission, livre ce qui est encore possible et rentre ; aucun rôle n'est seulement un bouton de présence.",
+      "risk": "Si toutes les décisions sont optimales d'avance, le dialogue devient une récitation. Si l'information est artificiellement cachée, le jeu devient une épreuve de communication punitive. Des symboles doublés de texte, accès à l'explication, possibilité de questionner et de permuter à quai, plan partagé et arrêt libre ; jamais de chronomètre ni de vocal obligatoire.",
+      "variants": "A : informations locales différentes, plan commun révisable après une modification de passage. B : toutes les mêmes informations présentées d'emblée à tous, actions identiques ; témoin pour distinguer la coopération par échange de simples effets causaux des postes. Variante présence 1–3 d'entraînement et sortie sûre avec départ d'un joueur ; variante à quatre avec rôles échangés entre les essais. Pas de réussite collective attribuée à un exercice.",
+      "tech": "Banc papier/cartes et jetons fictifs d'abord : aucune physique ni énergie réelle revendiquée. #190 vérifie séparément une pratique native vanilla (levier, liaisons, piston, transfert de papier), pas ce contrat de communication. Réutiliser ses surfaces et effets si un prototype de jeu est choisi ; adapter l'instrumentation locale et les actions à un véhicule réel seulement lorsque API, embarquement, déplacement et retour sont qualifiés.",
+      "effort": "faible à moyen",
+      "fallback": "Sans quatre présents, pratique réversible ou vie libre ; départ du premier épisode différé volontairement, pas de délai imposé. Pendant le trajet, arrêt/repli et retour préservés avant tout résultat ; une solution papier ou l'abandon du dispositif reste acceptable.",
+      "hypothesis": "Sur deux essais comparables d'une même équipe à quatre, la variante A produit au moins une révision du plan motivée conjointement par des informations de plusieurs postes, sans dicter à chacun une commande unique. Pour chacun des quatre postes, masquer son observation ou enlever son action change au moins un cas de décision/état atteignable de la fixture ; l'arrêt et le retour ne cessent jamais d'être possibles. Seuil local à réfuter, ni effet mesuré ni preuve de plaisir généralisable.",
+      "test": "Tester sur modèle synthétique la ressource, la taille et la route : deux choix non dominés dans au moins une configuration, impossibilité du faux crédit en pratique à moins de quatre, incident rejouable, retrait d'une observation/action au cas discriminant, repli et reprise. Puis essais humains AB/BA sur cartes équivalentes (4 équipes pilotes si disponibles, sans généralisation) ; relever qui observe, explique, propose, change concrètement l'état, si le plan est révisé et si l'absent retrouve une activité sans spoiler. Questions ouvertes, aucune solution annoncée. Qualifier séparément le véhicule et les quatre acteurs authentiques.",
+      "failure": "Réviser si les joueurs lisent un code à quatre fragments, si le pilote peut toujours déterminer seul le meilleur plan avant d'entendre les autres, si un poste n'altère aucun cas, si une seule branche domine toujours, si le retour dépend d'une information inaccessible ou si une absence crée un blocage définitif. Ne pas adopter d'après le seul schéma ou le banc #190.",
+      "source": {
+        "name": "Other Tales Interactive — Tick Tock: A Tale for Two, FAQ officielle",
+        "url": "https://www.ticktockthegame.com/support",
+        "observation": "Le studio décrit une coopération à deux où les mondes des participants fournissent mutuellement les informations nécessaires et où l'échange peut aussi être écrit (présenté comme moins optimal par le studio). La FAQ ne démontre ni l'efficacité à quatre en véhicule ni un effet sur le plaisir ou le temps d'attente dans Minecraft.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Hypothèse originale TLC : l'asymétrie naît de quatre contraintes de voyage et de leur modification en cours de planification. Transposer l'échange d'information, pas les énigmes, personnages, lieux, dialogues ou interfaces du jeu source. Les informations sont partageables et révisables, pas des secrets exclusifs.",
+      "evidence": [
+        "ESSAI-PLAN-EQUIPAGE.md"
+      ],
+      "related": [
+        "poste-causal",
+        "incident-lisible",
+        "relance-absent",
+        "cargaison-choisie"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc papier 15–25 min environ, durée de jeu/integration inconnue."
     }
   ]
 }
