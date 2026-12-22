@@ -63,6 +63,20 @@ class Tests(unittest.TestCase):
  def test_forget(self):
   for i,v in enumerate((Value.VALUE_B,Value.VALUE_A,Value.VALUE_B)):self.full(i,v)
   self.assertTrue(self.l.forget('b'));self.assertFalse(self.l.publish('b',True));self.assertEqual(self.l.compare(PATTERN),'insufficient')
+ def test_unknown_valid_attempt_invalidates_own_pending(self):
+  p=self.phase(0)
+  self.assertTrue(self.l.capture(Witness(p,Post.POST_A,Value.VALUE_A,'a',True,True,True,True)))
+  self.assertFalse(self.l.capture(Witness(p,Post.POST_B,Value.UNKNOWN,'a',True,True,True,True)))
+  self.assertFalse(self.l.record('a'))
+ def test_unknown_ineligible_cannot_clear(self):
+  p=self.phase(0)
+  self.assertTrue(self.l.capture(Witness(p,Post.POST_A,Value.VALUE_A,'a',True,True,True,True)))
+  self.assertFalse(self.l.capture(Witness(p,Post.POST_B,Value.UNKNOWN,'a',True,False,True,True)))
+  self.assertTrue(self.l.record('a'))
+ def test_divergence_not_masked_by_prior_pattern(self):
+  for i,v in enumerate((Value.VALUE_B,Value.VALUE_A,Value.VALUE_B)):self.full(i,v)
+  p=self.phase(3);self.record(p,Post.POST_A,Value.VALUE_A);self.record(p,Post.POST_A,Value.VALUE_B,'b')
+  self.assertEqual(self.l.compare(PATTERN),'divergent-observations')
  def test_malformed(self):
   self.assertFalse(self.l.capture(Witness(None,Post.POST_A,Value.VALUE_A,'a',True,True,True,True)))
   self.assertFalse(self.l.record([]));self.assertFalse(self.l.publish([],True));self.assertFalse(self.l.withdraw([]));self.assertFalse(self.l.forget([]))

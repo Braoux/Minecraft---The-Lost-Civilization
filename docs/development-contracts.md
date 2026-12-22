@@ -6,7 +6,7 @@ Ce lot ne contient pas la campagne, ses données ou une sauvegarde. Il est lié 
 |---|---|---|
 | `runtime/atlas` 0.1.1 | Sources du runtime générique réellement compilé ; banc de new-world natif privé | Carte officielle, bloc individuel hors échantillon, migration, rendu |
 | `tools/atlas-corridor-contract.py` | 10 tests synthétiques du grade, des bornes d'influence, de l'immuabilité et des réserves hydrologiques | Géométrie du véhicule, autorisation, coût, construction native |
-| `tools/expedition-observation-contract.py` | 18 tests synthétiques des observations inconnues, périmées, volontaires, divergentes et du partage révocable | Jeu réel, authentification, stockage, conditions secrètes ou causalité |
+| `tools/expedition-observation-contract.py` | 21 tests synthétiques des observations inconnues, périmées, volontaires, divergentes et du partage révocable | Jeu réel, authentification, stockage, conditions secrètes ou causalité |
 
 Les références et profils des fixtures sont génériques et sans contenu canonique. Les données privées restent séparées. La comparaison d'une collection de lectures est une opération facultative et ne déclenche pas la progression.
 

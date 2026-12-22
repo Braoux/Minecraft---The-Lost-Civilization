@@ -41,7 +41,11 @@ class Ledger:
   if phase.revision>self.rev:self.pending.clear();self.rev=phase.revision
   self.phase=phase;return True
  def capture(self,w):
-  if not isinstance(w,Witness)or not isinstance(w.phase,Phase)or w.phase!=self.phase or not w.phase.stable or type(w.post)is not Post or type(w.value)is not Value or w.value is Value.UNKNOWN or not isinstance(w.actor,str)or not w.actor or len(w.actor)>80 or any(v is not True for v in (w.local,w.eligible,w.voluntary,w.exact)):return False
+  if not isinstance(w,Witness)or not isinstance(w.phase,Phase)or w.phase!=self.phase or not w.phase.stable or type(w.post)is not Post or type(w.value)is not Value or not isinstance(w.actor,str)or not w.actor or len(w.actor)>80 or any(v is not True for v in (w.local,w.eligible,w.voluntary,w.exact)):return False
+  # Only an admissible local attempt may invalidate its own previous sample.
+  if w.value is Value.UNKNOWN:
+   self.pending.pop(w.actor,None)
+   return False
   if w.actor not in self.pending and len(self.pending)>=self.MAX:return False
   self.pending[w.actor]=Note(w.phase,w.post,w.value,w.actor);return True
  def record(self,actor):
@@ -78,10 +82,11 @@ class Ledger:
   for revision,phase in by.items():
    if all(len(phase.get(post,set()))==1 for post in Post):complete[revision]=tuple(next(iter(phase[post]))for post in Post)
   # Require consecutive known revisions A/B/A. Never collapse an unknown gap or conflict.
+  if pattern is not None and (not isinstance(pattern,tuple) or not 2<=len(pattern)<=16 or any(not isinstance(row,tuple) or len(row)!=2 or any(type(v)is not Value or v is Value.UNKNOWN for v in row) for row in pattern)):raise ValueError("synthetic comparison pattern")
+  # A conflicting shared reading stays visible; do not mask it with a successful segment elsewhere.
+  if any(any(len(v)>1 for v in posts.values())for posts in by.values()):return 'divergent-observations'
   if pattern is not None:
-   if not isinstance(pattern,tuple) or not 2<=len(pattern)<=16 or any(not isinstance(row,tuple) or len(row)!=2 or any(type(v)is not Value or v is Value.UNKNOWN for v in row) for row in pattern):raise ValueError("synthetic comparison pattern")
    for i in sorted(complete):
     if tuple(complete.get(i+j)for j in range(len(pattern)))==pattern:return 'pattern-observed'
-  if any(any(len(v)>1 for v in posts.values())for posts in by.values()):return 'divergent-observations'
   if any(a!=b for a,b in complete.values()):return 'disagreement-observed'
   return 'insufficient'
