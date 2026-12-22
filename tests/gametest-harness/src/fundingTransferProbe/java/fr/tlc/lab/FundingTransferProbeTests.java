@@ -166,7 +166,7 @@ public final class FundingTransferProbeTests {
     }
     @GameTest(template=PAD,timeoutTicks=20)
     public static void fundingTransferRefusesStaleConflictAndWrongPhase(GameTestHelper h){
-        var c=setup(h,stone(5),stone(0));var p=plan();var d=receipt(p);var start=open(p);
+        var c=setup(h,stone(5),stone(0));var p=new Plan(id(1),"a".repeat(64),Map.of(ITEM,4));var d=receipt(p);var start=open(p);
         c.wallet().setItem(0,stone(4));
         var late=deposit(c,start,d,5,0);must(late.status()==Status.REFUSED&&late.ledger()==start);cleanSlots(c,4,0);
         must(c.level().setBlock(c.p().witness(),Blocks.DIRT.defaultBlockState(),FLAGS));
@@ -176,17 +176,23 @@ public final class FundingTransferProbeTests {
              &&inventoryMatches(c.escrow(),e,ItemStack.EMPTY)
              &&c.level().getBlockState(c.p().witness())==Blocks.DIRT.defaultBlockState());
         must(c.level().setBlock(c.p().witness(),Blocks.AIR.defaultBlockState(),FLAGS));
-        var applied=deposit(c,start,d,4,0);must(applied.status()==Status.APPLIED);cleanSlots(c,2,2);
-        var ready=applied.ledger().prepareProposal();
-        var reversedTooSoon=refund(c,ready,refund(p,d),2,2);
-        must(reversedTooSoon.status()==Status.REFUSED&&reversedTooSoon.ledger()==ready);cleanSlots(c,2,2);
+        var applied=deposit(c,start,d,4,0);
+        must(applied.status()==Status.APPLIED&&applied.ledger().phase()==Phase.FUNDING);cleanSlots(c,2,2);
+        // Here the bill still permits two more units. A distinct valid ID with the changed contributor
+        // is the positive control for a receipt-specific refusal, not merely a closed phase or ceiling.
         var conflicting=new Deposit(d.receiptId(),p.workId(),p.exactDigest(),id(99),ITEM,d.amount());
-        var clash=deposit(c,ready,conflicting,2,2);
-        must(clash.status()==Status.REFUSED&&clash.ledger()==ready);cleanSlots(c,2,2);
+        var clash=deposit(c,applied.ledger(),conflicting,2,2);
+        must(clash.status()==Status.REFUSED&&clash.ledger()==applied.ledger());cleanSlots(c,2,2);
+        var second=new Deposit(id(20),p.workId(),p.exactDigest(),id(99),ITEM,2);
+        var funded=deposit(c,applied.ledger(),second,2,2);
+        must(funded.status()==Status.APPLIED&&funded.ledger().deposits().get(second.receiptId()).equals(second));cleanSlots(c,0,4);
+        var ready=funded.ledger().prepareProposal();
+        var reversedTooSoon=refund(c,ready,refund(p,d),0,4);
+        must(reversedTooSoon.status()==Status.REFUSED&&reversedTooSoon.ledger()==ready);cleanSlots(c,0,4);
         var returning=ready.requestReturn();
         var wrong=new ReturnReceipt(id(3),p.workId(),p.exactDigest(),d.receiptId(),id(99),ITEM,2);
-        var badReturn=refund(c,returning,wrong,2,2);
-        must(badReturn.status()==Status.REFUSED&&badReturn.ledger()==returning);cleanSlots(c,2,2);
+        var badReturn=refund(c,returning,wrong,0,4);
+        must(badReturn.status()==Status.REFUSED&&badReturn.ledger()==returning);cleanSlots(c,0,4);
         System.out.println("TLC_FUNDING_TRANSFER CONFLICT_REFUSALS_OK");h.succeed();
     }
 }
