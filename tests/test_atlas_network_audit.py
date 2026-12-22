@@ -80,6 +80,24 @@ class NetworkAuditTest(unittest.TestCase):
             self.assertEqual(result["status"],"blocked")
             self.assertEqual(result["counts"]["footprint_blockers"][kind],1)
 
+    def test_parallel_halo_and_defensive_cap(self):
+        d=fixture()
+        d["routes"][1]["trace"]=[dict(at=list(p),y=0) for p in
+            [(2,0),(2,1),(1,1),(0,1),(0,0)]]
+        request=envelope(d)
+        result=audit(request)
+        counts=result["counts"]
+        self.assertEqual((counts["physical_edges"],counts["shared_edges"],counts["core_columns"],
+                          counts["footprint_columns"]),(6,0,6,20))
+        self.assertEqual(result["status"],"composition-candidate")
+        # Reduced defensive bound exercises rejection before any truncation. With the
+        # actual connected ≤4096-column union and radius≤3, cardinal growth is ≤7 per point.
+        g=audit.__globals__;old=g["MAX_FOOTPRINT"]
+        try:
+            g["MAX_FOOTPRINT"]=19
+            with self.assertRaises(ValueError):audit(request)
+        finally:g["MAX_FOOTPRINT"]=old
+
     def test_stale_tampered_and_no_return(self):
         d=fixture();correct=envelope(d)
         for alter in (lambda x:x.update(expected_evidence="b"*64),
