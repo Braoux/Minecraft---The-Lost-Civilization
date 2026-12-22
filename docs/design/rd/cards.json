@@ -641,6 +641,50 @@
         "corridor-inspectable",
         "ouvrage-refuse"
       ]
+    },
+    {
+      "id": "carte-revisable",
+      "version": 1,
+      "title": "La carte comme hypothèse révisable",
+      "family": "exploration",
+      "tags": [
+        "monde",
+        "cartographie",
+        "cooperation",
+        "accessibilite"
+      ],
+      "ticket": 201,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-22",
+      "problem": "Une localisation incertaine dessinée comme un point exact peut induire un détour inutile et détruire la confiance dans les cartes.",
+      "intention": "Permettre à des explorateurs de transmettre une indication utile en distinguant ce qu'ils ont vu, ce qu'ils déduisent et ce qu'ils n'ont pas encore vérifié.",
+      "context": "1–3 : annoter puis confronter au terrain. 4 : répartir relevé, navigation, vérification et synthèse sans poste exclusif. >4 : deux groupes peuvent décrire des alternatives. Absent : consulter volontairement la révision partagée, sans recevoir de découverte non consentie.",
+      "loop": "Sur une carte vierge facultative, un joueur note un secteur à vérifier et un repère déjà observé ; le suivant confirme ou réfute l'indication grâce à un second repère et ajoute sa propre note. Une révision conserve le relevé précédent avec sa provenance. La découverte peut se faire hors carte.",
+      "risk": "Une zone d'incertitude trop petite devient un marqueur de quête déguisé ; une zone trop vaste ne donne aucun choix, les doubles interprétations peuvent faire croire à tort que tout indice est mensonger. Ne jamais fabriquer une fausse précision ni masquer un accès libre.",
+      "variants": "A : repère public local vérifié, figuré par un symbole stable ; hypothèse séparée dessinée par hachures et libellé court. B : notes texte seules, puis carte papier volontaire. Aucun secteur ne pointe vers une destination canonique cachée ; comparaison sur fixture inventée.",
+      "tech": "Prototype hors jeu en SVG sur données fictives #200 comme outillage d'auteur, distinct d'une interface joueur. Pour un futur outil joueur, projection des notes volontairement partagées #173, jamais lecture des données d'auteur. Hachures + motifs + texte ; pas de distinction par couleur seule. Mesurer l'utilité avant ajout d'interface.",
+      "effort": "moyen",
+      "fallback": "Conserver les notes manuscrites, repères réels et navigation Vanilla ; abandonner l'affichage d'incertitude sans retirer la progression.",
+      "hypothesis": "À deux parcours fictifs de même difficulté, une carte distinguant explicitement une hypothèse d'un relevé réduit les interprétations de certitude erronée sans réduire le nombre de routes librement explorées. Quatre binômes suffisent pour repérer les incompréhensions locales, pas pour établir un effet statistique.",
+      "test": "Deux variantes contrebalancées par binôme, une avec deux statuts distincts, l'autre avec notes textuelles équivalentes. Tester la compréhension avant départ, la décision de vérifier/renoncer, le retour et le transfert à un joueur absent ; comptabiliser fausses certitudes, usage de secours, temps déclaré et découvertes non guidées. Ne pas induire la bonne réponse. Contrôle de lisibilité en monochrome.",
+      "failure": "Réviser si les joueurs interprètent la zone comme une destination exacte ou un objectif obligatoire, si les absents reçoivent des spoilers, si la distinction dépend de la couleur, ou si elle accroît la confusion sans choix utile. Ne pas adopter sur la seule validation du SVG.",
+      "source": {
+        "name": "Keil et al., Journal of Environmental Psychology, 99 (2024), 102441",
+        "url": "https://doi.org/10.1016/j.jenvp.2024.102441",
+        "observation": "Deux études de correspondance entre cartes et vues d'environnement suggèrent qu'expliciter l'incertitude spatiale d'un repère peut aider à reconnaître certaines représentations imprécises ; d'autres points de référence contribuent aussi. Ce n'est pas une mesure de plaisir, de navigation en jeu ou de coopération.",
+        "date": "2026-12-22"
+      },
+      "transfer": "Hypothèse originale TLC : rendre révisable une observation joueur sans transformer un manque de connaissance en indice officiel. L'étude porte sur l'appariement cartes/vues, pas une campagne Minecraft.",
+      "evidence": [],
+      "related": [
+        "relief-oriente",
+        "boussole-qui-efface",
+        "preuves-concurrentes",
+        "recap-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc papier 15–25 minutes par binôme ; coût d'intégration et durée jouée inconnus."
     }
   ]
 }
