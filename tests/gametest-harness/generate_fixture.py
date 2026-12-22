@@ -86,3 +86,25 @@ if __name__ == "__main__":
         reconstruction_path.write_bytes(gzip.compress(reconstruction_payload, mtime=0))
     else:
         reconstruction_path.unlink(missing_ok=True)
+
+    observation_path = path.with_name("material_observation_probe_pad.nbt")
+    if "--material-observation-probe" in sys.argv[2:]:
+        def observation_block(x, y, z):
+            state = (0 if y == 0 else
+                     2 if (x,y,z) == (8,1,1) else
+                     3 if (x,y,z) == (8,1,5) else
+                     4 if (x,y,z) == (7,1,3) else 1)
+            return tag(9, "pos", seq(3, [i(x), i(y), i(z)])) + tag(3, "state", i(state)) + b"\0"
+        observation_payload = tag(10, "", b"".join([
+            tag(3, "DataVersion", i(3955)),
+            tag(9, "size", seq(3, [i(11), i(4), i(7)])),
+            tag(9, "palette", seq(10, [tag(8, "Name", utf(block_id)) + b"\0"
+                for block_id in ("minecraft:stone", "minecraft:air", "minecraft:white_wool",
+                                 "minecraft:black_wool", "minecraft:bricks")])),
+            tag(9, "blocks", seq(10, [observation_block(x, y, z)
+                                    for y in range(4) for z in range(7) for x in range(11)])),
+            tag(9, "entities", seq(10, [])),
+        ]) + b"\0")
+        observation_path.write_bytes(gzip.compress(observation_payload, mtime=0))
+    else:
+        observation_path.unlink(missing_ok=True)

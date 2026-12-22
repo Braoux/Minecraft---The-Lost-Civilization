@@ -8,6 +8,9 @@ on:
       - 'tests/test_narrative_graph.py'
       - 'campaign/recap-fixture/**'
       - 'tests/test_recap_fixture.py'
+      - 'tests/science-observation-bench.py'
+      - 'tests/test_science_observation_bench.py'
+      - 'tests/reports/science-observation-bench.md'
 
 permissions:
   contents: read
@@ -22,3 +25,4 @@ jobs:
           persist-credentials: false
       - run: python3 -B tests/test_narrative_graph.py
       - run: python3 -B tests/test_recap_fixture.py
+      - run: python3 -B tests/test_science_observation_bench.py

@@ -47,6 +47,10 @@ if (tireProbe) sourceSets.main.java.srcDir('src/tireProbe/java')
 def tractionProbe = providers.gradleProperty('tlcTractionProbe').orNull == 'true'
 if (tractionProbe) sourceSets.main.java.srcDir('src/tractionProbe/java')
 
+// Synthetic observation probe is opt-in and never included in the normal pack.
+def materialObservationProbe = providers.gradleProperty('tlcMaterialObservationProbe').orNull == 'true'
+if (materialObservationProbe) sourceSets.main.java.srcDir('src/materialObservationProbe/java')
+
 // Native reconstruction fixture is opt-in and unavailable to default/vehicle packs.
 def reconstructionProbe = providers.gradleProperty('tlcReconstructionProbe').orNull == 'true'
 if (reconstructionProbe) sourceSets.main.java.srcDir('src/reconstructionProbe/java')
@@ -73,11 +77,13 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('tractionProbe', tractionProbe)
     inputs.property('reconstructionProbe', reconstructionProbe)
     inputs.property('fundingTransferProbe', fundingTransferProbe)
+    inputs.property('materialObservationProbe', materialObservationProbe)
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
     if (tireProbe) args '--tire-probe'
     if (tractionProbe) args '--traction-probe'
     if (reconstructionProbe || fundingTransferProbe) args '--reconstruction-probe'
+    if (materialObservationProbe) args '--material-observation-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)
