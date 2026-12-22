@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "revision": 7,
+  "witness_facts": [
+    "fact-b",
+    "fact-common",
+    "fact-a"
+  ],
+  "effect_keys": [
+    "effect-spare",
+    "effect-stamp",
+    "effect-sort"
+  ],
+  "rules": [
+    {
+      "event": "event-sort",
+      "effect": "effect-sort",
+      "occurrences": 2,
+      "any_of": [
+        [
+          "fact-stamped"
+        ]
+      ],
+      "grants": [
+        "fact-sorted"
+      ]
+    },
+    {
+      "event": "event-stamp",
+      "effect": "effect-stamp",
+      "occurrences": 1,
+      "any_of": [
+        [
+          "fact-common",
+          "fact-b"
+        ],
+        [
+          "fact-common",
+          "fact-a"
+        ]
+      ],
+      "grants": [
+        "fact-stamped"
+      ]
+    }
+  ]
+}
