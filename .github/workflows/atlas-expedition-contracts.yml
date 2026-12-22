@@ -50,6 +50,7 @@ jobs:
       - run: python3 -B tests/test_atlas_trip_timing.py
       - run: python3 -B tests/test_atlas_seam_review.py
       - run: python3 -B tests/atlas-seam-native/test_reader.py
+      - run: python3 -B tests/atlas-seam-native/test_surface_pair_witness.py
       - run: python3 -B tests/test_atlas_preview_svg.py
       - run: python3 -B tests/test_atlas_preview_tiled.py
       - run: python3 -B tests/test_atlas_network_audit.py
