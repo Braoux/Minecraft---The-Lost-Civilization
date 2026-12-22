@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'tests/atlas-corridor-fixture/**'
+      - 'runtime/atlas/**'
       - '.github/workflows/atlas-corridor-fixture.yml'
 
 permissions:

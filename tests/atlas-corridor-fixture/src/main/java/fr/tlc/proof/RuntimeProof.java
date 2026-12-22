@@ -8,12 +8,13 @@ public final class RuntimeProof {
  private MinecraftServer server;private ServerLevel level;private String mode;private boolean done;
  private static final TicketType<ChunkPos> T=TicketType.create("tlc_corridor_pair",Comparator.comparingLong(ChunkPos::toLong));
  private final Set<ChunkPos> held=new HashSet<>();private final ArrayDeque<ChunkPos> pending=new ArrayDeque<>();private int wait,settle;private long began;
- public RuntimeProof(){NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);}
+ public RuntimeProof(){String requested=System.getProperty("tlc.runtimeProofMode","");if(Boolean.getBoolean("tlc.syntheticProofEnabled")&&Set.of("control","candidate").contains(requested)){NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);}}
  private static void need(boolean b,String m){if(!b)throw new IllegalStateException(m);}
  private void thread(){need(server.isDedicatedServer()&&server.isSameThread()&&server.usesAuthentication()&&server.getPlayerList().getPlayerCount()==0&&level.players().isEmpty(),"empty auth fixture");var p=((net.minecraft.server.dedicated.DedicatedServer)server).getProperties();need(p.onlineMode&&p.serverIp.equals("127.0.0.1")&&p.serverPort==0&&p.whiteList.get()&&p.enforceWhitelist&&!p.enableRcon&&!p.enableQuery&&level.getForcedChunks().isEmpty(),"isolation");}
- private void started(ServerStartedEvent e){server=e.getServer();level=server.overworld();try{thread();mode=System.getProperty("tlc.runtimeProofMode");
-   need(Set.of("control","candidate").contains(mode),"mode");
-   var root=server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();need(root.getFileName().toString().equals("TLCSyntheticCorridorSandbox")&&!Files.isSymbolicLink(root),"scope");
+ private void started(ServerStartedEvent e){server=e.getServer();level=server.overworld();mode=System.getProperty("tlc.runtimeProofMode","");
+  var root=server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+  if(!Set.of("control","candidate").contains(mode)||!Boolean.getBoolean("tlc.syntheticProofEnabled")||!root.getFileName().toString().equals("TLCSyntheticCorridorSandbox")||Files.isSymbolicLink(root)){done=true;System.err.println("TLC_CORRIDOR_PAIR_REFUSED scope; no action");return;}
+  try{thread();
    need(ModList.get().isLoaded("tlc_atlas")&&!ModList.get().isLoaded("tlc_expedition")&&!ModList.get().isLoaded("tlc_gametest"),"runtime");
    need(level.getSeed()==424242L&&level.getChunkSource().getGenerator()instanceof NoiseBasedChunkGenerator,"seed/type");
    var gen=(NoiseBasedChunkGenerator)level.getChunkSource().getGenerator();need(gen.generatorSettings().unwrapKey().orElseThrow().location().toString().equals(mode.equals("control")?"tlc_atlas:public_corridor_control":"tlc_atlas:public_corridor_candidate"),"exact density");

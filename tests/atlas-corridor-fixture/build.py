@@ -1,7 +1,7 @@
 """Generate two noncanonical atlas presets from an explicitly pinned local vanilla resources JAR.
 No Mojang resources are retained in the repository. No server starts, no world is read or written.
 """
-import argparse,copy,hashlib,json,pathlib,re,zipfile
+import argparse,copy,hashlib,io,json,pathlib,re,zipfile
 NS='tlc_atlas:public_corridor_fixture/'
 BASE='data/tlc_atlas/worldgen/'
 def need(v,m):
@@ -18,7 +18,10 @@ def rewrite(x,changes):
  if isinstance(x,dict):return {k:rewrite(y,changes)for k,y in x.items()}
  return x
 def build(source,expected_sha,dest):
- need(re.fullmatch(r'[0-9a-f]{64}',expected_sha)and sha(source.read_bytes())==expected_sha,'resource checksum')
+ need(re.fullmatch(r'[0-9a-f]{64}',expected_sha),'resource checksum format')
+ need(source.is_file()and not source.is_symlink(),'ordinary resource file')
+ with source.open('rb') as f:resource=f.read(128*1024*1024+1)
+ need(0<len(resource)<=128*1024*1024 and sha(resource)==expected_sha,'resource checksum and size')
  need(not dest.exists(),'fresh destination')
  # Entirely fictional field: no author map, no campaign conditions; profile rises gently on an arbitrary axis.
  size=33;spacing=32;lo=-512;fade=128
@@ -30,7 +33,7 @@ def build(source,expected_sha,dest):
  def mix(a,b):return cache(add(mul(NS+'weight',a),mul(add(1.,mul(-1.,NS+'weight')),b)))
  for key in ('offset','weight','continents'):den(key,field|{'mode':key})
  den('blended_offset',mix(NS+'offset','minecraft:overworld/offset'));den('blended_continents',mix(NS+'continents','minecraft:overworld/continents'));den('blended_factor',mix(6.,'minecraft:overworld/factor'));den('blended_jaggedness',mix(0.,'minecraft:overworld/jaggedness'))
- with zipfile.ZipFile(source)as z:
+ with zipfile.ZipFile(io.BytesIO(resource))as z:
   def v(p):
    name='data/minecraft/worldgen/'+p+'.json';need(z.getinfo(name).file_size<2_000_000,'resource limit')
    return json.loads(z.read(name))

@@ -12,6 +12,7 @@ neoForge {
   server {
    type = 'server'
    systemProperty "tlc.runtimeProofMode", providers.gradleProperty("runtimeProofMode").getOrElse("disabled")
+   systemProperty "tlc.syntheticProofEnabled", providers.gradleProperty("syntheticProofEnabled").getOrElse("false")
    jvmArguments.addAll(['-Xms1G','-Xmx3G'])
   }
  }

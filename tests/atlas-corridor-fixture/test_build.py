@@ -1,5 +1,6 @@
 import json,tempfile,pathlib,zipfile,unittest,hashlib
 import build
+from unittest.mock import patch
 class Tests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.p=pathlib.Path(self.tmp.name);self.jar=self.p/'synthetic-resources.zip';self.out=self.p/'pair.zip'
@@ -24,6 +25,16 @@ class Tests(unittest.TestCase):
  def test_wrong_pin(self):self.assertRaises(ValueError,build.build,self.jar,'0'*64,self.out)
  def test_overwrite(self):
   build.build(self.jar,self.pin,self.out);self.assertRaises(ValueError,build.build,self.jar,self.pin,self.out)
+ def test_exact_pinned_bytes_used(self):
+  original=zipfile.ZipFile
+  def swapped(value,*args,**kwargs):
+   if hasattr(value,"getvalue"):self.jar.write_bytes(b"changed after hash")
+   return original(value,*args,**kwargs)
+  with patch.object(build.zipfile,"ZipFile",side_effect=swapped):m=build.build(self.jar,self.pin,self.out)
+  self.assertEqual(m['sourceSHA256'],self.pin)
+ def test_symlink_refused(self):
+  link=self.p/'link.zip';link.symlink_to(self.jar)
+  self.assertRaises(ValueError,build.build,link,self.pin,self.out)
  def test_determinism(self):
   a=build.build(self.jar,self.pin,self.out);b=build.build(self.jar,self.pin,self.p/'another.zip');self.assertEqual(a['packSHA256'],b['packSHA256'])
 if __name__=='__main__':unittest.main()
