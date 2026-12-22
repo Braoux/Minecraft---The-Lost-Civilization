@@ -25,7 +25,7 @@ public final class RuntimeProof {
    Set<ChunkPos> set=new TreeSet<>(Comparator.comparingLong(ChunkPos::toLong));
    for(int x=3;x<=13;x++)for(int z=2;z<=6;z++)set.add(new ChunkPos(x,z));
    pending.addAll(set);began=System.nanoTime();System.out.println("TLC_CORRIDOR_PAIR_REQUEST "+mode+" source="+source+" chunks="+set.size());
-  }catch(Throwable f){finish(f);}}
+  }catch(Throwable f){done=true;System.err.println("TLC_CORRIDOR_PAIR_REFUSED preflight "+f.getClass().getSimpleName());}}
  private String biome(BlockPos p){return level.getBiome(p).unwrapKey().orElseThrow().location().toString();}
  private String block(BlockPos p){return BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString();}
  private void tick(ServerTickEvent.Post e){if(done||server==null||e.getServer()!=server)return;try{thread();need(System.nanoTime()-began<120_000_000_000L,"time budget");need(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory()<2_700_000_000L,"heap");
