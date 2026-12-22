@@ -7,6 +7,7 @@ on:
       - 'tests/gametest-harness/src/fundingProbe/**'
       - 'tests/gametest-harness/src/fundingStorageRuntimeProof/**'
       - 'tests/gametest-harness/src/fundingTransferProbe/**'
+      - 'tests/gametest-harness/src/fundingRecoveryRuntimeProof/**'
       - 'tests/gametest-harness/build.gradle'
       - '.github/workflows/work-funding-codec.yml'
 permissions:
@@ -47,14 +48,23 @@ jobs:
           grep -Fx 'fr/tlc/lab/FundingTransferProbeTests.class' "$RUNNER_TEMP/transfer-entries"
           grep -Fx 'fr/tlc/expedition/core/WorkFundingLedger.class' "$RUNNER_TEMP/transfer-entries"
           grep -Fx 'data/tlc_gametest/structure/reconstruction_probe_pad.nbt' "$RUNNER_TEMP/transfer-entries"
-          if grep -Eq '^fr/tlc/lab/(FundingStorageRuntimeProof|FundingCodecProbeTests|ReconstructionProbeTests)(\$[^/]+)?\.class$|^fr/tlc/expedition/core/(WorkFundingNbt|WorkFundingSavedData)(\$[^/]+)?\.class$' "$RUNNER_TEMP/transfer-entries"; then
+          if grep -Eq '^fr/tlc/lab/(FundingStorageRuntimeProof|FundingRecoveryRuntimeProof|FundingCodecProbeTests|ReconstructionProbeTests)(\$[^/]+)?\.class$|^fr/tlc/expedition/core/(WorkFundingNbt|WorkFundingSavedData)(\$[^/]+)?\.class$' "$RUNNER_TEMP/transfer-entries"; then
             echo 'Unrelated probe is present in transfer profile' >&2
             exit 1
           fi
-          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false -PtlcFundingStorageRuntimeProof=false -PtlcFundingTransferProbe=false
+          "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingRecoveryRuntimeProof=true
+          jar tf "$jar" > "$RUNNER_TEMP/recovery-entries"
+          grep -Fx 'fr/tlc/lab/FundingRecoveryRuntimeProof.class' "$RUNNER_TEMP/recovery-entries"
+          grep -Fx 'fr/tlc/expedition/core/FundingTransferRecovery.class' "$RUNNER_TEMP/recovery-entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingSavedData.class' "$RUNNER_TEMP/recovery-entries"
+          if grep -Eq '^fr/tlc/lab/(FundingStorageRuntimeProof|FundingCodecProbeTests|FundingTransferProbeTests|ReconstructionProbeTests)(\$[^/]+)?\.class$' "$RUNNER_TEMP/recovery-entries"; then
+            echo 'Unrelated probe is present in recovery profile' >&2
+            exit 1
+          fi
+          "$gradle" -p "$module" --no-daemon jar -PtlcFundingRecoveryRuntimeProof=false -PtlcFundingCodecProbe=false -PtlcFundingStorageRuntimeProof=false -PtlcFundingTransferProbe=false
           jar tf "$jar" > "$RUNNER_TEMP/default-entries"
           grep -Fx 'fr/tlc/lab/PadTests.class' "$RUNNER_TEMP/default-entries"
-          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/(FundingCodecProbeTests|FundingStorageRuntimeProof|FundingTransferProbeTests)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$' "$RUNNER_TEMP/default-entries"; then
+          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/(FundingCodecProbeTests|FundingStorageRuntimeProof|FundingTransferProbeTests|FundingRecoveryRuntimeProof)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/reconstruction_probe_pad\.nbt$' "$RUNNER_TEMP/default-entries"; then
             echo 'Optional codec leaked after opt-out' >&2
             exit 1
           fi
