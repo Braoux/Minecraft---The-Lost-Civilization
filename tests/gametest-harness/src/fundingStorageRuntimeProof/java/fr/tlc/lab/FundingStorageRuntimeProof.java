@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import fr.tlc.expedition.core.WorkFundingSavedData;
+import fr.tlc.expedition.core.WorkFundingLedger;
 import fr.tlc.expedition.core.WorkFundingNbt;
 import static fr.tlc.expedition.core.WorkFundingSavedData.*;
 import static fr.tlc.expedition.core.WorkFundingLedger.*;
