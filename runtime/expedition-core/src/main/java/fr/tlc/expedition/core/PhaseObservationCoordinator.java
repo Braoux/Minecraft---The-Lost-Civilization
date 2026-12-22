@@ -34,7 +34,10 @@ public final class PhaseObservationCoordinator {
      * Clock invalidates on gaps/conflicting repeated samples. It never gives its paired frame to a reader.
      */
     public void advance(Frame frame){
-        Objects.requireNonNull(frame,"frame");clock.advance(frame);
+        Objects.requireNonNull(frame,"frame");
+        if(latest!=null&&frame.tick()<=latest.tick()&&!frame.equals(latest))
+            notes.invalidatePendingFrom(frame.tick());
+        clock.advance(frame);
         if(latest==null||frame.tick()>latest.tick())latest=frame;
     }
 
@@ -75,9 +78,10 @@ public final class PhaseObservationCoordinator {
         return offer.isPresent()?new Capture(Status.QUALIFIED,offer):refused();
     }
 
-    /** now comes from the same advancing host. It need not still be the original phase. */
+    /** Host now must be a later authoritative tick; the original capture tick must have closed.
+     * This prevents a same-tick contradiction from being published before it is detected. */
     public Change confirm(UUID actor,Object connection,Offer offer,long now){
-        if(!current(now))return Change.REFUSED;
+        if(!current(now)||offer==null||now<=offer.capturedAt())return Change.REFUSED;
         return notes.confirm(actor,connection,offer,now);
     }
 

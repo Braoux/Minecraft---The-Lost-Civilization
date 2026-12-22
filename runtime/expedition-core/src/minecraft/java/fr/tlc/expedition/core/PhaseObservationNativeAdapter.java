@@ -28,7 +28,15 @@ public final class PhaseObservationNativeAdapter {
                                                     TrialClock.Post post, long authoritativeTick);
     }
 
-    private record Bound(ServerPlayer player, ServerGamePacketListenerImpl connection) {}
+    public static final class AttachmentHandle { private AttachmentHandle(){} }
+    public record AttachResult(SharedPhaseNotes.Change change,Optional<AttachmentHandle> handle){
+        public AttachResult {
+            Objects.requireNonNull(change);Objects.requireNonNull(handle);
+            if((change==SharedPhaseNotes.Change.CHANGED||change==SharedPhaseNotes.Change.UNCHANGED)!=handle.isPresent())
+                throw new IllegalArgumentException("attachment");
+        }
+    }
+    private record Bound(ServerPlayer player, ServerGamePacketListenerImpl connection,AttachmentHandle handle) {}
     private final ServerLevel level;
     private final MinecraftServer server;
     private final Provider provider;
@@ -72,29 +80,33 @@ public final class PhaseObservationNativeAdapter {
     }
 
     /** Called by host after the actual player is present in the scoped vanilla PlayerList. */
-    public SharedPhaseNotes.Change attach(ServerPlayer p) {
+    public AttachResult attach(ServerPlayer p) {
         requireThread();
-        if(p==null)return SharedPhaseNotes.Change.REFUSED;
+        if(p==null)return new AttachResult(SharedPhaseNotes.Change.REFUSED,Optional.empty());
         var c=p.connection;
         if(!isCurrent(p,c)||!provider.mayParticipate(level,p)||!isCurrent(p,c))
-            return SharedPhaseNotes.Change.REFUSED;
+            return new AttachResult(SharedPhaseNotes.Change.REFUSED,Optional.empty());
         var old=attached.get(p.getUUID());
-        if(old!=null&&(old.player()!=p||old.connection()!=c))retire(p.getUUID(),old);
+        if(old!=null&&(old.player()!=p||old.connection()!=c)){retire(p.getUUID(),old);old=null;}
         var changed=coordinator.connect(p.getUUID(),c);
-        if(changed==SharedPhaseNotes.Change.CHANGED||changed==SharedPhaseNotes.Change.UNCHANGED)
-            attached.put(p.getUUID(),new Bound(p,c));
-        return changed;
+        if(changed==SharedPhaseNotes.Change.UNCHANGED&&old!=null)
+            return new AttachResult(changed,Optional.of(old.handle()));
+        if(changed==SharedPhaseNotes.Change.CHANGED||changed==SharedPhaseNotes.Change.UNCHANGED){
+            var handle=new AttachmentHandle();attached.put(p.getUUID(),new Bound(p,c,handle));
+            return new AttachResult(changed,Optional.of(handle));
+        }
+        return new AttachResult(changed,Optional.empty());
     }
 
     /**
      * Host calls this at disconnect, despawn or scope departure even if the player is already
-     * absent from PlayerList. The stored player AND connection must match the departure event.
+     * absent from PlayerList. The exact host-owned attachment generation, player and listener must match.
      */
-    public SharedPhaseNotes.Change detach(ServerPlayer p, ServerGamePacketListenerImpl departing) {
+    public SharedPhaseNotes.Change detach(ServerPlayer p, ServerGamePacketListenerImpl departing,AttachmentHandle handle) {
         requireThread();
-        if(coordinator==null||p==null||departing==null)return SharedPhaseNotes.Change.REFUSED;
+        if(coordinator==null||p==null||departing==null||handle==null)return SharedPhaseNotes.Change.REFUSED;
         var b=attached.get(p.getUUID());
-        if(b==null||b.player()!=p||b.connection()!=departing)return SharedPhaseNotes.Change.REFUSED;
+        if(b==null||b.player()!=p||b.connection()!=departing||b.handle()!=handle)return SharedPhaseNotes.Change.REFUSED;
         attached.remove(p.getUUID());
         return coordinator.disconnect(p.getUUID(),b.connection());
     }
@@ -124,8 +136,9 @@ public final class PhaseObservationNativeAdapter {
     /** Invalid/inaccessible requests are refused. An admitted but unqualified local reading becomes UNKNOWN. */
     public Optional<PhaseObservationCoordinator.Capture> capture(ServerPlayer p, TrialClock.Post post) {
         requireThread();
+        if(post==null)return Optional.empty();
         var b=active(p);
-        if(b==null||post==null)return Optional.empty();
+        if(b==null)return Optional.empty();
         long tick=level.getGameTime();
         if(tick!=advancedTick)return Optional.empty();
         var reading=Objects.requireNonNull(provider.localMeasurement(level,p,post,tick));
@@ -150,15 +163,17 @@ public final class PhaseObservationNativeAdapter {
     /** Offer object must come from host-owned pending state, never client deserialization. */
     public SharedPhaseNotes.Change confirm(ServerPlayer p, SharedPhaseNotes.Offer hostOwnedOffer) {
         requireThread();
+        if(hostOwnedOffer==null)return SharedPhaseNotes.Change.REFUSED;
         var b=active(p);
-        if(b==null||hostOwnedOffer==null)return SharedPhaseNotes.Change.REFUSED;
+        if(b==null)return SharedPhaseNotes.Change.REFUSED;
         return coordinator.confirm(p.getUUID(),b.connection(),hostOwnedOffer,level.getGameTime());
     }
 
     public SharedPhaseNotes.Change withdraw(ServerPlayer p,long phase,TrialClock.Post post) {
         requireThread();
+        if(post==null||phase<0)return SharedPhaseNotes.Change.REFUSED;
         var b=active(p);
-        if(b==null||post==null||phase<0)return SharedPhaseNotes.Change.REFUSED;
+        if(b==null)return SharedPhaseNotes.Change.REFUSED;
         return coordinator.withdraw(p.getUUID(),b.connection(),phase,post);
     }
 

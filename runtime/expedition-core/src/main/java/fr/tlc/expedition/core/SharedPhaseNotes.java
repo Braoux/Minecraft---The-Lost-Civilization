@@ -19,6 +19,7 @@ public final class SharedPhaseNotes {
             this.token=token;this.post=post;this.value=value;this.tick=tick;
         }
         public long phase(){return token.phase();}
+        long capturedAt(){return tick;}
         public Post post(){return post;}
         public Value value(){return value;}
     }
@@ -78,6 +79,14 @@ public final class SharedPhaseNotes {
         var c=active(actor,connection);
         if(c==null||tick<0||tick<c.lastTick||ordinal<0||ordinal<=c.lastOrdinal)return Change.REFUSED;
         c.lastTick=tick;c.lastOrdinal=ordinal;boolean had=c.pending!=null;c.pending=null;return had?Change.CHANGED:Change.UNCHANGED;
+    }
+
+    /** Host-clock internal guard: invalidate unconfirmed offers at/after a contested frame tick.
+     * Earlier historical offers and already consented shares are not silently erased.
+     */
+    void invalidatePendingFrom(long tick){
+        if(tick<0)throw new IllegalArgumentException("tick");
+        for(var c:connections.values())if(c.pending!=null&&c.pending.tick>=tick)c.pending=null;
     }
 
     /** Confirm exactly the latest prepared reading, not the actor's entire diary. No replay. */
