@@ -36,10 +36,10 @@ public final class RuntimeProof {
   server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"tick freeze");
   var root=server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
   int rows=0;try(var w=Files.newBufferedWriter(root.getParent().resolve("sample-"+mode+".csv"),StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)){
-   w.write("x,z,floor,surface,surfaceBiome,surfaceBlock,floorBlock,biomeY0,biomeY40,biomeY80,biomeY120,waterSurface\n");
+   w.write("x,z,floor,surface,surfaceBiome,surfaceBlock,floorBlock,biomeY0,biomeY40,biomeY80,biomeY120,blockY0,blockY40,blockY80,blockY120,waterSurface\n");
    for(var c:held.stream().sorted(Comparator.comparingLong(ChunkPos::toLong)).toList())for(int x=c.x*16;x<(c.x+1)*16;x++)for(int z=c.z*16;z<(c.z+1)*16;z++){
     int f=level.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)-1,s=level.getHeight(Heightmap.Types.WORLD_SURFACE,x,z)-1;var p=new BlockPos(x,s,z);
-    w.write(x+","+z+","+f+","+s+","+biome(new BlockPos(x,f+1,z))+","+block(p)+","+block(new BlockPos(x,f,z))+","+biome(new BlockPos(x,0,z))+","+biome(new BlockPos(x,40,z))+","+biome(new BlockPos(x,80,z))+","+biome(new BlockPos(x,120,z))+","+level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)+"\n");rows++;
+    w.write(x+","+z+","+f+","+s+","+biome(new BlockPos(x,f+1,z))+","+block(p)+","+block(new BlockPos(x,f,z))+","+biome(new BlockPos(x,0,z))+","+biome(new BlockPos(x,40,z))+","+biome(new BlockPos(x,80,z))+","+biome(new BlockPos(x,120,z))+","+block(new BlockPos(x,0,z))+","+block(new BlockPos(x,40,z))+","+block(new BlockPos(x,80,z))+","+block(new BlockPos(x,120,z))+","+level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)+"\n");rows++;
    }}
   need(held.size()==55&&rows==14080,"coverage "+held.size());for(var c:held)level.getChunkSource().removeRegionTicket(T,c,1,c,false);held.clear();need(server.saveEverything(false,true,true),"flush");
   System.out.println("TLC_CORRIDOR_PAIR_PASS "+mode+" columns="+rows+" no player, seconds="+(System.nanoTime()-began)/1e9);finish(null);
