@@ -1,5 +1,7 @@
 from pathlib import Path
 import copy
+import hashlib
+import json
 import runpy
 import unittest
 
@@ -78,6 +80,56 @@ class CompilerTest(unittest.TestCase):
         with self.assertRaises(ValueError):compile_profiles(d)
         seal(d)
         self.assertNotEqual(compile_profiles(d)["evidence"],base["evidence"])
+
+    def test_v1_pinned_entire_result(self):
+        result=compile_profiles(fixture())
+        self.assertEqual(result["evidence"],"8cdd2047594644149e04561f181c84b1b229c36a9744d8516491c3f77b312f95")
+        data=json.dumps(result,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+        self.assertEqual(hashlib.sha256(data).hexdigest(),
+                         "ee5518d5a8d8bd5223d605037ba6bf474a944b0b39182e79733b8855ebeba576")
+
+    def test_v2_split_direction_and_all_point_guards(self):
+        d=fixture();d["version"]=2;d["profile"].update(max_down=2,max_cut=5,max_fill=5)
+        direct=d["routes"][0]["trace"]
+        d["routes"]=d["routes"][:2]
+        indexed={tuple(row["at"]):row for row in d["observations"]}
+        indexed[(0,0)].update(relief=1,exposure=3)
+        indexed[(1,0)].update(relief=3,exposure=11)
+        indexed[(2,0)].update(relief=1,exposure=5)
+        seal(d); whole=compile_profiles(d)
+        split=copy.deepcopy(d);split["nodes"].append(dict(id="junction",**direct[1]))
+        split["routes"]=[dict(id=i,**{"from":a,"to":b},trace=t) for i,a,b,t in (
+            ("out-a","a","junction",direct[:2]),("out-b","junction","b",direct[1:]),
+            ("back-a","b","junction",direct[1:][::-1]),("back-b","junction","a",direct[:2][::-1]))]
+        pieces=compile_profiles(split)
+        self.assertEqual((whole["version"],whole["cost_model"],whole["graph"]["version"]),(2,"directed-arrival",1))
+        self.assertNotEqual(whole["evidence"],pieces["evidence"])
+        ow,sp=solve(whole["graph"]),solve(pieces["graph"])
+        for side in ("outbound","return"):
+            self.assertEqual(ow[side]["costs"],sp[side]["costs"])
+        self.assertEqual(ow["outbound"]["costs"],dict(length=2,earthwork=4,structures=0,exposure=16))
+        self.assertEqual(ow["return"]["costs"],dict(length=2,earthwork=4,structures=0,exposure=14))
+        rev=next(x for x in whole["diagnostics"] if x["id"]=="short-back")
+        self.assertEqual((rev["fill"],rev["charged_fill"],rev["peak_fill"]),(1,0,1))
+        split["profile"]["max_cut"]=2
+        # Junction still checked even as the omitted departure of the second segment.
+        out={x["id"]:x for x in compile_profiles(split)["diagnostics"]}
+        self.assertIn("column-height-threshold",out["out-b"]["reasons"])
+
+        # A wet junction counts only where first entered through a known dry -> wet step.
+        (next(x for x in d["observations"] if x["at"]==[1,0]))["hydrology"]="wet"
+        split["observations"]=copy.deepcopy(d["observations"]);split["profile"]["max_cut"]=5
+        for item,expected_links in ((d,2),(split,4)):
+            seal(item);out=compile_profiles(item)
+            self.assertEqual(sum(v["costs"]["structures"] for v in out["graph"]["links"]),2)
+            result=solve(out["graph"])
+            self.assertEqual(result["status"],"no-round-trip")
+            self.assertEqual(list(result["refused"].values()),["hydrology"]*expected_links)
+        # Unknown -> wet is not an observed entry into water.
+        next(x for x in d["observations"] if x["at"]==[0,0])["hydrology"]="unknown"
+        seal(d);out=compile_profiles(d)
+        self.assertEqual(next(x for x in out["graph"]["links"] if x["id"]=="short")["costs"]["structures"],0)
+        self.assertEqual(solve(out["graph"])["refused"]["short"],"hydrology")
 
     def test_invalid_inputs(self):
         for alter,recompute in (
