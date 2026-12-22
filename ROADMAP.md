@@ -19,18 +19,20 @@ Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou port
 
 | Rang | Ticket | Action / condition |
 |---|---|---|
-| P0-01 | #123 Terraformation et réseaux | D'abord : atlas, temps de voyage, prototype géographique à tracés précalculés et reconstruction ; ne pas refaire immédiatement tout le monde. |
+| P0-01 | #123 Terraformation et réseaux | Atlas, terrain, temps de voyage, réseau et reconstruction. Prochaine tranche exécutable #142 ; #130/#139 ont établi la variabilité native, conserver carte observée et archivée. |
 | P0-02 | #32 QA autonome | Preuves ciblées pour #123 et les tranches jouables ; tests transversaux, aucune validation inventée. |
 | P0-03 | #75 Première aventure | Candidat privé figé, essai humain à l'aveugle quand disponible ; aucune attente bloquante ni modification du candidat. |
-| P1-01 | #124 Bibliothèque R&D game design | Gabarit, index, recherche, premières fiches et prototypes utiles à #123/#120 ; travail borné et transversal. |
+| P1-01 | R&D game design (socle #124 clos) | Enrichissement transversal dans les lots actifs, v9 corridor-inspectable en #141 ; ne pas retarder une tâche P0. |
 | P1-02 | #56 Campagne extensible | Contrats génériques et canon privé ; nouvelles implantations orientées par #123, prototypes conservés. |
-| P1-03 | #118 Carte commune et liaisons | Réutiliser et adapter les preuves sur copie ; aligner avec le prototype #123 avant d'étendre les implantations. |
+| P1-03 | Carte commune et liaisons (#118 clos au périmètre géométrique) | Réutiliser preuves géométriques sur copie, orienter les nouvelles implantations par #123, aucune conduite/durée qualifiée. |
 | P1-04 | #38 Propulsion réelle | Diagnostic et témoin ; accélérer la sous-preuve si elle bloque un lot de #123/#120. |
 | P1-05 | #120 Expéditions à quatre | Quatre fonctions actives, première traversée physique, incident et progression ; incréments indépendants possibles tôt. |
 | P2-01 | #3 Socle et licences | Qualification générale ; toute obligation de licence d'un artefact livré est une porte bloquante à traiter immédiatement. |
 | P2-02 | #4 Laboratoire global | Préuves ciblées d'abord ; endurance, quatre joueurs et graphisme selon disponibilité. |
 | P2-03 | #121 Archétypes narratifs | Contrat puis prototype, après les fondations nécessaires ; ne pas modifier le candidat #75. |
 | P2-04 | #122 Director local | Contrat, simulation et intégration après les fondations de monde/session/campagne ; LLM externe = P3 conditionnel. |
+
+**Tranches P0 terminées le 22 décembre :** #118 géométrie, #130 A/B natif, #133 réseau directionnel, #136 devis, #137 comptabilité des contributions, #139 A/A natif. Le #123 reste ouvert. #142 : première pose conditionnelle sur une réserve réelle dans un GameTest isolé (implémentation/CI en cours au moment de ce relevé). Après le résultat, traiter le raccordement des données d'auteur, les transferts de ressources et la preuve de réouverture avant toute activation de production. Les plans et reçus synthétiques ne sont pas un système de chantier jouable.
 
 **Règles de reprise :** consulter les annotations les plus récentes des issues et les preuves, choisir une unité de travail vérifiable, traiter d'abord un prérequis indispensable si nécessaire. Si un test humain, une décision ou une capacité bloque une tâche, consigner le blocage, puis continuer le prochain travail éligible. Préserver les versions figées, les sauvegardes et la séparation public/privé ; ne jamais publier coordonnées ou scénario. Ne pas ajouter de dépenses, permissions, service externe, mod non qualifié ni modification irréversible sans validation appropriée. Les nouveaux tickets doivent recevoir un préfixe et une note de dépendances/acceptation. Les annotations récentes prévalent sur l'ordre historique ci-dessous ; elles ne changent pas les états de validation.
 
