@@ -1,0 +1,27 @@
+name: Expedition core (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'runtime/expedition-core/**'
+      - '.github/workflows/expedition-core.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - run: |
+          mkdir -p "$RUNNER_TEMP/expedition-tests"
+          javac -d "$RUNNER_TEMP/expedition-tests" runtime/expedition-core/src/main/java/fr/tlc/expedition/core/*.java runtime/expedition-core/model-tests/*.java
+          java -cp "$RUNNER_TEMP/expedition-tests" ObservationJournalTest
+          java -cp "$RUNNER_TEMP/expedition-tests" TrialClockTest
