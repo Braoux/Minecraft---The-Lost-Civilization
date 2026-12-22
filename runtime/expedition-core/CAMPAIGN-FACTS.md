@@ -16,3 +16,5 @@ Prochain incrément : codec borné avec deux vrais fichiers de simulation local
 ## Preuves
 
 Deux scénarios synthétiques génériques, test du monde étranger, alternatives/prise d'acte, inconnu, absence d'effet, réarmement, rejeu, version, catalogue modifié à même révision, migration avec ancien catalogue différent, preuve réutilisée, cycles et capacité. **597 checks locaux Java21** après correction P1 de l’identité (586 initial avant correction), neuf suites historiques 1340 + 539 + 31 passées. Revue indépendante de la correction GO. Modèle pur, aucun stockage effectif, crash physique, acteur, évènement Minecraft, effet ou scénario validés.
+
+**#256 :** [codec et dépôt de checkpoint local](CAMPAIGN-SNAPSHOT-STORE.md) désormais implémentés à titre de prototype POSIX (31 wire +41 fichiers réels, dont CAS concurrent threads/processus). Le contrat d'intention durable avec les effets Minecraft, crash/panne et migration opératoire reste distinct ; aucune preuve de transaction du monde. #259 banc natif séparé.

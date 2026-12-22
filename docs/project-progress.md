@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Mémoire durable du moteur de faits
+
+- #256 : [codec et dépôt prototype](../runtime/expedition-core/CAMPAIGN-SNAPSHOT-STORE.md), snapshot canonique/rejeu, fichier avec verrou JVM puis OS, CAS, atomic move/fsync et relecture, marqueur anti-reset. 31 wire +41 tests POSIX réels, une course 2 threads +1 processus : un commit/deux conflits. Revue indépendante et correction P1. Dix suites historiques passées. Pas de crash réel, transaction avec effet Minecraft ou sauvegarde joueur. #259 banc d'effet natif distinct, #258 second lot d'auteur en cours.
+
 ## 2026-12-22 — Tracés d’auteur et phase de recherche
 
 - #253 : [deux formes d’auteur](design/author-terrestrial-trace.md), 192/240 unités bloc sur modèle support 16/256, 400 colonnes, 32 arêtes communes; solveur/audit no-round-trip et emprise refusée, hydro/protection/exposition inconnues, exports privés byte-identiques. Aucun site/rail/trajet réel ; #238 garde native conservée.
