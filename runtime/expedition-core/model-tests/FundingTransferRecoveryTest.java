@@ -51,9 +51,9 @@ public final class FundingTransferRecoveryTest {
         var funded=intent.candidate().prepareProposal(WORLD,2,DIM,plan);
         var r=new ReturnReceipt(id(4),plan.workId(),plan.exactDigest(),d.receiptId(),d.contributor(),ITEM,2);
         var returnBefore=new Physical(WORLD,DIM,slot(21,2),slot(20,3),WIT);
-        rejects(()->refund(funded,returnBefore,plan,r));
+        rejects(()->refund(funded,returnBefore,plan,r,intent));
         var returning=funded.requestReturn(WORLD,3,DIM,plan);
-        var back=refund(returning,returnBefore,plan,r);
+        var back=refund(returning,returnBefore,plan,r,intent);
         yes(back.direction()==Direction.RETURN&&back.after().source().count()==0&&back.after().destination().count()==5);
         yes(back.candidate().works().get(plan.workId()).ledger().phase()==Phase.RETURNED);
         expect(back,returning,returnBefore,Decision.BEFORE_NO_RECEIPT_REVIEW);
@@ -61,8 +61,16 @@ public final class FundingTransferRecoveryTest {
         expect(back,back.candidate(),back.after(),Decision.AFTER_WITH_RECEIPT_MATCH);
         expect(back,back.candidate(),returnBefore,Decision.BEFORE_WITH_RECEIPT_QUARANTINE);
         expect(back,returning,new Physical(WORLD,DIM,slot(21,0),slot(20,3),WIT),Decision.PARTIAL_PHYSICAL_QUARANTINE);
-        rejects(()->refund(returning,returnBefore,plan,new ReturnReceipt(id(4),plan.workId(),plan.exactDigest(),d.receiptId(),id(999),ITEM,2)));
-        rejects(()->refund(back.candidate(),back.after(),plan,r));
+        rejects(()->refund(returning,returnBefore,plan,new ReturnReceipt(id(4),plan.workId(),plan.exactDigest(),d.receiptId(),id(999),ITEM,2),intent));
+        rejects(()->refund(back.candidate(),back.after(),plan,r,intent));
+        // Wrong component on same item would previously pass when the return destination was empty.
+        var changedComponents=new Physical(WORLD,DIM,new Slot(id(21),0,64,ITEM,"d".repeat(64),2),slot(20,0),WIT);
+        rejects(()->refund(returning,changedComponents,plan,r,intent));
+        // The first fixture only supports the exact reversal of dedicated source and escrow slots.
+        rejects(()->refund(returning,new Physical(WORLD,DIM,slot(22,2),slot(20,0),WIT),plan,r,intent));
+        rejects(()->refund(returning,new Physical(WORLD,DIM,slot(21,2),slot(22,0),WIT),plan,r,intent));
+        rejects(()->refund(returning,returnBefore,plan,r,back));
+        rejects(()->refund(returning,returnBefore,plan,r,null));
         System.out.println("FundingTransferRecovery: "+assertions+" assertions passed");
     }
 }

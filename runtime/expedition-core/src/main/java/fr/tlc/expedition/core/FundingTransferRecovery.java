@@ -87,10 +87,23 @@ public final class FundingTransferRecovery {
         return new Intent(Direction.DEPOSIT,proposedReceipt.receiptId(),before,after,base,candidate);
     }
 
-    public static Intent refund(WorldFundingRegistry base,Physical before,Plan plan,ReturnReceipt proposedReceipt) {
-        need(base!=null&&before!=null&&plan!=null&&proposedReceipt!=null,"missing return input");
+    public static Intent refund(WorldFundingRegistry base,Physical before,Plan plan,ReturnReceipt proposedReceipt,Intent originalDeposit) {
+        need(base!=null&&before!=null&&plan!=null&&proposedReceipt!=null&&originalDeposit!=null,"missing return witness");
         need(base.worldId().equals(before.worldId())&&base.receiptOwner(proposedReceipt.receiptId()).isEmpty(),"wrong world or reused receipt");
-        // Source is escrow for a return. Host must attest those roles and correct recipient.
+        // Scope this first model to returning into the exact original dedicated slot, from the exact
+        // escrow slot, with the original deposited components. The witness is independently trusted;
+        // it must itself have been persisted/attested by the host, not manufactured from observed stock.
+        need(originalDeposit.direction()==Direction.DEPOSIT&&originalDeposit.receiptId().equals(proposedReceipt.depositId())
+          &&originalDeposit.before().worldId().equals(before.worldId())&&originalDeposit.before().dimension().equals(before.dimension())
+          &&before.source().sameIdentity(originalDeposit.after().destination())
+          &&before.destination().sameIdentity(originalDeposit.before().source()),"original deposit slots or scope");
+        var oldEntry=originalDeposit.candidate().works().get(plan.workId());
+        var currentEntry=base.works().get(plan.workId());
+        need(oldEntry!=null&&currentEntry!=null&&oldEntry.ledger().plan().equals(plan),"original work witness");
+        var oldDeposit=oldEntry.ledger().deposits().get(proposedReceipt.depositId());
+        need(oldDeposit!=null&&oldDeposit.equals(currentEntry.ledger().deposits().get(proposedReceipt.depositId()))
+          &&Objects.equals(before.source().item(),originalDeposit.before().source().item())
+          &&Objects.equals(before.source().componentsDigest(),originalDeposit.before().source().componentsDigest()),"original deposit components");
         var after=move(before,proposedReceipt.item(),proposedReceipt.amount());
         var candidate=base.recordVerifiedReturn(before.worldId(),base.revision(),before.dimension(),plan,proposedReceipt);
         need(candidate!=base,"no fresh candidate");
