@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "proofs": {
+    "ESSAI.md": {
+      "level": "synthetic",
+      "subjects": [
+        "corridor-inspectable"
+      ],
+      "result": "pass",
+      "limits": "Trois cellules fictives, ni serveur, ni acteur, ni pose réelle, ni qualité vécue."
+    }
+  }
+}

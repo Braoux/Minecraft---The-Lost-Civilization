@@ -1,0 +1,30 @@
+# R&D Game Design — premier lot public (#124)
+ 
+16 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+
+- Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
+- Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
+- Nouvelle fiche : copier TEMPLATE.json, donner un ID unique, une source primaire, des variantes et un critère réfutable. Une preuve doit être déclarée dans PROOFS.json, avec sujet, niveau, résultat, limite et fichier. L'état de maturité dépend de la preuve, pas de l'enthousiasme. Une preuve synthétique ne constitue pas un playtest.
+- Revue de reprise : un problème vivant, recherche bornée à 20 minutes, dédupliquer et lier, un apprentissage ciblé à la fois. Ne pas retarder une tâche P0 par une recherche ouverte. Préserver les révisions, documenter les défauts et arrêter les pistes sans utilité.
+
+## Comparer sans fausse précision
+Intérêt : une décision change un état lisible ; faisable maintenant : test court sans dépendance ; inclusion : liberté de retour et d'abstention ; confiance : niveau de preuve réellement exécuté. Sans playtest, originalité perçue, sentiment de distance, fun et durée restent inconnus.
+
+## Atelier fictif : transporter un sac de farine
+Composer relief-oriente + cargaison-choisie + corridor-inspectable + relance-absent. Choisir charge légère/repli ou charge longue/halte, consulter un segment fictif et le financer si le passage est libre ; un joueur absent reprend à l'étape courante. Une remise à zéro destructive, un coût imposé à chaque passage ou une aide révélant un secret rendent la composition inacceptable. Témoin : trajet égal dont le segment ne peut pas être amélioré. Vérifier choix motivé, collisions, retour libre et raison du choix plutôt que vitesse seule. Il ne s'agit pas d'une carte de campagne.
+
+## Décision de prototype
+Le banc `ESSAI.md` teste **corridor-inspectable** avec trois cellules inventées : coût, conflit et rejeu. Le résultat motive la poursuite d'un contrat local, pas une pose réelle. Les postes à effets distincts et les preuves concurrentes sont des pistes à comparer dans de futurs essais ciblés, sans validation humaine ni adoption affirmée.
+
+### Mini-matrice appliquée
+
+| Concept | Valeur immédiate | Risque à lever | Prochain prototype borné | Décision |
+|---|---|---|---|---|
+| Corridor inspectable (#123) | Sécurité de construction et choix de repli | Conflit tardif, rejeu, débit non autorisé | Banc synthétique coût/conflit/rejeu, déjà exécuté | Retenir comme contrat, jamais autoriser la pose seule |
+| Poste causal (#120) | Inclusion et rôle réellement distinct | Poste décoratif, dépendance à quatre présents en permanence | Exercice de table fictif à quatre rôles; chacun doit changer un état observable, interruption et repli inclus | Sélectionner quand la géométrie du véhicule est connue |
+| Preuves concurrentes (#56) | Déduction et comparaison active | Une lecture suffirait ou le groupe devinerait un code | Deux témoignages inventés, A seul, B seul, A+B ; une hypothèse alternative doit rester possible ; aucune progression | Sélectionner pour la prochaine boucle, prototype distinct du canon |
+
+Ces choix ne sont ni des validations humaines ni des conditions en jeu. Limiter le prochain essai à une seule hypothèse réfutable ; ne pas retarder une tâche P0 si l'essai requiert une nouvelle dépendance.
+
+## Archivage
+Chaque modification de fiche augmente son numéro de version et est liée à un commit Git. Un résultat infirmé reste dans le dépôt (rapport de preuve négatif et raison de l'état « écartée » ou « à-retravailler »), jamais remplacé par un faux succès. Les révisions antérieures restent accessibles par l'historique Git ; seules les données non révélatrices sont autorisées. Relecture lors des reprises du mainteneur, avec index régénéré à chaque changement.
