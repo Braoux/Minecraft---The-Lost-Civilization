@@ -19,7 +19,7 @@ Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou port
 
 | Rang | Ticket | Action / condition |
 |---|---|---|
-| P0-01 | #123 Terraformation et réseaux | Atlas, terrain, temps de voyage, réseau et reconstruction. Prochaine tranche exécutable #142 ; #130/#139 ont établi la variabilité native, conserver carte observée et archivée. |
+| P0-01 | #123 Terraformation et réseaux | Atlas, terrain, temps de voyage, réseau et reconstruction. Tranche #142 close ; prochaine tranche exécutable #147 (registre persistant jetable) ; #130/#139 ont établi la variabilité native, conserver carte observée et archivée. |
 | P0-02 | #32 QA autonome | Preuves ciblées pour #123 et les tranches jouables ; tests transversaux, aucune validation inventée. |
 | P0-03 | #75 Première aventure | Candidat privé figé, essai humain à l'aveugle quand disponible ; aucune attente bloquante ni modification du candidat. |
 | P1-01 | R&D game design (socle #124 clos) | Enrichissement transversal dans les lots actifs, v9 corridor-inspectable en #141 ; ne pas retarder une tâche P0. |
@@ -32,7 +32,7 @@ Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou port
 | P2-03 | #121 Archétypes narratifs | Contrat puis prototype, après les fondations nécessaires ; ne pas modifier le candidat #75. |
 | P2-04 | #122 Director local | Contrat, simulation et intégration après les fondations de monde/session/campagne ; LLM externe = P3 conditionnel. |
 
-**Tranches P0 terminées le 22 décembre :** #118 géométrie, #130 A/B natif, #133 réseau directionnel, #136 devis, #137 comptabilité des contributions, #139 A/A natif. Le #123 reste ouvert. #142 : première pose conditionnelle sur une réserve réelle dans un GameTest isolé (implémentation/CI en cours au moment de ce relevé). Après le résultat, traiter le raccordement des données d'auteur, les transferts de ressources et la preuve de réouverture avant toute activation de production. Les plans et reçus synthétiques ne sont pas un système de chantier jouable.
+**Tranches P0 terminées le 22 décembre :** #118 géométrie, #130 A/B natif, #133 réseau directionnel, #136 devis, #137 comptabilité des contributions, #139 A/A natif, #142 pose conditionnelle native. Le #123 reste ouvert. #142 : première pose conditionnelle sur une réserve réelle dans un GameTest isolé, cinq tests requis réussis. #147 : codec NBT intégré et adaptateur/harnas de réouverture en préparation ; une compilation ne vaut pas une réouverture. Avant toute activation de production : transferts physiques authentifiés, transaction, raccordement des données d'auteur et preuves séparées. Les plans et reçus synthétiques ne sont pas un système de chantier jouable.
 
 **Règles de reprise :** consulter les annotations les plus récentes des issues et les preuves, choisir une unité de travail vérifiable, traiter d'abord un prérequis indispensable si nécessaire. Si un test humain, une décision ou une capacité bloque une tâche, consigner le blocage, puis continuer le prochain travail éligible. Préserver les versions figées, les sauvegardes et la séparation public/privé ; ne jamais publier coordonnées ou scénario. Ne pas ajouter de dépenses, permissions, service externe, mod non qualifié ni modification irréversible sans validation appropriée. Les nouveaux tickets doivent recevoir un préfixe et une note de dépendances/acceptation. Les annotations récentes prévalent sur l'ordre historique ci-dessous ; elles ne changent pas les états de validation.
 

@@ -5,6 +5,7 @@ on:
       - 'runtime/expedition-core/src/minecraft/**'
       - 'runtime/expedition-core/src/main/java/**'
       - 'tests/gametest-harness/src/fundingProbe/**'
+      - 'tests/gametest-harness/src/fundingStorageRuntimeProof/**'
       - 'tests/gametest-harness/build.gradle'
       - '.github/workflows/work-funding-codec.yml'
 permissions:
@@ -36,10 +37,14 @@ jobs:
           grep -Fx 'fr/tlc/expedition/core/WorkFundingNbt.class' "$RUNNER_TEMP/codec-entries"
           grep -Fx 'fr/tlc/expedition/core/WorkFundingLedger.class' "$RUNNER_TEMP/codec-entries"
           grep -Fx 'fr/tlc/lab/FundingCodecProbeTests.class' "$RUNNER_TEMP/codec-entries"
-          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false
+          "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingStorageRuntimeProof=true
+          jar tf "$jar" > "$RUNNER_TEMP/storage-entries"
+          grep -Fx 'fr/tlc/expedition/core/WorkFundingSavedData.class' "$RUNNER_TEMP/storage-entries"
+          grep -Fx 'fr/tlc/lab/FundingStorageRuntimeProof.class' "$RUNNER_TEMP/storage-entries"
+          "$gradle" -p "$module" --no-daemon jar -PtlcFundingCodecProbe=false -PtlcFundingStorageRuntimeProof=false
           jar tf "$jar" > "$RUNNER_TEMP/default-entries"
           grep -Fx 'fr/tlc/lab/PadTests.class' "$RUNNER_TEMP/default-entries"
-          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/FundingCodecProbeTests(\$[^/]+)?\.class$' "$RUNNER_TEMP/default-entries"; then
+          if grep -Eq '^fr/tlc/expedition/core/|^fr/tlc/lab/(FundingCodecProbeTests|FundingStorageRuntimeProof)(\$[^/]+)?\.class$' "$RUNNER_TEMP/default-entries"; then
             echo 'Optional codec leaked after opt-out' >&2
             exit 1
           fi
