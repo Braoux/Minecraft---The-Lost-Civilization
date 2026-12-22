@@ -30,3 +30,4 @@ jobs:
           java -cp "$RUNNER_TEMP/expedition-tests" WorkFundingLedgerTest
           java -cp "$RUNNER_TEMP/expedition-tests" WorldFundingRegistryTest
           java -cp "$RUNNER_TEMP/expedition-tests" FundingTransferRecoveryTest
+          java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ScopedAudienceProof

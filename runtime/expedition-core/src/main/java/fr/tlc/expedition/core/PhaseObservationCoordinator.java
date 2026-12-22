@@ -20,6 +20,7 @@ public final class PhaseObservationCoordinator {
         Connection(Object identity){this.identity=identity;}
     }
 
+    private final UUID trial;
     private final TrialClock clock;
     private final SharedPhaseNotes notes;
     private final Map<UUID,Connection> connections=new HashMap<>();
@@ -27,7 +28,7 @@ public final class PhaseObservationCoordinator {
 
     /** One instance per host-owned fresh trial, ordered calls on the owning server thread. */
     public PhaseObservationCoordinator(UUID trial,int quietTicks){
-        clock=new TrialClock(trial,quietTicks);notes=new SharedPhaseNotes(trial);
+        this.trial=Objects.requireNonNull(trial);clock=new TrialClock(trial,quietTicks);notes=new SharedPhaseNotes(trial);
     }
 
     /** The host advances once per server tick, using UNKNOWN if its measurement is unavailable.
@@ -66,6 +67,12 @@ public final class PhaseObservationCoordinator {
      * A current authentic observation that is unknown or not phase-qualified invalidates that actor's offer.
      */
     public Capture capture(UUID actor,Object connection,Post post,Value measured,long tick){
+        return capture(actor,connection,post,measured,tick,null);
+    }
+    public Capture captureScoped(UUID actor,Object connection,Post post,Value measured,long tick,AudienceStamp stamp){
+        return stamp==null||!trial.equals(stamp.trial())?refused():capture(actor,connection,post,measured,tick,stamp);
+    }
+    private Capture capture(UUID actor,Object connection,Post post,Value measured,long tick,AudienceStamp stamp){
         var c=active(actor,connection);
         if(c==null||post==null||measured==null||!current(tick)||c.ordinal==Long.MAX_VALUE)return refused();
         long ordinal=++c.ordinal;
@@ -74,7 +81,7 @@ public final class PhaseObservationCoordinator {
             var change=notes.unknown(actor,connection,tick,ordinal);
             return change==Change.REFUSED?refused():new Capture(Status.UNQUALIFIED,Optional.empty());
         }
-        var offer=notes.offer(actor,connection,token.get(),post,measured,tick,ordinal);
+        var offer=notes.offer(actor,connection,token.get(),post,measured,tick,ordinal,stamp);
         return offer.isPresent()?new Capture(Status.QUALIFIED,offer):refused();
     }
 
@@ -85,9 +92,31 @@ public final class PhaseObservationCoordinator {
         return notes.confirm(actor,connection,offer,now);
     }
 
+    private boolean stillQualified(Offer offer,long now){
+        if(!current(now)||offer==null)return false;
+        var token=clock.witness(latest,offer.post(),offer.value());
+        return token.isPresent()&&token.get().phase()==offer.phase();
+    }
+    public Optional<OwnPreview> previewScoped(UUID actor,Object connection,Offer offer,AudienceStamp stamp,long now){
+        return stillQualified(offer,now)?notes.preview(actor,connection,offer,stamp,now):Optional.empty();
+    }
+    public boolean markPresentedScoped(UUID actor,Object connection,Offer offer,OwnPreview preview,AudienceStamp stamp,long now){
+        return stillQualified(offer,now)&&notes.markPresented(actor,connection,offer,preview,stamp,now);
+    }
+    public Change confirmScoped(UUID actor,Object connection,Offer offer,AudienceStamp stamp,long now){
+        return stillQualified(offer,now)?notes.confirmScoped(actor,connection,offer,stamp,now):Change.REFUSED;
+    }
+    public void reconcileAudience(UUID actor,Object connection,AudienceStamp stamp,long now){
+        notes.reconcileAudience(actor,connection,stamp,now);
+    }
+    public Optional<List<View>> sharedScoped(UUID actor,Object connection,AudienceStamp stamp){
+        return notes.sharedScoped(actor,connection,stamp);
+    }
+
     public Change withdraw(UUID actor,Object connection,long phase,Post post){
         return notes.withdraw(actor,connection,phase,post);
     }
     public Change forget(UUID actor,Object connection){return notes.forget(actor,connection);}
     public Optional<List<View>> shared(UUID actor,Object connection){return notes.shared(actor,connection);}
 }
+

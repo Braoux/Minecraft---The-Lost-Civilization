@@ -9,14 +9,33 @@ public final class SharedPhaseNotes {
     public enum Change { CHANGED, UNCHANGED, REFUSED, EXPIRED, CAPACITY, NOT_OPEN }
     public enum Comparison { INCOMPLETE, TWO_POSTS_SAME_PHASE, AMBIGUOUS }
 
+    public record AudienceStamp(UUID trial,UUID audience,long revision) {
+        public AudienceStamp {
+            Objects.requireNonNull(trial);Objects.requireNonNull(audience);
+            if(revision<0)throw new IllegalArgumentException("audience revision");
+        }
+    }
+    public record Preview(long phase,Post post,Value value,AudienceStamp audience) {}
+    /** Exact own preview receipt; no authority or transport encoding. */
+    public static final class OwnPreview {
+        private final Offer offer;
+        private final Preview projection;
+        private OwnPreview(Offer offer) {
+            this.offer=offer;
+            projection=new Preview(offer.phase(),offer.post(),offer.value(),offer.audience);
+        }
+        public Preview projection(){return projection;}
+    }
     /** Opaque handle: exact object must be presented to confirm. Display only the actor's own reading. */
     public static final class Offer {
         private final Token token;
         private final Post post;
         private final Value value;
         private final long tick;
-        private Offer(Token token,Post post,Value value,long tick){
-            this.token=token;this.post=post;this.value=value;this.tick=tick;
+        private final AudienceStamp audience;
+        private long presentedAt=-1;
+        private Offer(Token token,Post post,Value value,long tick,AudienceStamp audience){
+            this.token=token;this.post=post;this.value=value;this.tick=tick;this.audience=audience;
         }
         public long phase(){return token.phase();}
         long capturedAt(){return tick;}
@@ -32,7 +51,7 @@ public final class SharedPhaseNotes {
         }
     }
 
-    private record Key(UUID actor,long phase,Post post){}
+    private record Key(UUID actor,long phase,Post post,AudienceStamp audience){}
     private static final class Connection {
         final Object identity;
         long lastTick=-1,lastOrdinal=-1;
@@ -67,11 +86,15 @@ public final class SharedPhaseNotes {
 
     /** Only the host's ordered authoritative local witness (from TrialClock.witness plus actual sight). */
     public Optional<Offer> offer(UUID actor,Object connection,Token token,Post post,Value reading,long tick,long ordinal){
+        return offer(actor,connection,token,post,reading,tick,ordinal,null);
+    }
+    Optional<Offer> offer(UUID actor,Object connection,Token token,Post post,Value reading,long tick,long ordinal,AudienceStamp audience){
+        if(audience!=null&&!trial.equals(audience.trial()))return Optional.empty();
         var c=active(actor,connection);
         if(c==null||token==null||!trial.equals(token.trial())||post==null||reading==null||
                 reading==Value.UNKNOWN||token.phase()<latestPhase||tick<0||tick<c.lastTick||ordinal<0||ordinal<=c.lastOrdinal)return Optional.empty();
         c.lastTick=tick;c.lastOrdinal=ordinal;c.pending=null;latestPhase=token.phase();
-        c.pending=new Offer(token,post,reading,tick);
+        c.pending=new Offer(token,post,reading,tick,audience);
         return Optional.of(c.pending);
     }
     /** Authoritative unknown: no qualified token is expected. Invalid/stale/foreign inputs cannot purge. */
@@ -92,16 +115,48 @@ public final class SharedPhaseNotes {
     /** Confirm exactly the latest prepared reading, not the actor's entire diary. No replay. */
     public Change confirm(UUID actor,Object connection,Offer offer,long now){
         var c=active(actor,connection);
-        if(c==null||offer==null||c.pending!=offer||now<offer.tick||now<c.lastTick)return Change.REFUSED;
-        c.lastTick=now;
+        if(!pendingExact(c,offer,now)||offer.audience!=null)return Change.REFUSED;
+        return publish(c,actor,offer,now);
+    }
+    private boolean matches(AudienceStamp scope,Offer offer){
+        return scope!=null&&trial.equals(scope.trial())&&offer!=null&&scope.equals(offer.audience);
+    }
+    private static boolean pendingExact(Connection c,Offer offer,long now){
+        return c!=null&&offer!=null&&c.pending==offer&&now>=offer.tick&&now>=c.lastTick;
+    }
+    Optional<OwnPreview> preview(UUID actor,Object connection,Offer offer,AudienceStamp scope,long now){
+        var c=active(actor,connection);
+        if(!pendingExact(c,offer,now)||!matches(scope,offer)||now-offer.tick>OFFER_TTL)return Optional.empty();
+        return Optional.of(new OwnPreview(offer));
+    }
+    boolean markPresented(UUID actor,Object connection,Offer offer,OwnPreview preview,AudienceStamp scope,long now){
+        var c=active(actor,connection);
+        if(preview==null||preview.offer!=offer||!pendingExact(c,offer,now)||!matches(scope,offer)
+           ||now-offer.tick>OFFER_TTL)return false;
+        if(offer.presentedAt<0)offer.presentedAt=now;
+        return true;
+    }
+    void reconcileAudience(UUID actor,Object connection,AudienceStamp scope,long now){
+        var c=active(actor,connection);
+        if(c==null||c.pending==null||c.pending.audience==null||now<c.lastTick)return;
+        if(!matches(scope,c.pending)||now-c.pending.tick>OFFER_TTL)c.pending=null;
+    }
+    Change confirmScoped(UUID actor,Object connection,Offer offer,AudienceStamp scope,long now){
+        var c=active(actor,connection);
+        if(!pendingExact(c,offer,now)||!matches(scope,offer))return Change.REFUSED;
         if(now-offer.tick>OFFER_TTL){c.pending=null;return Change.EXPIRED;}
-        var key=new Key(actor,offer.token.phase(),offer.post);
+        if(offer.presentedAt<0||now<=offer.presentedAt||now<=offer.tick)return Change.REFUSED;
+        return publish(c,actor,offer,now);
+    }
+    private Change publish(Connection c,UUID actor,Offer offer,long now){
+        if(now-offer.tick>OFFER_TTL){c.pending=null;return Change.EXPIRED;}
+        var key=new Key(actor,offer.token.phase(),offer.post,offer.audience);
         var values=shares.get(key);
         if(values==null){
             if(shares.size()>=MAX_SHARED_KEYS)return Change.CAPACITY;
             values=EnumSet.noneOf(Value.class);shares.put(key,values);
         }
-        c.pending=null;
+        c.lastTick=now;c.pending=null;
         return values.add(offer.value)?Change.CHANGED:Change.UNCHANGED;
     }
     /** Removes only this authenticated actor's shared reading(s) at the declared post/phase. */
@@ -110,7 +165,7 @@ public final class SharedPhaseNotes {
         var c=active(actor,connection);
         boolean cancelled=c.pending!=null&&c.pending.phase()==phase&&c.pending.post()==post;
         if(cancelled)c.pending=null;
-        return shares.remove(new Key(actor,phase,post))!=null||cancelled?Change.CHANGED:Change.NOT_OPEN;
+        return shares.keySet().removeIf(k->k.actor.equals(actor)&&k.phase==phase&&k.post==post)||cancelled?Change.CHANGED:Change.NOT_OPEN;
     }
     /** Erases this actor's pending offer and this session's shared notes, never another actor's data. */
     public Change forget(UUID actor,Object connection){
@@ -123,12 +178,19 @@ public final class SharedPhaseNotes {
     /** Views include only voluntarily shared values. Empty phases are not announced. No exact timing or actor IDs. */
     public Optional<List<View>> shared(UUID actor,Object connection){
         if(active(actor,connection)==null)return Optional.empty();
-        return Optional.of(views());
+        return Optional.of(views(null));
     }
-    private List<View> views(){
+    Optional<List<View>> sharedScoped(UUID actor,Object connection,AudienceStamp audience){
+        if(active(actor,connection)==null||audience==null||!trial.equals(audience.trial()))return Optional.empty();
+        return Optional.of(views(audience));
+    }
+    private List<View> views(AudienceStamp audience){
         var grouped=new TreeMap<Long,EnumMap<Post,EnumSet<Value>>>();
-        shares.forEach((key,values)->grouped.computeIfAbsent(key.phase,k->new EnumMap<>(Post.class))
-            .computeIfAbsent(key.post,p->EnumSet.noneOf(Value.class)).addAll(values));
+        shares.forEach((key,values)->{
+            if(Objects.equals(key.audience,audience))
+                grouped.computeIfAbsent(key.phase,k->new EnumMap<>(Post.class))
+                    .computeIfAbsent(key.post,p->EnumSet.noneOf(Value.class)).addAll(values);
+        });
         var out=new ArrayList<View>();
         grouped.forEach((phase,posts)->{
             Set<Value> a=posts.getOrDefault(Post.FIRST,EnumSet.noneOf(Value.class));
@@ -140,3 +202,4 @@ public final class SharedPhaseNotes {
         return List.copyOf(out);
     }
 }
+
