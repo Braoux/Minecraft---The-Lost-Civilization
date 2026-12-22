@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-22 — Reconnaissance avant terrassement
+
+- #181 : 4 791 colonnes sur archive privée intacte ; aucun corridor strict à halo 1 dans l'enveloppe de rayon 5. Chemin d'inspection de 301 arêtes, 80 incidences de blocage et 42 cellules uniques à inspecter (34 obstruction, 7 hauteur latérale, 1 appui non reconnu). Ce n'est pas un devis, une réduction comparée à l'ancien tracé ou un trajet en jeu. [Rapport](../tests/reports/observed-corridor-search-2026-12-22.md). Pas de plan de pose retenu ; définir un ouvrage utile à la prochaine expédition plutôt que d'élargir systématiquement les chemins.
+
 ## 2026-12-22 — Emprises, coopération, recherche
 
 - #171 : [#174](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/174) et [CI 51133569214](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51133569214) success, v1 historique pin conservé, v2 coût par arrivée, 7 suites : invariance de somme au découpage, pas de seuils. #176 [#178](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/178) et [CI 51134989239](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51134989239) vertes : audit logique aller/retour, hauteurs, jonctions et halo borné ; 5 suites, aucune pose ni droit.
