@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project internal QA candidate"
+[[mods]]
+modId="tlc_weather_lab"
+version="0.1.0"
+displayName="TLC weather lab (disabled)"
+description="Separate fictional vanilla weather and day/night comparison lab; not a campaign or player release."
+[[dependencies.tlc_weather_lab]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_weather_lab]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"
