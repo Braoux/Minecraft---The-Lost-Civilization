@@ -1,0 +1,11 @@
+# Laboratoire naval TLC — candidat séparé, non livré
+
+Profil de test indépendant de Core et de la campagne : Minecraft 1.21.1 / NeoForge 21.1.268 / Create 6.0.10 / Sable 2.0.6 / Aeronautics 1.3.3 / Deep Seas 3.4.8. Sodium NeoForge requis uniquement côté client par Deep Seas 3.4.8 ; aucun shader imposé. Le `tlc-naval294.mrpack` contient uniquement des références officielles, pas les JARs tiers.
+
+Le véhicule existe déjà dans la sauvegarde native : 58 blocs, trois sièges, un moteur, 8 charbons, cap de puissance 2, désactivé au départ. Démarrage, immobilité et redémarrage indépendant du même corps validés en serveur sans joueur ; conduite, virage, arrêt, passagers et expérience client encore non validés.
+
+Une fois le même chemin Docker fermé réellement validé : importer `tlc-naval294.mrpack` dans une instance Prism séparée (Java 21), démarrer `Start-NAVAL.bat`, fournir les 1 à 4 vrais pseudos Minecraft Java au premier lancement, puis se connecter à `127.0.0.1:25578`. Docker Desktop Linux Engine 28+ et Python 3 sont nécessaires. Ce laboratoire est un bac à sable créatif local, authentification officielle, whitelist, aucun OP, aucun accès LAN/Internet publié.
+
+Au quai suivre les panneaux. Le carburant est déjà présent. Utiliser uniquement les commandes natives du moteur/du poste de pilotage. Pour le reset, tous doivent être à pied au quai, moteur éteint ; le panneau demande un arrêt du serveur, puis relancer Start. Chaque lancement après arrêt et chaque reset crée un nouveau volume depuis l'archive vérifiée ; l'ancien volume est conservé, mais la progression n'est pas reprise automatiquement. Ce banc est un environnement de test réinitialisable, pas une sauvegarde de progression durable. Ne jamais utiliser un monde de campagne. Stop ferme proprement le serveur, sans effacer le volume.
+
+Le code est actuellement verrouillé : SOURCE_READY=False et DOCKER_PATH_QUALIFIED=False. Le smoke autorisé sur GitHub devra utiliser le même Docker launcher, le même JAR hôte et la même archive, sans port publié, sans joueur, en mode COLD réel (les mêmes contrôles de corps et de stock que le mode PLAYER). Ce n'est pas encore une session joueur. L'activation du paquet final nécessite la qualification du chemin Docker, la vérification indépendante des empreintes et le reçu correspondant. Le smoke ne revendique pas de pilotage.
