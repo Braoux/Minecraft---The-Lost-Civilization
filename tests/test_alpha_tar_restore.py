@@ -2,7 +2,6 @@
 import hashlib
 import io
 import os
-from collections import Counter
 from pathlib import Path
 import subprocess
 import sys
@@ -18,21 +17,6 @@ import alpha_tar_restore as restore
 
 class AlphaTarTests(unittest.TestCase):
     def setUp(self):
-        # Temporary CI-only instrumentation for fixture identity comparisons.
-        if os.name=="nt":
-            original_identity,original_need=restore.identity,restore.need
-            last=[]
-            def trace_identity(st):
-                v=original_identity(st);last.append(v);last[:]=last[-2:];return v
-            def trace_need(ok,explanation):
-                if not ok and len(last)==2 and ("Source remplac" in explanation or "Empreinte modifi" in explanation):
-                    labels=("dev","ino","size","mtime_ns","ctime_ns")
-                    diff=[label for label,x,y in zip(labels,*last) if x!=y]
-                    # Fixture metadata only. Never log filesystem paths or content.
-                    print("TLC_359_FIXTURE_MISMATCH",diff,flush=True)
-                return original_need(ok,explanation)
-            p=patch.object(restore,"identity",trace_identity);p.start();self.addCleanup(p.stop)
-            p=patch.object(restore,"need",trace_need);p.start();self.addCleanup(p.stop)
         self.temp=tempfile.TemporaryDirectory()
         self.root=Path(self.temp.name)
         self.archive=self.root/"alpha-synthetic.tar"
@@ -65,24 +49,6 @@ class AlphaTarTests(unittest.TestCase):
         with self.assertRaises((ValueError,OSError,tarfile.TarError)):
             restore.verify_or_restore(self.archive,self.dest)
         self.assertFalse(self.dest.exists())
-    def test_windows_fixture_metadata_probe(self):
-        if os.name!="nt":self.skipTest("Windows metadata diagnostic")
-        p=self.root/"metadata-fixture"
-        counts=Counter()
-        labels=("dev","ino","size","mtime_ns","ctime_ns")
-        for i in range(120):
-            p.write_bytes(str(i).encode("ascii"))
-            before=restore.identity(p.lstat())
-            with p.open("rb") as fp:
-                opened=restore.identity(os.fstat(fp.fileno()))
-                read=fp.read()
-                after=restore.identity(os.fstat(fp.fileno()))
-            path_after=restore.identity(p.lstat())
-            self.assertEqual(read,str(i).encode("ascii"))
-            for which,x,y in (("lstat_to_fstat",before,opened),("fstat_read",opened,after),("path_recheck",before,path_after)):
-                for label,a,b in zip(labels,x,y):
-                    if a!=b:counts[which+":"+label]+=1
-        print("TLC_359_METADATA_DIAGNOSTIC",sys.version,dict(sorted(counts.items())),flush=True)
     def test_verify_restore_all_bytes(self):
         digest=self.make()
         original=self.archive.read_bytes()
@@ -192,22 +158,82 @@ class AlphaTarTests(unittest.TestCase):
     def test_changes_during_copy_refused(self):
         self.make()
         original_measure=restore.measure
-        calls=0
+        calls=0;attempted=False
         def tamper(src,*args):
-            nonlocal calls
+            nonlocal calls,attempted
             result=original_measure(src,*args)
             calls+=1
             if calls == 2:
+                attempted=True
                 with self.archive.open("r+b") as f:
                     f.seek(1024);f.write(b"x")
             return result
         with patch.object(restore,"measure",tamper):
-            with self.assertRaises((ValueError,tarfile.TarError)):
+            expected=(ValueError,tarfile.TarError,PermissionError) if os.name=="nt" else (ValueError,tarfile.TarError)
+            with self.assertRaises(expected):
                 restore.verify_or_restore(self.archive,self.dest)
+        self.assertTrue(attempted,"tamper must have reached actual TAR copy")
         # Possible partial copy is retained, never silently accepted or reused.
         self.assertTrue(self.dest.exists())
         with self.assertRaises(ValueError):
             restore.verify_or_restore(self.archive,self.dest)
+    @unittest.skipUnless(os.name=="nt","requires real Win32 handles")
+    def test_windows_same_bytes_are_not_same_object(self):
+        self.make()
+        peer=self.root/"peer.tar";peer.write_bytes(self.archive.read_bytes())
+        api=restore.windows_api()
+        _,before=restore.regular(self.archive)
+        _,peer_before=restore.regular(peer)
+        with api.open(self.archive) as own,api.open(peer) as distinct:
+            token=api.snapshot(own);other=api.snapshot(distinct)
+            self.assertNotEqual(token[:2],other[:2])
+            self.assertEqual(own.read(),distinct.read())
+            restore.windows_unchanged(self.archive,before,own,token)
+            with self.assertRaises(ValueError):
+                restore.windows_unchanged(peer,peer_before,own,token)
+
+    @unittest.skipUnless(os.name=="nt","requires real Win32 handles")
+    def test_windows_deep_metadata_change_detected_without_content_change(self):
+        self.make()
+        path=self.archive;api=restore.windows_api()
+        content=path.read_bytes()
+        with api.open(path) as old:
+            token=api.snapshot(old)
+        st=path.stat()
+        os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns-60_000_000_000))
+        _,new_path=restore.regular(path)
+        with api.open(path) as fresh:
+            update=api.snapshot(fresh)
+            self.assertEqual(token[:2],update[:2])
+            self.assertNotEqual(token[5],update[5])
+            self.assertEqual(fresh.read(),content)
+            with self.assertRaises(ValueError):
+                restore.windows_unchanged(path,new_path,fresh,token)
+
+    def test_windows_identity_guard_never_mixes_path_and_handle_times(self):
+        path=self.archive
+        class PathStat:
+            st_dev=11;st_ino=12;st_size=321;st_mtime_ns=777;st_ctime_ns=100
+        class PathProxy:
+            def lstat(self):return PathStat()
+        final=PathProxy()
+        class Peer:
+            def __enter__(self):return self
+            def __exit__(self,*_):return None
+        class Api:
+            def __init__(self):self.delta=False
+            def snapshot(self,fp):
+                changed=444 if not self.delta or not isinstance(fp,Peer) else 555
+                return (11,b"fixture-id",321,1,100,777,changed,32)
+            def open(self,path):return Peer()
+        api=Api()
+        own=object()
+        with patch.object(restore,"regular",return_value=(path,PathStat())),patch.object(restore,"windows_api",return_value=api):
+            restore.windows_unchanged(final,PathStat(),own,api.snapshot(own))
+            api.delta=True
+            with self.assertRaises(ValueError):
+                restore.windows_unchanged(final,PathStat(),own,api.snapshot(own))
+
     def test_source_link(self):
         self.make()
         alt=self.root/"alias.tar"

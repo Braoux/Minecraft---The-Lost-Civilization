@@ -6,6 +6,8 @@ from pathlib import Path
 import stat
 import sys
 
+from alpha_tar_restore import windows_api, windows_unchanged
+
 LAYERS = ("region", "entities", "poi")
 SECTOR = 4096
 MAX_CHUNKS = 512
@@ -57,10 +59,20 @@ def read_region(path, limit):
     if not 2 * SECTOR <= initial.st_size <= limit or initial.st_size % SECTOR:
         raise ValueError("region-size-or-budget")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        opened=os.fstat(stream.fileno())
-        if reparse(opened) or fingerprint(opened) != fingerprint(initial):
-            raise ValueError("source-changed")
+    # Windows path st_ctime may represent creation while fstat reports ChangeTime.
+    # Use the measured same-API Win32 handle identity guard from #359.
+    win = os.name == "nt"
+    stream = windows_api().open(path) if win else os.fdopen(os.open(path, flags), "rb")
+    with stream:
+        if win:
+            native = windows_api().snapshot(stream)
+            if native[2] != initial.st_size:
+                raise ValueError("source-changed")
+            windows_unchanged(path, initial, stream, native)
+        else:
+            opened=os.fstat(stream.fileno())
+            if reparse(opened) or fingerprint(opened) != fingerprint(initial):
+                raise ValueError("source-changed")
         header = stream.read(2 * SECTOR)
         digest = hashlib.sha256(header)
         remaining = initial.st_size - len(header)
@@ -70,9 +82,14 @@ def read_region(path, limit):
                 raise ValueError("source-changed")
             digest.update(block)
             remaining -= len(block)
-        after=os.fstat(stream.fileno())
-        if stream.read(1) or reparse(after) or fingerprint(after) != fingerprint(initial):
+        if stream.read(1):
             raise ValueError("source-changed")
+        if win:
+            windows_unchanged(path, initial, stream, native)
+        else:
+            after=os.fstat(stream.fileno())
+            if reparse(after) or fingerprint(after) != fingerprint(initial):
+                raise ValueError("source-changed")
     if len(header) != 2 * SECTOR or fingerprint(checked(path)) != fingerprint(initial):
         raise ValueError("source-changed")
     return (fingerprint(initial), digest.hexdigest()), header, initial.st_size
