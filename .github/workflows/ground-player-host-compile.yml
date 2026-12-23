@@ -1,0 +1,54 @@
+name: Ground289 authoring and cold witness (compile only)
+on:
+  pull_request:
+    paths:
+      - 'tests/ground-player-host/**'
+      - '.github/workflows/ground-player-host-compile.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - name: Offline archive contracts
+        run: |
+          set -euo pipefail
+          python3 -B tests/ground-player-host/test_seed_archive.py
+      - name: Compile exact Java 21 author and cold modules only
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
+          java -version
+          test "$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.specification.version = //p')" = 21
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          gradle="$RUNNER_TEMP/gradle-9.2.1/bin/gradle"
+          module=tests/ground-player-host
+          cmp "$module/src/prepare/java/GroundPlan.java" "$module/src/cold/java/GroundPlan.java"
+          cmp "$module/src/prepare/java/GroundWitness.java" "$module/src/cold/java/GroundWitness.java"
+          if "$gradle" -p "$module" --no-daemon tasks >"$RUNNER_TEMP/ground-default.log" 2>&1; then exit 1; fi
+          grep -F 'Explicit ground authoring build mode required' "$RUNNER_TEMP/ground-default.log"
+          for mode in prepare cold; do
+            "$gradle" -p "$module" --no-daemon clean jar "-PtlcGroundBuild=$mode"
+            jarfile="$module/build/libs/tlc-ground-$mode-0.1.0.jar"
+            test -f "$jarfile"
+            jar tf "$jarfile" > "$RUNNER_TEMP/ground-$mode-entries.txt"
+            test "$(grep -c '\.class$' "$RUNNER_TEMP/ground-$mode-entries.txt")" -eq 5
+            case "$mode" in
+              prepare) entry=GroundStationPrepare; other=GroundStationCold;;
+              cold) entry=GroundStationCold; other=GroundStationPrepare;;
+            esac
+            grep -Fx "fr/tlc/playlab/$entry.class" "$RUNNER_TEMP/ground-$mode-entries.txt"
+            ! grep -F "$other" "$RUNNER_TEMP/ground-$mode-entries.txt"
+            grep -Fx 'fr/tlc/playlab/GroundPlan.class' "$RUNNER_TEMP/ground-$mode-entries.txt"
+            grep -Fx 'fr/tlc/playlab/GroundWitness.class' "$RUNNER_TEMP/ground-$mode-entries.txt"
+            grep -Fx 'META-INF/neoforge.mods.toml' "$RUNNER_TEMP/ground-$mode-entries.txt"
+          done
+          echo 'TLC_GROUND_COMPILE_ONLY modes=2 minecraft=0'

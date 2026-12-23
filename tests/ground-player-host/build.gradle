@@ -1,0 +1,26 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.playlab'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+def mode = providers.gradleProperty('tlcGroundBuild').getOrElse('disabled')
+if (!(mode in ['prepare','cold'])) throw new GradleException('Explicit ground authoring build mode required')
+sourceSets.main.java.setSrcDirs(["src/${mode}/java"])
+sourceSets.main.resources.setSrcDirs(["src/${mode}/resources"])
+neoForge {
+    version = '21.1.268'
+    mods {
+        if (mode == 'prepare') {
+            tlc_ground_station_prepare { sourceSet(sourceSets.main) }
+        } else {
+            tlc_ground_station_cold { sourceSet(sourceSets.main) }
+        }
+    }
+}
+tasks.named('jar') {
+    archiveBaseName.set("tlc-ground-${mode}")
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}
