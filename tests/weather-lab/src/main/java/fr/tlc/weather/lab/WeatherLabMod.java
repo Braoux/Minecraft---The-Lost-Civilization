@@ -57,54 +57,66 @@ public final class WeatherLabMod {
     @SubscribeEvent public static void start(ServerStartedEvent e){
         if(!armed())return;
         MinecraftServer s=e.getServer();
-        boolean own=false;
+        boolean own=false;String phase="AUTH";
         try{
-            need(s instanceof DedicatedServer&&s.isSameThread()&&s.usesAuthentication()&&s.enforceSecureProfile());
+            need(s instanceof DedicatedServer&&s.isSameThread()&&s.usesAuthentication());
             var d=(DedicatedServer)s;var props=d.getProperties();var ps=s.getPlayerList();
+            phase="PROFILE_CONFIG";need(props.onlineMode&&props.enforceSecureProfile);
+            // No actors in network-isolated smoke: service keys cannot be fetched.
+            // Player mode still requires actual effective profile-key validation.
+            phase="PROFILE_EFFECTIVE";if(MODE.equals("player"))need(s.enforceSecureProfile());
+            phase="NONCE";
             String nonce=System.getProperty("tlc.weather.nonce","");
             need(nonce.matches("[a-f0-9]{32}"));
-            Path root=Path.of(System.getProperty("tlc.weather.root",""));
+            phase="ROOT";Path root=Path.of(System.getProperty("tlc.weather.root",""));
             need(root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)&&Path.of("").toRealPath().equals(root));
-            String worldName="tlc-weather-lab-"+nonce;
+            phase="WORLD_PATH";String worldName="tlc-weather-lab-"+nonce;
             Path world=s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
             need(world.toRealPath().equals(world)&&world.equals(root.resolve(worldName))&&props.levelName.equals(worldName));
-            Path seal=root.resolve(".tlc-weather-lab-seal");
+            phase="SEAL";Path seal=root.resolve(".tlc-weather-lab-seal");
             nativeFile(seal,"TLC_WEATHER "+MODE+" "+nonce+"\n");
             // Player path currently limited to loopback ordinary dedicated test;
             // separate future Docker launcher must prove same local-only bindings.
-            need(props.serverIp.equals("127.0.0.1")&&(MODE.equals("smoke")?props.serverPort==0:props.serverPort==25586)
-                &&props.gamemode==GameType.ADVENTURE&&props.forceGameMode&&props.difficulty==Difficulty.PEACEFUL
-                &&props.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getOps().getUserList().length==0
-                &&!props.enableRcon&&!props.enableQuery&&!props.enableStatus&&!props.enableJmxMonitoring
-                &&ps.getPlayers().isEmpty()&&props.maxPlayers<=4&&props.maxPlayers>=1
+            phase="BIND";need(props.serverIp.equals("127.0.0.1")&&(MODE.equals("smoke")?props.serverPort==0:props.serverPort==25586));
+            phase="GAME_MODE";need(props.gamemode==GameType.ADVENTURE&&props.forceGameMode&&props.difficulty==Difficulty.PEACEFUL);
+            phase="WHITELIST";need(props.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getOps().getUserList().length==0);
+            phase="SERVICES";need(!props.enableRcon&&!props.enableQuery&&!props.enableStatus&&!props.enableJmxMonitoring);
+            phase="ROSTER";need(ps.getPlayers().isEmpty()&&props.maxPlayers<=4&&props.maxPlayers>=1
                 &&(MODE.equals("smoke")?ps.getWhiteListNames().length==0:ps.getWhiteListNames().length>=1&&ps.getWhiteListNames().length<=4));
-            var l=s.overworld();need(l.dimension().equals(Level.OVERWORLD)&&l.getSeed()==5162026L
+            phase="WORLD_ID";var l=s.overworld();need(l.dimension().equals(Level.OVERWORLD)&&l.getSeed()==5162026L
                 &&l.getChunkSource().getGenerator() instanceof FlatLevelSource&&l.getForcedChunks().isEmpty()
                 &&l.getDifficulty()==Difficulty.PEACEFUL&&s.getDefaultGameType()==GameType.ADVENTURE&&l.players().isEmpty());
             own=true;
             Path ready=root.resolve(".weather-installed"),installing=root.resolve(".weather-installing");
             String attempt="TLC_WEATHER_INSTALL "+MODE+" "+nonce+"\n",marker="TLC_WEATHER_READY "+MODE+" "+nonce+"\n";
-            if(Files.exists(ready,LinkOption.NOFOLLOW_LINKS)){
+            phase="EXISTING_MARKERS";if(Files.exists(ready,LinkOption.NOFOLLOW_LINKS)){
                 nativeFile(installing,attempt);nativeFile(ready,marker);
-                need(!l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!l.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)
+                phase="EXISTING_RULES";need(!l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!l.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)
                     &&!l.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)&&!l.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)
                     &&l.getSharedSpawnPos().equals(WeatherLab.spawn()));
-                WeatherLab.preflight(l,true);
+                phase="PREFLIGHT_EXISTING";WeatherLab.preflight(l,true);
             } else {
-                need(!Files.exists(installing,LinkOption.NOFOLLOW_LINKS));
-                WeatherLab.preflight(l,false);
-                exclusiveMarker(installing,attempt);
-                WeatherLab.install(l);
-                l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,s);
+                phase="INSTALL_GUARD";need(!Files.exists(installing,LinkOption.NOFOLLOW_LINKS));
+                phase="PREFLIGHT_NEW";WeatherLab.preflight(l,false);
+                phase="INSTALLING_MARKER";exclusiveMarker(installing,attempt);
+                phase="INSTALL";WeatherLab.install(l);
+                phase="RULES";l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,s);
                 l.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false,s);
                 l.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,s);
                 l.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,s);
-                exclusiveMarker(ready,marker);
+                phase="READY_MARKER";exclusiveMarker(ready,marker);
             }
-            LAB.enable(l,MODE.equals("smoke"));active=l;
+            phase="ENABLE";LAB.enable(l,MODE.equals("smoke"));active=l;
             System.out.println("TLC_WEATHER_LAB_READY fixture=1 actors=0 client=0");
         }catch(Exception failure){
             // Do not halt or mutate a wrong/unrecognized server.
+            String detail="GUARD_OR_OTHER";
+            if(failure.getClass()==IllegalStateException.class){
+                String msg=failure.getMessage();
+                for(String code:java.util.List.of("THREAD","CHUNK_ABSENT","GROUND","BLOCK_ENTITY","BLOCK_STATE","ENTITY_PRESENT","SET_BLOCK","SPAWN","ENABLE_ACTORS","ENABLE_SCOPE","ENABLE_FIXTURE"))
+                    if(("WEATHER_DIAG:"+code).equals(msg))detail=code;
+            }
+            System.out.println("TLC_WEATHER_LAB_DIAG stage="+phase+" detail="+detail);
             System.out.println("TLC_WEATHER_LAB_REFUSED");
             if(own)s.halt(false);
         }
