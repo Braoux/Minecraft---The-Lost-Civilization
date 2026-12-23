@@ -14,8 +14,8 @@ if hashlib.sha256(HELPER.read_bytes()).hexdigest()!='679c163fc6586efa371f28ecb9d
 spec=importlib.util.spec_from_file_location('rail_native_compile_helpers',HELPER)
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 WORLD='tlc-camp-home'
-BRANCH='refs/heads/ci/519-camp-native-seed-cold-once-20261223'
-WORKFLOW='.github/workflows/camp519-native-seed-cold-once.yml'
+BRANCH='refs/heads/ci/519-camp-native-closed-profile-once-20261223'
+WORKFLOW='.github/workflows/camp519-native-closed-profile-once.yml'
 SRC=B/'src/main/java/fr/tlc/camp/lab'
 META=B/'src/main/resources/META-INF/neoforge.mods.toml'
 ARCHIVE=B.parent/'weather-lab/weather_archive.py'
@@ -24,8 +24,8 @@ if hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()!='559eae51da92ad3e64dfab30b3
 spec=importlib.util.spec_from_file_location('neutral_closed_archive',ARCHIVE)
 archive=importlib.util.module_from_spec(spec);spec.loader.exec_module(archive)
 RECIPE='b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717'
-PINS={SRC/'CampFixture.java':'1e31c9678ec3b638d44e35646c14f95d8040fe42f0b54ffeb2e906e70f4b4cd0',
-      SRC/'CampHomeHost.java':'c293df91253f32eebca4e4f063cdc298680967c4a1cc1d61c33cd85368e5edaf',
+PINS={SRC/'CampFixture.java':'1a63aa1fd06df0085feeaf6c3538cf451bff915f97e68c2e71c1e08bf4828604',
+      SRC/'CampHomeHost.java':'aaaf57b20f7c8262cc3c64ced19e63d5372b92a7417681db5296d3c8f7cf323a',
       B/'camp_fixture.py':'900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72',
       META:'edbcb0633957d1ac0556ffa8693cc1d7659ec45457bc1f1e4121895ca5dbcf94'}
 STAGES={'host_gate','source_pins','prefetch','compile','seed_root','native_launch','native_poll','native_cleanup','native_log','native_parse','seed_inventory','clean_copy','cold_root','cold_extract','post_integrity','source_recheck','checkpoint'}
@@ -178,7 +178,7 @@ def prefetch(lab,java):
         r.exclusive(mods/name,raw);r.need(r.sha(mods/name)==h)
     return d,mods
 
-ACTIVATED='f01a54c2751d8d2f5210376c3c986725e1ad9249c1527183df28b5063f0d7aea'
+ACTIVATED='8a48a813bf69c50962eb9ceb4033e0eda51c283a6a773a0b6e1ae9728507f473'
 def git(*args):
     return subprocess.run(['git',*args],cwd=REPO,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
         text=True,check=True,timeout=10).stdout.rstrip('\n')
@@ -219,7 +219,7 @@ def build(lab,java,d):
     r.need(q.returncode==0)
     cs=r.files(out,8<<20)
     prefix='fr/tlc/camp/lab/'
-    r.need(set(cs)=={prefix+n+'.class' for n in ('CampFixture','CampHomeHost')})
+    r.need(set(cs)=={prefix+n+'.class' for n in ('CampFixture','CampFixture$Phase','CampHomeHost','CampHomeHost$Stage')})
     from camp_fixture import build as author_build, canonical
     recipe=canonical(author_build());r.need(len(recipe)==108293 and hashlib.sha256(recipe).hexdigest()==RECIPE)
     jar=lab/'tlc-camp-home-lab.jar'
@@ -229,7 +229,7 @@ def build(lab,java,d):
         z.writestr(ZipInfo('camp_recipe.json',(1980,1,1,0,0,0)),recipe,compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:r.need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml','camp_recipe.json'})
     r.verified(PINS)
-    print("TLC_CAMP_ACTIVATED_COMPILE ready=1 classes=2 minecraft=0",flush=True)
+    print("TLC_CAMP_ACTIVATED_COMPILE ready=1 classes=4 minecraft=0",flush=True)
     return jar
 def properties(nonce):
     return {'level-name':WORLD+'-'+nonce,'level-seed':'5195202026','level-type':'minecraft:flat','generate-structures':'false',
