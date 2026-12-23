@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 final class CampFixture {
     static final int Y=-60;
     static final String RECIPE="b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717";
-    enum Phase { NONE, PRECHECK_ENTITY, PRECHECK_BLOCK, WRITE, SHAPE, BLOCKS, STOCK, SPAWN, ANIMAL, VERIFY_BLOCKS, VERIFY_STOCK, VERIFY_ANIMALS }
+    enum Phase { NONE, PRECHECK_ENTITY, PRECHECK_BLOCK, WRITE, SHAPE, BLOCKS, STOCK, SPAWN, ANIMAL, VERIFY_BLOCKS, VERIFY_STOCK, VERIFY_ANIMALS, ANIMAL_COUNT, ANIMAL_COUNT_LOW, ANIMAL_COUNT_HIGH, ANIMAL_PEN_COUNT, ANIMAL_PEN_EMPTY, ANIMAL_PEN_MULTIPLE, ANIMAL_KIND, ANIMAL_ALIVE, ANIMAL_TYPE, ANIMAL_TAME, ANIMAL_OWNER, ANIMAL_PERSISTENCE, ANIMAL_AGE, ANIMAL_POSITION, ANIMAL_UUID }
     private Phase phase=Phase.NONE;
     Phase phase(){return phase;}
     private final Map<BlockPos,BlockState> before=new LinkedHashMap<>(), writes=new LinkedHashMap<>();
@@ -116,9 +116,15 @@ final class CampFixture {
             if(seed)box.setChanged();
         }
     }
-    private static UUID validateAnimal(TamableAnimal a,EntityType<?> type,AABB pen){
-        need(a.isAlive()&&a.getType()==type&&!a.isTame()&&a.getOwnerUUID()==null&&a.isPersistenceRequired()&&!a.isBaby()
-            &&pen.contains(a.position()));return a.getUUID();
+    private UUID validateAnimal(TamableAnimal a,EntityType<?> type,AABB pen){
+        phase=Phase.ANIMAL_ALIVE;need(a.isAlive());
+        phase=Phase.ANIMAL_TYPE;need(a.getType()==type);
+        phase=Phase.ANIMAL_TAME;need(!a.isTame());
+        phase=Phase.ANIMAL_OWNER;need(a.getOwnerUUID()==null);
+        phase=Phase.ANIMAL_PERSISTENCE;need(a.isPersistenceRequired());
+        phase=Phase.ANIMAL_AGE;need(!a.isBaby());
+        phase=Phase.ANIMAL_POSITION;need(pen.contains(a.position()));
+        return a.getUUID();
     }
     List<UUID> install(ServerLevel l){
         preflight(l);
@@ -144,12 +150,17 @@ final class CampFixture {
     void verify(ServerLevel l,List<UUID> ids){
         need(l.getServer().isSameThread()&&l.getServer().getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
         phase=Phase.VERIFY_BLOCKS;need(ids.size()==2&&!ids.get(0).equals(ids.get(1))&&l.getSharedSpawnPos().equals(xyz(4,1,4)));blocks(l);phase=Phase.VERIFY_STOCK;items(l,false);
-        phase=Phase.VERIFY_ANIMALS;List<Entity> present=entities(l,whole());need(present.size()==2);
+        phase=Phase.ANIMAL_COUNT;List<Entity> present=entities(l,whole());
+        phase=Phase.ANIMAL_COUNT_LOW;need(present.size()>=2);
+        phase=Phase.ANIMAL_COUNT_HIGH;need(present.size()<=2);
         int index=0;
         for(var e:animals.entrySet()){
-            AABB pen=pen(e.getKey());List<Entity> inside=entities(l,pen);
-            need(inside.size()==1&&inside.get(0) instanceof TamableAnimal);
-            need(validateAnimal((TamableAnimal)inside.get(0),e.getValue(),pen).equals(ids.get(index++)));
+            phase=Phase.ANIMAL_PEN_COUNT;AABB pen=pen(e.getKey());List<Entity> inside=entities(l,pen);
+            phase=Phase.ANIMAL_PEN_EMPTY;need(!inside.isEmpty());
+            phase=Phase.ANIMAL_PEN_MULTIPLE;need(inside.size()==1);
+            phase=Phase.ANIMAL_KIND;need(inside.get(0) instanceof TamableAnimal);
+            UUID observed=validateAnimal((TamableAnimal)inside.get(0),e.getValue(),pen);
+            phase=Phase.ANIMAL_UUID;need(observed.equals(ids.get(index++)));
         }
     }
 }
