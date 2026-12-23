@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_air407_player_host"
+version="0.1.0"
+displayName="TLC air407 lab player host"
+description='''Server-only opt-in laboratory host. Never part of campaign.'''
+[[dependencies.tlc_air407_player_host]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_air407_player_host]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
