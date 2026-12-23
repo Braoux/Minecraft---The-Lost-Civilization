@@ -9,3 +9,4 @@
 /server/check_anvil_absence.py text eol=lf
 /server/check_capsule_preflight.py text eol=lf
 /server/add_candidate_pack.py text eol=lf
+/server/validate_prior_packs.py text eol=lf

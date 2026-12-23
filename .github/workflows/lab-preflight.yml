@@ -11,6 +11,7 @@ on:
       - "tests/test_compare_level_identity.py"
       - "tests/test_prepare_stopped_copy.py"
       - "tests/test_add_candidate_pack.py"
+      - "tests/test_validate_prior_packs.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -44,3 +45,4 @@ jobs:
       - run: python tests/test_compare_level_identity.py -v
       - run: python tests/test_prepare_stopped_copy.py -v
       - run: python tests/test_add_candidate_pack.py -v
+      - run: python tests/test_validate_prior_packs.py -v
