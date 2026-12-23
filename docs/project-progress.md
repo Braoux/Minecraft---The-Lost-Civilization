@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Catalogue des mises à jour successives
+
+- #386 : validateur lecture seule des packs et états terminaux antérieurs, catalogue et références exactes épinglés, NBT typé, version et listes effectivement inscrites, session.lock absent. Sept tests Linux et revue indépendante GO. Sur copie privée restaurée de 67 fichiers (TAR hors jeu, verrou exclu) identité #375 concordante, deux packs exacts et deux contrôleurs installés vérifiés, aucune autorité de pose. Source inchangée, pas de vrai export Docker. [Contrat](../server/validate-prior-packs.md). Raccord d'ajout successif en cours.
+- #383 : implantation intégrée relative v0.3 conservée ; recherche bornée sur les fenêtres observées (2 416 positions, 11 aires géométriques, aucun raccord complet) et contrôle d'éléments Vanilla préexistants sans témoin visible satisfaisant : HOLD. Ne pas inventer une autre micro-scène ou forcer l'architecture sur ce terrain. Préserver la survie et les éléments déjà qualifiés ; réserver le nouvel épisode pour un vrai territoire pertinent. Aucune pose supplémentaire ni durée mesurée.
+
 ## 2026-12-23 — Premier chargement de l'extension et gate visuel
 
 - #381 clos : pipeline de préparation rejoué depuis un TAR synthétique des seuls 58 fichiers originaux, copie 59 fichiers intacte ; pack exact chargé dans un clone Minecraft séparé, contrôleur désarmé observé deux fois, zéro joueur/ticket/pose, save/arrêt propre/postcheck. Rélecture indépendante identité/pack/source concordants, trois index sans entrée cible sur deux lectures ; le verrou résiduel après arrêt refuse #357 strict sur dossier natif, nouvelle restauration requise avant mutation. 62 fichiers natifs, +3/7 modifiés au brut, aucune parité globale revendiquée. Aucune sauvegarde joueur réelle, aucun transfert. #385 composition locale candidate privée close (v2 7 tests Linux/mocks et revue GO, CLI inactive, aucun PC/Docker réel), #386 contrôle des lots successifs en cours.
