@@ -114,7 +114,21 @@ def exercise(g,host_toml,orchestr=None):
    try:orchestr["orchestrate"](None,None,None,None,None);raise AssertionError("wrapper allowed failure")
    except SystemExit as exc:assert exc.code==2
    mask.assert_called_once_with(0o077)
-  assert buf.getvalue()=="TLC_RAIL318_NOT_PROVEN reason=GUARD_OR_STAGE_REFUSED\n";cases.append("orchestrate umask and fixed failure")
+  assert buf.getvalue()=="TLC_RAIL318_NOT_PROVEN reason=UNCLASSIFIED_REFUSAL stage=entry\n";cases.append("orchestrate umask and fixed failure")
+  # No raw exception or path leaks. Exact fixed stage plus reason only.
+  old_stage=g.DIAG_STAGE
+  try:
+   with contextlib.redirect_stdout(io.StringIO()):g.phase("A_POST_PAYLOAD")
+   ok("fixed typed reason",lambda:orchestr["fixed_failure"](g.Refused("WORLD_UNKNOWN_SUBLEVELS"))=="TLC_RAIL318_NOT_PROVEN reason=WORLD_UNKNOWN_SUBLEVELS stage=A_POST_PAYLOAD")
+   ok("unknown raw exception redacted",lambda:orchestr["fixed_failure"](g.Refused("/private/path"))=="TLC_RAIL318_NOT_PROVEN reason=UNCLASSIFIED_REFUSAL stage=A_POST_PAYLOAD")
+   ok("wrong exception type redacted",lambda:orchestr["fixed_failure"](ValueError("WORLD_UNKNOWN_SUBLEVELS"))=="TLC_RAIL318_NOT_PROVEN reason=UNCLASSIFIED_REFUSAL stage=A_POST_PAYLOAD")
+   no("arbitrary stage refused",lambda:g.phase("/private/path"))
+   ok("fixed world classification",lambda:g.unknown_world_reason("sublevels/unknown.secret")=="WORLD_UNKNOWN_SUBLEVELS" and g.unknown_world_reason("private/path")=="WORLD_UNKNOWN_OTHER")
+   ok("unknown family still refused",lambda:not g.world_allowed("sublevels/r.0.0.slvlr"))
+  finally:g.DIAG_STAGE=old_stage
+ # Same quantitative marker trace as the actual 51315068753 output, anonymous UUIDs.
+ trace=[l.replace("signal=0 rail=0 actor=0","signal=1 rail=1 actor=0").replace("19.00000 terminal_x=220.50000","18.52100 terminal_x=220.02100").replace("ticks=65","ticks=81") for l in marks]
+ ok("actual marker trace shape (redacted, not complete native log)",lambda:g.parse_proof(raw(trace),0)==A)
  print(f"Rail318 synthetic parser/path/ZIP policy cases={len(cases)} PASS; no filesystem, native or player")
  return cases
 if __name__=="__main__":
