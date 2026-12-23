@@ -27,4 +27,8 @@ class Tests(unittest.TestCase):
  def test_stop_missing(self):self.assertFalse(run(good()[:-2]+good()[-1:])[0])
  def test_bad_encoding(self):self.assertFalse(parse(b"\xff",0)[0])
  def test_bound(self):self.assertFalse(parse(b"x"*(MAX_LOG+1),0)[0])
+ def test_dry_native_subgate(self):
+  for fam,op in [("panel","panel_author_target"),("panel","panel_rate"),("panel","panel_command"),("tank","tank_zero"),("pipe","source_readback")]:
+   stage="dry_panel_setup" if op=="panel_author_target" else "dry_no_motor"
+   self.assertEqual(run(good()[:2]+[P+f"STATION_REFUSED stage={stage} family={fam} op={op} completed=0"]),(False,f"REFUSED_{stage}_{fam}_{op}_n0",2))
 if __name__=="__main__":unittest.main()
