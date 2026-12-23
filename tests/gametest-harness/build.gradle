@@ -36,6 +36,11 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
+            if (providers.gradleProperty('tlcNaval294ClearanceProbe').orNull == 'true' && providers.gradleProperty('tlcNaval294ClearanceMode').isPresent()) {
+                def mode = providers.gradleProperty('tlcNaval294ClearanceMode').get()
+                if (!(mode in ['wet','dry'])) throw new GradleException('Explicit wet or dry clearance mode required')
+                systemProperty 'tlc.naval294.mode', mode
+            }
             if (providers.gradleProperty('tlcGround289Probe').orNull == 'true') jvmArguments.addAll(['-Xms1G','-Xmx3G'])
         }
     }
@@ -46,7 +51,7 @@ if (ground289Probe) {
     // Diagnostic source reviewed in #291; no copy or inclusion in default pack/harness.
     def exclusive = ['tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
-        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcRail290Probe','tlcNaval294Probe']
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
         throw new GradleException('Ground289 GameTest cannot share a probe source set')
     sourceSets.main.java.srcDir('../../lab/playable/candidates/ground289')
@@ -56,7 +61,7 @@ def rail290Probe = providers.gradleProperty('tlcRail290Probe').orNull == 'true'
 if (rail290Probe) {
     def exclusive = ['tlcGround289Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
-        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294Probe']
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294Probe','tlcNaval294ClearanceProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
         throw new GradleException('Rail290 GameTest cannot share a probe source set')
     sourceSets.main.java.srcDir('src/rail290Probe/java')
@@ -66,10 +71,19 @@ def naval294Probe = providers.gradleProperty('tlcNaval294Probe').orNull == 'true
 if (naval294Probe) {
     def exclusive = ['tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
-        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294ClearanceProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
         throw new GradleException('Naval294 GameTest cannot share a probe source set')
     sourceSets.main.java.srcDir('src/naval294Probe/java')
+}
+def naval294ClearanceProbe = providers.gradleProperty('tlcNaval294ClearanceProbe').orNull == 'true'
+if (naval294ClearanceProbe) {
+    def exclusive = ['tlcNaval294Probe','tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+        'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+    if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
+        throw new GradleException('Naval294 clearance cannot share a probe source set')
+    sourceSets.main.java.srcDir('src/naval294ClearanceProbe/java')
 }
 def tireProbe = providers.gradleProperty('tlcTireProbe').orNull == 'true'
 if (tireProbe) sourceSets.main.java.srcDir('src/tireProbe/java')
@@ -117,7 +131,8 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('ground289Probe', ground289Probe)
     inputs.property('rail290Probe', rail290Probe)
     inputs.property('naval294Probe', naval294Probe)
-    if (naval294Probe) inputs.file('../../lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json')
+    inputs.property('naval294ClearanceProbe', naval294ClearanceProbe)
+    if (naval294Probe || naval294ClearanceProbe) inputs.file('../../lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json')
     if (ground289Probe) inputs.file('../../lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt')
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
@@ -129,6 +144,7 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     if (ground289Probe) args '--ground289-probe'
     if (rail290Probe) args '--rail290-probe'
     if (naval294Probe) args '--naval294-probe'
+    if (naval294ClearanceProbe) args '--naval294-clearance-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)

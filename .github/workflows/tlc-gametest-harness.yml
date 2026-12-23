@@ -26,6 +26,10 @@ jobs:
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/placement_pad.nbt'
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/PadTests.class'
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Naval294ClearanceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/naval294_clearance_pad\.nbt$)'; then
+            echo 'Naval294 clearance probe unexpectedly present' >&2
+            exit 1
+          fi
           if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Naval294ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/naval294_empty_pad\.nbt$|^tlc294/naval-basin-v0\.1-fixture-rle\.json$)'; then
             echo 'Naval294 probe unexpectedly present' >&2
             exit 1
@@ -136,3 +140,16 @@ jobs:
             echo 'Naval294 probe unexpectedly present' >&2
             exit 1
           fi
+
+          # Separate wet/dry clearance compile-only; no GameTest runtime on PR.
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcNaval294ClearanceProbe=true
+          jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/Naval294ClearanceTests.class'
+          jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/naval294_clearance_pad.nbt'
+          unzip -p tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar tlc294/naval-basin-v0.1-fixture-rle.json | sha256sum | grep -Fx 'fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f  -'
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Naval294ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/naval294_empty_pad\.nbt$)'; then exit 1; fi
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcNaval294ClearanceProbe=false
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Naval294ClearanceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/naval294_clearance_pad\.nbt$)'; then
+            echo 'Naval294 clearance probe unexpectedly present' >&2
+            exit 1
+          fi
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'tlc294/naval-basin-v0.1-fixture-rle.json'; then exit 1; fi
