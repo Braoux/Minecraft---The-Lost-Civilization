@@ -4,6 +4,7 @@ on:
     paths:
       - "tests/rail-release-staging/**"
       - "tests/rail-player-host/neoforge.mods.toml"
+      - "lab/playable/rail318/rail-launch.py"
       - ".github/workflows/rail-release-staging-offline.yml"
 permissions:
   contents: read
@@ -18,3 +19,4 @@ jobs:
       - run: |
           python3 -m py_compile tests/rail-release-staging/rail_release_gate.py tests/rail-release-staging/rail_release_orchestrator.py
           python3 -B tests/rail-release-staging/test_rail_release_gate.py
+          python3 -B tests/rail-release-staging/test_rail_docker_smoke.py
