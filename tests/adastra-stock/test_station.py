@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source and synthetic log tests only; does not launch NeoForge or fetch mods."""
-import base64,hashlib,io,json,re,unittest,zipfile
+import base64,hashlib,io,json,re,unittest,zipfile,tempfile,os
+from unittest.mock import patch
 from pathlib import Path
 import seed_only as native
 from compile_only import PROFILE,FIXTURE,P,SOURCES
@@ -49,4 +50,49 @@ class Tests(unittest.TestCase):
     def test_unknown_refusal_no_raw(self):
         raw=b"TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=secret\n"
         self.assertEqual(native.parse(raw,0,"COLD")[2],[])
+class LiveBudgetTests(unittest.TestCase):
+    def test_exact_bounds(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();(root/"a").write_bytes(b"abc");(root/"b").write_bytes(b"def")
+            self.assertEqual(native.live_world_budget(root,max_total=6,max_file=3,max_entries=2),(6,2))
+            for kw,reason in (({"max_total":5},"world_size"),({"max_file":2},"world_file_size"),({"max_entries":1},"world_entries")):
+                with self.assertRaises(native.Refusal) as ex:native.live_world_budget(root,**kw)
+                self.assertEqual(ex.exception.reason,reason)
+    def test_symlink_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();(root/"a").write_bytes(b"a");(root/"b").symlink_to(root/"a")
+            with self.assertRaises(native.Refusal) as ex:native.live_world_budget(root)
+            self.assertEqual(ex.exception.reason,"world_link")
+    def test_hardlink_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();(root/"a").write_bytes(b"a");os.link(root/"a",root/"b")
+            with self.assertRaises(native.Refusal) as ex:native.live_world_budget(root)
+            self.assertEqual(ex.exception.reason,"world_link")
+    def test_exact_stat_disappearance_rescan(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();(root/"a").write_bytes(b"abc");armed=[True]
+            class Entry:
+                def __init__(self,real):self.real=real;self.name=real.name
+                def stat(self,**kw):
+                    if armed[0]:armed[0]=False;raise FileNotFoundError()
+                    return self.real.stat(**kw)
+            class Scan:
+                def __init__(self,fd):self.real=os.scandir(fd)
+                def __enter__(self):return (Entry(e) for e in self.real.__enter__())
+                def __exit__(self,*args):return self.real.__exit__(*args)
+            self.assertEqual(native.live_world_budget(root,scandir=Scan),(3,1));self.assertFalse(armed[0])
+    def test_exact_child_transient_rescan(self):
+        root=Path("/temporary-synthetic")
+        with patch.object(native,"_live_scan",side_effect=[(2,2,1,(1,1)),(4,2,0,(1,1))]) as scan:
+            self.assertEqual(native.live_world_budget(root),(4,2));self.assertEqual(scan.call_count,2)
+    def test_repeat_and_replaced_root_refused(self):
+        root=Path("/temporary-synthetic")
+        for result in ((4,2,1,(1,1)),(4,2,0,(1,2))):
+            with patch.object(native,"_live_scan",side_effect=[(2,2,1,(1,1)),result]) as scan:
+                with self.assertRaises(native.Refusal) as ex:native.live_world_budget(root)
+                self.assertEqual(ex.exception.reason,"world_race");self.assertEqual(scan.call_count,2)
+    def test_nontransient_never_retried(self):
+        with patch.object(native,"_live_scan",side_effect=native.Refusal("world_size")) as scan:
+            with self.assertRaises(native.Refusal):native.live_world_budget(Path("/temporary-synthetic"))
+            self.assertEqual(scan.call_count,1)
 if __name__=="__main__":unittest.main()
