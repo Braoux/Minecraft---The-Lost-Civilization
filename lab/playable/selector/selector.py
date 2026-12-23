@@ -3,7 +3,7 @@
 import hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path,PurePosixPath
 HERE=Path(__file__).resolve().parent
-CATALOG_SHA="b142175912ff417fb53ca79838eb83959c67951877ba82aa0b9aac96ed794217"
+CATALOG_SHA="077e5c98b7a9a317d1cda80818fb2d6c8117a05eb0700d2668db1a82f774700e"
 MAX_ENTRIES=256
 MAX_FILE=64<<20
 HEX=re.compile(r"[a-f0-9]{64}")
