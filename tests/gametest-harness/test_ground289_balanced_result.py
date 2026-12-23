@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Offline synthetic marker fixtures against the exact balanced parser, no game."""
+import contextlib,hashlib,io,unittest
+from pathlib import Path
+SOURCE=Path(__file__).with_name("parse_ground289_balanced_result.py")
+raw=SOURCE.read_bytes()
+assert hashlib.sha256(raw).hexdigest()=="a418f475368eed9296ea5f108841f69a01b04c9c5156560b900223c9f1d551ca"
+E={"__name__":"balanced_parser","__file__":str(SOURCE)};exec(compile(raw,str(SOURCE),"exec"),E)
+A="11111111-2222-3333-4444-555555555555";B="66666666-7777-8888-9999-aaaaaaaaaaaa"
+P="TLC_GROUND289_BALANCED"
+def fixture():
+ lines=[E["ISOLATION"],*E["SETUP_OK"],P+"_STAGE BUILD_PAIR",P+"_STAGE PAIR_IDENTIFIED",*[f"{P}_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]]
+ for tick in range(60,141):
+  lines.append(f"{P}_DRIVE tick={tick} role=control uuid={B} burn=0 gen=0.000 motor=0.000 input=0.000 axle=0.000 front_left=0.000 front_right=0.000 rear_left=0.000 rear_right=0.000 brake_mask=0 signal_mask=0")
+  lines.append(f"{P}_DRIVE tick={tick} role=candidate uuid={A} burn=100 gen=32.000 motor=32.000 input=32.000 axle=-32.000 front_left=0.000 front_right=0.000 rear_left=-32.000 rear_right=-32.000 brake_mask=0 signal_mask=0")
+ for t in (40,60,140):
+  for role,uid,x in (("candidate",A,0),("control",B,26)):
+   d=1.2 if role=="candidate" and t==140 else 0
+   burn,g,rr=(100,32,-32) if role=="candidate" and t>=60 else (0,0,0)
+   lines.append(f"{P} tick={t} role={role} uuid={uid} x={x:.5f} y=70.00000 z={d:.5f} horizontal={d:.5f} burn={burn} engine_rpm={g:.3f} rear_left={rr:.3f} rear_right={rr:.3f} original_tires=4")
+ for t in (60,140):
+  for uid in (A,B):
+   for w in range(4):lines.append(f"{P}_EXTENSION tick={t} uuid={uid} wheel={w} value=0.65000")
+ lines.extend([f"{P}_DIAGNOSTIC from=60 to=140 horizontal=1.20000",E["PASS"],"All 2 required tests passed"])
+ return lines
+def run(lines,rc=0):
+ class Fake:
+  def open(self,*_):return io.BytesIO(("\n".join(lines)+"\n").encode())
+ out=io.StringIO()
+ with contextlib.redirect_stdout(out):
+  try:E["main"](Fake(),rc);result=True
+  except SystemExit:result=False
+ return result,out.getvalue()
+class BalancedParserTests(unittest.TestCase):
+ def changed(self,needle,old,new):
+  lines=fixture();i=next(i for i,l in enumerate(lines) if needle in l);self.assertIn(old,lines[i]);lines[i]=lines[i].replace(old,new)
+  self.assertFalse(run(lines)[0])
+ def test_positive(self):self.assertTrue(run(fixture())[0])
+ def test_opposed_wheels(self):self.changed("tick=75 role=candidate","rear_right=-32.000","rear_right=32.000")
+ def test_single_wheel(self):self.changed("tick=75 role=candidate","rear_left=-32.000","rear_left=0.000")
+ def test_cog_ratio(self):self.changed("tick=75 role=candidate","axle=-32.000","axle=-64.000")
+ def test_brake(self):self.changed("tick=75 role=candidate","brake_mask=0","brake_mask=4")
+ def test_steer(self):self.changed("tick=75 role=candidate","signal_mask=0","signal_mask=8")
+ def test_control_driven(self):self.changed("tick=75 role=control","rear_left=0.000","rear_left=32.000")
+ def test_direction_flip(self):
+  lines=fixture();i=next(i for i,l in enumerate(lines) if "tick=75 role=candidate" in l)
+  lines[i]=lines[i].replace("32.000","X").replace("-X","32.000").replace("X","-32.000")
+  self.assertFalse(run(lines)[0])
+ def test_missing_tick(self):self.assertFalse(run([x for x in fixture() if "tick=75 role=candidate" not in x])[0])
+ def test_duplicate_tick(self):
+  lines=fixture();i=next(i for i,l in enumerate(lines) if "tick=75 role=candidate" in l);lines.insert(i,lines[i]);self.assertFalse(run(lines)[0])
+ def test_endpoint_mismatch(self):self.changed(f"{P} tick=140 role=candidate","burn=100","burn=99")
+ def test_distance_mismatch(self):self.changed(f"{P} tick=140 role=candidate","horizontal=1.20000","horizontal=0.90000")
+ def test_player(self):self.assertFalse(run(fixture()+["someone joined the game"])[0])
+ def test_nonzero_rc(self):self.assertFalse(run(fixture(),1)[0])
+if __name__=="__main__":unittest.main()
