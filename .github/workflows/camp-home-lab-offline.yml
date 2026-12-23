@@ -16,3 +16,4 @@ jobs:
           persist-credentials: false
       - run: python3 -B tests/camp-home519-520/test_camp_fixture.py
       - run: python3 -B tests/camp-home519-520/test_camp_host_source.py
+      - run: python3 -B tests/camp-home519-520/test_camp_native.py
