@@ -489,22 +489,35 @@ def decode_spawn(raw):
  return tuple(out[k] for k in (b'SpawnX',b'SpawnY',b'SpawnZ'))
 
 def saved_spawn():
+ global STAGE
+ STAGE='hub_spawn_save'
  # save-all flush runs only on the dedicated lab during playerless smoke.
  need('Saved the game' in rcon('save-all flush'),'Sauvegarde du spawn non attestée.')
+ print('PLAYLAB_SPAWN_SAVE_PASS',flush=True)
+ STAGE='hub_spawn_read'
  env={k:v for k,v in os.environ.items() if k not in ('PLAYLAB_WHITELIST','PLAYLAB_RCON_PASSWORD','COMPOSE_PROJECT_NAME','COMPOSE_FILE','COMPOSE_PROFILES','COMPOSE_ENV_FILES')}
  q=subprocess.run(['docker','compose','-p',PROJECT,'--project-directory',str(HERE),
    '-f',str(HERE/('compose.player.yaml' if MODE=='player' else 'compose.yaml')),'--env-file',str(ENVFILE),
    'exec','-T','minecraft','head','-c','1048577','/data/tlc-playlab-284-v1/level.dat'],
    cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,env=env)
  need(q.returncode==0,'Lecture du spawn non attestée.')
- return decode_spawn(q.stdout)
+ STAGE='hub_spawn_nbt';return decode_spawn(q.stdout)
 
-def sign_lines(pos):
+def sign_lines(pos,label):
+ global STAGE
+ need(label in ('hub_sign_1','hub_sign_2','station_sign_1','station_sign_2','station_sign_3','station_sign_4'),'Panneau inconnu.')
+ STAGE=label+'_reply'
  output=rcon('execute in minecraft:overworld run data get block '+pos+' front_text.messages')
- need(len(output)<=2048 and 'contains the following block data: ' in output,'Panneau non lisible.')
- value=ast.literal_eval(output.split('contains the following block data: ',1)[1])
+ # Official Minecraft Java 1.21.1 en_us commands.data.block.query:
+ # "%s, %s, %s has the following block data: %s"
+ prefix=', '.join(pos.split())+' has the following block data: '
+ need(len(output)<=2048 and output.startswith(prefix),'Panneau non lisible.')
+ STAGE=label+'_snbt'
+ value=ast.literal_eval(output[len(prefix):])
  need(isinstance(value,list) and len(value)==4 and all(isinstance(s,str) for s in value),'Texte panneau non attesté.')
+ print(f'PLAYLAB_SIGN_COMPONENT_COUNT sign={label} count={len(value)}',flush=True)
  lines=[]
+ STAGE=label+'_json'
  for s in value:
   d=json.loads(s)
   need(isinstance(d,str) or isinstance(d,dict) and set(d)=={'text'} and isinstance(d['text'],str),'Composant panneau inattendu.')
@@ -513,24 +526,43 @@ def sign_lines(pos):
 
 def verify_layout():
  global STAGE
- STAGE='hub_layout';zero_players()
+ STAGE='hub_layout_init';zero_players()
+ # Force fresh witness creation; a failed datapack call cannot inherit an old PASS.
+ for key in ('hub_layout','station_layout'):
+  rcon(f'scoreboard players set #{key} tlc_lab -1')
+  need(read_score(key)==-1,'Témoin non réinitialisé.')
+ STAGE='hub_layout_function'
  rcon('execute in minecraft:overworld run function tlc_playlab:smoke_layout')
- need(read_score('hub_layout')==HUB_LAYOUT_COUNT,'Géométrie hub non attestée.')
- need(saved_spawn()==(0,71,0),'Spawn réel divergent.')
- need(re.search(r'\bspawnRadius\b.*\b0\b',rcon('gamerule spawnRadius')),'Rayon spawn divergent.')
+ STAGE='hub_layout_score'
+ actual=read_score('hub_layout');print(f'PLAYLAB_LAYOUT_SCORE kind=hub actual={actual} expected={HUB_LAYOUT_COUNT}',flush=True)
+ need(actual==HUB_LAYOUT_COUNT,'Géométrie hub non attestée.')
+ spawn=saved_spawn();print(f'PLAYLAB_SPAWN_COORDS x={spawn[0]} y={spawn[1]} z={spawn[2]}',flush=True)
+ need(spawn==(0,71,0),'Spawn réel divergent.')
+ STAGE='hub_spawn_radius'
+ out=rcon('gamerule spawnRadius');m=re.fullmatch(r'Gamerule spawnRadius is currently set to: (\d+)',out)
+ need(m is not None,'Rayon spawn illisible.')
+ radius=int(m.group(1));print(f'PLAYLAB_SPAWN_RADIUS actual={radius} expected=0',flush=True)
+ need(radius==0,'Rayon spawn divergent.')
  signs={
-  '5 71 -1':['ATELIER CREATE','Transmission','Marche sur or','pour entrer'],
-  '0 71 -3':['TLC LAB v1','Sans campagne','Stations prêtes','selon catalogue'],
-  '96 71 5':['TRANSMISSION','Observe la roue','Actionne le','levier deux fois'],
-  '104 71 4':['Roue en amont','Toujours active','Sortie stop puis','redémarre'],
-  '94 71 7':['HUB','Marche sur or','pour revenir',''],
-  '110 71 7':['RESET ATELIER','Marche sur rouge','Remet en état','cette station'],
+  'hub_sign_1':('5 71 -1',['ATELIER CREATE','Transmission','Marche sur or','pour entrer']),
+  'hub_sign_2':('0 71 -3',['TLC LAB v1','Sans campagne','Stations prêtes','selon catalogue']),
+  'station_sign_1':('96 71 5',['TRANSMISSION','Observe la roue','Actionne le','levier deux fois']),
+  'station_sign_2':('104 71 4',['Roue en amont','Toujours active','Sortie stop puis','redémarre']),
+  'station_sign_3':('94 71 7',['HUB','Marche sur or','pour revenir','']),
+  'station_sign_4':('110 71 7',['RESET ATELIER','Marche sur rouge','Remet en état','cette station']),
  }
- need(all(sign_lines(pos)==signs[pos] for pos in ('5 71 -1','0 71 -3')),'Texte panneau hub divergent.')
+ def check_sign(label):
+  global STAGE
+  pos,expected=signs[label];actual=sign_lines(pos,label);STAGE=label+'_text'
+  matched=sum(a==b for a,b in zip(actual,expected))
+  print(f'PLAYLAB_SIGN_MATCH sign={label} matched={matched} expected=4',flush=True)
+  need(matched==4,'Texte panneau divergent.')
+ for label in ('hub_sign_1','hub_sign_2'):check_sign(label)
  print('PLAYLAB_HUB_LAYOUT_PASS spawn=1 hub_pad=1 hub_signs=2',flush=True)
- STAGE='station_layout'
- need(read_score('station_layout')==STATION_LAYOUT_COUNT,'Géométrie station non attestée.')
- need(all(sign_lines(pos)==signs[pos] for pos in ('96 71 5','104 71 4','94 71 7','110 71 7')),'Texte panneau station divergent.')
+ STAGE='station_layout_score'
+ actual=read_score('station_layout');print(f'PLAYLAB_LAYOUT_SCORE kind=station actual={actual} expected={STATION_LAYOUT_COUNT}',flush=True)
+ need(actual==STATION_LAYOUT_COUNT,'Géométrie station non attestée.')
+ for label in ('station_sign_1','station_sign_2','station_sign_3','station_sign_4'):check_sign(label)
  print('PLAYLAB_STATION_LAYOUT_PASS layout_checks='+str(STATION_LAYOUT_COUNT)+' return_pad=1 reset_pad=1 signs=4',flush=True)
 
 def assert_block(pos,state):
@@ -621,7 +653,7 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v5-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v6-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
