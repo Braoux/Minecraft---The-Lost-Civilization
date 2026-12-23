@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Reçu de sauvegarde fermée et prochain segment d'exploration
+
+- #372 : brique générique inactive, 17 tests Linux (publication exclusive sur disque comprise) et 2 tests d'intégration TAR fictif avec vérificateur #359 épinglé, relecture positive et refus d'altération/changement d'epoch. Revue indépendante GO après correction de la casse et identité native des objets. [Contrat](../server/alpha-backup-receipt.md). Pas encore d'adaptateur local complet, de Windows/Docker réels, de modification du lanceur livré ni d'autorité de migration.
+- #373 : deux variantes privées d'une courte suite d'expédition, cible 15–25 min indicative non mesurée, accès indépendant, retour libre. Revue critique initiale : concept retenu, première proposition à revoir pour cohérence environnementale et découverte organique. Candidat auteur v0.2 révisé et 18 placements relatifs contrôlés statiquement. Repérage hors jeu sur copie : deux emprises indépendantes, 49 chunks FULL observés, 370 gardes d'emprise et 280 gardes de trajets, deux sens géométriques ; source inchangée. Revue du raccord et prototype natif distincts, aucun résultat humain revendiqué.
+
 ## 2026-12-23 — Alternative de mise à jour native différée
 
 - #367 nouveau candidat de reconnaissance reconstitué depuis l'archive initiale exacte et versions officielles : A 24 et B 36 tickets natifs, chargés/retirés, deux arrêts postcheck vrai/exit0, zéro joueur, mêmes trajets géométriques constatés mais différences naturelles ailleurs. Donneur distinct de l'historique, 16 terrain FULL internes zlib ; références de deux structures hors sélection non résolues dans l'original et entrées auxiliaires présentes. Delta brut HOLD ; ne pas élargir ni supprimer des références. Checkpoints confidentiels durables scellés. #366 utile comme outil pur pour un donneur admissible, pas ici.

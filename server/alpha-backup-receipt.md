@@ -1,0 +1,15 @@
+# Reçu local de sauvegarde fermée — contrat inactif (#372)
+
+Cette brique Python ne pilote ni Docker ni Minecraft. Elle ne contient aucun paramètre de déploiement, serveur, données joueur ou contenu de campagne. Elle n'est pas un lanceur et n'est pas distribuée avec l'alpha existante. Le reçu n'est jamais une signature ou une autorisation de migration.
+
+Le futur adaptateur local doit tenir le verrou exclusif du projet et le contrôle exclusif du répertoire durant toute l'opération. Il doit refuser tout conteneur non explicitement identifié, toute bibliothèque de versions non conforme, toute lignée inconnue, tout arrêt non propre et toute ambiguïté du dossier. Les observations sont réalisées par l'adaptateur, jamais acceptées sur la confiance d'un argument de commande.
+
+1. `observe_closed` : vérifier réellement le conteneur fermé, l'identité du volume unique, les heures de démarrage et d'arrêt exactes, l'arrêt propre, le manifeste de release et le pack, le fichier de configuration stable et le marqueur de lignée. Aucune valeur brute de ces observations privées n'est exportée.
+2. `backup_closed` : obtenir un nouveau TAR local et son empreinte dans le même dossier ; pas d'arrêt, de redémarrage, d'extraction ou de modification d'un monde par le module. Une archive historique sans reçu ne constitue pas un reçu d'identité.
+3. `exact_verify_tar` : vérifier le TAR sans extraction avec les deux sources exactes #359 épinglées ; les callbacks de test synthétiques n'établissent aucune preuve de production. Vérifier les identités de fichiers stables et l'observation de fermeture fraîche et identique avant de publier.
+4. `make_receipt` : reçu JSON canonique, incluant la release, la lignée, les empreintes exactes, le basename/longueur/empreinte du TAR et un engagement sur **tous** les champs d'observation fermée. Sans secret, pseudo, chemin ou coordonnées. Écrire un nouveau nom adjacent par hardlink exclusif de fichier synchronisé, sans écrasement ni fallback. En cas d'incertitude après publication, inspecter sans réessayer automatiquement. Aucune garantie de durabilité après panne brutale.
+5. `verify_receipt_locally` : relecture du reçu et re-vérification du même TAR, sans attestations d'autorité implicites. Un reçu local ne remplace ni une preuve NBT indépendante, ni la vérification d'une copie restaurée, ni le contrôle CAS de la révision réelle avant promotion.
+
+Les fichiers sont des objets ordinaires à un lien, sans symlink/reparse sur eux ou leurs ancêtres ; vérification par handles natifs Windows #359 ou descripteurs POSIX et refus des collisions de casse. Le dossier doit rester sous contrôle exclusif de l'opérateur (pas de garantie contre un acteur hostile de même autorité).
+
+Preuve : 17 tests locaux Linux, plus 2 tests de fichiers réels et TAR fictif : création et relecture avec le vérificateur exact, modification du TAR refusée, changement d'epoch refuse le reçu en conservant l'archive. Aucun Docker, joueur, monde ou backup réel utilisé. Revue indépendante GO pour le module générique ; CI Windows distincte et adaptateur hôte réel restent nécessaires. Le paquet livré et ses sauvegardes restent inchangés.
