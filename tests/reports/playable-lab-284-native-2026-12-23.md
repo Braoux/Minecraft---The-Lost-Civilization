@@ -11,3 +11,15 @@
 **Refus :** `TLC_284_NATIVE_INCONCLUSIVE phase=3`, sortie JVM 0 mais oracle global incomplet, donc CI rouge ; commande d'arrêt par embrayage non attestée. Phase 3 ne donne pas les valeurs détaillées de signal/rotation ayant refusé : **ne pas attribuer automatiquement le problème au mod, au câblage ou à la commande.** Reprise, arrêt, deuxième reset final et lecture froide non atteints. Aucun joueur, trajet pad, embarquement ou sensation testés.
 
 Ce résultat atteste un vrai fonctionnement partiel et un reset sélectionné sur le datapack exact public hors Docker. Il complète le démarrage positif Docker v5, mais ne corrige pas à lui seul la preuve UI/contrôle de la station. #284 reste ouvert. Ne pas réarmer cette branche. Diagnostiquer les valeurs réelles de levier, embrayage et vitesses à phase 3, puis revoir uniquement une correction causale et conserver les preuves positives obtenues. Ne pas inviter un utilisateur sur une version non démontrée.
+
+## Diagnostic natif du levier — succès complet côté serveur
+
+[Run 51295920918](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918), job 158458495534 success, source `9d29018383c703b42ca0f4a6df75ebe3bebfeb7a`, wrapper `f66f804b7b06fff60b8fc0eb2a041ffcf55acbd2`. Les 16 empreintes exactes sont confirmées. Le bloc levier est actionné par la méthode native publique Minecraft 1.21.1 `LeverBlock.pull` (null acteur admissible par l'appel vanilla d'explosion) qui notifie également son support. Aucun acteur ni commande directe à l'embrayage ; critères d'arrêt identiques.
+
+- Layout 36 et 6 panneaux, scores témoins frais. Régime initial -8 RPM de la roue à la sortie, débit -1.
+- Reset sélectionné : hub témoin préservé, cellule station restaurée ; régime actif à nouveau.
+- Bascule phase 3 : levier 0→1, signal voisin 0→1, support 15, embrayage powered=1, roue/amont -8 RPM et sortie/arbres/cogs 0 RPM. Trois lectures positives sur fenêtre de stabilisation, scores frais.
+- Phase 4 : levier 1→0, signal 1→0, support 0, embrayage powered=0 et sortie -8 RPM. Phase 5 : reprise après reset. `TLC_284_NATIVE_PASS_STAGE layout=36 signs=6 fresh_scores=1 active_stop_resume_reset=1 pad_travel=0`.
+- Nouvelle copie à froid distincte : `TLC_284_NATIVE_PASS_CLONE layout=36 signs=6 fresh_scores=1 active=1 pad_travel=0`, `TLC_284_NATIVE_COMPLETE source_unchanged=1 cold_clone=1 players=0 pad_travel=0`. Copie froide relue, témoin scoreboard écrit intentionnellement, source originale comparée inchangée.
+
+**Conclusion : mécanisme de référence Create et réinitialisation sélectionnée validés nativement sans joueur**, incluant arrêt et reprise par la vraie méthode du levier. La différence de notification entre le changement d'état par commande et la méthode native est corroborée, pas une preuve d'interaction client. Le contrôle par RCON doit utiliser un stimulus mécanique équivalent et vérifier réellement le résultat (sans affaiblir les critères), ou déléguer physiquement le signal par un mécanisme validé. La preuve ne qualifie pas Docker seul, authentification, pad, gestes joueur, session 2 min, ni confort/graphisme. #284 reste ouvert jusqu'à livraison d'un banc testable.
