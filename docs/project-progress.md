@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Reprises natives après interruption
+
+- #268 : [rapport](../tests/reports/campaign-interruption-native-2026-12-23.md), run 51280696398 success. Trois JVM arrêtées volontairement après flush, trois clones froids, trois sources intactes ; absence, effet observé et ambigu distingués, aucun effet rejoué. Pas de panne électrique ni identité de joueur. #270 dernier arc candidat et conclusion écrits en privé, revue et corrections ouvertes ; #264 test alpha en révision d'isolation, aucun démarrage.
+
 ## 2026-12-23 — Relecture du premier effet natif conditionnel
 
 - #259 : [rapport](../tests/reports/conditional-effect-native-2026-12-22.md), run 51173169432 success sur branche CI dédiée exact parent, stage 2 voies/1 effet/1 règlement et clone 0 effet/1 reçu/digest inchangé, source intacte. Premier effet matériel synthétique après PENDING persistant ; pas de crash/transaction/joueur. #268 récupérations d’interruption et refus supplémentaires ouverts explicitement. #264 profil spatial séparé, boot dédié non exécuté.
