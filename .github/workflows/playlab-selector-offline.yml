@@ -4,6 +4,7 @@ on:
     paths:
       - "lab/playable/selector/**"
       - ".github/workflows/playlab-selector-offline.yml"
+      - ".gitattributes"
 permissions:
   contents: read
 jobs:
@@ -18,6 +19,9 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
           persist-credentials: false
+      - name: Verify clean checkout and exact CRLF launcher bytes
+        run: >-
+          python -B -c "import subprocess,hashlib,pathlib; assert subprocess.check_output(['git','status','--porcelain']) == b''; assert hashlib.sha256(pathlib.Path('lab/playable/selector/Ouvrir-Selecteur.cmd').read_bytes()).hexdigest() == 'ae8a381fb122610e7ce88546a22aec1acd1b9ddff2969266f09819063508189c'"
       - run: python -B lab/playable/selector/test_selector.py
       - run: python -B lab/playable/selector/test_omnibus_builder.py
       - run: python -B lab/playable/selector/test_session_report.py
