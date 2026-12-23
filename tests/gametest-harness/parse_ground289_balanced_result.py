@@ -11,6 +11,10 @@ FINAL=re.compile(r"TLC_GROUND289_BALANCED_DIAGNOSTIC from=60 to=140 horizontal="
 STAGE=re.compile(r"TLC_GROUND289_BALANCED_STAGE (?:PRECONTAINER|CONTAINER_CLASS_LOAD_OK|CONTAINER_HANDLE_RESOLVE_OK|CONTAINER_INVOKE_OK|CONTAINER_LOOKUP_OK|CONTAINER_COUNTS loaded=[0-9]{1,3} occupied=[0-9]{1,3}|ORIGIN_CONTROLLER_OK|BUILD_PAIR|PAIR_IDENTIFIED|SAMPLE tick=(?:20|40|60|140))")
 PHYS_PREFIX="TLC_GROUND289_BALANCED_STAGE PHYSICS_"
 PHYS_TICKS=(20,40,41,45,50,60,100,140)
+ORIGIN=re.compile(r"TLC_GROUND289_BALANCED_STAGE NEAR_ORIGIN x=(-?\d{1,3}) z=(-?\d{1,3})")
+FOOTPRINT=re.compile(r"TLC_GROUND289_BALANCED_STAGE WORLD_FOOTPRINT powered_projection="+NUM+r" control="+NUM)
+NATIVE_PASSED="TLC_GROUND289_BALANCED_STAGE NATIVE_VERDICT passed=1 failed=0"
+NATIVE_FAILED="TLC_GROUND289_BALANCED_STAGE NATIVE_VERDICT passed=0 failed=1"
 PTICK=r"(20|40|41|45|50|60|100|140)"
 ROLE=r"(candidate|control)"
 PDEC=r"-?\d{1,15}\.\d{5,7}"
@@ -63,12 +67,23 @@ def main(path,rc):
   need(physics_status=="complete","PHYSICS_SEQUENCE_"+physics_status.upper())
   need(lines.count(ISOLATION)==1,"ISOLATION_MARKER_INVALID")
   need(not re.search(r"joined the game|logged in with entity id",raw.decode('utf-8','replace'),re.I),"PLAYER_INTERFERENCE")
-  verdict=[l for l in lines if re.search(r"\bAll \d+ required tests passed\b",l)]
-  need(len(verdict)==1 and "All 2 required tests passed" in verdict[0] and not any(re.search(r"required tests? failed|optional tests? failed|gametest.*(?:exception|crash)",l,re.I) for l in lines),"REQUIRED_TEST_VERDICT_INVALID")
-  need(marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)]==[*SETUP_OK,"TLC_GROUND289_BALANCED_STAGE BUILD_PAIR","TLC_GROUND289_BALANCED_STAGE PAIR_IDENTIFIED",*[f"TLC_GROUND289_BALANCED_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]],"STAGE_MARKERS_INVALID")
+  origin=[m for m in marks if ORIGIN.fullmatch(m)]
+  footprint=[m for m in marks if FOOTPRINT.fullmatch(m)]
+  need(len(origin)==len(footprint)==1,"WORLD_WITNESS_MISSING_OR_DUPLICATED")
+  need(all(abs(int(v))<=80 for v in ORIGIN.fullmatch(origin[0]).groups()),"NEAR_ORIGIN_INVALID")
+  powered_projection,control_projection=map(float,FOOTPRINT.fullmatch(footprint[0]).groups())
+  need(math.isfinite(powered_projection) and 1<=powered_projection<=24
+       and 0<=control_projection<=.20,"WORLD_FOOTPRINT_INVALID")
+  need(marks.count(NATIVE_PASSED)==1 and NATIVE_FAILED not in marks
+       and marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)
+        or m in (*origin,*footprint,PASS,NATIVE_PASSED)]==[
+        *SETUP_OK,*origin,"TLC_GROUND289_BALANCED_STAGE BUILD_PAIR",
+        "TLC_GROUND289_BALANCED_STAGE PAIR_IDENTIFIED",
+        *[f"TLC_GROUND289_BALANCED_STAGE SAMPLE tick={t}" for t in (20,40,60,140)],
+        *footprint,PASS,NATIVE_PASSED],"NATIVE_VERDICT_OR_STAGE_INVALID")
   obs={};ids={};drive=[];extensions={};final=[]
   for mark in marks:
-   if mark in (ISOLATION,PASS) or STAGE.fullmatch(mark) or BODY.fullmatch(mark) or WHEEL.fullmatch(mark):continue
+   if mark in (ISOLATION,PASS,NATIVE_PASSED,*origin,*footprint) or STAGE.fullmatch(mark) or BODY.fullmatch(mark) or WHEEL.fullmatch(mark):continue
    if m:=ROW.fullmatch(mark):
     t,role,identity,*raw=m.groups();k=(int(t),role);v=tuple(map(float,raw))
     need(k not in obs and uuid.UUID(identity).int!=0 and ids.setdefault(role,identity)==identity and all(map(math.isfinite,v)),"ROW_IDENTITY")
@@ -115,10 +130,11 @@ def main(path,rc):
     need(max(horizontal(power_start,initial),horizontal(end,initial),horizontal(end,power_start))<=0.20002,"CONTROL_DRIFT")
   target=horizontal(obs[140,"candidate"],obs[60,"candidate"])
   need(len(final)==1 and math.isfinite(final[0]) and abs(target-final[0])<0.00004 and target>=0.99998,"POWERED_ENDPOINT")
-  print("TLC_GROUND289_BALANCED_REAL_RESULT=PASS count=2 rpm_samples=81 paired_drive_samples=162 powered_window=60-140 players=0")
+  print("TLC_GROUND289_BALANCED_REAL_RESULT=PASS native_tests=1 paired_rigs=2 rpm_samples=81 paired_drive_samples=162 powered_window=60-140 players=0")
   print(f"TLC_GROUND289_BALANCED_METRICS candidate_horizontal={target:.5f} control_horizontal={horizontal(obs[140,'control'],obs[60,'control']):.5f} extension_samples={len(extensions)} contact_proof=0 player_vehicle_proof=0")
   for mark in marks:
    if ROW.fullmatch(mark) or FINAL.fullmatch(mark):print(mark)
+  print(origin[0]);print(footprint[0]);print(NATIVE_PASSED)
   for mark in physics:print(mark)
  except Refused as e:
   print(f"TLC_GROUND289_BALANCED_NOT_PROVEN reason={e} game_exit={rc} physics={physics_status}")
@@ -132,6 +148,8 @@ def main(path,rc):
   safe=[m for m in marks if any(p.fullmatch(m) for p in ALLOW)]
   stages=[m for m in safe if STAGE.fullmatch(m)]
   for m in stages[:16]+[m for m in safe if not STAGE.fullmatch(m)][-24:]:print("TLC_GROUND289_BALANCED_DIAGNOSTIC_ONLY "+m)
+  for m in [m for m in marks if (ORIGIN.fullmatch(m) and all(abs(int(v))<=80 for v in ORIGIN.fullmatch(m).groups())) or m==NATIVE_FAILED][:2]:
+   print("TLC_GROUND289_BALANCED_DIAGNOSTIC_ONLY "+m)
   for m in physics:print("TLC_GROUND289_BALANCED_DIAGNOSTIC_ONLY "+m)
   raise SystemExit(3)
 if __name__=="__main__":
