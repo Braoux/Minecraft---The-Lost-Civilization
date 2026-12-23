@@ -1,0 +1,11 @@
+# #264 — Démarrage dédié spatial : préflight refusé puis diagnostic (23 décembre 2026)
+
+[Run 51284828234](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51284828234), job 158421077926, source exacte 21055cf16839a0141ac668328bb6aa09d5528992, commit one-shot e0e312c8d08e6cf7e9bd04155afd528951101735. Les trois empreintes de sources sont confirmées. Arrêt code 2 avec `TLC_264 PREFLIGHT_REFUSED artifact=aeronautics_bundled` et `TLC_264 NOT_PROVEN`.
+
+**Résultat : échec fermé avant démarrage.** Lecture statique indépendante des cinq JAR officiels exacts en mémoire, taille/SHA-1/SHA-512 concordants et aucun JAR exécuté. Le bundle Aeronautics 1.3.3 déclare le loader lowcodefml (confirmé par le [source officiel de cette version](https://github.com/Creators-of-Aeronautics/Simulated-Project/blob/900122e4bbc2e06f990ab6dd75ecd3842f70e28b/aeronautics-bundled/src/main/resources/META-INF/neoforge.mods.toml)), contrairement au prédicat javafml du banc initial. C'est un faux négatif statique et non un échec de l'alpha. La correction est spécifique à cet artefact épinglé, sans modifier aucune empreinte, version ni isolation. Les cinq précontrôles sont passés avec la correction (30 entrées de dépendances, 3 dimensions statiques déclarées). Huit assertions ZIP synthétiques passées, dont six refus. Le TOML de l'alpha demande Dimensional Sable côté BOTH alors que la fiche de ce mod indique client unsupported ; contradiction non résolue, client non qualifié.
+
+Une nouvelle révision du parseur fournit des codes d'étape fixes (aucune donnée brute). La revue indépendante de la révision confirme que seules les métadonnées et étiquettes de diagnostic changent ; les gardes restent fermés. Une qualification séparée est justifiée, sans réarmer cette première exécution.
+
+## Dispositif de confinement prévu
+
+UID/GID distinct, racine chroot minimale, montages exacts readonly et vérification de leur accès sous UID isolé, scratch jetable, namespaces réseau/PID/mount, retrait des capacités, aucun secret/log préflight ni répertoire du runner accessible au mod. Aucun runner personnel et aucun port public. Ces garanties n'ont été que revues statiquement lors du premier run. Aucun résultat de dimensions chargées, trajet, multijoueur, client, shaders ni équipage ; pas de changement du profil Core ni d'activation.

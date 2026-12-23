@@ -184,39 +184,53 @@ def exclusive(p,data):
  with p.open('xb') as f:f.write(data)
 
 def digest_bytes(raw,hash_name):return hashlib.new(hash_name,raw).hexdigest()
+class MetadataRefused(RuntimeError):
+ def __init__(self,stage):
+  self.stage=stage
+  super().__init__('metadata guard refused')
+
 def metadata(p,mid,version):
- # No extraction or class execution. Bound central-directory and text inputs.
- with ZipFile(p) as z:
-  entries=z.infolist();need(len(entries)<=50000)
-  names=[e.filename for e in entries];need(len(set(names))==len(names))
-  toml=z.getinfo('META-INF/neoforge.mods.toml');need(toml.file_size<=131072)
-  d=tomllib.loads(z.read(toml).decode('utf-8'));need(d.get('modLoader')=='javafml')
-  mods=d.get('mods',[])
-  def concrete(m):
-   v=m.get('version')
-   if v=='${file.jarVersion}':
-    mf=z.getinfo('META-INF/MANIFEST.MF');need(mf.file_size<=131072)
-    # Only an unambiguous main-section Implementation-Version is accepted.
-    section=z.read(mf).decode('utf-8').replace('\r\n','\n').split('\n\n',1)[0]
-    section=section.replace('\n ','')
-    values=[l.split(': ',1)[1] for l in section.splitlines() if l.startswith('Implementation-Version: ')]
-    need(len(values)==1);v=values[0]
-   return v
-  need(len([m for m in mods if m.get('modId')==mid and concrete(m)==version])==1)
-  deps=d.get('dependencies',{}).get(mid,[]);need(isinstance(deps,list))
-  for entry in deps:
-   need(isinstance(entry,dict) and bool(re.fullmatch('[a-z0-9_]{2,64}',entry.get('modId','')))
-       and entry.get('side','BOTH') in ('CLIENT','SERVER','BOTH')
-       and isinstance(entry.get('versionRange',''),str))
-  # NeoForge validates version ranges/required dependency satisfaction at server load.
-  dimensions=[]
-  for name in names:
-   m=re.fullmatch(r'data/([a-z0-9_.-]+)/dimension/([a-z0-9_./-]+)\.json',name)
-   if m:
-    need('..' not in m[2] and z.getinfo(name).file_size<=1048576)
-    need(isinstance(json.loads(z.read(name)),dict))
-    dimensions.append(m[1]+':'+m[2])
-  return dimensions,len(deps)
+ # No extraction/class execution. All stage names are fixed internal labels.
+ stage='zip_entries'
+ try:
+  with ZipFile(p) as z:
+   entries=z.infolist();need(len(entries)<=50000)
+   names=[e.filename for e in entries];need(len(set(names))==len(names))
+   stage='toml'
+   toml=z.getinfo('META-INF/neoforge.mods.toml');need(toml.file_size<=131072)
+   d=tomllib.loads(z.read(toml).decode('utf-8'))
+   stage='loader';need(d.get('modLoader')==('lowcodefml' if mid=='aeronautics_bundled' else 'javafml'))
+   stage='identity'
+   mods=d.get('mods',[])
+   def concrete(m):
+    v=m.get('version')
+    if v=='${file.jarVersion}':
+     mf=z.getinfo('META-INF/MANIFEST.MF');need(mf.file_size<=131072)
+     # Only an unambiguous main-section Implementation-Version is accepted.
+     section=z.read(mf).decode('utf-8').replace('\r\n','\n').split('\n\n',1)[0]
+     section=section.replace('\n ','')
+     values=[l.split(': ',1)[1] for l in section.splitlines() if l.startswith('Implementation-Version: ')]
+     need(len(values)==1);v=values[0]
+    return v
+   need(len([m for m in mods if m.get('modId')==mid and concrete(m)==version])==1)
+   stage='dependencies'
+   deps=d.get('dependencies',{}).get(mid,[]);need(isinstance(deps,list))
+   for entry in deps:
+    need(isinstance(entry,dict) and bool(re.fullmatch('[a-z0-9_]{2,64}',entry.get('modId','')))
+        and entry.get('side','BOTH') in ('CLIENT','SERVER','BOTH')
+        and isinstance(entry.get('versionRange',''),str))
+   # NeoForge validates version ranges/required dependency satisfaction at server load.
+   stage='dimensions'
+   dimensions=[]
+   for name in names:
+    m=re.fullmatch(r'data/([a-z0-9_.-]+)/dimension/([a-z0-9_./-]+)\.json',name)
+    if m:
+     need('..' not in m[2] and z.getinfo(name).file_size<=1048576)
+     need(isinstance(json.loads(z.read(name)),dict))
+     dimensions.append(m[1]+':'+m[2])
+   return dimensions,len(deps)
+ except Exception:
+  raise MetadataRefused(stage) from None
 
 def prefetch(lab,java):
  d=lab/'installed';d.mkdir()
@@ -230,12 +244,18 @@ def prefetch(lab,java):
  mods=lab/'core';mods.mkdir()
  dims=set();dependency_count=0;add_on_dims=set()
  for name,mid,version,size,h1,h512,url in PINS:
-  raw=fetch(url,'cdn.modrinth.com',64<<20)
-  need(len(raw)==size and digest_bytes(raw,'sha1')==h1 and digest_bytes(raw,'sha512')==h512)
-  p=mods/name;exclusive(p,raw)
-  try:ds,n=metadata(p,mid,version)
+  stage='download'
+  try:
+   raw=fetch(url,'cdn.modrinth.com',64<<20)
+   stage='integrity'
+   need(len(raw)==size and digest_bytes(raw,'sha1')==h1 and digest_bytes(raw,'sha512')==h512)
+   stage='staging';p=mods/name;exclusive(p,raw)
+   ds,n=metadata(p,mid,version)
+  except MetadataRefused as refused:
+   print(f'TLC_264 PREFLIGHT_REFUSED artifact={mid} stage={refused.stage}',flush=True)
+   raise
   except Exception:
-   print(f'TLC_264 PREFLIGHT_REFUSED artifact={mid}',flush=True)
+   print(f'TLC_264 PREFLIGHT_REFUSED artifact={mid} stage={stage}',flush=True)
    raise
   dims.update(ds);dependency_count+=n
   if mid in ('create_aeronauten','dimensional_sable'):add_on_dims.update(ds)
