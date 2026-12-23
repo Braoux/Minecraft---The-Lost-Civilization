@@ -37,7 +37,8 @@ def world_path(r,is_dir):
          (is_dir and len(parts)==1 and r in ('playerdata','advancements','stats')))
     if is_dir and r in ('playerdata','advancements','stats','datapacks','serverconfig','DIM1','DIM-1'):return
     if not is_dir and (r in OMIT or r in ('level.dat','level.dat_old','serverconfig/readme.txt')):return
-    if parts[0] in ('DIM1','DIM-1'):parts=parts[1:]
+    non_overworld=parts[0] in ('DIM1','DIM-1')
+    if non_overworld:parts=parts[1:]
     need(bool(parts))
     if is_dir:
         need((len(parts)==1 and parts[0] in ('data','entities','region','poi','sublevels')) or
@@ -45,6 +46,7 @@ def world_path(r,is_dir):
     else:
         need(len(parts)==2)
         kind,name=parts
+        need(not (non_overworld and kind=='sublevels'))
         need((kind=='data' and name in DAT) or
              (kind in ('entities','region','poi') and re.fullmatch(REG+r'\.mca',name)) or
              (kind=='sublevels' and re.fullmatch(REG+r'(?:\.slvlr|\.[0-9]{1,6}\.slvls)',name)))
