@@ -1,0 +1,224 @@
+name: 294 ordinary boat seed and cold one-shot
+on:
+  push:
+    branches: ['ci/294-naval-ordinary-seed-cold-quote-once']
+    paths: ['.github/workflows/naval294-ordinary-seed-cold-quote-once.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tlc-294-ordinary-seed-cold-quote-once
+  cancel-in-progress: false
+jobs:
+  seed-cold:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PIN: e11135a86a629a10fb5d9fbc8cbac5f142f7361c
+      SEALED: 'yes'
+      DEADLINE: '2026-12-23T19:00:00+00:00'
+      WRAPPER: .github/workflows/naval294-ordinary-seed-cold-quote-once.yml
+      RUNNER: tests/naval-player-host/seed_and_cold.py
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timezone, timedelta
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          def gate(p,e,now):
+              keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                    'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                    'GITHUB_REF':'refs/heads/ci/294-naval-ordinary-seed-cold-quote-once','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+              need(e.get('SEALED')=='yes' and all(e.get(k)==v for k,v in keys.items()))
+              pin=e.get('PIN',''); sha=e.get('GITHUB_SHA',''); deadline=e.get('DEADLINE','')
+              need(re.fullmatch('[a-f0-9]{40}',pin) and re.fullmatch('[a-f0-9]{40}',sha) and sha!=pin)
+              need(re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00',deadline))
+              try: expires=datetime.fromisoformat(deadline)
+              except ValueError: sys.exit('REFUSED: execution not armed')
+              need(now < expires <= now+timedelta(hours=1))
+              need(e.get('WRAPPER')=='.github/workflows/naval294-ordinary-seed-cold-quote-once.yml' and e.get('RUNNER')=='tests/naval-player-host/seed_and_cold.py')
+              need(isinstance(p,dict) and isinstance(p.get('repository'),dict) and isinstance(p.get('sender'),dict))
+              need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==pin and p.get('after')==sha
+                   and p['repository'].get('full_name')==e['GITHUB_REPOSITORY']
+                   and p['repository'].get('id')==1505696439
+                   and p['sender'].get('login')=='Braoux' and p['sender'].get('id')==41698399
+                   and all(p.get(k) is False for k in ('forced','created','deleted')))
+              commits=p.get('commits'); head=p.get('head_commit')
+              need(isinstance(commits,list) and len(commits)==1 and isinstance(head,dict) and isinstance(commits[0],dict))
+              expected=(sha,'ci(#294): arm ordinary boat seed and cold after namespace quote fix')
+              need(all((c.get('id'),c.get('message'))==expected for c in (head,commits[0])))
+              # Do not require absent event commit path arrays. Actual Git proves sole A.
+              return True
+          if __name__=='__main__':
+              try:
+                  with open(os.environ['GITHUB_EVENT_PATH'],'rb') as f:raw=f.read(1048577)
+                  need(len(raw)<=1048576)
+                  gate(json.loads(raw),os.environ,datetime.now(timezone.utc))
+              except (OSError,ValueError,TypeError,KeyError):
+                  sys.exit('REFUSED: execution not armed')
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove source pins and execute one ordinary seed then cold clone
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git log -1 --format=%B HEAD)" = 'ci(#294): arm ordinary boat seed and cold after namespace quote fix'
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          sha256sum --strict -c <<'PINS'
+          49970367011b15ce15b9c9ced09330d7541c961394f2eb031670d616a068e10c  tests/naval-player-host/seed_and_cold.py
+          e40ae73c5c4ad8af8f8b08c48d687ed9435de2d5ee9d9c7d7beb295553fe2ecd  tests/naval-player-host/compile_only.py
+          25ca12f9a2c7ce8a2105f55703150d050acd90c37c6e79a58a76162ed38a6234  tests/naval-player-host/naval_world_gate.py
+          fac74b2a55e1447f11451bd47cde54928601afb3730f80326d087dcfbb550293  tests/naval-player-host/Naval294SeedHost.java
+          8a4c1220c9cbd261f0d144b97db21e196bfd51324a6d20ce4d2a74aa08d3998a  tests/naval-player-host/neoforge.mods.toml
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f  tests/gametest-harness/check_naval294_348_abi.py
+          fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f  lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json
+          16decc1e84a28266ced38736760ac7c36e32890f169eed31a20ab925d6625c71  lab/playable/candidates/naval294/naval-deep-seas-3.4.8-profile.json
+          83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
+          PINS
+          test -n "$JAVA_HOME_21_X64"
+          "$JAVA_HOME_21_X64/bin/java" -version 2>&1 | grep -Eq 'version "21([.]|")'
+          test "$(id -u)" -ne 0
+          test "$(readlink -f "$RUNNER_TEMP")" = "$RUNNER_TEMP"
+          python3 -B - <<'PY'
+          import hashlib, os, re, shutil, signal, stat, subprocess, sys, tempfile, time
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          def need(v):
+              if not v: raise RuntimeError('wrapper refused')
+          def group_exists(pid):
+              try: os.killpg(pid,0); return True
+              except ProcessLookupError: return False
+              except PermissionError: return True
+          def no_lab_process(lab):
+              p=subprocess.run(['ps','-eo','pid=,args='],capture_output=True,timeout=10,check=True)
+              need(len(p.stdout)<=4<<20)
+              return os.fsencode(lab) not in p.stdout
+          def terminate_owned_group(proc):
+              for sig,wait in ((signal.SIGTERM,5),(signal.SIGKILL,3)):
+                  if not group_exists(proc.pid):break
+                  try:os.killpg(proc.pid,sig)
+                  except ProcessLookupError:break
+                  try:proc.wait(timeout=wait)
+                  except subprocess.TimeoutExpired:pass
+              proc.wait(timeout=2)
+              until=time.monotonic()+3
+              while group_exists(proc.pid) and time.monotonic()<until:time.sleep(.05)
+              need(not group_exists(proc.pid))
+          def arm_now(e,now):
+              need(e.get('SEALED')=='yes')
+              expires=datetime.fromisoformat(e['DEADLINE'])
+              need(expires.utcoffset()==timedelta(0) and now<expires<=now+timedelta(hours=1))
+          def bounded_read(path,cap):
+              st=path.lstat()
+              need(stat.S_ISREG(st.st_mode) and not path.is_symlink() and st.st_nlink==1 and st.st_size<=cap)
+              with path.open('rb') as f:raw=f.read(cap+1)
+              need(len(raw)==st.st_size)
+              return raw
+          def fixed_log_summary(lab):
+              source=[p for p in lab.iterdir() if re.fullmatch(r'tlc-naval294-station-[a-f0-9]{32}',p.name) and p.is_dir() and not p.is_symlink()]
+              if len(source)!=1:return
+              for mode,root in [('SEED',source[0]),('COLD',lab/'cold'/source[0].name)]:
+                  log=root/'naval-private.log'
+                  if not log.is_file() or log.is_symlink():continue
+                  raw=bounded_read(log,8<<20)
+                  marks=('HOST_NAMESPACE_LOOPBACK_ONLY','HOST_ARMED','HOST_INSTALL','HOST_ASSEMBLY','HOST_STOCK','SEED_PASS','COLD_PASS','HOST_REFUSED','HOST_DISABLED')
+                  for mark in marks:
+                      n=len(re.findall(rb'TLC_NAVAL294_'+mark.encode()+rb'(?:[ \r\n]|$)',raw))
+                      if n:print(f'TLC_NAVAL294_DIAG mode={mode} marker={mark} count={min(n,999)}')
+                  print(f'TLC_NAVAL294_DIAG mode={mode} stop={int(b"Stopping server" in raw)} save={int(b"All dimensions are saved" in raw)}')
+          def unknown_scope_summary(lab):
+              import importlib.util
+              spec=importlib.util.spec_from_file_location('exact_gate',Path(os.environ['RUNNER']).parent/'naval_world_gate.py')
+              gate=importlib.util.module_from_spec(spec);spec.loader.exec_module(gate)
+              roots=[p for p in lab.iterdir() if re.fullmatch(r'tlc-naval294-station-[a-f0-9]{32}',p.name) and p.is_dir() and not p.is_symlink()]
+              if len(roots)!=1:return
+              failures=0;entries=0
+              for mode,root in [('SEED',roots[0]),('COLD',lab/'cold'/roots[0].name)]:
+                  world=root/'tlc-naval294-station'
+                  if not world.is_dir() or world.is_symlink() or world.resolve()!=world:continue
+                  for parent,dirs,files in os.walk(world,followlinks=False,onerror=lambda _:need(False)):
+                      for n in dirs+files:
+                          entries+=1;need(entries<=8192)
+                          p=Path(parent)/n;rel=p.relative_to(world).as_posix()
+                          if p.is_symlink():continue
+                          reason=None
+                          try:
+                              if n in dirs:
+                                  if not gate.allowed_dir(rel):reason='WORLD_UNKNOWN_DIR'
+                              else:gate.family(rel)
+                          except gate.Refused as exc:
+                              if str(exc) in ('WORLD_UNKNOWN_DATA','WORLD_UNKNOWN_CONFIG','WORLD_UNKNOWN_SUBLEVELS','WORLD_UNKNOWN_FILE','WORLD_UNKNOWN_DIMENSION','WORLD_UNKNOWN_DATAPACK'):reason=str(exc)
+                          if reason is None:continue
+                          if failures>=12:return
+                          failures+=1
+                          # Only fixed reason and hash of relative name; generated unknown config/data
+                          # content hash is restricted to regular bounded files, no raw names/bytes.
+                          ph=hashlib.sha256(os.fsencode(rel)).hexdigest()
+                          st=p.lstat()
+                          if stat.S_ISREG(st.st_mode) and st.st_size<=65536 and reason in ('WORLD_UNKNOWN_CONFIG','WORLD_UNKNOWN_DATA'):
+                              raw=bounded_read(p,65536)
+                              print(f'TLC_NAVAL294_UNKNOWN mode={mode} reason={reason} name_sha256={ph} bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}')
+                          else:print(f'TLC_NAVAL294_UNKNOWN mode={mode} reason={reason} name_sha256={ph}')
+          def main():
+              temp=Path(os.environ['RUNNER_TEMP'])
+              lab=Path(tempfile.mkdtemp(prefix='tlc-naval294-seed.',dir=temp))
+              output=lab.with_name(lab.name+'.wrapper-private.log')
+              need(lab.resolve()==lab and lab.parent==temp and not list(lab.iterdir()))
+              proc=None
+              try:
+                  env={k:os.environ[k] for k in ('GITHUB_ACTIONS','RUNNER_ENVIRONMENT','GITHUB_REPOSITORY','GITHUB_ACTOR','GITHUB_TRIGGERING_ACTOR','GITHUB_RUN_ATTEMPT','RUNNER_TEMP','JAVA_HOME_21_X64')}
+                  env.update(TLC_NAVAL294_SEED_ARMED='yes',PATH='/usr/bin:/bin',LANG='C.UTF-8',HOME=str(lab))
+                  with output.open('xb') as f:
+                      arm_now(os.environ,datetime.now(timezone.utc))
+                      proc=subprocess.Popen([sys.executable,'-B',os.environ['RUNNER'],str(lab)],env=env,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+                      try:rc=proc.wait(timeout=1200)
+                      except subprocess.TimeoutExpired:
+                          terminate_owned_group(proc)
+                          # Any nested native group has its own 180s timeout and PID namespace.
+                          # There is no authority to signal an untracked process. Wait before cleanup.
+                          until=time.monotonic()+210
+                          while not no_lab_process(lab) and time.monotonic()<until:time.sleep(1)
+                          print('TLC_NAVAL294_WRAPPER_TIMEOUT',file=sys.stderr)
+                          raise RuntimeError('overall timeout') from None
+                  need(not group_exists(proc.pid) and no_lab_process(lab))
+                  print('TLC_NAVAL294_WRAPPER_PROCESS_GROUP_ABSENT')
+                  raw=bounded_read(output,1<<20)
+                  lines=raw.splitlines()
+                  fixed_log_summary(lab)
+                  if rc!=0:unknown_scope_summary(lab)
+                  allowed=(rb'TLC_NAVAL294_ABI_OK classes=10 noarg_input=1',rb'TLC_NAVAL294_WORLD_REFUSED reason=WORLD_[A-Z_]{1,60}',rb'TLC_NAVAL294_ORDINARY_STAGE_REFUSED mode=(?:SEED|COLD)',rb'TLC_NAVAL294_ORDINARY_SEED_NOT_PROVEN',rb'TLC_NAVAL294_ORDINARY_SEED_AND_COLD_PASS players=0 source_unchanged=1 release=0',rb'TLC_NAVAL294_EXPORT_SCOPE (?:SCOPED_NOT_RELEASED|HOLD)')
+                  for line in lines:
+                      if any(re.fullmatch(p,line) for p in allowed):print(line.decode('ascii'))
+                  need(rc==0 and lines.count(b'TLC_NAVAL294_ORDINARY_SEED_AND_COLD_PASS players=0 source_unchanged=1 release=0')==1)
+                  need(sum(x in lines for x in (b'TLC_NAVAL294_EXPORT_SCOPE SCOPED_NOT_RELEASED',b'TLC_NAVAL294_EXPORT_SCOPE HOLD'))==1)
+                  need((lab/'naval-seed-ready.json').is_file() and not (lab/'naval-seed-ready.json').is_symlink())
+                  print('TLC_NAVAL294_WRAPPER_PASS artifact=0 player_release=0')
+              finally:
+                  if proc is not None and (proc.poll() is None or group_exists(proc.pid)):
+                      terminate_owned_group(proc)
+                  if proc is None or (proc.poll() is not None and not group_exists(proc.pid) and no_lab_process(lab)):
+                      shutil.rmtree(lab)
+                      if output.exists():output.unlink()
+                  else:
+                      # Do not destroy a potentially live save. Disposable hosted runner
+                      # termination remains the final isolation boundary; no upload.
+                      print('TLC_NAVAL294_WRAPPER_CLEANUP_REFUSED',file=sys.stderr)
+                      raise RuntimeError('cleanup refused')
+          try:main()
+          except Exception:
+              print('TLC_NAVAL294_WRAPPER_NOT_PROVEN',file=sys.stderr)
+              raise SystemExit(2)
+          PY
