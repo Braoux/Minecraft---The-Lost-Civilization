@@ -154,6 +154,7 @@ public final class Aircraft407ReferenceTests {
             case "nonfinite actual prop" -> "PROP_VALUE";
             case "driven prop negative raw thrust not observed" -> "PROP_DRIVE";
             case "stopped channel not isolated" -> "PROP_STOP";
+            case "native kinetic clutch isolation refused" -> "COAST_RPM";
             case "idle body or yaw drift" -> "IDLE_DRIFT";
             case "actual takeoff not observed" -> "TAKEOFF";
             case "airborne movement not maintained" -> "HEIGHT";
@@ -565,6 +566,31 @@ public final class Aircraft407ReferenceTests {
         channelControl(h,r,RIGHT,right,new BlockPos(3,1,0));
         force(h,r,2,left);force(h,r,3,right);
     }
+    private static double kineticRpm(GameTestHelper h,Rig r,int i,boolean driven){
+        Object b=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
+        double rpm=abiNumber(b,"getSpeed",float.class);
+        must(h,Double.isFinite(rpm)&&(driven?Math.abs(rpm)>.1:rpm==0.0),"native kinetic clutch isolation refused");
+        return rpm;
+    }
+    private static void horizontalCoastRpm(GameTestHelper h,Rig r,boolean left,boolean right,int tick){
+        channelControl(h,r,LEFT,left,new BlockPos(-3,1,0));
+        channelControl(h,r,RIGHT,right,new BlockPos(3,1,0));
+        double l=kineticRpm(h,r,2,left),rr=kineticRpm(h,r,3,right);
+        System.out.println("TLC_AIR407_COAST_RPM tick="+tick+" left="+bounded(l)+" right="+bounded(rr));
+    }
+    private static void horizontalCoastSettled(GameTestHelper h,Rig r,boolean left,boolean right,int tick){
+        horizontalState(h,r,left,right);
+        NativeForce f=force(h,r,left?3:2,false);
+        System.out.println("TLC_AIR407_COAST_SETTLED tick="+tick+" rpm="+bounded(f.rpm)+" raw="+bounded(f.raw)+" scaled="+bounded(f.scaled));
+    }
+    private static void allCoastRpm(GameTestHelper h,Rig r,int tick){
+        channelControl(h,r,LIFT,false,new BlockPos(-1,2,0),new BlockPos(1,2,0));
+        channelControl(h,r,LEFT,false,new BlockPos(-3,1,0));
+        channelControl(h,r,RIGHT,false,new BlockPos(3,1,0));
+        String[] rpm=new String[4];
+        for(int i=0;i<4;i++)rpm[i]=bounded(kineticRpm(h,r,i,false));
+        System.out.println("TLC_AIR407_COAST_ALL_RPM tick="+tick+" rpm="+String.join(",",rpm));
+    }
     private static void assertDrive(GameTestHelper h,Rig r,boolean lift,boolean left,boolean right){
         channelControl(h,r,LIFT,lift,new BlockPos(-1,2,0),new BlockPos(1,2,0));
         channelControl(h,r,LEFT,left,new BlockPos(-3,1,0));
@@ -659,7 +685,7 @@ public final class Aircraft407ReferenceTests {
         return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
             +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment+" world_lift_up="+worldLiftUp+" world_lift_side="+worldLiftSide+" world_line_offset="+worldLineOffset+" phase_forward="+phaseForward;
     }
-    @GameTest(template="air407_reference_pad",timeoutTicks=300)
+    @GameTest(template="air407_reference_pad",timeoutTicks=316)
     public static void air407NativeControls(GameTestHelper h){
         final Rig r;
         try{r=assemble(h);}catch(Throwable x){
@@ -670,7 +696,7 @@ public final class Aircraft407ReferenceTests {
         final Sample[] baseline={null}, forwardStart={null}, turnStart={null}, reverseStart={null}, stopStart={null};
         final double[] turn={0};
         final int[] liftPulses={0}, stableDwell={0};
-        for(int t=20;t<=280;t+=2){
+        for(int t=20;t<=296;t+=2){
             final int tick=t;
             h.runAtTickTime(tick,()->{
              try{
@@ -700,9 +726,9 @@ public final class Aircraft407ReferenceTests {
                     System.out.println("TLC_AIR407_TAKEOFF");
                 }
                 // Bounded lab driver uses only the same actual lift switch; not an autopilot feature.
-                // Fixed predeclared 62..208 two-tick native lift switch window.
+                // Fixed predeclared 62..216 two-tick native lift switch window.
                 // Any excessive rise is a failed guard, not a compensating success.
-                if(tick>60&&tick<210){
+                if(tick>60&&tick<218){
                     double height=q.pos.y-baseline[0].pos.y;
                     must(h,height<=4,"lift pulse ceiling exceeded");
                     if(height>3&&!lever(h,r,LIFT)){setStopped(h,r,LIFT,true);liftPulses[0]++;}
@@ -727,26 +753,34 @@ public final class Aircraft407ReferenceTests {
                     turnStart[0]=q;setStopped(h,r,RIGHT,true);
                     System.out.println("TLC_AIR407_FORWARD tick=130 along="+bounded(progress));
                 }
-                if(tick==160)horizontalState(h,r,true,false);
-                if(tick==170){
+                if(tick==134)horizontalCoastRpm(h,r,true,false,134);
+                // Exact native .15 interpolation leaves .85^n residual.
+                // Kinetic isolation is proven early; maintain full geometry,
+                // pose and height checks throughout the bounded decay window.
+                if(tick==172)horizontalCoastSettled(h,r,true,false,172);
+                if(tick==174){
+                    horizontalState(h,r,true,false);
                     turn[0]=angle(q.yaw,turnStart[0].yaw);
                     must(h,Math.abs(turn[0])>=0.15,"differential heading change not observed");
                     reverseStart[0]=q;setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,false);
                     System.out.println("TLC_AIR407_FIRST_TURN");
                 }
-                if(tick==200)horizontalState(h,r,false,true);
-                if(tick==210){
+                if(tick==178)horizontalCoastRpm(h,r,false,true,178);
+                if(tick==216)horizontalCoastSettled(h,r,false,true,216);
+                if(tick==218){
+                    horizontalState(h,r,false,true);
                     double yaw=angle(q.yaw,reverseStart[0].yaw);
                     must(h,Math.abs(yaw)>=0.15&&Math.signum(yaw)!=Math.signum(turn[0]),"opposite heading change not observed");
                     setStopped(h,r,LIFT,true);setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,true);stopStart[0]=q;
                     System.out.println("TLC_AIR407_REVERSE_TURN");
                     System.out.println("TLC_AIR407_LIFT_PULSES count="+liftPulses[0]);
                 }
-                if(tick>=250){
+                if(tick==222)allCoastRpm(h,r,222);
+                if(tick>=266){
                     assertDrive(h,r,false,false,false);
-                    if(tick==250)stopStart[0]=q;
+                    if(tick==266)stopStart[0]=q;
                     else must(h,dist(q.pos,stopStart[0].pos)<0.5&&Math.abs(q.pos.y-stopStart[0].pos.y)<0.25&&Math.abs(angle(q.yaw,stopStart[0].yaw))<0.05,"stopped body did not settle");
-                    if(tick==280){
+                    if(tick==296){
                         must(h,Math.abs(q.pos.y-baseline[0].pos.y)<0.5,"low stationary center not observed");
                         System.out.println("TLC_AIR407_STOP_AND_SETTLE");h.succeed();
                     }
