@@ -7,6 +7,7 @@ on:
       - 'tools/atlas-corridor-contract.py'
       - 'tools/atlas-network-plan.py'
       - 'tools/atlas-observed-network.py'
+      - 'tools/shore-routes/**'
       - 'tools/atlas-drainage-review.py'
       - 'tests/test_atlas_drainage_review.py'
       - 'docs/design/atlas-drainage-review.md'
@@ -53,6 +54,7 @@ jobs:
       - run: python3 -B tests/test_atlas_corridor_contract.py
       - run: python3 -B tests/test_atlas_network_plan.py
       - run: python3 -B tests/test_atlas_observed_network.py
+      - run: python3 -B tools/shore-routes/test_check_shore_routes.py
       - run: python3 -B tests/test_atlas_trip_timing.py
       - run: python3 -B tests/test_atlas_seam_review.py
       - run: python3 -B tests/test_atlas_drainage_review.py
