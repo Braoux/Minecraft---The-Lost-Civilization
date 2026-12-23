@@ -42,7 +42,7 @@ def exercise(g,host_toml,orchestr=None):
  no("smoke real player",lambda:g.parse_smoke(raw(smoke+["joined the game"]),0,A))
  no("smoke normal ready",lambda:g.parse_smoke(raw(smoke+["TLC_RAIL_PLAYER_HOST_READY"]),0,A))
  no("smoke rc",lambda:g.parse_smoke(raw(smoke),124,A))
- for n in ("level.dat","session.lock","region/r.0.-1.mca","DIM1/poi/r.0.0.mca","data/sable.dat","serverconfig/create-server.toml",g.SERVERCONFIG_NOTICE,*g.PACK):
+ for n in ("level.dat","session.lock","region/r.0.-1.mca","DIM1/poi/r.0.0.mca","data/sable.dat",g.SERVERCONFIG_NOTICE,*g.PACK):
   ok("allowed world "+n,lambda n=n:g.world_allowed(n))
  for n in ("../escape","a/../../escape","C:/secret","playerdata/a.dat","foo/advancements/a.json","region/CON.mca","a/COM1.txt","world/trailing.","logs/latest.log"):
   no("unsafe name "+n,lambda n=n:g.safe_name(n))
@@ -134,7 +134,10 @@ def exercise(g,host_toml,orchestr=None):
  with patch.object(g,"sha",lambda _b:g.SERVERCONFIG_NOTICE_SHA):
   ok("notice length and digest exact synthetic",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"*469))
   no("notice length independently required",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"*468))
- no("existing config secret guard preserved",lambda:g.verify_world_member("serverconfig/create-server.toml",b"token = secret"))
+ for name in ("serverconfig/create-server.toml","serverconfig/neoforge-server.toml","serverconfig/custom.toml","DIM-1/serverconfig/create-server.toml","DIM1/serverconfig/create-server.toml"):
+  ok("per-world TOML path refused "+name,lambda name=name:not g.world_allowed(name))
+  for content in (b"",b"enabled = true",b'api_key="abc"',b'token="foo"'):
+   no("per-world TOML bytes refused "+name,lambda name=name,content=content:g.verify_world_member(name,content))
  # Same quantitative marker trace as the actual 51315068753 output, anonymous UUIDs.
  trace=[l.replace("signal=0 rail=0 actor=0","signal=1 rail=1 actor=0").replace("19.00000 terminal_x=220.50000","18.52100 terminal_x=220.02100").replace("ticks=65","ticks=81") for l in marks]
  ok("actual marker trace shape (redacted, not complete native log)",lambda:g.parse_proof(raw(trace),0)==A)
