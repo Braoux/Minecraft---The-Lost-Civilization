@@ -1,0 +1,32 @@
+name: Neutral discovery lab (offline only)
+on:
+  push:
+    paths:
+      - 'tests/neutral-discovery-lab/**'
+      - 'tests/weather-lab/native_weather.py'
+      - 'tests/weather-lab/parse_weather.py'
+      - 'tests/weather-lab/weather_archive.py'
+      - 'tests/rail-station-native/run.py'
+      - 'runtime/expedition-core/**'
+      - '.github/workflows/neutral-discovery-lab-offline.yml'
+  pull_request:
+    paths:
+      - 'tests/neutral-discovery-lab/**'
+      - 'tests/weather-lab/native_weather.py'
+      - 'tests/weather-lab/parse_weather.py'
+      - 'tests/weather-lab/weather_archive.py'
+      - 'tests/rail-station-native/run.py'
+      - 'runtime/expedition-core/**'
+      - '.github/workflows/neutral-discovery-lab-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/neutral-discovery-lab/test_native_neutral_compile.py
+      - run: python3 -B tests/neutral-discovery-lab/test_parse_neutral.py
