@@ -1,7 +1,7 @@
 import hashlib, collections
 from pathlib import Path
 s=Path(__file__).with_name("RailStationPlayerHost.java").read_text(encoding="utf-8")
-assert hashlib.sha256(s.encode()).hexdigest()=="261180219397340b07dff4247471a6b91c35288f9e209f052882bb77f5689a14"
+assert hashlib.sha256(s.encode()).hexdigest()=="5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3"
 print(hashlib.sha256(s.encode()).hexdigest(),len(s.encode()))
 halo={(x,y,z) for x in range(198,227) for y in range(69,75) for z in range(-5,6)}
 owned={(x,y,z) for x in range(197,228) for y in range(68,73) for z in range(-6,7) if y==68 or x in (197,227) or z in (-6,6)}
@@ -75,3 +75,42 @@ assert 'if(!(p.position().distanceToSqr(pos)<=1e-12)||!safeDestination(pos,p,p.g
 assert 'p.connection.disconnect(Component.literal("Transfert non vérifié, laboratoire arrêté."))' in s
 assert 'if(zone==null||!inside(zone,body)' in s
 print("PASS 12 independent body/footprint/margin refusal models and exact native API call/ordering checks; native collision/player behavior not executed")
+
+# Independent closed-vs-player admission matrix (not a real authenticated client).
+def gate(smoke,port,ip,wl,players,maxplayers,seal,other=False,old=False,complete=False,ops=0,status=False,jmx=False,auth=True,enforced=True):
+ if not auth or not enforced or ops or other or complete:return False
+ if smoke:
+  return (port,ip,wl,players,maxplayers,seal,old,status,jmx)==(0,"127.0.0.1",0,0,1,"SMOKE",False,False,False)
+ return port==25565 and ip=="0.0.0.0" and 1<=wl<=4 and maxplayers==4 and seal=="PLAYER"
+assert gate(True,0,"127.0.0.1",0,0,1,"SMOKE")
+assert gate(False,25565,"0.0.0.0",1,1,4,"PLAYER")
+assert gate(False,25565,"0.0.0.0",4,0,4,"PLAYER",old=True)
+assert not gate(True,0,"127.0.0.1",1,0,1,"SMOKE")
+assert not gate(True,0,"127.0.0.1",0,1,1,"SMOKE")
+assert not gate(True,25565,"127.0.0.1",0,0,1,"SMOKE")
+assert not gate(True,0,"0.0.0.0",0,0,1,"SMOKE")
+assert not gate(True,0,"127.0.0.1",0,0,4,"SMOKE")
+assert not gate(True,0,"127.0.0.1",0,0,1,"PLAYER")
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",other=True)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",old=True)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",complete=True)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",ops=1)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",status=True)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",jmx=True)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",auth=False)
+assert not gate(True,0,"127.0.0.1",0,0,1,"SMOKE",enforced=False)
+assert not gate(False,25565,"0.0.0.0",0,0,4,"PLAYER")
+assert not gate(False,25565,"0.0.0.0",1,0,4,"SMOKE")
+assert 'private final boolean smoke=Boolean.getBoolean(P+"smoke")' in s
+assert 'props.serverPort==(smoke?0:25565)' in s and 'expectedIp=smoke?"127.0.0.1":"0.0.0.0"' in s
+assert 'smoke?!props.enableStatus&&!props.enableJmxMonitoring&&players.getWhiteListNames().length==0&&players.getPlayerCount()==0&&level.players().isEmpty()' in s
+assert 'String seal=smoke?".rail-player-host-smoke-seal":".rail-player-host-seal"' in s
+assert 'must(!exists(smoke?".rail-player-host-seal":".rail-player-host-smoke-seal")&&!exists(".smoke-complete"))' in s
+assert 'if(smoke)must(!exists(".hub-ready")&&!exists(".safety-ready"))' in s
+assert 'if(smoke){p.connection.disconnect(Component.literal("Smoke fermé sans joueurs."));if(scoped)disable();return;}' in s
+assert 'if(smoke){e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS)' in s
+assert 'if(smoke)System.out.printf("TLC_RAIL_PLAYER_HOST_SMOKE_READY' in s
+assert 'else System.out.println("TLC_RAIL_PLAYER_HOST_READY")' in s
+assert 'must(smokeSamples==0||fresh);safety(false);hub(false)' in s
+assert s.index('save();journal(".smoke-complete"')<s.index('TLC_RAIL_PLAYER_HOST_SMOKE_PASS')
+print("PASS 19 closed/player mode matrix cases and source gating/order checks (not native runtime)")

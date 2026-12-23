@@ -66,7 +66,9 @@ public final class RailStationPlayerHost {
     private final Set<ChunkPos> held=new HashSet<>();
     private DedicatedServer server; private ServerLevel level; private Path root;
     private UUID cartId,resetter; private String nonce;
-    private boolean scoped,ready,heldReleased,failed;
+    private final boolean smoke=Boolean.getBoolean(P+"smoke");
+    private boolean scoped,ready,heldReleased,failed,smokeComplete;
+    private int smokeSamples;
     private int startupTicks,stable,lastTick=-1,lastPosts,cartPosts;
     private long lastPostTime=-1,lastSampleTime=-1;
     private ResetWindow resetWindow;
@@ -84,9 +86,12 @@ public final class RailStationPlayerHost {
     private void guard(){
         must(server.isSameThread()&&server.usesAuthentication());
         var props=server.getProperties(); var players=server.getPlayerList();
-        must(WORLD.equals(props.levelName)&&props.serverPort==25565&&"0.0.0.0".equals(props.serverIp)&&"0.0.0.0".equals(server.getLocalIp())&&!props.enableRcon&&!props.enableQuery&&props.enforceWhitelist
-            &&players.isUsingWhitelist()&&players.getWhiteListNames().length>=1&&players.getWhiteListNames().length<=4
-            &&players.getOps().getUserList().length==0&&props.maxPlayers==4&&level.getSeed()==SEED
+        String expectedIp=smoke?"127.0.0.1":"0.0.0.0";
+        must(WORLD.equals(props.levelName)&&props.serverPort==(smoke?0:25565)&&expectedIp.equals(props.serverIp)&&expectedIp.equals(server.getLocalIp())&&!props.enableRcon&&!props.enableQuery&&props.enforceWhitelist
+            &&players.isUsingWhitelist()&&players.getOps().getUserList().length==0
+            &&props.maxPlayers==(smoke?1:4)&&level.getSeed()==SEED
+            &&(smoke?!props.enableStatus&&!props.enableJmxMonitoring&&players.getWhiteListNames().length==0&&players.getPlayerCount()==0&&level.players().isEmpty()
+                    :players.getWhiteListNames().length>=1&&players.getWhiteListNames().length<=4)
             &&"minecraft:overworld".equals(level.dimension().location().toString())
             &&level.getChunkSource().getGenerator() instanceof FlatLevelSource&&level.getForcedChunks().isEmpty()
             &&mod("minecraft","1.21.1")&&mod("neoforge","21.1.268")&&mod("create","6.0.10")
@@ -130,8 +135,13 @@ public final class RailStationPlayerHost {
                 &&root.getFileName().toString().equals(WORLD+"-"+nonce));
             Path world=root.resolve(WORLD);
             must(world.toRealPath().equals(world)&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(world));
-            var proof=exactText(root.resolve(".rail-player-host-seal"),160).split("\\n",-1);
-            must(proof.length==4&&proof[0].equals("TLC_RAIL_PLAYER_HOST_V1")&&proof[1].equals(nonce)&&proof[3].isEmpty());
+            // Distinct fresh staging authority; a closed CI world can never become a player world.
+            String seal=smoke?".rail-player-host-smoke-seal":".rail-player-host-seal";
+            String expectedSeal=smoke?"TLC_RAIL_PLAYER_HOST_SMOKE_V1":"TLC_RAIL_PLAYER_HOST_V1";
+            must(!exists(smoke?".rail-player-host-seal":".rail-player-host-smoke-seal")&&!exists(".smoke-complete"));
+            if(smoke)must(!exists(".hub-ready")&&!exists(".safety-ready"));
+            var proof=exactText(root.resolve(seal),160).split("\\n",-1);
+            must(proof.length==4&&proof[0].equals(expectedSeal)&&proof[1].equals(nonce)&&proof[3].isEmpty());
             cartId=UUID.fromString(proof[2]);must(cartId.toString().equals(proof[2])&&!cartId.equals(new UUID(0,0)));
             must(exactText(root.resolve(".tlc-rail-station-290-proof"),96).equals("TLC_RAIL_STATION_290_V1\n"+nonce+"\n")
                 &&exactText(root.resolve(".attempt-consumed"),64).equals("ONE EXACT RAIL INSTALL ATTEMPT\n")
@@ -351,6 +361,7 @@ public final class RailStationPlayerHost {
     }
     private void login(PlayerEvent.PlayerLoggedInEvent e){
         if(!(e.getEntity() instanceof ServerPlayer p))return;
+        if(smoke){p.connection.disconnect(Component.literal("Smoke fermé sans joueurs."));if(scoped)disable();return;}
         if(!scoped||failed||!ready||resetter!=null){p.connection.disconnect(Component.literal("Laboratoire non prêt ou occupé."));return;}
         try{guard();must(liveChunks());if(!auth(p)){p.connection.disconnect(Component.literal("Accès laboratoire refusé."));return;}
             if(!destinationFree(HUB_ARRIVAL,p)){p.connection.disconnect(Component.literal("Hub occupé, reconnecte-toi quand il est libre."));return;}
@@ -359,7 +370,10 @@ public final class RailStationPlayerHost {
         }catch(Exception f){p.connection.disconnect(Component.literal("Admission laboratoire refusée."));disable();}
     }
     private void click(PlayerInteractEvent.RightClickBlock e){
-        if(!scoped||!(e.getEntity() instanceof ServerPlayer p)||p.level()!=level)return;
+        if(!(e.getEntity() instanceof ServerPlayer p))return;
+        if(smoke){e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+            p.connection.disconnect(Component.literal("Smoke fermé sans interactions."));if(scoped)disable();return;}
+        if(!scoped||p.level()!=level)return;
         var pos=e.getPos();if(!pos.equals(HUB_SIGN)&&!pos.equals(RESET_SIGN)&&!pos.equals(RECOVERY_BLOCK))return;
         e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
         if(e.getHand()!=InteractionHand.MAIN_HAND||!ready||failed||resetter!=null)return;
@@ -403,19 +417,34 @@ public final class RailStationPlayerHost {
         if(entity.level()==level&&entity.getUUID().equals(cartId)){cartPosts++;lastPostTime=level.getGameTime();}
     }
     private void tick(ServerTickEvent.Post e){
-        if(!scoped||failed||e.getServer()!=server)return;
+        if(!scoped||failed||smokeComplete||e.getServer()!=server)return;
         try{
             guard();if(!ready){
                 must(++startupTicks<=600&&server.getPlayerList().getPlayerCount()==0);
                 if(!liveChunks())return;
                 layout(false);var c=cart();must(c.getPassengers().isEmpty()&&parked(c)&&intersecting().size()==1&&intersecting().get(0)==c);
                 safety(!exists(".safety-ready"));hub(!exists(".hub-ready"));ready=true;
-                System.out.println("TLC_RAIL_PLAYER_HOST_READY");return;
+                if(smoke)System.out.printf("TLC_RAIL_PLAYER_HOST_SMOKE_READY uuid=%s safety=739 hub=1 players=0%n",cartId);
+                else System.out.println("TLC_RAIL_PLAYER_HOST_READY");return;
             }
             must(liveChunks());var c=cart();long now=level.getGameTime();
             boolean fresh=lastSampleTime>=0&&now==lastSampleTime+1&&c.tickCount==lastTick+1
                 &&cartPosts==lastPosts+1&&lastPostTime==now;
             lastSampleTime=now;lastTick=c.tickCount;lastPosts=cartPosts;
+            if(smoke){
+                // Fresh closed stage only: no dispatch, no reset, actual entity Post+tick continuity.
+                must(server.getPlayerList().getPlayerCount()==0&&resetter==null&&c.getPassengers().isEmpty()
+                    &&parked(c)&&intersecting().size()==1&&intersecting().get(0)==c
+                    &&!leverPowered()&&!startPowered()&&!level.hasNeighborSignal(START));
+                must(smokeSamples==0||fresh);safety(false);hub(false);
+                if(++smokeSamples==21){
+                    save();journal(".smoke-complete","SMOKE "+cartId+"\n");release();
+                    smokeComplete=true;ready=false;
+                    System.out.printf("TLC_RAIL_PLAYER_HOST_SMOKE_PASS uuid=%s idle_samples=21 game_span=20 entity_tick_span=20 entity_post_span=20 clean_saved=1 players=0 player_dispatch=0%n",cartId);
+                    server.halt(false);
+                }
+                return;
+            }
             stable=fresh&&terminal(c)?Math.min(stable+1,21):0;
             if(resetter==null)return;
             var p=server.getPlayerList().getPlayer(resetter);
