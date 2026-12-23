@@ -4,17 +4,17 @@ import re,sys
 from pathlib import Path
 MAX_LOG=16<<20
 PREFIX="TLC_AIR407_"
-MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","LIFT_SETTING_32","CONVENTION_352","BALANCE_IDLE","LEVITITE_BALANCE","LIFT_REQUESTED","BALANCE_ACTIVE","FORCE_UP","PREFORWARD_DWELL","TAKEOFF","FORCE_NORTH","FORWARD","FIRST_TURN","REVERSE_TURN","LIFT_PULSES","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
+MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","LIFT_SETTING_32","CONVENTION_352","BALANCE_IDLE","LEVITITE_BALANCE","LIFT_REQUESTED","BALANCE_ACTIVE","FORCE_UP","PREFORWARD_DWELL","TAKEOFF","FORCE_NORTH","FORWARD_PROGRESS","FORWARD","FIRST_TURN","REVERSE_TURN","LIFT_PULSES","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
 ISOLATION=PREFIX+"NETPID_LOOPBACK_ONLY"
 # Log messages may be bare stdout or Minecraft's STDOUT logger. No substring
 # matches in arbitrary exception text. Exact source markers contain no user data.
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_=,. -]+)$")
-GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","PRE_FORWARD_PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","PROP_DIRECTION","SCALED_THRUST","MASS_BALANCE","BALANCE_MASS","BALANCE_LOCAL_UNIT","BALANCE_WORLD_DIRECTION","BALANCE_WORLD_OFFSET","LEVITITE_BALANCE","OTHER_GUARD","ABI_OR_OTHER"])
+GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","PRE_FORWARD_PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FORWARD_DIRECTION","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","PROP_DIRECTION","SCALED_THRUST","MASS_BALANCE","BALANCE_MASS","BALANCE_LOCAL_UNIT","BALANCE_WORLD_DIRECTION","BALANCE_WORLD_OFFSET","LEVITITE_BALANCE","OTHER_GUARD","ABI_OR_OTHER"])
 VALUE=r"(?:NA|-?\d{1,6}\.\d{4})"
 QUAD=VALUE+r"(?:,"+VALUE+r"){3}"
-FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") scaled=("+QUAD+r") airflow=("+QUAD+r") pressure=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r") mass=("+VALUE+r") com_dx=("+VALUE+r") com_dz=("+VALUE+r") com_offset=("+VALUE+r") com_y=("+VALUE+r") pitch_y=("+VALUE+r") angular_x=("+VALUE+r") angular_y=("+VALUE+r") angular_z=("+VALUE+r") horizontal_moment_x=("+VALUE+r") world_lift_up=("+VALUE+r") world_lift_side=("+VALUE+r") world_line_offset=("+VALUE+r")")
+FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") scaled=("+QUAD+r") airflow=("+QUAD+r") pressure=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r") mass=("+VALUE+r") com_dx=("+VALUE+r") com_dz=("+VALUE+r") com_offset=("+VALUE+r") com_y=("+VALUE+r") pitch_y=("+VALUE+r") angular_x=("+VALUE+r") angular_y=("+VALUE+r") angular_z=("+VALUE+r") horizontal_moment_x=("+VALUE+r") world_lift_up=("+VALUE+r") world_lift_side=("+VALUE+r") world_line_offset=("+VALUE+r") phase_forward=("+VALUE+r")")
 FAIL_VERDICT=PREFIX+"NATIVE_VERDICT passed=0 failed=1"
-PULSE=re.compile(r"TLC_AIR407_LIFT_PULSES count=(0|[1-9]|[1-5][0-9]|6[0-4])")
+PULSE=re.compile(r"TLC_AIR407_LIFT_PULSES count=(0|[1-9]|[1-6][0-9]|7[0-4])")
 SETUP=re.compile(r"TLC_AIR407_SETUP_REFUSED gate=([A-Z_]+)")
 PAIR=r"(-?\d{1,6}\.\d{4}),(-?\d{1,6}\.\d{4})"
 FORCE=re.compile(r"TLC_AIR407_FORCE_(UP|NORTH) rpm="+PAIR+r" raw="+PAIR+r" scaled="+PAIR+r" airflow="+PAIR+r" pressure="+PAIR)
@@ -22,7 +22,14 @@ FORCE=re.compile(r"TLC_AIR407_FORCE_(UP|NORTH) rpm="+PAIR+r" raw="+PAIR+r" scale
 BALANCE=re.compile(r"TLC_AIR407_BALANCE_(IDLE|ACTIVE) mass=(\d{1,6}\.\d{4}) dx=(-?\d{1,6}\.\d{4}) dz=(-?\d{1,6}\.\d{4}) offset=(\d{1,6}\.\d{4}) direction_up=(\d{1,6}\.\d{4}) world_offset=(\d{1,6}\.\d{4}) world_side=(\d{1,6}\.\d{4})")
 DWELL=re.compile(r"TLC_AIR407_PREFORWARD_DWELL samples=([3-6]) com_y=(\d{1,2}\.\d{4}) horizontal_arm_y=(-?\d{1,2}\.\d{4})")
 LEVITITE=re.compile(r"TLC_AIR407_LEVITITE_BALANCE cells=4 com_y=(\d{1,2}\.\d{4}) centroid_y=(\d{1,2}\.\d{4}) above_com=(\d{1,2}\.\d{4}) offset=(\d{1,6}\.\d{4})")
+PROGRESS=re.compile(r"TLC_AIR407_FORWARD_PROGRESS tick=110 along=(-?\d{1,6}\.\d{4})")
+FORWARD_DISTANCE=re.compile(r"TLC_AIR407_FORWARD tick=130 along=(-?\d{1,6}\.\d{4})")
 def normalize(mark):
+    if m:=FORWARD_DISTANCE.fullmatch(mark):
+        if .5<=float(m[1])<=100000:return PREFIX+"FORWARD"
+    if m:=PROGRESS.fullmatch(mark):
+        if .02<=float(m[1])<=100000:return PREFIX+"FORWARD_PROGRESS"
+
     if m:=LEVITITE.fullmatch(mark):
         cy,centroid,gap,offset=map(float,m.groups())
         if 0<=cy<=4 and abs(centroid-2.5)<=.0001 and gap>=.25 and abs(gap-(centroid-cy))<=.0002 and 0<=offset<=.20:return PREFIX+"LEVITITE_BALANCE"
@@ -45,6 +52,7 @@ def normalize(mark):
             and all(0<x<=1 for x in v[6:8])
             and all(0<x<=100000 for x in v[8:10])):
             return PREFIX+"FORCE_"+m[1]
+    if mark in (PREFIX+"FORWARD_PROGRESS",PREFIX+"FORWARD"):return "INVALID_FORWARD_MARKER"
     return mark
 def forces_present(raw):
     marks=[]
@@ -86,7 +94,7 @@ def diagnostic(raw):
     i,m,mark=rows[0]
     if m is None or not 1<=i<len([ISOLATION,*MARKS]) or seen[:i]!=[ISOLATION,*MARKS][:i] or seen[i+1:] not in ([],[FAIL_VERDICT]):return None
     tick=int(m[1])
-    if not 20<=tick<=260 or tick%2 or m[2] not in GATES:return None
+    if not 20<=tick<=280 or tick%2 or m[2] not in GATES:return None
     vals=[v for part in m.groups()[4:] for v in part.split(",") if v!="NA"]
     if any(abs(float(v))>100000 for v in vals):return None
     return mark
@@ -128,7 +136,7 @@ def main(path,rc):
     if ok:
         for line in raw.decode("utf-8").splitlines():
             mark=line if line.startswith(PREFIX) else (m.group(1) if (m:=LOGGER.fullmatch(line)) else "")
-            if (BALANCE.fullmatch(mark) or DWELL.fullmatch(mark) or LEVITITE.fullmatch(mark)) and normalize(mark) in (PREFIX+"BALANCE_IDLE",PREFIX+"BALANCE_ACTIVE",PREFIX+"PREFORWARD_DWELL",PREFIX+"LEVITITE_BALANCE"):print(mark)
+            if (BALANCE.fullmatch(mark) or DWELL.fullmatch(mark) or LEVITITE.fullmatch(mark) or PROGRESS.fullmatch(mark) or FORWARD_DISTANCE.fullmatch(mark)) and normalize(mark) in (PREFIX+"BALANCE_IDLE",PREFIX+"BALANCE_ACTIVE",PREFIX+"PREFORWARD_DWELL",PREFIX+"LEVITITE_BALANCE",PREFIX+"FORWARD_PROGRESS",PREFIX+"FORWARD"):print(mark)
         for row in forces_present(raw):print(row)
         print(f"TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 lift_vertical_rpm=32 horizontal_rpm=16 polarity_reversed=4 balanced_geometry=1 lift_pulses={actual_pulses(raw)} ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
         return 0
