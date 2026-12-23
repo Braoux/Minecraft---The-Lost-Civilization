@@ -359,7 +359,7 @@ public final class Naval294ClearanceTests {
                 h.assertTrue(be!=null && be.getClass().getName().equals("com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"),"unexpected exact engine BE");
                 var fuel=(SimpleContainer)call(be,"getFuelSlot");
                 h.assertTrue(fuel.isEmpty() && !(boolean)call(be,"hasDriver") && !(boolean)call(be,"hasFuel")
-                        && Math.abs(interpolated(be,"getThrottle"))<=0.001 && Math.abs(interpolated(be,"getSteer"))<=0.001,
+                        && Math.abs(number(be,"getThrottle"))<=0.001 && Math.abs(number(be,"getSteer"))<=0.001,
                         "unexpected fuel/driver/input state");
             }
         }
@@ -448,13 +448,6 @@ public final class Naval294ClearanceTests {
     private static Object call(Object o,String m){
         try{return o.getClass().getMethod(m).invoke(o);}
         catch(ReflectiveOperationException e){throw new IllegalStateException("Pinned API missing: "+m,e);}
-    }
-    private static double interpolated(Object o,String m){
-        try {
-            double v=((Number)o.getClass().getMethod(m,float.class).invoke(o,1.0f)).doubleValue();
-            if(!Double.isFinite(v))throw new IllegalStateException("non-finite pinned input measurement");
-            return v;
-        } catch(ReflectiveOperationException e){throw new IllegalStateException("Pinned input API missing: "+m,e);}
     }
     private static double number(Object o,String m){
         double v=((Number)call(o,m)).doubleValue();
