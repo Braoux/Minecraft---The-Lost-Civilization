@@ -7,8 +7,8 @@ BASE=Path(__file__).resolve().parent
 def exercise():
  nonce="0"*32;ident="12345678-1234-4234-8234-123456789abc"
  p=m.PREFIX;iso=p+"HOST_NAMESPACE_LOOPBACK_ONLY"
- seed=[iso,p+"HOST_ARMED mode=SEED tickets=16",p+"HOST_INSTALL guard=18060 solids=2319 waters=6003 hull=58",p+"HOST_ASSEMBLY hull=58 seats=3 engine=1 source_empty=58",p+"HOST_STOCK coal=8 cap=2 disabled=1",p+"SEED_PASS uuid="+ident+" hull=58 seats=3 signs=3 coal=8 cap=2 disabled=1 idle=20 players=0"]
- cold=[iso,p+"HOST_ARMED mode=COLD tickets=16",p+"COLD_PASS uuid="+ident+" idle=20 players=0"]
+ seed=[iso,p+"HOST_ARMED mode=SEED tickets=16",p+"HOST_INSTALL guard=18060 solids=2319 waters=6003 hull=58",p+"HOST_ASSEMBLY hull=58 seats=3 engine=1 source_empty=58",p+"HOST_STOCK coal=8 cap=2 disabled=1",p+"SEED_PASS uuid="+ident+" hull=58 seats=3 signs=3 coal=8 cap=2 disabled=1 idle=20 players=0","Stopping server","All dimensions are saved"]
+ cold=[iso,p+"HOST_ARMED mode=COLD tickets=16",p+"COLD_PASS uuid="+ident+" idle=20 players=0","Stopping server","All dimensions are saved"]
  n=0
  def run(lines,mode,ok,rc=0):
   nonlocal n
@@ -19,13 +19,14 @@ def exercise():
   n+=1
  for rows,mode in ((seed,'SEED'),(cold,'COLD')):
   run(rows,mode,True)
+  run(rows[:-3]+['All dimensions are saved']+rows[-3:],mode,True)
   for i in range(len(rows)):
    run(rows[:i]+rows[i+1:],mode,False)
    run(rows[:i]+[rows[i]]+rows[i:],mode,False)
    if i+1<len(rows):run(rows[:i]+rows[i:i+2][::-1]+rows[i+2:],mode,False)
   run(rows,mode,False,rc=1);run(rows+[p+"HOST_REFUSED phase=WAIT"],mode,False)
   run(rows+["some player joined the game"],mode,False);run(rows+["some player logged in with entity id"],mode,False)
-  q=rows.copy();q[-1]=q[-1].replace(ident,'00000000-0000-0000-0000-000000000000');run(q,mode,False)
+  q=rows.copy();q[-3]=q[-3].replace(ident,'00000000-0000-0000-0000-000000000000');run(q,mode,False)
  run(cold,'SEED',False);run(seed,'COLD',False);run(seed,'PLAYER',False)
  props=m.props()
  assert props['server-ip']=='127.0.0.1' and props['server-port']=='0' and props['online-mode']=='true' and props['max-players']=='1'

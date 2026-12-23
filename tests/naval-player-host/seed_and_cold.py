@@ -4,6 +4,7 @@ No artifact upload, no player, no campaign. Output is a private staging checkpoi
 import hashlib,importlib.util,json,math,os,re,resource,secrets,shutil,signal,subprocess,sys,time,uuid
 from pathlib import Path
 import compile_only as c
+import naval_world_gate as gate
 r=c.r
 WORLD="tlc-naval294-station"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
@@ -89,6 +90,10 @@ def parse(raw,rc,mode):
     r.need(len(marks)==len(fixed)+1 and marks[:-1]==fixed)
     m=re.fullmatch(pat,marks[-1]);r.need(m is not None)
     ident=m[1];r.need(uuid.UUID(ident).int!=0 and str(uuid.UUID(ident))==ident)
+    stops=[i for i,l in enumerate(lines) if b"Stopping server" in l]
+    r.need(len(stops)==1 and stops[0]>max(candidates))
+    saves=[i for i,l in enumerate(lines) if b"All dimensions are saved" in l and i>stops[0]]
+    r.need(len(saves)==1)
     return ident
 def run(root,nonce,java,mode):
     cmd=['timeout','--kill-after=10s','180s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
@@ -111,10 +116,7 @@ def run(root,nonce,java,mode):
     except Exception:
         # Fixed category only; never export raw logs or a partially accepted marker.
         print("TLC_NAVAL294_ORDINARY_STAGE_REFUSED mode="+mode,flush=True);raise
-def world_index(root):
-    w=r.index(root/WORLD)
-    r.need('level.dat' in w and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in w))
-    return w
+def world_index(root,expect_lock=True):return gate.snapshot(root/WORLD,expect_lock)
 def proof_data(root,nonce,ident):
     f=root/'.naval-seed-proof';r.need(f.is_file() and not f.is_symlink() and f.stat().st_size<=256)
     body=f.read_text(encoding="ascii").splitlines()
@@ -145,7 +147,8 @@ def main(lab):
     for name in a.PIN:a.pinned(source/'mods'/name,name)
     r.need(r.sha(source/'mods'/host.name)==host_hash and r.index(source/'libraries',900<<20)==lib)
     parent=lab/'cold';parent.mkdir();cold=mkdir_root(parent,nonce,d,mods,host,a)
-    shutil.copytree(source/WORLD,cold/WORLD);r.need(world_index(cold)==world)
+    gate.clone_without_lock(source/WORLD,cold/WORLD,world)
+    r.need(world_index(cold,False)==gate.without_lock(world))
     r.exclusive(cold/'.naval-seed-attempt',b'ONE EXACT NAVAL294 INSTALL ATTEMPT\n')
     r.exclusive(cold/'.naval-seed-proof',proof);r.exclusive(cold/'.naval-cold-seal',f'TLC_NAVAL294_COLD_V1\n{nonce}\n{ident}\n'.encode())
     r.need(run(cold,nonce,java,'COLD')==ident)
@@ -153,11 +156,21 @@ def main(lab):
     for name in a.PIN:a.pinned(cold/'mods'/name,name)
     r.need(r.sha(cold/'mods'/host.name)==host_hash and r.index(cold/'libraries',900<<20)==lib)
     r.need(world_index(source)==world and proof_data(source,nonce,ident)==proof and (source/'.naval-seed-attempt').read_bytes()==b'ONE EXACT NAVAL294 INSTALL ATTEMPT\n')
-    manifest={'schema':1,'kind':'private synthetic staging checkpoint, NOT release','nonce':nonce,'uuid':ident,'source_root_name':source.name,'host_jar_sha256':host_hash,'world_sha256':world,'cold_world_sha256':world_index(cold),'player_release':False}
+    cold_world=world_index(cold)
+    # Known private-only generated config or stale Sable storage bytes are
+    # carried into the isolated cold clone, but not eligible for export.
+    export_index=None
+    try:export_index=gate.export_index(world)
+    except gate.Refused as exc:
+        r.need(str(exc)=='WORLD_EXPORT_HELD')
+    manifest={'schema':2,'kind':'private synthetic staging checkpoint, NOT release','nonce':nonce,'uuid':ident,'source_root_name':source.name,'host_jar_sha256':host_hash,'world_snapshot':world,'cold_world_snapshot':cold_world,'export_candidate_files':export_index,'player_release':False}
     r.exclusive(lab/'naval-seed-ready.json',(json.dumps(manifest,sort_keys=True,indent=2)+'\n').encode())
     print("TLC_NAVAL294_ORDINARY_SEED_AND_COLD_PASS players=0 source_unchanged=1 release=0")
+    print("TLC_NAVAL294_EXPORT_SCOPE "+("SCOPED_NOT_RELEASED" if export_index is not None else "HOLD"))
 if __name__=='__main__':
     try:
         r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
+    except gate.Refused as exc:
+        print("TLC_NAVAL294_WORLD_REFUSED reason="+str(exc),file=sys.stderr);raise SystemExit(2)
     except Exception:
         print("TLC_NAVAL294_ORDINARY_SEED_NOT_PROVEN",file=sys.stderr);raise SystemExit(2)
