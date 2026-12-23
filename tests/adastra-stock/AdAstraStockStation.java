@@ -3,6 +3,9 @@ package fr.tlc.lab;
 import earth.terrarium.adastra.common.blocks.LaunchPadBlock;
 import earth.terrarium.adastra.common.blocks.properties.LaunchPadPartProperty;
 import earth.terrarium.adastra.common.entities.vehicles.Rocket;
+import earth.terrarium.adastra.common.registry.ModDataManagers;
+import earth.terrarium.common_storage_lib.fluid.util.FluidStorageData;
+import earth.terrarium.common_storage_lib.storage.base.UpdateManager;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.resources.fluid.util.FluidAmounts;
 import java.util.ArrayList;
@@ -94,6 +97,11 @@ public final class AdAstraStockStation {
         need(storage.insert(0,fuel,amount,true)==amount&&storage.getAmount(0)==0,"tank_simulation");
         need(storage.insert(0,fuel,amount,false)==amount&&storage.getAmount(0)==amount
             &&fuel.equals(storage.getResource(0)),"tank_fill");
+        // Exact stock TransferUtil.move uses UpdateManager.batch after a real
+        // transfer; direct indexed insert alone changes the slot but does not
+        // commit the entity-backed storage snapshot. Seed only, NEVER cold.
+        UpdateManager.batch(storage);
+        need(FluidStorageData.from(storage).equals(ModDataManagers.FLUID_CONTENTS.get(r)),"tank_snapshot");
         verify(level,r.getUUID());
         return r.getUUID();
     }
@@ -131,6 +139,7 @@ public final class AdAstraStockStation {
         need(tank.size()==1,"tank_shape");
         need(tank.getAmount(0)==amount,"tank_amount");
         need(resource().equals(tank.getResource(0)),"tank_resource");
+        need(FluidStorageData.from(tank).equals(ModDataManagers.FLUID_CONTENTS.get(r)),"tank_snapshot");
         return r.tickCount;
         // Do not require raw launchTicks=-1 across reload: upstream source
         // writes LaunchTicks but reads launchTicks, nonactive countdown flag
