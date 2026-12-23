@@ -122,7 +122,7 @@ def extract_verified(path,target,expected):
         need(seen==set(expected))
     need(inventory(target)==expected)
 PREPARE_STEPS=("scope","fresh_marker","pristine_volume","registry_states","floor","fixed_cells","signs",
- "stock_tires_and_frequencies","source_components","source_brake_neutral","native_assembly","mapped_identity",
+ "stock_tires_and_frequencies","fresh_link_lifecycle","stock_tire_insert","link_lookup","link_frequency_first","link_frequency_second","source_components","source_brake_neutral","native_assembly","mapped_identity",
  "mapped_components","mapped_brake_neutral","mapped_layout","exclusive_candidate")
 FAIL_PREPARE=re.compile(r"TLC_GROUND_PREPARE refused stage=([0-3]) step=("+"|".join(PREPARE_STEPS)+r") candidate=0$")
 FAIL_COLD="TLC_GROUND_COLD refused candidate=0"
