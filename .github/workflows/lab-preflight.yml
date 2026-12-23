@@ -6,6 +6,7 @@ on:
       - "tests/check-lab-compose.sh"
       - "tests/test_alpha_lan_relay.py"
       - "tests/test_generate_marker_pack.py"
+      - "tests/test_alpha_backup_receipt*.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -32,3 +33,5 @@ jobs:
           persist-credentials: false
       - run: python tests/test_alpha_lan_relay.py -v
       - run: python tests/test_generate_marker_pack.py -v
+      - run: python tests/test_alpha_backup_receipt.py -v
+      - run: python tests/test_alpha_backup_receipt_disk.py -v
