@@ -17,6 +17,14 @@ class Guards(unittest.TestCase):
  def test_actor(self):
   for s in ('p instanceof FakePlayer','p.connection.isAcceptingMessages()','isWhiteListed(p.getGameProfile())','!p.isSpectator()','s.usesAuthentication()','s.enforceSecureProfile()','e.getLevel()!=level','e.getHitVec().getBlockPos().equals(e.getPos())'):
    self.assertIn(s,L)
+ def test_secure_profile_scope(self):
+  self.assertIn('props.onlineMode&&props.enforceSecureProfile',M)
+  self.assertIn('if(MODE.equals("player"))need(s.enforceSecureProfile());',M)
+  self.assertIn('!p.onlineMode||!p.enforceSecureProfile||(!smoke&&!s.enforceSecureProfile())',L)
+  self.assertIn('if(smoke&&(!ps.getPlayers().isEmpty()||!level.players().isEmpty()))return false;',L)
+  self.assertIn('ps.getPlayers().isEmpty()',M)
+  self.assertIn('MODE.equals("smoke")?props.serverPort==0:props.serverPort==25586',M)
+  self.assertIn('MODE.equals("smoke")?ps.getWhiteListNames().length==0',M)
  def test_shelter(self):
   self.assertIn('fixtureIntact()&&!global.isEmpty()',L)
   self.assertIn('if(a==Action.STORM&&!allSheltered())',L)
