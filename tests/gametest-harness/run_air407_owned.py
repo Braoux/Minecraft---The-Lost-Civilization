@@ -47,7 +47,7 @@ def scope(root):
     e=os.environ
     need(e.get("GITHUB_ACTIONS")=="true" and e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("RUNNER_OS")=="Linux"
       and e.get("GITHUB_REPOSITORY")=="Braoux/Minecraft---The-Lost-Civilization" and e.get("TLC_AIR407_ARMED")=="yes"
-      and e.get("GITHUB_RUN_ATTEMPT")=="1" and e.get("GITHUB_REF")=="refs/heads/ci/407-air-native-lift32-once-20261223"
+      and e.get("GITHUB_RUN_ATTEMPT")=="1" and e.get("GITHUB_REF")=="refs/heads/ci/407-air-native-polarity-once-20261223"
       and e.get("GITHUB_ACTOR")=="Braoux" and e.get("GITHUB_TRIGGERING_ACTOR")=="Braoux" and os.getuid()!=0)
     need(root.is_absolute() and root.resolve()==root and root.is_dir()
          and root.parent==Path(e["RUNNER_TEMP"]).resolve() and root.name.startswith("tlc-air407."))
