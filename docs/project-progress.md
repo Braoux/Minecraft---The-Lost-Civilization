@@ -1,5 +1,15 @@
 # Journal de reprise
 
+## 2026-12-23 — Reconnaissance native prospective
+
+- #392 clos : une seule requête fournisseur du générateur réel sur copie isolée alpha, ancre future hors des slots initiaux et résultat prospectif distant d'environ 2 km géométriques. Aucun joueur, ticket forcé ni pose, arrêt propre/postcheck, source intacte. Sélection 49+halo=81 slots contrôlée absente sur trois index de l'extraction exacte initiale. Aucun paysage, eau, trajet/durée ni accès affirmé ; préparer reconnaissance terrain distincte. [Distinction d'avec l'atlas d'auteur](design/prospective-region-selection.md).
+
+## 2026-12-23 — Mises à jour successives et territoire futur
+
+- #386 clos : PR #389 fusionnée `04675d24…`, [CI 51366471656](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51366471656) verte Linux/Windows. Vrai chargement de trois packs sur clone isolé, deux anciens contrôleurs installés exacts et le troisième fictif désarmé, aucun joueur ni chargement forcé/armement, arrêt propre/postcheck. Relecture indépendante : anciens états byte-identiques, neuf slots fictifs libres ; nouvelle restauration de 69 fichiers exclut verrou résiduel, #375 concordant et #386 strict retourne 3 packs (2 installés / 1 désarmé). Aucun vrai export Docker, aucune promotion, aucun nouveau contenu actif.
+- #391 clos : archives d'auteur R1 et #253 exactes, revue GO sur 129 points de raccord et comparaison de deux contextes régionaux. Retenir territoire prospectif et fenêtre 84 chunks comme hypothèse d'auteur seulement ; R1 distinct de la sauvegarde alpha. [Décision](design/prospective-region-selection.md). #392 diagnostic fournisseur natif de lignée réelle séparé, aucun terrain transplanté.
+- #390 : corpus auteur exact retrouvé, neuf membres manifestés, deux NBT séparés. Contrat privé de matérialisation et événement réversible, banc sec déterministe préparé (321 écritures, 1 220 gardes, 4 104 états du halo), revue GO conditionnelle au sol/isolement. Aucun contenu sec encore installé, eau et expérience humaine distinctes. #383 reste HOLD de terrain/pertinence, ne pas inventer d'événement alpha.
+
 ## 2026-12-23 — Ajout successif de contenu sur copie (#386)
 
 - Validateur de catalogue intégré #388, [CI 51365858294](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51365858294) succès Linux/Windows. Nouvelle API séparée du premier ajout #381 exact, preuve catalogue et état antérieur, arbre complet et absence #364, seul ZIP nouveau créé et inventaire postérieur, ancienne inscription/états intacts. Quatre groupes de tests disque et revue indépendante GO, [contrat](../server/add-candidate-pack-multi.md).
