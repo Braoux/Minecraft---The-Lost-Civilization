@@ -24,6 +24,12 @@ class Tests(unittest.TestCase):
         self.assertEqual({(x["dx"],x["dy"],x["dz"]) for x in b},{(x,0,z)for x in(-1,0,1)for z in(-1,0,1)})
         self.assertTrue(all("powered=false,waterlogged=false" in x["state"] for x in b));self.assertEqual(j["port"],25582)
         s=SOURCES[1].read_text();self.assertNotRegex(s,r"\.(?:initiateLaunchSequence|launch|setDeltaMovement|startRiding|teleportTo)\s*\(")
+    def test_seed_only_native_commit(self):
+        src=SOURCES[1].read_text();self.assertEqual(src.count("UpdateManager.batch(storage);"),1)
+        self.assertIn("FluidStorageData.from(storage).equals(ModDataManagers.FLUID_CONTENTS.get(r))",src)
+        self.assertIn("FluidStorageData.from(tank).equals(ModDataManagers.FLUID_CONTENTS.get(r))",src)
+        self.assertLess(src.index("storage.insert(0,fuel,amount,false)"),src.index("UpdateManager.batch(storage);"))
+        self.assertNotIn("UpdateManager.batch",src[src.index("public static int verify"):])
     @staticmethod
     def log(mode):
         return ["TLC_ADASTRA_NAMESPACE_LOOPBACK_ONLY",f"TLC_ADASTRA_{mode}_ARMED tickets=4 players=0",
