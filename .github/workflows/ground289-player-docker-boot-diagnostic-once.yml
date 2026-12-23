@@ -1,0 +1,308 @@
+name: Ground289 exact same-path Docker smoke
+'on':
+  push:
+    branches: [ci/289-ground-player-docker-boot-diagnostic-once]
+    paths: [.github/workflows/ground289-player-docker-boot-diagnostic-once.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ground289-same-path-docker-boot-diagnostic-51406178591
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == 'c975709bb0b609ea624bc36d6dda9166cc5f0d8a' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: c975709bb0b609ea624bc36d6dda9166cc5f0d8a
+      DEADLINE_UTC: '2026-12-23T19:30:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/289-ground-player-docker-boot-diagnostic-once
+      WORKFLOW: .github/workflows/ground289-player-docker-boot-diagnostic-once.yml
+      MESSAGE: 'qa(#289): arm exact ground Docker boot diagnostic'
+      SOURCE_RUN: '51406178591'
+      SOURCE_HEAD: a110e4ce4199b7cceac6fae2bd24ed2844e86fca
+      ARTIFACT_ID: '17692379189'
+      ARTIFACT_OUTER_BYTES: '274754'
+      ARTIFACT_OUTER_SHA: 61b6c695399f9a98e16957afa2becdd48bb5965135364cbf3c0dcdb65bc16fea
+      SEED_BYTES: '274261'
+      SEED_SHA: 7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_GROUND_DOCKER_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"]) and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          4945f2f6dbf23d9a020d42259478511f92edecf5b47e0eda3e2bf99e5206737b  lab/playable/ground289/ground-launch.py
+          185c5c3643ce4fda984784795d16ad2779ed14ea8c5d765ff22de19b42ec4816  lab/playable/ground289/GROUND-INPUTS.json
+          78770672635340b7e2794775da713eac8ca0ae11799d896f6c2f834ac2849375  tests/ground-release-staging/ground_docker_smoke.py
+          22683d0c28e2904c9c8546f26640167770898c11a64c813f7beca36734be1c95  tests/ground-player-mode/build_activated_host.py
+          a1912f0b4c7814cbfca1b85e8298d0d932654869232d914760f05c1599e1b8fa  tests/ground-player-mode/derive_seed_receipt.py
+          37a31c9c6cc260da05fc64366f634c5bdcae1a2ffac00ffd8f5ad4c78e4c84bf  tests/ground-player-mode/src/main/java/GroundPlayerHost.java
+          fb7021583b427eb5ab1505ce873513b900e1d5bb8949864dd9bdbf535f1bda15  tests/ground-player-mode/src/main/java/GroundIdle.java
+          d916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f  tests/ground-player-mode/src/main/java/GroundPlan.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-player-mode/src/main/java/GroundWitness.java
+          bacf33886944ee9ac72cd1e38879b077bae85d97689a79d63a04550b2723426c  tests/ground-player-mode/src/main/resources/META-INF/neoforge.mods.toml
+          83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
+          PINS
+      - name: Acquire just the exact read-only artifact
+        env:
+          ARTIFACT_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          timeout 90s python3 -I -B - <<'PY'
+          import datetime as dt, hashlib, io, json, os, re, stat, sys, urllib.error, urllib.parse, urllib.request, zipfile
+          from pathlib import Path
+          e=os.environ
+          stage="guard"
+          def need(v):
+              if not v:raise ValueError()
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          class StopRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          def main():
+              global stage
+              need(e["SEALED"]=="yes" and dt.datetime.now(dt.timezone.utc)<dt.datetime.fromisoformat(e["DEADLINE_UTC"]))
+              temp=Path(e["RUNNER_TEMP"]);need(temp.is_absolute() and temp.resolve()==temp and temp.is_dir() and not temp.is_symlink())
+              out=temp/"ground289-handoff";out.mkdir(mode=0o700)
+              seed_n=int(e["SEED_BYTES"]);outer_n=int(e["ARTIFACT_OUTER_BYTES"])
+              token=e.pop("ARTIFACT_READ_TOKEN");need(20<=len(token)<=512)
+              h={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
+              opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),StopRedirect())
+              api="https://api.github.com/repos/Braoux/Minecraft---The-Lost-Civilization/actions/artifacts/"+e["ARTIFACT_ID"]
+              stage="artifact_metadata"
+              with opener.open(urllib.request.Request(api,headers=h),timeout=15) as f:
+                  raw=f.read((64<<10)+1);need(f.geturl()==api and len(raw)<=64<<10);m=json.loads(raw)
+              wr=m["workflow_run"]
+              need(m["id"]==int(e["ARTIFACT_ID"]) and m["name"]=="ground289-cold-checked-candidate-not-playable" and m["expired"] is False
+                   and m["size_in_bytes"]==outer_n and m["digest"]=="sha256:"+e["ARTIFACT_OUTER_SHA"]
+                   and m["archive_download_url"]==api+"/zip")
+              need(wr["id"]==int(e["SOURCE_RUN"]) and wr["repository_id"]==wr["head_repository_id"]==1505696439
+                   and wr["head_sha"]==e["SOURCE_HEAD"] and wr["head_branch"]=="ci/289-ground-native-link-lifecycle-once")
+              stage="artifact_redirect"
+              try:
+                  with opener.open(urllib.request.Request(api+"/zip",headers=h),timeout=15):raise ValueError()
+              except urllib.error.HTTPError as ex:
+                  need(ex.code==302);url=ex.headers["Location"];ex.close()
+              del h,token
+              u=urllib.parse.urlsplit(url)
+              need(u.scheme=="https" and u.hostname and re.fullmatch(r"[a-z0-9-]+\.(?:blob\.core\.windows\.net|actions\.githubusercontent\.com)",u.hostname)
+                   and u.port in (None,443) and u.username is None and u.password is None and not u.fragment and u.path.startswith("/"))
+              stage="outer_bytes"
+              with opener.open(urllib.request.Request(url),timeout=30) as f:outer=f.read(outer_n+1);need(f.geturl()==url)
+              need(len(outer)==outer_n and sha(outer)==e["ARTIFACT_OUTER_SHA"])
+              stage="inner_bytes"
+              with zipfile.ZipFile(io.BytesIO(outer)) as z:
+                  need(len(z.namelist())==2 and set(z.namelist())=={"candidate-world.tar.gz","cold-qualified.json"})
+                  values={}
+                  for name,cap,hashpin in (("candidate-world.tar.gz",seed_n,e["SEED_SHA"]),("cold-qualified.json",2048,"73fc2cd4712683f94d0874b18c7b76230b204caf898c2503057f663c44ab3326")):
+                      i=z.getinfo(name);need(0<i.file_size<=cap and not i.flag_bits&1 and not i.is_dir() and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG))
+                      with z.open(i) as f:val=f.read(cap+1)
+                      need(len(val)==i.file_size and sha(val)==hashpin);values[name]=val
+              seed=values["candidate-world.tar.gz"];receipt=values["cold-qualified.json"]
+              need(len(seed)==seed_n and sha(seed)==e["SEED_SHA"])
+              stage="client_reference"
+              index=Path("pack/core.index.json").read_bytes()
+              need(sha(index)=="83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e")
+              buf=io.BytesIO()
+              with zipfile.ZipFile(buf,"w") as z:
+                  i=zipfile.ZipInfo("modrinth.index.json");i.create_system=3
+                  z.writestr(i,json.dumps(json.loads(index),sort_keys=True,indent=2)+"\n")
+              pack=buf.getvalue();need(sha(pack)=="bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e")
+              for name,value in (("candidate-world.tar.gz",seed),("cold-qualified.json",receipt),("tlc-lab-core.mrpack",pack)):
+                  with (out/name).open("xb") as f:f.write(value)
+              print("TLC_GROUND_DOCKER_HANDOFF_PASS exact_seed=1 exact_client_reference=1")
+          try:main()
+          except Exception:sys.exit("TLC_GROUND_DOCKER_WRAPPER_REFUSED stage="+stage)
+          PY
+      - name: Build exact reviewed activated host once (compile only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):sys.exit("TLC_GROUND_DOCKER_WRAPPER_REFUSED stage=build_deadline")
+          PY
+          test -n "$JAVA_HOME_21_X64"
+          unset GITHUB_TOKEN GH_TOKEN
+          TLC_GROUND_ACTIVATED_BUILD_ARMED=yes python3 -B tests/ground-player-mode/build_activated_host.py "$RUNNER_TEMP/ground289-activated-host"
+      - name: Run exact same-path zero-player Docker smoke and attest cleanup
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          timeout --kill-after=30s 23m python3 -I -B - <<'PY'
+          import datetime as dt, hashlib, os, re, resource, selectors, signal, subprocess, sys, time
+          from pathlib import Path
+          e=os.environ;stage="runtime_guard"
+          def need(v):
+              if not v:raise ValueError()
+          MAX_FILE_BYTES=33133981  # Largest exact Core reference (Aeronautics).
+          MAX_DIAGNOSTIC_BYTES=32<<10
+          def capped():
+              resource.setrlimit(resource.RLIMIT_FSIZE,(MAX_FILE_BYTES,MAX_FILE_BYTES))
+              resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+          def group_live(p):
+              # Linux hosted runner: p created a fresh session with PGID=SID=pid.
+              # A departed leader does not imply its inherited pipe holders departed.
+              live=False
+              for node in Path("/proc").iterdir():
+                  if not node.name.isdecimal():continue
+                  try:raw=(node/"stat").read_text()
+                  except (FileNotFoundError,ProcessLookupError):continue
+                  fields=raw.rsplit(")",1)[1].split()
+                  if int(fields[2])==p.pid and int(fields[3])==p.pid and fields[0] not in ("Z","X","x"):
+                      live=True
+              return live
+          def clear_group(p):
+              # A zombie holds no pipe/files or execution capability.
+              for sig in (signal.SIGTERM,signal.SIGKILL):
+                  p.poll()
+                  if not group_live(p):return True
+                  try:os.killpg(p.pid,sig)
+                  except ProcessLookupError:pass
+                  until=time.monotonic()+5
+                  while time.monotonic()<until:
+                      p.poll()
+                      if not group_live(p):return True
+                      time.sleep(.05)
+              return not group_live(p)
+          def capture_runner(fixed, timeout=1210):
+              # Do not impose the diagnostic byte cap as a whole-process
+              # file-size limit: the same launcher must write exact Core JARs.
+              p=subprocess.Popen(["/usr/bin/python3","-I","-B","tests/ground-release-staging/ground_docker_smoke.py"],
+                  env=fixed,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                  close_fds=True,preexec_fn=capped,start_new_session=True)
+              deadline=time.monotonic()+timeout
+              result=bytearray();overflow=False
+              try:
+                  with p.stdout as pipe, selectors.DefaultSelector() as select:
+                      fd=pipe.fileno();os.set_blocking(fd,False);select.register(fd,selectors.EVENT_READ)
+                      while True:
+                          time_left=deadline-time.monotonic();need(time_left>0 and bool(select.select(time_left)))
+                          try:row=os.read(fd,4096)
+                          except BlockingIOError:continue
+                          if not row:break
+                          remain=MAX_DIAGNOSTIC_BYTES-len(result)
+                          overflow|=len(row)>remain
+                          if remain:result+=row[:remain]
+                  rc=p.wait(timeout=max(0.01,deadline-time.monotonic()))
+                  # Unexpected live descendants invalidate even a zero leader exit.
+                  need(not group_live(p))
+                  return rc,bytes(result),overflow
+              finally:
+                  need(clear_group(p))
+          def main():
+              global stage
+              need(e["SEALED"]=="yes" and dt.datetime.now(dt.timezone.utc)<dt.datetime.fromisoformat(e["DEADLINE_UTC"]))
+              root=Path(e["RUNNER_TEMP"]);handoff=root/"ground289-handoff";build=root/"ground289-activated-host"
+              need(root.resolve()==root and handoff.resolve()==handoff and handoff.is_dir() and build.resolve()==build and build.is_dir())
+              need({p.name for p in handoff.iterdir()}=={"candidate-world.tar.gz","cold-qualified.json","tlc-lab-core.mrpack"})
+              scratch=root/("tlc-ground-smoke-wrapper-"+e["GITHUB_RUN_ID"]);scratch.mkdir(mode=0o700)
+              home=scratch/"home";home.mkdir(mode=0o700)
+              fixed={k:e[k] for k in ("GITHUB_ACTIONS","GITHUB_REPOSITORY","GITHUB_ACTOR","GITHUB_EVENT_NAME",
+                 "GITHUB_REF","GITHUB_RUN_ATTEMPT","GITHUB_RUN_ID","RUNNER_ENVIRONMENT","RUNNER_OS","RUNNER_TEMP")}
+              fixed.update({"HOME":str(home),"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","PYTHONNOUSERSITE":"1",
+                 "TLC_GROUND_SAME_PATH_ARMED":"yes"})
+              stage="runtime";capture_ok=False;runner_rc,b,overflow=2,b"",False
+              try:
+                  runner_rc,b,overflow=capture_runner(fixed);capture_ok=True
+              except Exception:print("TLC_GROUND_DOCKER_CAPTURE_REFUSED")
+              lines=b.decode("ascii",errors="replace").splitlines() if capture_ok and not overflow else []
+              bounded_lines=len(lines)<=16
+              if not bounded_lines:lines=[]
+              success="TLC_GROUND_SAME_PATH_SMOKE_PASS actual_ready=1 coal=8 stable_ticks=20 saved=1 clean_exit=1 same_uuid=1 players=0 published_ports=0 cleanup=1 release=0"
+              stages=["exact_inputs","same_path_launcher","source_reread"]
+              allowed={"guard",*stages}
+              phases={"guard","local_engine","sealed_artifacts","image_guard","prefetch","verified_root","create","boot","closed_stop"}
+              for l in lines:
+                  if l==success or l.startswith("TLC_GROUND_SMOKE_STAGE ") and l.removeprefix("TLC_GROUND_SMOKE_STAGE ") in allowed \
+                       or l.startswith("TLC_GROUND_SMOKE_REFUSED stage=") and l.removeprefix("TLC_GROUND_SMOKE_REFUSED stage=") in allowed \
+                       or l.startswith("TLC_GROUND_SMOKE_LAUNCHER_REFUSED phase=") and l.removeprefix("TLC_GROUND_SMOKE_LAUNCHER_REFUSED phase=") in phases \
+                       or re.fullmatch(r"TLC_GROUND_BOOT_DIAG step=(?:not_started|start_call|start_returned|inspect|logs|native_marker|wait|ready_observed) state=(?:unknown|running|exited|dead|oom|restarting) exit=(?:unknown|zero|nonzero) pid=(?:unknown|zero|positive) log=(?:(?:unavailable|oversize)|bounded host_refusal=(?:scope_or_seed_receipt|initialize|idle|none|ambiguous) ready=[0-2] done=[01] stop=[0-2] save=[0-2] join=[01] categories=(?:none|(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)(?:,(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)){0,11}))",l) or re.fullmatch(r"TLC_GROUND_SMOKE_DISPOSAL result=(?:pass|refused)",l):print(l)
+              stage="cleanup"
+              for args in (["ps","-aq","--filter","label=com.tlc.project=tlc-playlab-ground-289-v1"],
+                           ["ps","-aq","--filter","name=^/tlc-playlab-ground-289-v1$"],
+                           ["ps","-aq","--filter","name=^/tlc-playlab-ground-289-v1-helper-"],
+                           ["volume","ls","-q","--filter","label=com.tlc.project=tlc-playlab-ground-289-v1"]):
+                  x=subprocess.run(["docker","--host","unix:///var/run/docker.sock",*args],env=fixed,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=20)
+                  need(x.returncode==0 and not x.stdout.strip())
+              print("TLC_GROUND_DOCKER_CLEANUP_PASS")
+              stage="verdict"
+              need(capture_ok and not overflow and bounded_lines and runner_rc==0 and lines==["TLC_GROUND_SMOKE_STAGE "+x for x in stages]+[success])
+              need(hashlib.sha256((handoff/"candidate-world.tar.gz").read_bytes()).hexdigest()==e["SEED_SHA"])
+              stage="receipt"
+              import json
+              out=root/"ground289-smoke-verified"
+              need(out.resolve()==out and out.is_dir() and {p.name for p in out.iterdir()}=={"ground-launch-smoke.py","tlc-ground-player-host.jar","player-qualification.txt","smoke-aggregate.json"})
+              def read(name,cap):
+                  p=out/name;need(p.resolve()==p and p.is_file() and not p.is_symlink() and p.stat().st_nlink==1 and p.stat().st_size<=cap)
+                  return p.read_bytes()
+              manifest=json.loads(read("smoke-aggregate.json",2048));host=read("tlc-ground-player-host.jar",8<<20)
+              launch=read("ground-launch-smoke.py",128<<10);qual=read("player-qualification.txt",512)
+              def sha(b):return hashlib.sha256(b).hexdigest()
+              expected={"schema":1,"kind":"same-path closed ground Docker smoke, client unverified","seed_sha256":e["SEED_SHA"],"host_jar_sha256":sha(host),"activated_source_sha256":"a49154881ef349c9eaf2205e7bfe5d8de587db7a3841dd14ef9678f149bcef92","launcher_smoke_sha256":sha(launch),"qualification_sha256":sha(qual),"actual_ready":True,"coal":8,"stable_ticks":20,"saved":True,"clean_exit":True,"same_uuid":True,"players":0,"published_ports":0,"cleanup":True,"player_release":False}
+              need(manifest==expected and sha(host)==hashlib.sha256((build/"tlc-ground-player-host.jar").read_bytes()).hexdigest())
+              need(qual==("schema=1\narchive_sha256="+e["SEED_SHA"]+"\nhost_jar_sha256="+sha(host)+"\nsmoke=1\nsame_path_docker=1\n").encode())
+              with open(e["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:f.write("approved=yes\n")
+              print("TLC_GROUND_DOCKER_WRAPPER_PASS cleanup=1 archive_sha256="+e["SEED_SHA"])
+          try:main()
+          except Exception:sys.exit("TLC_GROUND_DOCKER_WRAPPER_REFUSED stage="+stage)
+          PY
+      - name: Preserve only checked first-party host, exact smoke launcher and qualification
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ground289-same-path-docker-smoke-verified
+          path: |
+            ${{ runner.temp }}/ground289-smoke-verified/ground-launch-smoke.py
+            ${{ runner.temp }}/ground289-smoke-verified/tlc-ground-player-host.jar
+            ${{ runner.temp }}/ground289-smoke-verified/player-qualification.txt
+            ${{ runner.temp }}/ground289-smoke-verified/smoke-aggregate.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
