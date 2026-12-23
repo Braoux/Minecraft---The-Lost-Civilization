@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Premier laboratoire Create préqualifié
+
+- #284 PR #288 : [rapport et mode d'emploi](../lab/playable/README.md), [descripteur exact de release](../lab/playable/releases/core-0.1.0-prequalification.json). [Vrai levier natif](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918) : -8 RPM, 0, -8 ; reset scoped, clone froid. [Smoke Docker](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105) : pack/états/hub, six panneaux, arrêt/reprise/reset, arrêt propre ; aucun joueur authentifié ni trajet par dalle. ZIP 0.1.0 de premier essai livré au commanditaire, lancement Windows non testé. #284 et #282 ouverts ; #299 README et catalogue 0.1.3 fusionnés, zéro prête selon les critères stricts.
+- #289 PR #298 : diagnostic Java opt-in compilé en CI ([51298151900](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298151900)), isolation et exclusion du JAR par défaut, huit cas de parser. Révision native exacte [51300414805](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51300414805) lancée sur exécuteur hébergé isolé ; résultat encore à lire, ne pas relancer à l'aveugle. La commande et le déplacement joueur ne sont pas prouvés.
+
 ## 2026-12-23 — Banc naval candidat
 
 - #294 [préparation navale](../lab/playable/candidates/naval294/NAVAL-294.md), bassin générique, 18 060 gardes, 8 380 écritures disjointes dont 58 blocs d'embarcation, 80 cellules d'assemblage sèches. 33 cas statiques et recompilation indépendante exacte ; Deep Seas 3.2.0 inspecté en mémoire, profil distinct non activé. Aucun assemblage, moteur, cap, siège authentifié, arrêt, retour ou reset natif. Catalogue v0.1.2 référence l'artefact, aucune station promue. Six tests offline des candidats conservés.
