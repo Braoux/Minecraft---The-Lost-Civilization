@@ -1,0 +1,28 @@
+"""Static source guard checks only, no game/actor proof."""
+from pathlib import Path
+import unittest
+BASE=Path(__file__).parent/'src/main/java/fr/tlc/camp/lab'
+H=(BASE/'CampHomeHost.java').read_text();F=(BASE/'CampFixture.java').read_text()
+class Guards(unittest.TestCase):
+ def test_inactive(self):self.assertIn('private static final boolean ACTIVATION=false;',H)
+ def test_seed_before_write(self):
+  self.assertLess(H.index('fixture.preflight(l);'),H.index('newFile(root.resolve(".camp-pending")'))
+  self.assertLess(H.index('newFile(root.resolve(".camp-pending")'),H.index('set(false,s)'))
+  self.assertIn('need(absent(root.resolve(".camp-pending"))&&absent(root.resolve(".camp-ready"))',H)
+  self.assertNotIn('Files.delete(',H)
+ def test_cold_identity(self):
+  for s in ('identities=ready();','fixture.verify(l,identities);settle=l.getGameTime()+40','fixture.verify(l,identities);','same_uuids=2','read(root.resolve(".camp-pending"),160)'):
+   self.assertIn(s,H)
+  self.assertIn('validateAnimal((TamableAnimal)inside.get(0),e.getValue(),pen).equals(ids.get(index++))',F)
+ def test_scope_and_actor(self):
+  for s in ('root.isAbsolute()&&root.normalize().equals(root)','p instanceof FakePlayer','p.connection.isAcceptingMessages()','ps.isWhiteListed(p.getGameProfile())','!s.enforceSecureProfile()','p.serverLevel()==active','need(scoped(l));'):
+   self.assertIn(s,H)
+  self.assertEqual(H.count('"unix:nlink"'),2)
+ def test_native_animals_stock(self):
+  for s in ('EntityType.WOLF','EntityType.CAT','a.setPersistenceRequired()','l.noCollision(a)&&l.addFreshEntity(a)','!a.isTame()&&a.getOwnerUUID()==null','a.isPersistenceRequired()','!a.isBaby()','ItemStack.matches(box.getItem(i),expected)'):
+   self.assertIn(s,F)
+ def test_terminal(self):
+  self.assertIn('active=null;s.halt(false);',H)
+  self.assertIn('l.getSharedSpawnPos().equals(xyz(4,1,4))',F)
+  self.assertNotIn('setTame(',F)
+if __name__=='__main__':unittest.main()
