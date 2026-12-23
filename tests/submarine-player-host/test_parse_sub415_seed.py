@@ -12,6 +12,9 @@ class Tests(unittest.TestCase):
  def test_reorder(self):
   a=good();a[2],a[3]=a[3],a[2];self.assertFalse(run(a)[0])
  def test_refused(self):self.assertEqual(run(good()[:2]+[P+"STATION_REFUSED stage=dry_no_motor"]),(False,"REFUSED_dry_no_motor",2))
+ def test_dry_detail(self):self.assertEqual(run(good()[:2]+[P+"STATION_REFUSED stage=dry_hull_shape family=pipe op=canonical completed=89"]),(False,"REFUSED_dry_hull_shape_pipe_canonical_n89",2))
+ def test_no_unknown_detail(self):self.assertEqual(run(good()[:2]+[P+"STATION_REFUSED stage=dry_static_write family=arbitrary op=set completed=1"])[1],"STAGE_SEQUENCE")
+ def test_no_unbounded_count(self):self.assertEqual(run(good()[:2]+[P+"STATION_REFUSED stage=dry_static_write family=wall op=set completed=99999"])[1],"STAGE_SEQUENCE")
  def test_unknown_refusal(self):self.assertFalse(run(good()[:2]+[P+"STATION_REFUSED stage=arbitrary"])[0])
  def test_bad_marker(self):self.assertFalse(run(good()+["exception "+MARKS[1]])[0])
  def test_nonzero(self):self.assertFalse(run(good(),1)[0])

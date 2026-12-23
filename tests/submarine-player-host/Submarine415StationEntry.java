@@ -288,7 +288,8 @@ public final class Submarine415StationEntry {
     private static MethodHandle loads,occupied,transform,inverse;
     private static UUID identity;
     private static BlockPos center;
-    private static String stage="inactive";
+    private static String stage="inactive",family="none",operation="phase";
+    private static int completed;
     private static int phase,elapsed;
     private static long lastTick,waitStart;
     private static Path root;
@@ -312,8 +313,58 @@ public final class Submarine415StationEntry {
         }
         return s;
     }
+    private static void begin(String name){stage=name;family="none";operation="phase";completed=0;}
+    private static String familyOf(BlockState s){
+        String id=BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+        return switch(id){
+            case "minecraft:stone" -> "stone"; case "minecraft:stone_bricks" -> "stone_bricks";
+            case "minecraft:stone_brick_wall" -> "wall"; case "minecraft:ladder" -> "ladder"; case "minecraft:oak_sign" -> "sign";
+            case "minecraft:water" -> "water"; case "minecraft:iron_block" -> "iron"; case "minecraft:glass" -> "glass"; case "minecraft:oak_door" -> "door";
+            case "minecraft:lever" -> "lever"; case "create:fluid_pipe" -> "pipe"; case "create:cogwheel" -> "cog";
+            case "create:clutch" -> "clutch"; case "create:gearshift" -> "gearshift"; case "create:shaft" -> "shaft";
+            case "create:red_seat" -> "seat"; case "create:creative_motor" -> "motor";
+            case "create_submarine:ballast_vent" -> "vent"; case "create_submarine:pump_controller" -> "pump";
+            case "create_submarine:ballast_tank" -> "tank"; case "create_submarine:submarine_propeller" -> "prop";
+            case "create_submarine:command_sub" -> "panel"; case "create_submarine:creative_oxygenator" -> "oxygenator";
+            case "create_submarine:barometer" -> "barometer"; default -> "other";
+        };
+    }
+    private static void putFixture(BlockPos p,BlockState wanted){
+        family=familyOf(wanted);operation="pre_air";exactAir(p);operation="set";
+        need(level.setBlock(p,wanted,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));operation="readback";
+        need(level.getBlockState(p).equals(wanted));completed++;
+    }
+    private static void resolveWalls(){
+        // Native canonical shape, derived from the exact complete planned neighborhood,
+        // not arbitrary readback. Update only the 127 connected vanilla boundary walls.
+        List<BlockPos> walls=new ArrayList<>();for(var e:fixed.entrySet())if(e.getValue().is(Blocks.STONE_BRICK_WALL))walls.add(e.getKey());
+        need(walls.size()==127);family="wall";operation="canonical";
+        for(BlockPos p:walls){
+            BlockState initial=Blocks.STONE_BRICK_WALL.defaultBlockState();
+            need(level.getBlockState(p).is(Blocks.STONE_BRICK_WALL));
+            BlockState resolved=Block.updateFromNeighbourShapes(initial,level,p);
+            need(resolved.is(Blocks.STONE_BRICK_WALL)&&!resolved.getValue(BlockStateProperties.WATERLOGGED));
+            if(!level.getBlockState(p).equals(resolved))need(level.setBlock(p,resolved,Block.UPDATE_ALL));
+        }
+        // Fresh second derivation after all native connections are present. No repair loop.
+        for(BlockPos p:walls){
+            BlockState resolved=Block.updateFromNeighbourShapes(Blocks.STONE_BRICK_WALL.defaultBlockState(),level,p);
+            need(resolved.is(Blocks.STONE_BRICK_WALL)&&!resolved.getValue(BlockStateProperties.WATERLOGGED)
+                &&level.getBlockState(p).equals(resolved));fixed.put(p,resolved);completed++;
+        }
+    }
+    private static void verifyHullShape(){
+        // Only observe each exact authored dry hull state under its complete neighborhood.
+        // Never learn expected mod state by copying readback or replace a divergent pipe/door.
+        for(Cell c:HULL)if(!motor(c)){
+            BlockState planned=state(c.state);family=familyOf(planned);operation="canonical";
+            need(level.getBlockState(c.pos()).equals(planned));
+            need(Block.updateFromNeighbourShapes(planned,level,c.pos()).equals(planned));completed++;
+        }
+    }
     private static void put(BlockPos p,BlockState wanted){
-        need(level.getBlockState(p).isAir());need(level.setBlock(p,wanted,Block.UPDATE_CLIENTS));need(level.getBlockState(p).equals(wanted));
+        family=familyOf(wanted);operation="pre_air";need(level.getBlockState(p).isAir());operation="set";
+        need(level.setBlock(p,wanted,Block.UPDATE_CLIENTS));operation="readback";need(level.getBlockState(p).equals(wanted));completed++;
     }
     private static boolean mod(String id,String version){return ModList.get().getModContainerById(id).map(m->m.getModInfo().getVersion().toString().equals(version)).orElse(false);}
     private static void guardServer(){
@@ -388,14 +439,18 @@ public final class Submarine415StationEntry {
         exactAir(new BlockPos(4,-31,-28)); // reset remains absent/inert
     }
     private static void installBoard(Board b){
-        put(b.pos(),state("minecraft:oak_sign[rotation=0,waterlogged=false]"));
-        need(level.getBlockEntity(b.pos()) instanceof SignBlockEntity);
+        putFixture(b.pos(),state("minecraft:oak_sign[rotation=0,waterlogged=false]"));
+        operation="sign_be";need(level.getBlockEntity(b.pos()) instanceof SignBlockEntity);
         SignBlockEntity sign=(SignBlockEntity)level.getBlockEntity(b.pos());
         var text=sign.getFrontText();for(int i=0;i<4;i++)text=text.setMessage(i,Component.literal(b.lines[i]));
-        sign.setText(text,true);sign.setChanged();
+        operation="sign_text";sign.setText(text,true);sign.setChanged();
+        for(int i=0;i<4;i++)need(sign.getFrontText().getMessage(i,false).getString().equals(b.lines[i]));
     }
     private static void notifyCells(boolean motors){
-        for(Cell c:HULL)if(motors||!motor(c))level.updateNeighborsAt(c.pos(),level.getBlockState(c.pos()).getBlock());
+        for(Cell c:HULL)if(motors||!motor(c)){
+            family=familyOf(level.getBlockState(c.pos()));operation="notify";
+            level.updateNeighborsAt(c.pos(),level.getBlockState(c.pos()).getBlock());completed++;
+        }
     }
     private static BlockPos at(BlockPos base,int x,int y,int z){return base.offset(x,y,z);}
     private static BlockEntity entity(BlockPos p,String id,String name){
@@ -504,7 +559,7 @@ public final class Submarine415StationEntry {
     }
     private static void refuse(Throwable t){
         if(t instanceof VirtualMachineError v)throw v;if(t instanceof ThreadDeath d)throw d;
-        System.out.println("TLC_SUB415_STATION_REFUSED stage="+stage); phase=-1;
+        System.out.println("TLC_SUB415_STATION_REFUSED stage="+stage+" family="+family+" op="+operation+" completed="+completed); phase=-1;
         if(server!=null){if(scoped)release();server.halt(false);}
     }
     private static void onStart(ServerStartedEvent event){
@@ -529,15 +584,16 @@ public final class Submarine415StationEntry {
         }catch(Throwable failure){refuse(failure);}
     }
     private static void installDry(){
-        stage="dry_preflight";dryRing();
+        begin("dry_preflight");dryRing();
         for(BlockPos p:fixed.keySet())exactAir(p);for(BlockPos p:water)exactAir(p);
         for(Cell c:HULL)exactAir(c.pos());for(Board b:BOARDS){exactAir(b.pos());exactAir(b.pos().above());}
         for(BlockPos p:List.of(new BlockPos(0,-31,-28),new BlockPos(0,-30,-28),new BlockPos(0,-31,-14),new BlockPos(0,-30,-14),new BlockPos(4,-31,-28)))exactAir(p);
-        stage="dry_install";
-        for(var e:fixed.entrySet())put(e.getKey(),e.getValue());
-        for(Board b:BOARDS)installBoard(b);
-        for(Cell c:Arrays.stream(HULL).sorted(Comparator.comparingInt(Cell::y)).toList())if(!motor(c))put(c.pos(),state(c.state));
-        notifyCells(false);phase=1;elapsed=0;
+        begin("dry_static_write");for(var e:fixed.entrySet())putFixture(e.getKey(),e.getValue());need(completed==4117);
+        begin("dry_static_shape");resolveWalls();need(completed==127);
+        begin("dry_sign_write");for(Board b:BOARDS)installBoard(b);need(completed==4);
+        begin("dry_hull_write");for(Cell c:Arrays.stream(HULL).sorted(Comparator.comparingInt(Cell::y)).toList())if(!motor(c))putFixture(c.pos(),state(c.state));need(completed==199);
+        begin("dry_hull_shape");verifyHullShape();need(completed==199);
+        begin("dry_neighbor_notify");notifyCells(false);need(completed==199);phase=1;elapsed=0;
     }
     private static void tick(ServerTickEvent.Post event){
         if(phase<=0||!scoped)return;
@@ -547,18 +603,18 @@ public final class Submarine415StationEntry {
             if(phase==4){stage="chunk_wait";if(!liveChunks()){need(now-waitStart<=200);return;}freshContainer();installDry();return;}
             need(liveChunks());elapsed++;
             if(phase==1&&elapsed==40){
-                stage="dry_no_motor";exactFixed(false);exactSource(false);stopped(ANCHOR,false);
+                begin("dry_no_motor");exactFixed(false);exactSource(false);stopped(ANCHOR,false);
                 System.out.println("TLC_SUB415_DRY_NO_MOTOR_PASS static=4117 hull=199 signs=4 pumps=2 tanks=2 target_zero=1");
-                for(Cell c:HULL)if(motor(c))put(c.pos(),state(c.state));
+                begin("dry_motor_install");for(Cell c:HULL)if(motor(c))put(c.pos(),state(c.state));
                 notifyCells(true);phase=2;elapsed=0;
             }else if(phase==2&&elapsed==40){
-                stage="dry_motor_stop";exactSource(true);stopped(ANCHOR,true);
+                begin("dry_motor_stop");exactSource(true);stopped(ANCHOR,true);
                 System.out.println("TLC_SUB415_DRY_MOTOR_STOP_PASS hull=203 motors=4 pump_rpm_zero=1 prop_thrust_zero=1");
-                stage="assembly";assemble();System.out.println("TLC_SUB415_ASSEMBLY_PASS cells=203 corners=1624 same_uuid=1");
-                stage="wet_install";fill();System.out.println("TLC_SUB415_WET_INSTALL_PASS water=17383 wet_ladders=32");
+                begin("assembly");assemble();System.out.println("TLC_SUB415_ASSEMBLY_PASS cells=203 corners=1624 same_uuid=1");
+                begin("wet_install");fill();System.out.println("TLC_SUB415_WET_INSTALL_PASS water=17383 wet_ladders=32");
                 phase=3;elapsed=0;
             }else if(phase==3){
-                stage="wet_observation";identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();
+                begin("wet_observation");identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();
                 if(elapsed==21){
                     System.out.println("TLC_SUB415_STATION_SETUP_ONLY_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
                     phase=0;release();server.halt(false);
