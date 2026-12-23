@@ -46,7 +46,7 @@ if (ground289Probe) {
     // Diagnostic source reviewed in #291; no copy or inclusion in default pack/harness.
     def exclusive = ['tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
-        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcRail290Probe']
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcRail290Probe','tlcNaval294Probe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
         throw new GradleException('Ground289 GameTest cannot share a probe source set')
     sourceSets.main.java.srcDir('../../lab/playable/candidates/ground289')
@@ -56,12 +56,21 @@ def rail290Probe = providers.gradleProperty('tlcRail290Probe').orNull == 'true'
 if (rail290Probe) {
     def exclusive = ['tlcGround289Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
-        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294Probe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
         throw new GradleException('Rail290 GameTest cannot share a probe source set')
     sourceSets.main.java.srcDir('src/rail290Probe/java')
 }
 
+def naval294Probe = providers.gradleProperty('tlcNaval294Probe').orNull == 'true'
+if (naval294Probe) {
+    def exclusive = ['tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+        'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+    if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
+        throw new GradleException('Naval294 GameTest cannot share a probe source set')
+    sourceSets.main.java.srcDir('src/naval294Probe/java')
+}
 def tireProbe = providers.gradleProperty('tlcTireProbe').orNull == 'true'
 if (tireProbe) sourceSets.main.java.srcDir('src/tireProbe/java')
 
@@ -107,6 +116,8 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('fourPostPractice', fourPostPractice)
     inputs.property('ground289Probe', ground289Probe)
     inputs.property('rail290Probe', rail290Probe)
+    inputs.property('naval294Probe', naval294Probe)
+    if (naval294Probe) inputs.file('../../lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json')
     if (ground289Probe) inputs.file('../../lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt')
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
@@ -117,6 +128,7 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     if (fourPostPractice) args '--four-post-practice'
     if (ground289Probe) args '--ground289-probe'
     if (rail290Probe) args '--rail290-probe'
+    if (naval294Probe) args '--naval294-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)
