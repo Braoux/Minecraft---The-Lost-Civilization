@@ -1,0 +1,129 @@
+name: Civilian air exact native seed and cold one shot
+'on':
+  push:
+    branches: [ci/civilair-seed-cold-once-20261223]
+    paths: [.github/workflows/civilair-seed-cold-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-civilair-seed-cold-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '4c7d9e3806d057f875af4fd01be9ded9c816a6f0' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: '4c7d9e3806d057f875af4fd01be9ded9c816a6f0'
+      DEADLINE_UTC: '2026-12-23T19:15:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/civilair-seed-cold-once-20261223
+      WORKFLOW: .github/workflows/civilair-seed-cold-once.yml
+      MESSAGE: 'qa(civilair): arm exact civilian air seed cold'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_CIVILAIR_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          32ee79368c7f4ff574128d935dca4bba07e29997964f39170df1afe486629e5a  tests/civilair-player-host/seed_and_cold.py
+          ddc57edff77bc7aa848b465e159f45385dca978884be74f933632c01bf70424d  tests/civilair-player-host/civilair_seed_gate.py
+          c82521a95247bb04c6b31a88e2d897451d0797dd66543fdb2948276873380d9a  tests/civilair-player-host/test_civilair_seed_gate.py
+          7cde20049da99f844aad26334e6b8f678b4da09e50590647ad9db35c0034c731  tests/civilair-player-host/CivilAirFallbackHost.java
+          e6e69b5428700c46a4d82810e50d0215bf7a2d72cf423490d1b35cb38819bb14  tests/civilair-player-host/modrinth.index.json
+          4b26a4d96ecbb79a3a8b74445bef55c726a01ac69413b03c3e934fc175d34104  tests/civilair-player-host/test_civilair_host.py
+          ee31155b56c600a59f4fa6ef547997c68381d28779f9427c2014c6482e38bb56  tests/civilair-player-host/neoforge.mods.toml
+          3566bcc5d3e660f6633ae9212474195ed8c19a42bb8d296a67b9c4921fbda097  tests/civilair-player-host/compile_only.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          5b619e9e9bf59199952fea2ad56b0afac42c06dc33f9ae0ac69589c55afd43f7  tests/rail-release-staging/rail_release_gate.py
+          PINS
+      - name: Run exact closed civilian seed and cold, verify synthetic archive
+        id: seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_CIVILAIR_WRAPPER_REFUSED stage=deadline")
+          PY
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_CIVILAIR_ARMED=yes TLC_CIVILAIR_SOURCE="$PIN"
+          python3 -B tests/civilair-player-host/test_civilair_host.py
+          python3 -B tests/civilair-player-host/test_civilair_seed_gate.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-civilair-seed.XXXXXXXX")
+          export_dir=$(mktemp -d "$RUNNER_TEMP/tlc-civilair-export.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          test "$(realpath "$export_dir")" = "$export_dir"
+          python3 -B tests/civilair-player-host/seed_and_cold.py "$lab" "$export_dir"
+          archive="$export_dir/civilair-seed.zip"
+          test -f "$archive" && test ! -L "$archive"
+          test "$(realpath "$archive")" = "$archive"
+          test "$(find "$export_dir" -mindepth 1 -maxdepth 1 | wc -l)" = 1
+          printf 'archive=%s\nlab=%s\nexport_dir=%s\n' "$archive" "$lab" "$export_dir" >>"$GITHUB_OUTPUT"
+      - name: Upload only exact gate-verified synthetic seed archive (not player release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-civilair-seed-${{ github.run_id }}
+          path: ${{ steps.seed.outputs.archive }}
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Clean exact successful hosted scratch
+        if: always() && steps.seed.outcome == 'success'
+        shell: bash
+        env:
+          LAB: ${{ steps.seed.outputs.lab }}
+          EXPORT_DIR: ${{ steps.seed.outputs.export_dir }}
+        run: |
+          set -euo pipefail
+          for p in "$LAB" "$EXPORT_DIR"; do
+            test "$(realpath "$p")" = "$p"
+            test "$(dirname "$p")" = "$(realpath "$RUNNER_TEMP")"
+          done
+          [[ $(basename "$LAB") == tlc-civilair-seed.* ]]
+          [[ $(basename "$EXPORT_DIR") == tlc-civilair-export.* ]]
+          rm -rf -- "$LAB" "$EXPORT_DIR"
+          test ! -e "$LAB" && test ! -e "$EXPORT_DIR"
+          echo TLC_CIVILAIR_WRAPPER_PASS cleanup=1 release=0
