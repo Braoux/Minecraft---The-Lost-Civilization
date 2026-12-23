@@ -27,3 +27,4 @@ jobs:
           python3 -B tools/validate-playable-lab.py
           python3 -B tests/test_playable_lab_catalog.py
           python3 -B tests/test_playable_lab_candidate_assets.py
+          python3 -B lab/playable/candidates/submarine415/test_submarine415.py
