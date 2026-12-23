@@ -4,6 +4,7 @@ import re
 MAX_LOG=16<<20
 READY="TLC_NEUTRAL_DISCOVERY_LAB_READY fixture=8 actors=0 role_proof=0"
 NS="TLC_NEUTRAL_DISCOVERY_NAMESPACE_LOOPBACK_ONLY"
+SECURITY="TLC_NEUTRAL_DISCOVERY_SMOKE_SECURITY configured=1 effective_tested=0 players=0"
 # Vanilla ordinary dedicated log, optionally wrapped by bounded NeoForge prefixes.
 PREFIX=r"(?:\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: )?"
 DONE=re.compile(PREFIX+r'Done \([0-9]+(?:\.[0-9]+)?s\)! For help, type "help"')
@@ -15,6 +16,20 @@ DIM_SAVE=re.compile(PREFIX+r'(?:ThreadedAnvilChunkStorage: )?All dimensions are 
 MARKER=re.compile(PREFIX+r'(?:\[[^\r\n\]]{1,240}\]: )?(TLC_NEUTRAL_DISCOVERY_[A-Za-z0-9_=,. -]+)')
 PLAYER=re.compile(r'joined the game|logged in with entity id|lost connection:',re.I)
 class Refused(ValueError):pass
+HOST_GATES={"server_auth","root","world_path","seal","server_properties","world_scope","markers","cold_fixture","cold_recap",
+            "preflight","recap","attempt_marker","install","ready_marker","enable","runtime_auth"}
+def diagnostic(raw):
+    # For refusal only: fixed stage labels, no arbitrary content or location.
+    if len(raw)>MAX_LOG:return None
+    try:lines=raw.decode("utf8","strict").splitlines()
+    except UnicodeError:return None
+    hits=[]
+    for line in lines:
+        m=MARKER.fullmatch(line)
+        if not m:continue
+        gate=re.fullmatch(r"TLC_NEUTRAL_DISCOVERY_LAB_REFUSED gate=([a-z_]+)",m[1])
+        if gate:hits.append(gate[1])
+    return hits[0] if len(hits)==1 and hits[0] in HOST_GATES else None
 def scan(raw):
     if len(raw)>MAX_LOG:raise Refused("log_limit")
     try:lines=raw.decode("utf8","strict").splitlines()
@@ -26,8 +41,8 @@ def scan(raw):
         m=MARKER.fullmatch(line)
         if not m:raise Refused("marker_format")
         marks.append((i,m[1]))
-    expected=[NS,READY]
-    if [m for _,m in marks]!=expected[:len(marks)] or len(marks)>2:raise Refused("marker_order")
+    expected=[NS,SECURITY,READY]
+    if [m for _,m in marks]!=expected[:len(marks)] or len(marks)>3:raise Refused("marker_order")
     hits={k:[i for i,line in enumerate(lines) if pat.fullmatch(line)] for k,pat in
           (("done",DONE),("list",LIST),("save_start",SAVE_START),("save_ack",SAVE_ACK),("stop",STOP),("dimension_save",DIM_SAVE))}
     if any(len(hits[k])>1 for k in ("done","list","save_start","save_ack","stop")):raise Refused("duplicate_console")
@@ -37,7 +52,7 @@ def scan(raw):
     return marks,hits,tail_save
 def progress(raw):
     marks,hits,_=scan(raw)
-    if len(marks)<2 or not hits["done"]:return 0
+    if len(marks)<3 or not hits["done"]:return 0
     base=max(marks[-1][0],hits["done"][0])
     if not hits["list"]:return 1
     if hits["list"][0]<=base:raise Refused("list_order")
