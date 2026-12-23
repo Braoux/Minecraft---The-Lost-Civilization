@@ -102,7 +102,7 @@ public final class Naval294ReferenceTests {
                 var after=new LinkedHashMap<>(expected);
                 for (var p:hull.keySet()) after.put(p,Blocks.AIR.defaultBlockState());
                 check(h,after);
-                checkRig(h,container,rig,id,anchor,center,hull);
+                checkRig(h,container,rig,id,anchor,center,hull,new String[]{"ASSEMBLY"});
                 System.out.println("TLC_NAVAL294_ASSEMBLY_PASS hull=58 seats=3 engine=1 source_empty=58");
                 Pose initial=pose(rig);
                 System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_INITIAL relative_y=%.4f%n",initial.y-origin.getY());
@@ -111,25 +111,32 @@ public final class Naval294ReferenceTests {
                 for(int at=BUILD+1;at<=END;at++){
                     final int tick=at;
                     h.runAtTickTime(tick,()->{
-                        noActors(h,origin);checkRig(h,container,rig,id,anchor,center,hull);
-                        Pose p=pose(rig);
+                        String[] stage={"NO_ACTORS"};
+                        try {
+                        noActors(h,origin);checkRig(h,container,rig,id,anchor,center,hull,stage);
+                        stage[0]="POSE_READ"; Pose p=pose(rig);
+                        stage[0]="BOUNDS";
                         h.assertTrue(Math.abs(p.x-initial.x)<=2 && Math.abs(p.z-initial.z)<=2
                                 && p.y>origin.getY()-4 && p.y<origin.getY()+6,
                                 "body escaped conservative diagnostic bounds");
                         if(tick==START)steady[0]=p;
                         if(tick>=START){
-                            samples[0]++;
+                            samples[0]++; stage[0]="SETTLE";
                             h.assertTrue(p.horizontal(steady[0])<=0.5 && Math.abs(p.y-steady[0].y)<=0.25,
                                     "no-input pose did not settle");
                         }
                         if(tick==END){
-                            checkEnd(h,after,hull,water,solid,p,initial,steady[0],origin,samples[0]);
-                            h.assertTrue(samples[0]==END-START+1 && initial.y-p.y>=1.5
+                            stage[0]="FINAL_GUARD"; checkEnd(h,after,hull,water,solid,p,initial,steady[0],origin,samples[0]);
+                            stage[0]="FINAL_BAND"; h.assertTrue(samples[0]==END-START+1 && initial.y-p.y>=1.5
                                             && p.y>=origin.getY()-1 && p.y<=origin.getY()+1.5,
                                     "inconclusive: no settled surface-band descent observed");
                             System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_SETTLED_POSE_DIAGNOSTIC_PASS samples=%d relative_y=%.4f drop=%.4f%n",
                                     samples[0],p.y-origin.getY(),initial.y-p.y);
                             h.succeed();
+                        }
+                        } catch (RuntimeException | LinkageError failure) {
+                            System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_TICK_FAILURE tick=%d samples=%d stage=%s%n",tick,samples[0],stage[0]);
+                            throw failure;
                         }
                     });
                 }
@@ -199,28 +206,28 @@ public final class Naval294ReferenceTests {
             h.assertTrue(equal,"exact fixture state differs");
         }
     }
-    private static void checkRig(GameTestHelper h,ContainerAccess container,Object rig,UUID id,BlockPos anchor,BlockPos center,Map<BlockPos,BlockState> hull){
-        h.assertTrue(loaded(container).size()==1 && loaded(container).get(0)==rig && occupied(container)==1
+    private static void checkRig(GameTestHelper h,ContainerAccess container,Object rig,UUID id,BlockPos anchor,BlockPos center,Map<BlockPos,BlockState> hull,String[] stage){
+        stage[0]="RIG_IDENTITY"; h.assertTrue(loaded(container).size()==1 && loaded(container).get(0)==rig && occupied(container)==1
                 && id.equals(call(rig,"getUniqueId")) && !(boolean)call(rig,"isRemoved") && call(rig,"getLevel")==h.getLevel()
                 && center.equals(call(call(rig,"getPlot"),"getCenterBlock")),"assembly identity changed");
         int seats=0, engines=0;
         for(var e:hull.entrySet()){
-            BlockPos p=center.offset(e.getKey().subtract(anchor));
+            stage[0]="RIG_HULL"; BlockPos p=center.offset(e.getKey().subtract(anchor));
             var observed=h.getLevel().getBlockState(p);
             h.assertTrue(observed.equals(e.getValue()),"mapped hull state changed");
             String idText=BuiltInRegistries.BLOCK.getKey(observed.getBlock()).toString();
             if(SEAT_ID.equals(idText))seats++;
             if(ENGINE_ID.equals(idText)){
-                engines++;
+                engines++; stage[0]="ENGINE_BE";
                 var be=h.getLevel().getBlockEntity(p);
                 h.assertTrue(be!=null && be.getClass().getName().equals("com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"),"unexpected exact engine BE");
-                var fuel=(SimpleContainer)call(be,"getFuelSlot");
+                stage[0]="ENGINE_INPUT"; var fuel=(SimpleContainer)call(be,"getFuelSlot");
                 h.assertTrue(fuel.isEmpty() && !(boolean)call(be,"hasDriver") && !(boolean)call(be,"hasFuel")
                         && Math.abs(number(be,"getThrottle"))<=0.001 && Math.abs(number(be,"getSteer"))<=0.001,
                         "unexpected fuel/driver/input state");
             }
         }
-        h.assertTrue(seats==3&&engines==1,"seat or engine count differs");
+        stage[0]="RIG_COUNTS"; h.assertTrue(seats==3&&engines==1,"seat or engine count differs");
     }
     private static void noActors(GameTestHelper h,BlockPos o) {
         h.assertTrue(h.getLevel().getServer().getPlayerList().getPlayers().isEmpty() && h.getLevel().getEntitiesOfClass(Entity.class,
