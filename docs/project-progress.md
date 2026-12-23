@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-23 — Installation ferroviaire exacte, infrastructure spatiale et production de campagne
+
+- #311 exact install et diagnostic compile-only, [CI 51304773396](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51304773396) : 12 tests parseur et JAR. Les deux premières enveloppes ont refusé avant runtime (événement Actions omet champs diff ; collision scratch `lab/`). [Run 51305891026](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305891026) : garde 525/1 914 halo, install 204 blocs/3 panneaux, même wagon immobile 21 mesures, vrai levier/signal/rail actifs. Phase trajet refusée, dernier témoin déplacement 0/vitesse²0 ; ni mouvement de cette station ni reset validés. Isoler ticking entité et géométrie ; ne pas relancer à l'aveugle.
+- #264 [refus ELF initial](../tests/reports/space-inert-jail-elf-2026-12-23.md), correction ciblée #312 puis [preflight inerte 51305869260](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305869260) succès : 5 entrées inertes, package, copie/immutabilité, Java 21 dans l'environnement isolé. Zéro mod exécuté, zéro Minecraft ; ne prouve ni démarrage dédié réel ni vol.
+- #310 : preuve comparative de flottabilité compilée, 464 coins transformés et 81 mesures par variante ; besoin de deux mondes/JVM indépendants et d'une paire de preuves positives. Aucune flottabilité ou propulsion réelle constatée.
+- #314 : ensemble matériel d'auteur privé borné, deux NBT (325 écritures séparées, 1 220 gardes, 18 fragments), 19 vérifications statiques et 18 entrées NBT invalides refusées ; relecture indépendante, archive exacte contrôlée. Tout contenu reste confidentiel ; aucune scène implantée, interaction ou expérience humaine testée. #75 intact.
+
 ## 2026-12-23 — Qualification ferroviaire, reproduction de release et reprise des diagnostics
 
 - #302 : ZIP de laboratoire 0.1.0 préqualifié reconstruit localement et dans [CI 51301266444](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51301266444), même SHA-256 et 40 468 octets ; sept tests. [Procédure](../lab/playable/releases/REPRODUCE.md).
