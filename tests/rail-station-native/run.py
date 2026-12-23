@@ -28,13 +28,13 @@ NUM=r'(-?\d+\.\d+)'
 MARKS=[
  'TLC_RAILSTATION290_PREFLIGHT guards=525 halo=1914 entities=0 attempt=1',
  r'TLC_RAILSTATION290_INSTALL uuid='+UID+r' blocks=204 signs=3 halo=1914 outside=1',
- r'TLC_RAILSTATION290_IDLE uuid='+UID+r' samples=21 span_ticks=20',
+ r'TLC_RAILSTATION290_IDLE uuid='+UID+r' samples=21 span_ticks=20 cart_tick_span=20 cart_post_span=20',
  r'TLC_RAILSTATION290_STIMULUS lever=1 signal=[01] rail=[01] actor=0',
  r'TLC_RAILSTATION290_START_POWERED uuid='+UID+r' lever=1 signal=1 rail=1',
- r'TLC_RAILSTATION290_TRAVEL uuid='+UID+r' signed='+NUM+r' terminal_x='+NUM+r' midpoint=1 stable=21 span_ticks=20 ticks=(\d+)',
+ r'TLC_RAILSTATION290_TRAVEL uuid='+UID+r' signed='+NUM+r' terminal_x='+NUM+r' midpoint=1 stable=21 span_ticks=20 cart_tick_span=20 cart_post_span=20 ticks=(\d+)',
  r'TLC_RAILSTATION290_FOREIGN_REFUSAL uuid='+UID+r' foreign='+UID+r' preserved=1',
  r'TLC_RAILSTATION290_RESET uuid='+UID+r' disarmed=1 admin_reposition=1',
- r'TLC_RAILSTATION290_PASS uuid='+UID+r' park_ticks=45 same_uuid=1 outside=1 players=0 continuous_return=0',
+ r'TLC_RAILSTATION290_PASS uuid='+UID+r' park_ticks=45 cart_tick_span=44 cart_post_span=44 same_uuid=1 outside=1 players=0 continuous_return=0',
 ]
 NS='''set -euo pipefail
 ip link set lo up
@@ -186,8 +186,8 @@ def run(root,nonce,java):
     and identity!='00000000-0000-0000-0000-000000000000' and groups[6][1]!='00000000-0000-0000-0000-000000000000'
     and signed>=15.0 and 219.0<=end<=224.0 and abs((end-201.5)-signed)<0.00003 and 21<=ticks<=180)
  if not valid:
-  extra=[r'TLC_RAILSTATION290_LAST uuid='+UID+r' signed='+NUM+r' x='+NUM+r' speed2='+NUM+r' stable=\d+ lever=[01] signal=[01] rail=[01]',
-         r'TLC_RAILSTATION290_INCONCLUSIVE phase=\d+', 'TLC_RAILSTATION290_REFUSED','TLC_RAILSTATION290_CLEANUP_FAILED']
+  extra=[r'TLC_RAILSTATION290_LAST uuid='+UID+r' signed='+NUM+r' x='+NUM+r' speed2='+NUM+r' stable=\d+ cart_ticks=\d+ cart_posts=\d+ lever=[01] signal=[01] rail=[01]',
+         r'TLC_RAILSTATION290_INCONCLUSIVE phase=\d+', r'TLC_RAILSTATION290_ENTITY_TICK_GAP phase=\d+ prior=\d+ actual=\d+ post_prior=\d+ post_actual=\d+ same_game_tick=[01]', 'TLC_RAILSTATION290_REFUSED','TLC_RAILSTATION290_CLEANUP_FAILED']
   for mark in marks[:20]:
    if any(re.fullmatch(pattern,mark) for pattern in MARKS+extra):print('TLC_RAILSTATION290_DIAGNOSTIC_ONLY '+mark,flush=True)
   print(f'TLC_RAILSTATION290_RUN_FAILED exit={proc.returncode} aborted={int(abort)}',flush=True)

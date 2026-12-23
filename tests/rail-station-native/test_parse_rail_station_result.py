@@ -12,7 +12,7 @@ import re
 from types import SimpleNamespace
 import unittest
 
-PIN = "430161a4eed0828caffc0a3ae2b4d9b759e233936cb1c5b258d1d38314960b8c"
+PIN = "679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116"
 SOURCE = Path(__file__).with_name("run.py")
 
 def assignment(node, target):
@@ -51,13 +51,13 @@ B = "66666666-7777-8888-9999-aaaaaaaaaaaa"
 MARKS = [
     "TLC_RAILSTATION290_PREFLIGHT guards=525 halo=1914 entities=0 attempt=1",
     f"TLC_RAILSTATION290_INSTALL uuid={A} blocks=204 signs=3 halo=1914 outside=1",
-    f"TLC_RAILSTATION290_IDLE uuid={A} samples=21 span_ticks=20",
+    f"TLC_RAILSTATION290_IDLE uuid={A} samples=21 span_ticks=20 cart_tick_span=20 cart_post_span=20",
     "TLC_RAILSTATION290_STIMULUS lever=1 signal=0 rail=0 actor=0",
     f"TLC_RAILSTATION290_START_POWERED uuid={A} lever=1 signal=1 rail=1",
-    f"TLC_RAILSTATION290_TRAVEL uuid={A} signed=19.00000 terminal_x=220.50000 midpoint=1 stable=21 span_ticks=20 ticks=65",
+    f"TLC_RAILSTATION290_TRAVEL uuid={A} signed=19.00000 terminal_x=220.50000 midpoint=1 stable=21 span_ticks=20 cart_tick_span=20 cart_post_span=20 ticks=65",
     f"TLC_RAILSTATION290_FOREIGN_REFUSAL uuid={A} foreign={B} preserved=1",
     f"TLC_RAILSTATION290_RESET uuid={A} disarmed=1 admin_reposition=1",
-    f"TLC_RAILSTATION290_PASS uuid={A} park_ticks=45 same_uuid=1 outside=1 players=0 continuous_return=0",
+    f"TLC_RAILSTATION290_PASS uuid={A} park_ticks=45 cart_tick_span=44 cart_post_span=44 same_uuid=1 outside=1 players=0 continuous_return=0",
 ]
 
 def check(marks, logged=False):
@@ -87,6 +87,12 @@ class ResultParserTests(unittest.TestCase):
     def test_insufficient_travel_ticks(self): self.altered(5,"ticks=65","ticks=20")
     def test_missing_marker(self): self.assertFalse(check(MARKS[:-1]))
     def test_player_login(self): self.assertFalse(check(MARKS,logged=True))
+    def test_old_idle_marker(self): self.altered(2," cart_tick_span=20 cart_post_span=20","")
+    def test_absent_post_span(self): self.altered(5," cart_post_span=20","")
+    def test_wrong_actual_tick_span(self): self.altered(5,"cart_tick_span=20","cart_tick_span=19")
+    def test_wrong_actual_post_span(self): self.altered(5,"cart_post_span=20","cart_post_span=19")
+    def test_missing_park_post_span(self): self.altered(8," cart_post_span=44","")
+    def test_duplicate_marker(self): self.assertFalse(check(MARKS[:6]+[MARKS[5]]+MARKS[6:]))
 
 if __name__ == "__main__":
     unittest.main()
