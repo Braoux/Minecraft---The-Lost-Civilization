@@ -2,7 +2,7 @@
 no player/account payload; exact allowlisted world paths only.
 This validates closed metadata, hashes and Sable allocation spans, NOT all
 Anvil structures or NBT. The canonical player release gate is independent."""
-import hashlib,shutil,re,stat,struct,tarfile
+import hashlib,shutil,re,stat,struct,tarfile,zlib
 LIMIT=256<<20;COUNT=4096;OMIT={'session.lock'}
 class ArchiveRefusal(ValueError):
     def __init__(self,reason):self.reason=reason
@@ -15,6 +15,22 @@ DAT={'aeronautics_unloaded_balloons.dat','neoforge_data_attachments.dat','raids.
      'sable_sub_level_force_load_tickets.dat','sable_sub_level_occupancy.dat','random_sequences.dat','chunks.dat','scoreboard.dat'}
 N=r'(?:0|-?[1-9][0-9]{0,5})'
 REG=r'r\.'+N+r'\.'+N
+# Exact stock Sable 2.0.6 near-origin empty page family. Native constructor
+# initializes sublevels per dimension; do not allow external children or data.
+EMPTY_DIM_PAGE=re.compile(r'DIM(?:1|-1)/sublevels/r\.(?:-1|0)\.(?:-1|0)(?:\.slvlr|\.(0|[1-9][0-9]{0,3})\.slvls)')
+DIM_SABLE_META=re.compile(r'DIM(?:1|-1)/data/sable_sub_level_(force_load_tickets|occupancy)\.dat')
+def empty_dim_metadata(kind,raw):
+    # Same exact 1.21.1 DataVersion 3955 envelope as checked naval seed.
+    # Tickets: empty TAG_List; occupancy: empty TAG_Long_Array per exact Sable save.
+    field=(bytes.fromhex('0900077469636b6574730000000000') if kind=='force_load_tickets'
+           else bytes.fromhex('0c00137375625f6c6576656c5f6f63637570616e637900000000'))
+    data=bytes.fromhex('0a000464617461')+field+b'\x00'
+    version=bytes.fromhex('03000b4461746156657273696f6e00000f73')
+    try:
+        d=zlib.decompressobj(31);plain=d.decompress(raw,128)
+    except zlib.error:raise ArchiveRefusal("non_overworld_sublevel") from None
+    need(d.eof and not d.unused_data and not d.unconsumed_tail
+         and plain in (b'\x0a\x00\x00'+data+version+b'\x00',b'\x0a\x00\x00'+version+data+b'\x00'),"non_overworld_sublevel")
 def world_path(r,is_dir):
     parts=r.split('/')
     need(not any(x.casefold() in ('playerdata','advancements','stats') for x in parts) or
@@ -25,13 +41,16 @@ def world_path(r,is_dir):
     if non_overworld:parts=parts[1:]
     need(bool(parts),"path_family")
     if is_dir:
-        need(not (non_overworld and parts[0]=='sublevels'),'non_overworld_sublevel')
+        if non_overworld and parts[0]=='sublevels':
+            need(len(parts)==1,'non_overworld_sublevel');return
         need((len(parts)==1 and parts[0] in ('data','entities','region','poi','sublevels')) or
              (len(parts)==2 and parts[0]=='sublevels' and re.fullmatch(REG+r'(?:\.[0-9]{1,6})?\.[rs]',parts[1])),'directory_family')
     else:
         need(len(parts)==2,'file_depth')
         kind,name=parts
-        need(not (non_overworld and kind=='sublevels'),'non_overworld_sublevel')
+        if non_overworld and kind=='sublevels':
+            m=EMPTY_DIM_PAGE.fullmatch(r)
+            need(m is not None and (m[1] is None or int(m[1])<=1023),'non_overworld_sublevel');return
         need((kind=='data' and name in DAT) or
              (kind in ('entities','region','poi') and re.fullmatch(REG+r'\.mca',name)) or
              (kind=='sublevels' and re.fullmatch(REG+r'(?:\.slvlr|\.[0-9]{1,6}\.slvls)',name)),
@@ -81,9 +100,19 @@ def inventory(root, omit=False, world=True):
                  (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"lock_bytes_or_race")
             if not omit:out[r]=(st.st_size,hashlib.sha256(raw).hexdigest())
             continue
+        validated_raw=None
+        if world and EMPTY_DIM_PAGE.fullmatch(r):
+            need(st.st_size==4096,'non_overworld_sublevel')
+            with p.open('rb') as f:raw=f.read(4097)
+            need(raw==bytes(4096),'non_overworld_sublevel');validated_raw=raw
+        if world and (m:=DIM_SABLE_META.fullmatch(r)):
+            need(0<st.st_size<=128,'non_overworld_sublevel')
+            with p.open('rb') as f:raw=f.read(129)
+            need(len(raw)==st.st_size,'non_overworld_sublevel');empty_dim_metadata(m[1],raw);validated_raw=raw
         if world and r=='serverconfig/readme.txt':need(st.st_size==469 and sha(p)=='b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186','serverconfig_readme')
         total+=st.st_size;need(total<=LIMIT and st.st_size<=64<<20,"byte_bound")
         digest=sha(p);after=p.lstat()
+        if validated_raw is not None:need(digest==hashlib.sha256(validated_raw).hexdigest(),'file_race')
         need((st.st_ino,st.st_size,st.st_mtime_ns)==(after.st_ino,after.st_size,after.st_mtime_ns),"file_race")
         out[r]=(st.st_size,digest)
     return out
