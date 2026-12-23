@@ -1,12 +1,58 @@
 # Minecraft — The Lost Civilization
 
-Un modpack Vanilla+ pour quatre joueurs : construire des machines et des véhicules, explorer les océans et les airs, ou simplement tenir un foyer. Une campagne en français se joue ensemble, sans empêcher de jouer à son rythme ni verrouiller les recettes.
+**Une aventure coopérative Vanilla+ qui commence comme Minecraft et vous emmène progressivement bien au-delà.**
 
-**État : laboratoire, pas encore de modpack jouable publié.**
+Construisez votre maison, cultivez vos terres, développez un atelier. Partez ensuite à la découverte d'un monde dont vous ignorez encore l'histoire. L'ingénierie, les expéditions et les découvertes scientifiques deviennent les instruments d'une aventure collective, sans jamais supprimer la liberté de construire ou d'explorer à votre rythme.
 
-- [Constitution](docs/constitution.md) et [cahier des charges](docs/requirements.md) : les engagements du projet.
-- [Architecture candidate](docs/architecture.md) et [qualification initiale](docs/qualification-core.md) : les choix et leurs limites.
-- [Roadmap](ROADMAP.md) et [journal de reprise](docs/project-progress.md) : où en est le travail.
-- [Laboratoire Docker et protocole de tests (PR #6)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/6) : préparation sur un monde jetable, sans serveur public.
+> **État au 23 décembre 2026 : en développement actif.** Le laboratoire Core fonctionne, la première ouverture possède une version d'essai privée et la campagne complète existe en version d'auteur candidate. Aucun modpack de production, monde officiel ni campagne intégralement jouable n'est encore publié.
 
-On vise des graphismes soignés avec un profil léger, sans rendre les shaders nécessaires pour jouer ensemble.
+## L'expérience visée
+
+- **Survie libre :** vivre, construire, cultiver, décorer et développer ses propres projets, sans arbre de quêtes imposant un ordre unique.
+- **Ingénierie :** construire des ateliers, réseaux de transport, machines et véhicules personnalisés, inspirés par les possibilités de Create, Sable et Aeronautics.
+- **Un monde à parcourir :** géographie conçue, reliefs et bassins versants cohérents, grandes distances, chemins et infrastructures reconstructibles. Les lieux se découvrent en observant, en cartographiant et en explorant.
+- **Une enquête collective :** relier des observations, comparer des hypothèses et résoudre des mystères systémiques ; la connaissance compte autant que l'équipement.
+- **Des expéditions à quatre :** première découverte d'une famille de véhicules conçue autour d'un équipage de quatre postes réellement actifs, avant le déblocage de moyens individuels. Chaque joueur doit avoir une responsabilité et de vraies décisions.
+- **Vers l'espace :** la campagne principale exige un véritable voyage spatial collectif. Il ne s'agit pas simplement d'une téléportation ou d'une recette de fusée.
+- **Un monde persistant :** progression commune, rattrapage choisi pendant les absences, sauvegardes et futures campagnes additives sans écraser les constructions.
+
+La campagne est conçue en français. La cible prioritaire est un groupe de quatre joueurs aux disponibilités différentes ; la survie ordinaire reste accessible indépendamment des expéditions collectives.
+
+## État du développement
+
+| Axe | État vérifié / reste à faire |
+| --- | --- |
+| Socle Minecraft | **Validé au laboratoire :** Minecraft 1.21.1, Java 21, NeoForge 21.1.268. Démarrage dédié et connexion locale démontrés. |
+| Ingénierie & véhicules | Create 6.0.10, Sable 2.0.6 et Aeronautics Bundled 1.3.3 épinglés dans le Core. Mécanique Create et plusieurs comportements physiques éprouvés. Conduite, équipages réels et familles de véhicules restent partiellement qualifiés. |
+| Monde & infrastructure | Atlas versionné, prototypes natifs de terrain, hydrographie, réseaux et reconstruction sur des mondes jetables. Une carte officielle, les temps de trajet en conditions de jeu et la génération complète restent à valider. [#123](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/123) |
+| Campagne & narration | Ouverture privée figée pour essai ; déroulé de la campagne initiale et conclusion en version d'auteur candidate, revue en cours. Les scènes, énigmes et contenus restent confidentiels ; implantation et expérience humaine ne sont pas intégralement validées. [#56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) · [#75](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) · [#270](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/270) |
+| Espace | Voyage à quatre postes conçu ; profil expérimental distinct, cinq références exactes côté serveur, qualification dédiée en cours. Ni trajet spatial ni équipage réels validés. [#264](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/264) |
+| Graphismes | Profil léger sans shaders prévu par défaut ; objectif de beauté et d'accessibilité sur GTX 1660 Ti. Rendu, FPS et compatibilité finale des shaders à mesurer. |
+| Assurance qualité | GitHub Actions, vrais serveurs jetables, harnais GameTest et tests de persistance. Effet conditionnel et trois interruptions contrôlées avec reprise froide vérifiés sans réapplication. Identité réelle et expérience client multijoueur à qualifier. [#32](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/32) · [preuves](tests/reports/campaign-interruption-native-2026-12-23.md) |
+
+Un test hors jeu, un succès côté serveur sans joueur et une partie réellement vécue sont trois niveaux de preuve distincts. Aucune case ne doit être considérée comme validée au-delà du périmètre de ses tests.
+
+## Jouer ou contribuer
+
+**Joueurs :** la version complète n'est pas encore distribuée. Le laboratoire ne contient pas la campagne finale et ne doit pas servir de monde officiel. Le projet prévoit un pack reproductible et un serveur dédié ; les contenus, cartes et sauvegardes de campagne seront distribués par une voie contrôlée.
+
+**Développement :**
+
+- [Manifeste Core](pack/core.index.json) : versions et empreintes des dépendances de test.
+- [Laboratoire Docker (PR #6)](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/6) et [protocole de test](tests/next-local-session.md) : utiliser uniquement un monde jetable. Les profils expérimentaux doivent rester séparés du Core.
+- [Profil spatial expérimental](pack/space.index.json) et [étude technique](docs/design/space-mod-candidates-2026-12-22.md) : hypothèse de qualification, pas extension de production.
+- [Assurance qualité automatisée](docs/qa-automation.md) : niveaux de preuve, CI et garde-fous.
+- [Architecture candidate](docs/architecture.md), [constitution](docs/constitution.md) et [cahier des charges](docs/requirements.md) : décisions, contraintes et objectifs.
+- [Reprendre le développement](docs/maintainer-resume.md) : procédure, état des chantiers et liens vers les rapports.
+
+Les JAR et ressources de mods tiers ne sont pas redistribués dans ce dépôt. Les versions et licences sont examinées séparément avant distribution.
+
+## Suivre l'avancement
+
+- [Roadmap](ROADMAP.md) : priorités, dépendances et jalons.
+- [Tickets GitHub](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues) : travail restant et critères d'acceptation.
+- [Pull requests](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pulls) : changements en cours et livrés.
+- [Journal de développement](docs/project-progress.md) : preuves, décisions et blocages.
+- [Notes de version](CHANGELOG.md) et [rapports techniques](tests/reports) : résultats et limites.
+
+**Confidentialité narrative :** ce dépôt public ne contient ni vérité centrale, ni révélations, ni solutions, ni localisation des lieux cachés. Les fixtures et exemples publics sont synthétiques. Le but est que les joueurs découvrent l'histoire en jouant.
