@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "game": "minecraft",
+  "versionId": "tlc-civilair-fallback-0.1.0-candidate",
+  "name": "TLC – vol civil (alternative indépendante)",
+  "summary": "Separate lab candidate only, no campaign or Core.",
+  "files": [
+    {
+      "path": "mods/immersive_aircraft-neoforge-1.7.0+1.21.1.jar",
+      "hashes": {
+        "sha1": "5cf33cd634a88ec5728668bf13421645f11fbbe4",
+        "sha512": "a5dbd47dc22aaaeb7bc0151af98ae8b1c53b41e6fb14ada56586dc721142e51f95a681dff146f2f93df011e63ef74e6cc475be20124713ff2c4134cd2ce66294"
+      },
+      "env": {
+        "client": "required",
+        "server": "required"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/x3HZvrj6/versions/xO17G766/immersive_aircraft-neoforge-1.7.0%2B1.21.1.jar"
+      ],
+      "fileSize": 2543237
+    }
+  ],
+  "dependencies": {
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.268"
+  }
+}
