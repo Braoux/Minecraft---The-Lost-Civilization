@@ -10,7 +10,25 @@
 4. Mettre à jour le journal, le ticket et le jalon avec lien vers résultat, erreur, décision ou reste à faire. Fusionner seulement si le périmètre et les critères sont atteints et que le diff de la révision relue ne présente pas une autre surprise. Ne pas écraser l’historique ; conserver la révision précédente et le retour arrière.
 5. Enchaîner sur un autre travail utile. Si un axe est bloqué, ne pas bloquer les autres. Ne jamais prétendre qu’il y a un travail en arrière-plan si aucun acteur, workflow ou reprise programmée ne peut travailler. Si une seule action humaine est indispensable, préciser la condition et la regrouper avec les autres essais humains utiles.
 
-## Ordre de priorité actuel
+## Directive active — laboratoire jouable de véhicules (23 décembre, 17h02)
+
+**Priorité absolue : #282 et ses dépendances.** Le commanditaire veut rejoindre un laboratoire et sélectionner/piloter immédiatement chaque véhicule préassemblé, sans construction, recherche de composants, configuration, commandes admin ni déblocage. Les acquis de la campagne, l'alpha privée et la carte sont préservés intégralement, temporairement au second plan. La progression se mesure d'abord par ce que le joueur peut réellement faire en jeu, pas par le nombre de diagnostics verts.
+
+| Rang | Station / porte | Prochain résultat utile |
+|---|---|---|
+| P0-00 | #282 laboratoire, #406 Windows, #284 hub | Corriger `PLAYLAB_REFUSED stage=local_config` constaté par le commanditaire ; ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
+| P0-01 | #289/#38 terrestre | Résoudre la traction du châssis équilibré ; vrai pilotage, circuit, arrêt/reset/hub. |
+| P0-02 | #407 aérien | Préassembler un aéronef avec commandes natives, décollage/arrêt/récupération et piste. |
+| P0-03 | #294 bateaux, puis sous-marins | Résoudre la stabilisation/propulsion et les contrôles réellement utiles ; bassin et plongée distincts ; comparer versions/alternatives isolées. |
+| P0-04 | #290/#318 rail | Voie Vanilla déjà parcourue en test serveur ; débloquer la release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
+| P0-05 | #339/#264 spatial | Profil expérimental séparé, véritable trajet contrôlé et retour ; pas de simple warp/menu. |
+| P0-06 | #120/#190 coop à quatre | Quatre fonctions réellement complémentaires, diagnostic individuel, transport et coopération authentiques. |
+
+Chaque station doit réunir véhicule construit/assemblé/fonctionnel, commandes opérationnelles, environnement adapté, instructions courtes FR, reset accessible en jeu, retour rapide au hub, ressources et scénarios. Carburant, pannes, réparations et urgences s’ajoutent selon capacités. Analyser la cause par sources/API et constructions fonctionnelles ; adaptateur TLC ou alternative après impasse démontrée. Tests ciblés au service du produit : pas de contournement ni relance inchangée. Livraison progressive dès un véhicule réellement pilotable et package préqualifié, ZIP téléchargeable directement en bibliothèque ChatGPT, version/SHA et capacités/limites honnêtes. Ne jamais demander au commanditaire de reconstruire une release.
+
+**Pause :** #346, #123, #75 et #56 ; maintenir sauvegardes, confidentialité et état de reprise. Aucun travail narratif nouveau tant que cette directive est active.
+
+## Ordre de priorité antérieur (pause, état conservé)
 
 | Priorité | Axe | Preuve suivante ou décision technique |
 |---|---|---|
