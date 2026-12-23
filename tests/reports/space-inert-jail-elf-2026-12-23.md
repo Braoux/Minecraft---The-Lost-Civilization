@@ -1,0 +1,7 @@
+# #264 — inert jail preflight : precise ELF failure
+
+[Run 51304698718](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51304698718), job 158488301301, source `e393d12e08731aff09b3f2e8571e9208346ca924`, arm `10ea8deffb9aa0d0a8179b9a2c5e452cd67a0ca2`.
+
+Observed, not assumed: inert input count 5, compiled proof JAR class count1, fixture copy and immutable hashes pass. Jailed phase refuses after last marker `TLC_264_JAIL_STEP elf`, before `proc` or UID/version. The test did not reach isolated Java --version. No alpha/Core downloads, no Minecraft launch, EULA or game world in this attempt.
+
+Targeted reproduction on a local trusted JDK 21: standalone `ldd` for libjava and seven other JDK .so files reported unresolved libjvm when searched without the JDK's server/library directories; using the exact reviewed JDK search paths only for dependency enumeration resolved all eight locally. This is a plausible cause of the hosted failure, not its verified exact cause. The next inert revision adds exact per-target/category markers, requires each dependency's canonical path remain inside the trusted JDK or permitted system library dirs, and retains read-only binds, UID/capability/FD/net/PID restrictions, final empty environment and `java -version`. No runtime Java library search path modification and no weakened missing dependency condition. Ten synthetic parser tests and Bash/AST syntax only; targeted inert repeat separately reviewed. Spatial profile startup and flight remain unqualified.

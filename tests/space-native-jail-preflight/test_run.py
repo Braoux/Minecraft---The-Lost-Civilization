@@ -20,5 +20,8 @@ class Parser(unittest.TestCase):
  def test_failure_rc(self):self.verdict(r.JAIL_MARKS,rc=1,ok=False)
  def test_aborted(self):self.verdict(r.JAIL_MARKS,aborted=True,ok=False)
  def test_wrong_version(self):self.verdict(r.JAIL_MARKS,version='openjdk version "17"',ok=False)
+ def test_valid_refusal(self):self.verdict([*r.JAIL_MARKS,'TLC_264_ELF_REFUSED target=LIBJAVA reason=DEP_MISSING'],ok=False)
+ def test_untrusted_refusal(self):self.verdict([*r.JAIL_MARKS,'TLC_264_ELF_REFUSED target=LIBJAVA reason=private_sentinel'],ok=False)
+ def test_malformed_target(self):self.verdict([m if m!='TLC_264_ELF_TARGET LIBJAVA' else 'TLC_264_ELF_TARGET OTHER' for m in r.JAIL_MARKS],ok=False)
  def test_untrusted_marker(self):self.verdict([*r.JAIL_MARKS,'TLC_264_JAIL_STEP private_sentinel'],ok=False)
 if __name__=='__main__':unittest.main()

@@ -67,27 +67,50 @@ printf '127.0.0.1 localhost\n::1 localhost\n' > "$jail/etc/hosts"
 # Mount exclusively trusted executable and shared library files, not their directories.
 filebind(){
   local path="$1"
-  test -f "$path"
-  mkdir -p "$jail$(dirname "$path")"
+  test -f "$path" || return 1
+  mkdir -p "$jail$(dirname "$path")" || return 1
   if ! mountpoint -q "$jail$path"; then
-    touch "$jail$path"
-    mount --bind "$path" "$jail$path"
-    mount -o remount,bind,ro,nosuid,nodev "$jail$path"
+    touch "$jail$path" && mount --bind "$path" "$jail$path" \
+      && mount -o remount,bind,ro,nosuid,nodev "$jail$path" || return 1
   fi
 }
-deps(){
-  local output lib
-  output=$(ldd "$1")
-  if grep -Fq 'not found' <<< "$output"; then return 1; fi
+elf_fail(){ printf 'TLC_264_ELF_REFUSED target=%s reason=%s\n' "$1" "$2"; return 1; }
+elf_target(){
+  local label="$1" path="$2" kind="$3" output libs lib canonical 
+  printf 'TLC_264_ELF_TARGET %s\n' "$label"
+  test -f "$path" || { elf_fail "$label" TARGET_MISSING; return 1; }
+  if test "$kind" = host; then
+    filebind "$path" || { elf_fail "$label" TARGET_BIND; return 1; }
+    output=$(env -u LD_LIBRARY_PATH ldd "$path") || { elf_fail "$label" LDD_EXIT; return 1; }
+  else
+    canonical=$(realpath -e "$path") || { elf_fail "$label" TARGET_PATH; return 1; }
+    case "$canonical" in "$java"/*) ;; *) elf_fail "$label" TARGET_PATH; return 1;; esac
+    # The JVM normally preloads libjvm. ldd on standalone libjava/libnet needs its trusted path.
+    # This applies to ldd only; env -i and the final java command remain unchanged.
+    output=$(env LD_LIBRARY_PATH="$java/lib/server:$java/lib" ldd "$path") || { elf_fail "$label" LDD_EXIT; return 1; }
+  fi
+  if grep -Fq 'not found' <<< "$output"; then elf_fail "$label" DEP_MISSING; return 1; fi
+  libs=$(awk '/=> \// {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}' <<< "$output" | sort -u) \
+    || { elf_fail "$label" DEP_PARSE; return 1; }
+  test -n "$libs" || { elf_fail "$label" DEP_PARSE; return 1; }
   while IFS= read -r lib; do
-    case "$lib" in "$java"/*) ;; /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) filebind "$lib";; *) return 1;; esac
-  done < <(awk '/=> \// {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}' <<< "$output" | sort -u)
+    canonical=$(realpath -e "$lib") || { elf_fail "$label" DEP_PATH; return 1; }
+    case "$lib" in
+      "$java"/*) case "$canonical" in "$java"/*) ;; *) elf_fail "$label" DEP_PATH; return 1;; esac;;
+      /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*)
+        case "$canonical" in /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) ;; *) elf_fail "$label" DEP_PATH; return 1;; esac
+        filebind "$lib" || { elf_fail "$label" DEP_BIND; return 1; };;
+      *) elf_fail "$label" DEP_PATH; return 1;;
+    esac
+  done <<< "$libs"
 }
 echo TLC_264_JAIL_STEP elf
-for binary in /bin/bash /usr/bin/setpriv; do filebind "$binary"; deps "$binary"; done
-deps "$java/bin/java"
-for lib in "$java/lib/server/libjvm.so" "$java/lib/libjava.so" "$java/lib/libjli.so" "$java/lib/libnet.so" "$java/lib/libnio.so" "$java/lib/libzip.so" "$java/lib/libverify.so" "$java/lib/libjimage.so" "$java/lib/libinstrument.so" "$java/lib/libmanagement.so"; do
-  test -f "$lib"; deps "$lib"
+elf_target BASH /bin/bash host
+elf_target SETPRIV /usr/bin/setpriv host
+elf_target JAVABIN "$java/bin/java" jdk
+elf_target JVM "$java/lib/server/libjvm.so" jdk
+for i in java jli net nio zip verify jimage instrument management; do
+  elf_target "LIB${i^^}" "$java/lib/lib$i.so" jdk
 done
 for device in null zero random urandom; do
   touch "$jail/dev/$device"
@@ -284,14 +307,18 @@ def run(root,nonce,java,immutable,jail):
  with log.open('rb') as f:raw=f.read((8<<20)+1)
  validate_jail(raw,proc.returncode,abort)
 
+ELF_TARGETS=('BASH','SETPRIV','JAVABIN','JVM','LIBJAVA','LIBJLI','LIBNET','LIBNIO','LIBZIP',
+ 'LIBVERIFY','LIBJIMAGE','LIBINSTRUMENT','LIBMANAGEMENT')
+ELF_REASONS=('TARGET_MISSING','TARGET_BIND','TARGET_PATH','LDD_EXIT','DEP_MISSING','DEP_PARSE','DEP_PATH','DEP_BIND')
 JAIL_MARKS=(
- 'TLC_264_JAIL_STEP namespace','TLC_264_JAIL_STEP mounts','TLC_264_JAIL_STEP elf','TLC_264_JAIL_STEP proc',
+ 'TLC_264_JAIL_STEP namespace','TLC_264_JAIL_STEP mounts','TLC_264_JAIL_STEP elf',
+ *(f'TLC_264_ELF_TARGET {target}' for target in ELF_TARGETS),'TLC_264_JAIL_STEP proc',
  'TLC_264_NAMESPACE_LOOPBACK_ONLY','TLC_264_JAIL_TRANSIENT_UID','TLC_264_JAIL_STEP identity',
  'TLC_264_UID_DROPPED','TLC_264_JAIL_STEP_fd','TLC_264_JAIL_STEP_readonly',
  'TLC_264_INPUTS_READONLY','TLC_264_JAIL_STEP_java_version')
 def validate_jail(raw,rc,aborted):
  lines=raw.decode('utf-8','replace').splitlines()
- marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS')))
+ marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_ELF_TARGET','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS')))
  # Only known constant labels cross the log boundary. Incomplete prefix is diagnostic, not success.
  prefix=0
  for a,b in zip(marks,JAIL_MARKS):
@@ -299,14 +326,19 @@ def validate_jail(raw,rc,aborted):
   prefix+=1
  if prefix:
   print(JAIL_MARKS[prefix-1],flush=True)
+ refusals=[line for line in lines if line.startswith('TLC_264_ELF_REFUSED')]
+ if len(refusals)==1:
+  label=re.fullmatch(r'TLC_264_ELF_REFUSED target=([A-Z]+) reason=([A-Z_]+)',refusals[0])
+  if label and label[1] in ELF_TARGETS and label[2] in ELF_REASONS:
+   print(f'TLC_264_ELF_REFUSED target={label[1]} reason={label[2]}',flush=True)
  versions=sum(bool(re.fullmatch(r'(?:openjdk|java) version "21(?:\.[0-9]{1,4}){0,3}(?:[-+][A-Za-z0-9.-]{1,24})?"(?: [0-9]{4}-[0-9]{2}-[0-9]{2}(?: LTS)?)?',l)) for l in lines)
- need(not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and versions==1)
+ need(not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and versions==1 and not refusals)
  print('TLC_264_JAVA_VERSION_PASS major=21',flush=True)
 
 def main():
  global STAGE
  need(os.environ.get('TLC_264_JAIL_PREFLIGHT_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
-   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-jail-preflight-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-jail-elf-preflight-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
  os.umask(0o077)
  lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
  java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
