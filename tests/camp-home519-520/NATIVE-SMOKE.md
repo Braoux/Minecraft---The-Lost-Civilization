@@ -55,3 +55,5 @@ and fixture phase labels now distinguish AUTH_CONFIG/ROOT/SEAL/etc and
 PRECHECK/WRITE/SHAPE/STOCK/ANIMAL/VERIFY, never paths, coordinates, UUIDs
 or exception text. Actual login in closed mode disconnects and halts
 rather than allowing a transient connection to count as zero actors.
+
+Post-settle animal refusal is now categorized by exact region count low/high, pen count empty/multiple, entity kind, alive, type, untamed, owner absent, persistence, adult age, bounded pen position and UUID match. All prior acceptance predicates and geometry are preserved; no raw identity or coordinates. A categorized failure is not an animal movement or persistence proof.
