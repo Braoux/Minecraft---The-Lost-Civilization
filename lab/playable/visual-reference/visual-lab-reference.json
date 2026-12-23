@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "ticket": 361,
+  "scope": "existing private lab visual reference route, no new mods, no world changes, no measurements claimed",
+  "duration_per_case": "1–3 minutes of play after launch",
+  "scenarios": [
+    {
+      "id": "mechanical-static",
+      "profile": "create",
+      "action": "Depuis le hub, dalle dorée, regarder roue/transmission à l'arrêt au même point avant/après levier (3 captures facultatives).",
+      "visible": [
+        "mécanisme_visible",
+        "rotation_lisible",
+        "pas_disparition_majeure"
+      ],
+      "limits": "Waterwheel and transmission; movement is separate native evidence.",
+      "port": 25576,
+      "archive_sha256": "eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439",
+      "mrpack_sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+      "prerequisites": {}
+    },
+    {
+      "id": "rail-moving",
+      "profile": "train",
+      "action": "À quai, regarder train, faire un court départ/arrêt natif si accessible, regarder depuis le poste et le quai.",
+      "visible": [
+        "géométrie_mobile_visible",
+        "pas_scintillement_majeur",
+        "pilotage_lisible"
+      ],
+      "limits": "No move = moving checks NT; native train controls unqualified.",
+      "port": 25580,
+      "archive_sha256": "6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e",
+      "mrpack_sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+      "prerequisites": {
+        "géométrie_mobile_visible": "native_movement_observed",
+        "pilotage_lisible": "native_movement_observed"
+      }
+    },
+    {
+      "id": "ground-moving",
+      "profile": "ground",
+      "action": "Près du banc, observer roues/frein et au poste essayer quelques blocs puis arrêt si sûr.",
+      "visible": [
+        "roues_visibles",
+        "géométrie_mobile_visible",
+        "pilotage_lisible"
+      ],
+      "limits": "No move = moving checks NT; don't infer traction.",
+      "port": 25579,
+      "archive_sha256": "a03e347e0e730c34b127c2458a5c8be2cf9605b2a7381413ab97bd64db5c1fc5",
+      "mrpack_sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+      "prerequisites": {
+        "géométrie_mobile_visible": "native_movement_observed",
+        "pilotage_lisible": "native_movement_observed"
+      }
+    },
+    {
+      "id": "water-surface",
+      "profile": "naval",
+      "action": "Au quai, observer bord de l'eau puis embarquer; regarder eau et coque, faire un mouvement court seulement si possible.",
+      "visible": [
+        "reflet_eau_lisible",
+        "coque_visible",
+        "pilotage_lisible"
+      ],
+      "limits": "No movement or flotation claim from appearance.",
+      "port": 25578,
+      "archive_sha256": "e45e44b3ccfb0f05a27148ea9749b69f4b67584551a12979a3a6eb1df0b0ef2c",
+      "mrpack_sha256": "adb9d53938bed3c10d082704b958e490312c1f638bb6378abc2335879a97fb12",
+      "prerequisites": {
+        "pilotage_lisible": "native_movement_observed"
+      }
+    },
+    {
+      "id": "water-submarine",
+      "profile": "sub415",
+      "action": "Depuis le quai puis poste accessible, observer eau/coque; si le joueur parvient à une vraie cabine sèche, comparer intérieur/extérieur. Pas de plongée forcée.",
+      "visible": [
+        "coque_visible",
+        "eau_visible",
+        "intérieur_sec_si_prouvé"
+      ],
+      "limits": "Interior dryness only if actual dry cabin reachable and conditional proof; otherwise NT. Underwater and ballast not established.",
+      "port": 25583,
+      "archive_sha256": "9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48",
+      "mrpack_sha256": "adb9d53938bed3c10d082704b958e490312c1f638bb6378abc2335879a97fb12",
+      "prerequisites": {
+        "intérieur_sec_si_prouvé": "dry_cabin_observed"
+      }
+    },
+    {
+      "id": "civilian-air",
+      "profile": "civilair",
+      "action": "À l'arrêt, observer biplan ou dirigeable; seulement si vrai décollage réussi, regarder autour et à distance avant retour.",
+      "visible": [
+        "appareil_visible",
+        "géométrie_mobile_visible",
+        "pilotage_lisible"
+      ],
+      "limits": "Alternative separate Immersive Aircraft profile; no Aeronautics or rapid flight claim.",
+      "port": 25581,
+      "archive_sha256": "f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36",
+      "mrpack_sha256": "e5df4b42e89cbc5055153b9b8524206081e4c03f9fea18b8a2f9779b01286447",
+      "prerequisites": {
+        "géométrie_mobile_visible": "native_movement_observed",
+        "pilotage_lisible": "native_movement_observed"
+      }
+    },
+    {
+      "id": "crew-visibility",
+      "profile": "crew120",
+      "action": "À quai, parcourir les quatre sièges et les deux tonneaux; vérifier lisibilité à chaque poste sans mouvement requis.",
+      "visible": [
+        "sièges_visibles",
+        "équipements_lisibles",
+        "pas_disparition_majeure"
+      ],
+      "limits": "No cooperative gameplay or multi-PC proof.",
+      "port": 25584,
+      "archive_sha256": "9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77",
+      "mrpack_sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e",
+      "prerequisites": {}
+    }
+  ],
+  "unavailable": [
+    "forest natural comparative scene",
+    "mountain natural comparative scene",
+    "ruin scene",
+    "night/rain controlled weather scene",
+    "rapid flight",
+    "native dry cockpit mask proof",
+    "space/orbital/extraterrestrial scene and transitions (pending exact delivered package)",
+    "four real players and GPU measurements"
+  ],
+  "observation_status": [
+    "OK",
+    "KO",
+    "NT"
+  ],
+  "metric_policy": "instant F3 FPS is labeled instant only, not mean/1% low; no score if unavailable; no fabricated benchmark, use real captured raw frame timings independently if later requested",
+  "settings": "Record GPU family, resolution, chosen visual quality, shader off/on actually known, in-game render distance if known; no user path/pseudonym/voice. Compare same profile seed, same view and condition only; no client configuration imposed."
+}
