@@ -17,8 +17,8 @@ class Tests(unittest.TestCase):
  def tearDown(self):self.tmp.cleanup()
  def test_catalog(self):
   profiles=m.catalog()
-  self.assertEqual({p["port"] for p in profiles},{25576,25577,25578,25579,25580,25581,25583,25584})
-  self.assertEqual(sum(p["files"] is not None for p in profiles),8)
+  self.assertEqual({p["port"] for p in profiles},{25576,25577,25578,25579,25580,25581,25582,25583,25584})
+  self.assertEqual(sum(p["files"] is not None for p in profiles),9)
   ground=next(p for p in profiles if p["id"]=="ground")
   self.assertEqual((ground["launcher"],ground["mrpack"],ground["port"]),("ground-launch.py","tlc-lab-core.mrpack",25579))
   self.assertEqual(len(ground["files"]),12)
@@ -43,6 +43,12 @@ class Tests(unittest.TestCase):
   self.assertEqual(sub["archive"]["sha256"],"9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48")
   self.assertEqual(sub["files"]["sub415-launch.py"]["sha256"],"a51803bc27ed21175149700e04b00efa0c20b89cfc1e4aa435bde3ab5dd42d33")
   self.assertEqual(sub["files"]["tlc-sub415.mrpack"],next(p for p in profiles if p["id"]=="naval")["files"]["tlc-naval294.mrpack"])
+  space=next(p for p in profiles if p["id"]=="adastra-stock")
+  self.assertEqual((space["launcher"],space["mrpack"],space["port"]),("adastra-launch.py","tlc-ad-astra-stock.mrpack",25582))
+  self.assertEqual(len(space["files"]),12)
+  self.assertEqual(space["archive"],{"name":"TLC-Labo-Spatial-Ad-Astra-0.1.0.zip","bytes":334195,"sha256":"17cb7d192e719b8a0b0a113262fa3267c3c9d41c1f3d2a48c6676c61ca5ee09b"})
+  self.assertEqual(space["files"]["adastra-launch.py"]["sha256"],"a2781dcd09e6d8cd77911b4493c99e3a8c0b8adfb59a01783d58e49b2dce7324")
+  self.assertEqual(space["files"]["PACKAGE-MANIFEST.json"]["sha256"],"d5bd16a5f64dc7a680f3dd63e9c24f0929eca8bc668b7eda134c17dfd9879e73")
  def test_paths(self):
   for n in ("../a","a/../b","a//b","a\\b","/x","C:/x","a/CON.txt","a.","foo:bar","a/.."):
    with self.assertRaises(m.Refused):m.safe_rel(n)
