@@ -173,8 +173,13 @@ if __name__ == "__main__":
         rail290.unlink(missing_ok=True)
 
     naval294 = path.with_name("naval294_empty_pad.nbt")
+    clearance294 = path.with_name("naval294_clearance_pad.nbt")
+    naval_mode = "--naval294-probe" in sys.argv[2:]
+    clearance_mode = "--naval294-clearance-probe" in sys.argv[2:]
+    if naval_mode and clearance_mode:
+        raise ValueError("Naval294 probes must be separate")
     naval294_rle = Path(sys.argv[1]) / "tlc294/naval-basin-v0.1-fixture-rle.json"
-    if "--naval294-probe" in sys.argv[2:]:
+    if naval_mode or clearance_mode:
         reviewed = Path(__file__).resolve().parents[2] / "lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json"
         if not reviewed.is_file() or reviewed.is_symlink() or reviewed.stat().st_size != 49984:
             raise ValueError("naval294 fixture missing or unexpected size")
@@ -190,9 +195,13 @@ if __name__ == "__main__":
             tag(9,"blocks",seq(10,[naval294_air(x,y,z) for y in range(14) for z in range(45) for x in range(37)])),
             tag(9,"entities",seq(10,[])),
         ])+b"\0")
-        naval294.write_bytes(gzip.compress(data,mtime=0))
+        target = naval294 if naval_mode else clearance294
+        other = clearance294 if naval_mode else naval294
+        other.unlink(missing_ok=True)
+        target.write_bytes(gzip.compress(data,mtime=0))
         naval294_rle.parent.mkdir(parents=True,exist_ok=True)
         naval294_rle.write_bytes(raw)
     else:
         naval294.unlink(missing_ok=True)
+        clearance294.unlink(missing_ok=True)
         naval294_rle.unlink(missing_ok=True)
