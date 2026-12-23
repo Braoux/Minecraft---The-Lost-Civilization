@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — #349 Restaurer une sauvegarde TAR sur copie locale
+
+- Outil hors jeu distinct pour le TAR/empreinte exportés par le lanceur privé, avec 32 tests locaux : restauration vérifiée, refus de conflits/liens/archives tronquées et métadonnées non prises en charge, mutation détectée, aucun écrasement. Revue indépendante GO après correction des en-têtes PAX et du verrou de session. TAR GNU POSIX fabriqué hors jeu à partir de la source initiale privée : 58 fichiers, 31 210 736 octets restaurés identiques ; source inchangée. Aucun export Docker réel ni redémarrage du monde restauré, porte C #346 encore à qualifier. [Procédure](../server/alpha-tar-restore.md). Le paquet alpha déjà livré reste inchangé.
+
 ## 2026-12-23 — Première alpha privée livrée (#346 P0-00)
 
 - Core 0.3.5 candidat distribué au commanditaire avec installateur, pack exact et sauvegarde initiale. Original inchangé, 58 fichiers source identiques après normalisation d'archive ; deux démarrages fonctionnels réels isolés, sauvegardes et projection de 49 chunks préservée, sans joueur. Contrôle externe d'arrêt refusé : qualification globale non acquise. Revue indépendante et correction du verrou de premier lancement ; 25 contrôles hors exécution du lanceur.
