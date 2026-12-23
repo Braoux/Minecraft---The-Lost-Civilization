@@ -23,6 +23,9 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
           persist-credentials: false
+      - name: Windows fixture identity diagnostic
+        if: runner.os == 'Windows'
+        run: python -B tests/windows_alpha_stat_diagnostic.py
       - run: python tests/test_world_backup.py -v
       - run: python tests/test_alpha_tar_restore.py -v
       - run: python tests/test_check_anvil_absence.py -v
