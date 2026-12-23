@@ -22,18 +22,18 @@ source="$scratch/mod-input"
 mkdir "$source" "$scratch/home" "$scratch/tmp"
 export TMPDIR="$scratch/tmp" HOME="$scratch/home" JAVA_HOME="$JAVA_HOME_21_X64" GRADLE_USER_HOME="$scratch/gradle-home"
 export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
-# Exact revised final guard diagnostic source. Never execute wet/dry clearance
+# Exact revised top-level schedule/lifecycle diagnostic source. Never execute wet/dry clearance
 # source set, other probes, private content or a changed fixture.
 (
  cd "$scratch"
- echo "896812d34727e35622e31a37c8d67b359ad1d7efb12eb470fe0f013d01eadf90  tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java" | sha256sum -c
+ echo "187561654db36421ea0bf41b6b139dce274d24e7c77ce9536733dd16257ab9ac  tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java" | sha256sum -c
  echo "fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f  lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json" | sha256sum -c
  echo "9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java" | sha256sum -c
  echo "83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json" | sha256sum -c
  echo "6d6ca6b2c6c89ad9705c085d0317f025ddb9c5a880734ae654fb73368017720d  pack/optional.index.json" | sha256sum -c
  echo "16decc1e84a28266ced38736760ac7c36e32890f169eed31a20ab925d6625c71  lab/playable/candidates/naval294/naval-deep-seas-3.4.8-profile.json" | sha256sum -c
  echo "974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f  tests/gametest-harness/check_naval294_348_abi.py" | sha256sum -c
- echo "02dc0bea7847c697a6ef6dd6798c5bbe2a2792aa95efb349d34eac31297e92ed  tests/gametest-harness/parse_naval294_result.py" | sha256sum -c
+ echo "1e9dbcda6ee0663c210a44488f36345720d0759d49e7e670fd4947d374a3f114  tests/gametest-harness/parse_naval294_result.py" | sha256sum -c
 )
 # Clean environment even during network prefetch, no credentials. Fixed CDN
 # URLs, no redirect, bounded exact files subsequently verified by all digests.
