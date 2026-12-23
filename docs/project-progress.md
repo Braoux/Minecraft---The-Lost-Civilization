@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Director : premier modèle pur
+
+- #283 : [contrat](../runtime/expedition-core/DIRECTOR-RHYTHM.md), lissage, hystérésis, 4 phases, incertitude/absence/pause/protection, budgets et refroidissements de propositions, invalidation sur contexte contradictoire à révision égale ou supérieure. 135 assertions Java locales, deuxième revue sans P1. Aucun effet, entité, commande, collecte, LLM, sauvegarde ou interaction en jeu ; priorité d'implantation #282/#284.
+
 ## 2026-12-23 — Laboratoire jouable sans spoilers
 
 - #282 : directive de laboratoire préconfiguré, #284 premier hub et station Create, #285 [catalogue](../lab/playable/CATALOG.md) machine-readable 18 stations (11 expérimentales, 7 indisponibles, 0 prêtes). Preuves de mécanique séparées des preuves du banc ; identités exactes station/profil/fixture/release et commit+SHA-256 liés au smoke/reset et essai réel. 28 tests locaux, revue indépendante GO au périmètre déclaration. Aucune station ni session humaine promotionnée. Protocole groupé préparé, commande technique répétitive non demandée au joueur.
