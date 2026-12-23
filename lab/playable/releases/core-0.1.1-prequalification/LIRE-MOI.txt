@@ -1,0 +1,28 @@
+THE LOST CIVILIZATION — LABORATOIRE 0.1.1, première station Create
+Correctif du diagnostic Windows (#406). Préqualification serveur antérieure conservée,
+ceci reste un candidat d'essai joueur et non la campagne. Aucun véhicule supplémentaire.
+
+1. Décompresser TOUT le ZIP dans un nouveau dossier sur un disque local, par exemple
+   C:\TLC-Labo-011 (éviter un dossier réseau ou un emplacement synchronisé non disponible).
+   Ne pas supprimer l'ancien dossier, le fichier .env ou le volume Docker.
+2. Ouvrir Docker Desktop et attendre que son moteur Linux soit prêt (Engine 28 minimum).
+   Python 3 et Prism Launcher (Java 21) sont nécessaires. Aucun réglage Docker manuel.
+3. Double-cliquer Lancer-le-labo.cmd. Au premier lancement uniquement, saisir le pseudo
+   Minecraft Java réel (pas le mot de passe). Pour plusieurs joueurs, séparer par des virgules.
+   Le script prépare, vérifie et ouvre le laboratoire local uniquement après succès.
+   En cas de refus, relever la ligne PLAYLAB_REFUSED stage=... et la phrase qui suit.
+   Ne pas communiquer le fichier .env : il contient un secret local.
+4. Dans Prism Launcher, importer dist/tlc-lab-core.mrpack si pas déjà présent.
+   Java 21, Minecraft 1.21.1 / NeoForge 21.1.268. Connexion 127.0.0.1:25576.
+5. Dans le hub, marcher sur la dalle d'or. Observer la roue et la transmission ;
+   actionner le levier pour arrêter puis relancer la sortie. La roue continue.
+   Dalle rouge : reset station ; dalle dorée : retour au hub.
+6. Quitter le jeu puis double-cliquer Arreter-le-labo.cmd.
+
+Le monde dédié n'est jamais supprimé automatiquement. Les tests Windows de configuration
+ne prouvent pas la connexion joueur ni le rendu. Le serveur historique et le levier natif
+ont été vérifiés séparément ; le nouvel essai joueur reste à effectuer.
+
+Preuves serveur :
+https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105
+https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918
