@@ -1,0 +1,150 @@
+name: Neutral discovery archive recheck seed cold one shot
+'on':
+  push:
+    branches: [ci/282-neutral-discovery-archive-recheck-once-20261223]
+    paths: [.github/workflows/neutral-discovery-archive-recheck-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-neutral-discovery-archive-recheck-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '009f94e53eec87ecc3226cb1733ea65c080b8b20' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: '009f94e53eec87ecc3226cb1733ea65c080b8b20'
+      DEADLINE_UTC: '2026-12-23T23:05:37+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/282-neutral-discovery-archive-recheck-once-20261223
+      WORKFLOW: .github/workflows/neutral-discovery-archive-recheck-once.yml
+      MESSAGE: 'qa(#282): arm exact neutral discovery archive recheck once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_NEUTRAL_DISCOVERY_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          59b387746d4c508bbc9d68b021569de6f106bbcd497331295b57cfa451bcd08e  runtime/expedition-core/src/main/java/fr/tlc/expedition/core/AudienceRevisionFence.java
+          ac4919c03f4ea0386e8a2adbeea69192a1e9dfb052145058b09b2349d489dd9f  runtime/expedition-core/src/main/java/fr/tlc/expedition/core/ExpeditionAudienceRoster.java
+          2dd2e4de18ce2fcf9ff41b3ce38362afacfab1dd892d8251750258e45062adb5  runtime/expedition-core/src/main/java/fr/tlc/expedition/core/PhaseObservationCoordinator.java
+          1ca6dc24244d471d58f226c2fca06997a7e3feb502917be4fd6a9fca704e678a  runtime/expedition-core/src/main/java/fr/tlc/expedition/core/SharedPhaseNotes.java
+          7244e753017002d6029dd23a8a3b0e4c101f291900c7688c092d925d36e22391  runtime/expedition-core/src/main/java/fr/tlc/expedition/core/TrialClock.java
+          6469870c8f73bf22da839a72a57cec76815e2d2f475a9d7a742ef35fd7076658  runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseObservationProvider.java
+          c08d54fb3443410e771e5aaaa33b60ebfc8964256f961f98c49a28a5bb9d4e87  runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseTrialHost.java
+          fdad0da4e42d594b05e2505769b7dc2bfaed77be5ac623c24ccf3122f2edea82  runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java
+          e312466df12140209a6e1110550b21d52e8b6cb661dcb4df579e0b574e1e001c  runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialLabLifecycle.java
+          83eb0562b6fa42b73b96a48281c082d5ccca45879561f6d04cd6053d52973e2f  runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/PhaseObservationNativeAdapter.java
+          cf67db247fb11592d043023b95bc7db40b2b1deae66255af7f512eef583b5d7d  tests/neutral-discovery-lab/native_neutral.py
+          9a7ee246d1fdd1a5728676de581146d6c59fcd7f9f43e78a6674452e2b58fef5  tests/neutral-discovery-lab/NATIVE-SMOKE.md
+          e614cd390cb01f4cbaa1e9810c872b0938c0dcf27279d2f71ad7ff594364f32c  tests/neutral-discovery-lab/parse_neutral.py
+          f2a10a744f7576652c8145cf48f24b84c205ec78d8aed2a2761c53b0f4dde4bd  tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryFixture.java
+          1811093c1a7030d5e35a43b6ad6b202f717d5ff1b7ff9a4088f788bf42fc191d  tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryLab.java
+          702d39bd2c233e64b9f1b3ccd976a84b38c1a06b89a536eaca0ec987b9cb98d9  tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryLabMod.java
+          3b354e41aac1e74a610d480f38bfcd7778b9dcd8497b24c5fb6beb9db720844e  tests/neutral-discovery-lab/src/main/resources/META-INF/neoforge.mods.toml
+          00c9976211cfdb48ec2abb1e430376af4bb0164e8c35956d86ddb77e13a190cf  tests/neutral-discovery-lab/test_native_neutral_compile.py
+          130233c2447e4806169668816ee960c7a96565c1f1f42cef9604d837446b5fb2  tests/neutral-discovery-lab/test_parse_neutral.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          aff463937812a25fd7e7dbd86882a3d081d3832b9c2c19546184739ba0a11ec1  tests/weather-lab/native_weather.py
+          b120d3a5113d0921da4648c2f1a56f0d92160d51df5dd28bea742792b2437d17  tests/weather-lab/parse_weather.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact closed neutral seed and cold smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_NEUTRAL_DISCOVERY_WRAPPER_REFUSED stage=deadline")
+          PY
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_NEUTRAL_DISCOVERY_ARMED=yes TLC_NEUTRAL_DISCOVERY_SOURCE="$PIN"
+          python3 -B tests/neutral-discovery-lab/test_parse_neutral.py
+          python3 -B tests/neutral-discovery-lab/test_native_neutral_compile.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-neutral-discovery.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -B tests/neutral-discovery-lab/native_neutral.py "$lab"
+          test ! -e "$RUNNER_TEMP/tlc-neutral-discovery-cold-checked"
+          mkdir -m 700 "$RUNNER_TEMP/tlc-neutral-discovery-cold-checked"
+          cp --no-clobber "$lab/candidate-world.tar.gz" "$lab/cold-qualified.json" "$RUNNER_TEMP/tlc-neutral-discovery-cold-checked/"
+      - name: Verify the two bounded aggregate artifacts before upload
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'tlc-neutral-discovery-cold-checked'
+          assert root.resolve()==root and {p.name for p in root.iterdir()}=={'candidate-world.tar.gz','cold-qualified.json'}
+          a=root/'candidate-world.tar.gz';r=root/'cold-qualified.json'
+          assert all(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 for p in (a,r))
+          assert r.stat().st_size<=4096 and 0<a.stat().st_size<=256<<20
+          j=json.loads(r.read_bytes())
+          fixed={'schema':1,'kind':'synthetic neutral discovery fixture, NOT player release','fixture_blocks':8,
+             'players':0,'configured_secure_profile':True,'effective_secure_profile_tested':False,'consent_lifecycle_enabled':False,
+             'consent':False,'publication':False,'recap_persistence_proof':False,'private_persistence_proof':False,
+             'clean_saved':True,'cold_verified_fixture':True,'source_unchanged':True,'archive_host_absent':True,
+             'cold_host_present':True,'player_release':False}
+          assert set(j)==set(fixed)|{'archive_sha256','archive_bytes','files'}
+          assert all(type(j[k])==type(v) and j[k]==v for k,v in fixed.items())
+          assert type(j['files']) is int and 0<j['files']<=4096 and type(j['archive_bytes']) is int and j['archive_bytes']==a.stat().st_size
+          with a.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==j['archive_sha256']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('approved=yes\n')
+          print('TLC_NEUTRAL_DISCOVERY_CHECKED_ARCHIVE sha256='+actual+' player=0 playable=0')
+          PY
+      - name: Preserve only checked synthetic world and aggregate receipt
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: neutral-discovery-archive-recheck-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/tlc-neutral-discovery-cold-checked/candidate-world.tar.gz
+            ${{ runner.temp }}/tlc-neutral-discovery-cold-checked/cold-qualified.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
