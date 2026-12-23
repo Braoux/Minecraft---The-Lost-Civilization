@@ -1,0 +1,156 @@
+name: Create train stock Core only one-shot
+on:
+  push:
+    branches: ['ci/290-train-core-only-smoke-once-20261223']
+    paths: ['.github/workflows/train290-stock-smoke-once.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tlc-train290-stock-smoke-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      SEALED: 'yes'
+      PIN: f89ed4a5c89443453800a6a663893a995ff22520
+      DEADLINE: '2026-12-23T19:55:00+00:00'
+      WORKFLOW: .github/workflows/train290-stock-smoke-once.yml
+      SOURCE_RUN: '51411744035'
+      SOURCE_HEAD: 84896506741d77b2c59c9750d25db4941b59b071
+      ARTIFACT_ID: '17695709198'
+      OUTER_BYTES: '288655'
+      OUTER_SHA: 568e1c82a5c7fd7ed965729affcf59d6d37ae4dbaf4f4ccaa76209c5d0930327
+      SEED_BYTES: '287954'
+      SEED_SHA: 55da7dcd38f1ba719ab9073d0a7c01d8f4b92e7a9ce3d875cac944992e705413
+      RECEIPT_SHA: 87e172f2be18f5077220a13b0854e8e107009547a2f365b8bb574e49dc769003
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json,os,re,sys
+          from datetime import datetime,timezone,timedelta
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_TRAIN290_STOCK_WRAPPER_REFUSED stage=event")
+          keys={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-train-core-only-smoke-once-20261223","GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          now=datetime.now(timezone.utc);deadline=datetime.fromisoformat(e["DEADLINE"])
+          need(e["SEALED"]=="yes" and all(e.get(k)==v for k,v in keys.items()) and os.getuid()!=0 and deadline.utcoffset()==timedelta(0) and timedelta(0)<deadline-now<=timedelta(hours=1))
+          pin=e["PIN"];sha=e["GITHUB_SHA"];need(re.fullmatch("[a-f0-9]{40}",pin) and re.fullmatch("[a-f0-9]{40}",sha) and sha!=pin)
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read(1048577)
+          need(len(raw)<=1048576);event=json.loads(raw)
+          need(event.get("ref")==e["GITHUB_REF"] and event.get("before")==pin and event.get("after")==sha
+               and event.get("repository",{}).get("id")==1505696439 and event.get("repository",{}).get("full_name")==e["GITHUB_REPOSITORY"]
+               and event.get("sender",{}).get("login")=="Braoux" and event.get("sender",{}).get("id")==41698399
+               and all(event.get(k) is False for k in ("created","deleted","forced")))
+          commits=event.get("commits");need(isinstance(commits,list) and len(commits)==1)
+          expected=(sha,"qa(#290): arm exact stock Core-only train cold smoke")
+          need(all((c.get("id"),c.get("message"))==expected for c in (commits[0],event.get("head_commit",{}))))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove source pins and pure tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = 'qa(#290): arm exact stock Core-only train cold smoke'
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          b2e9c9a16885f91b29e39d4e1110f567f618fd9f1730338759924581addf5fa6  tests/train290-seed/train_stock_identity.py
+          391c4569e680325b98d3bdb9fdc9cbabe0c1b0dc963deb4743336cf1d17eea87  tests/train290-seed/train_stock_smoke.py
+          1c6b6fb033ea806025972bc6b3c55c3ee687fdfd2dc508a91745962571bc11ef  tests/train290-seed/test_train_stock.py
+          f2ac9172f08ac030f6c611fb6941de02bfd33d24adcd9c15bf23a414236f9fa2  tests/train290-seed/train_world_gate.py
+          b3d203d6ff1a0b606ba945798a7fe5c0e5c20866d18288fc1692c1fb28f62f3b  tests/train290-seed/run_train290_seed.py
+          PINS
+          python3 -B tests/train290-seed/test_train_stock.py
+      - name: Read exact checked artifact, token scope ends here
+        env:
+          ARTIFACT_READ_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          timeout 90s python3 -I -B - <<'PY'
+          import datetime as dt,hashlib,io,json,os,re,stat,sys,urllib.error,urllib.parse,urllib.request,zipfile
+          from pathlib import Path
+          e=os.environ
+          def need(v):
+              if not v:raise ValueError()
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          class StopRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**k):return None
+          def main():
+              need(e["SEALED"]=="yes" and dt.datetime.now(dt.timezone.utc)<dt.datetime.fromisoformat(e["DEADLINE"]))
+              temp=Path(e["RUNNER_TEMP"]);need(temp.is_absolute() and temp.resolve()==temp and temp.is_dir() and not temp.is_symlink())
+              out=temp/"train290-stock-handoff";out.mkdir(mode=0o700)
+              token=e.pop("ARTIFACT_READ_TOKEN");need(20<=len(token)<=512)
+              h={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
+              opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),StopRedirect())
+              api="https://api.github.com/repos/Braoux/Minecraft---The-Lost-Civilization/actions/artifacts/"+e["ARTIFACT_ID"]
+              with opener.open(urllib.request.Request(api,headers=h),timeout=15) as f:
+                  raw=f.read((64<<10)+1);need(f.geturl()==api and len(raw)<=64<<10);m=json.loads(raw)
+              wr=m["workflow_run"]
+              need(m["id"]==int(e["ARTIFACT_ID"]) and m["name"]=="train290-empty-mca-cold-checked-candidate-not-playable" and m["expired"] is False
+                   and m["size_in_bytes"]==int(e["OUTER_BYTES"]) and m["digest"]=="sha256:"+e["OUTER_SHA"] and m["archive_download_url"]==api+"/zip")
+              need(wr["id"]==int(e["SOURCE_RUN"]) and wr["repository_id"]==wr["head_repository_id"]==1505696439
+                   and wr["head_sha"]==e["SOURCE_HEAD"] and wr["head_branch"]=="ci/290-create-train-empty-mca-once-20261223")
+              try:
+                  with opener.open(urllib.request.Request(api+"/zip",headers=h),timeout=15):raise ValueError()
+              except urllib.error.HTTPError as ex:
+                  need(ex.code==302);url=ex.headers["Location"];ex.close()
+              del h,token
+              u=urllib.parse.urlsplit(url)
+              need(u.scheme=="https" and u.hostname and re.fullmatch(r"[a-z0-9-]+\.(?:blob\.core\.windows\.net|actions\.githubusercontent\.com)",u.hostname)
+                  and u.port in (None,443) and u.username is None and u.password is None and not u.fragment and u.path.startswith("/"))
+              n=int(e["OUTER_BYTES"])
+              with opener.open(urllib.request.Request(url),timeout=30) as f:outer=f.read(n+1);need(f.geturl()==url)
+              need(len(outer)==n and sha(outer)==e["OUTER_SHA"])
+              with zipfile.ZipFile(io.BytesIO(outer)) as z:
+                  expected={"train290-candidate-world-not-playable.tar.gz":(int(e["SEED_BYTES"]),e["SEED_SHA"]),"aggregate-receipt.json":(363,e["RECEIPT_SHA"])}
+                  need(len(z.namelist())==2 and set(z.namelist())==set(expected))
+                  for name,(size,digest) in expected.items():
+                      info=z.getinfo(name);need(info.file_size==size and not info.flag_bits&1 and not info.is_dir() and stat.S_IFMT(info.external_attr>>16) in (0,stat.S_IFREG))
+                      with z.open(info) as f:data=f.read(size+1)
+                      need(len(data)==size and sha(data)==digest)
+                      with (out/name).open("xb") as f:f.write(data)
+              print("TLC_TRAIN290_STOCK_HANDOFF_PASS exact_seed=1")
+          try:main()
+          except Exception:sys.exit("TLC_TRAIN290_STOCK_WRAPPER_REFUSED stage=artifact")
+          PY
+      - name: Verify ordinary stock Core without QA mod or player
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B -c 'from datetime import datetime,timezone;import os,sys;sys.exit(not(os.environ["SEALED"]=="yes" and datetime.now(timezone.utc)<datetime.fromisoformat(os.environ["DEADLINE"])))'
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-train-stock.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          output="$lab.wrapper-private.log"
+          unset GITHUB_TOKEN GH_TOKEN ARTIFACT_READ_TOKEN
+          rc=0
+          TLC_TRAIN290_STOCK_ARMED=yes TLC_TRAIN290_STOCK_SOURCE="$PIN" timeout --kill-after=30s 16m python3 -B tests/train290-seed/train_stock_smoke.py "$lab" "$RUNNER_TEMP/train290-stock-handoff/train290-candidate-world-not-playable.tar.gz" "$RUNNER_TEMP/train290-stock-handoff/aggregate-receipt.json" >"$output" 2>&1 || rc=$?
+          python3 -I -B - "$output" "$rc" <<'PY'
+          import os,re,sys
+          from pathlib import Path
+          path=Path(sys.argv[1]);rc=int(sys.argv[2]);need=bool(path.is_file() and not path.is_symlink() and path.stat().st_nlink==1 and path.stat().st_size<=32768)
+          if not need:sys.exit("TLC_TRAIN290_STOCK_WRAPPER_REFUSED stage=output")
+          lines=path.read_text("utf8",errors="strict").splitlines()
+          success="TLC_TRAIN290_STOCK_CORE_ONLY_PASS native_entity=1 same_train_uuid=1 same_graph=1 same_parked_station=1 same_geometry=1 stations=2 players=0 tickets=0 clean_stop=1 qa_jars=0 release=0 native_driving=0"
+          for line in lines:
+              if line==success or re.fullmatch(r"TLC_TRAIN290_STOCK_NOT_PROVEN stage=(?:guard|source|prefetch|stage|native|cold_identity)",line):print(line)
+          if rc!=0 or lines!=[success]:sys.exit("TLC_TRAIN290_STOCK_WRAPPER_REFUSED stage=runtime")
+          print("TLC_TRAIN290_STOCK_WRAPPER_PASS artifact=0 player_release=0")
+          PY
+          # Scratch stays private until disposable hosted-runner teardown; never delete a live/refused world.
