@@ -1,0 +1,21 @@
+name: Submarine release staging (offline only)
+on:
+  pull_request:
+    paths:
+      - "tests/submarine-player-mode/build_activated_host.py"
+      - "tests/submarine-release-staging/**"
+      - "lab/playable/submarine415/**"
+      - ".github/workflows/submarine-player-release-offline.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/submarine-release-staging/test_sub415_player_release.py
+          python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/submarine-player-mode/build_activated_host.py").read_text())'
