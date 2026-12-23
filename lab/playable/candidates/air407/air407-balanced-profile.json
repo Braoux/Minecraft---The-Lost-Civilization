@@ -52,11 +52,14 @@
     "active_scaled_thrust_weighted_block_offset_max": 0.25,
     "vertical_unit_vector": {
       "min_up": 0.99,
-      "max_side_component": 0.02
+      "max_side_component": 0.02,
+      "frame": "world actual native hinge vector (unit in local and world)"
     },
-    "source": "Sable 2.0.6 MassData.getCenterOfMass; BlockEntitySubLevelPropellerActor.applyForces uses exact propeller block center. Native input, no pose or force modifications."
+    "source": "Sable 2.0.6 MassData.getCenterOfMass; BlockEntitySubLevelPropellerActor.applyForces uses exact propeller block center. Native input, no pose or force modifications.",
+    "active_world_projected_force_point_offset_max": 0.25,
+    "active_local_offset_preserved": true
   },
-  "previous_runtime": "51418577765: no terminal pass, t82 PITCH after t80 deliberate horizontal drive; offset .0307; angular state prior to engagement not observed.",
+  "previous_runtime": "51423769786: no terminal pass, t60 MASS_BALANCE after lift +.4776; pitch_y .1028; horizontal zero. Local near-UP hypothesis requires native transformed direction and force-point readback.",
   "stock_pitch_hinge": {
     "axis": "z",
     "both_vertical_props": true,
