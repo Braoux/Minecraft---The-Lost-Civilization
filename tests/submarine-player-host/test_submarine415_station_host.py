@@ -47,7 +47,11 @@ def verify(source,plan):
     assert 'TLC_SUB415_MAPPED_MOTORS_READY motors=4 generated_nonzero=1 network_nonzero=1 downstream_zero=1' in source
     assert 'begin("wet_observation");identity();mappedCorners(false);stopped(center,true)' in source
     assert "now==lastTick+1" in source
-    assert "need(count==1624)" in source and "exactAir(new BlockPos(4,-31,-28))" in source
+    assert "need(count==1624)" in source and 'witnessedAir(new BlockPos(4,-31,-28),"reset")' in source
+    witness=source[source.index('private static void witnessedAir('):source.index('private static boolean motor(')]
+    assert 'BlockState observed=level.getBlockState(p);' in witness
+    assert re.search(r'if\(!observed\.isAir\(\)\)\{[^{}]*need\(false\);\s*\}',witness)
+    assert 'need(level.getBlockEntity(p)==null);' in witness
     assert "number(p,\"getSpeed\",float.class)==0" in source and "number(t,\"getClusterTotalAmount\",int.class)==0" in source
     assert 'number(panel,"activeTarget",int.class)==0' in source
     assert 'tag.putInt("TargetDepth",0)' in source and 'panel.loadWithComponents(tag,level.registryAccess())' in source
@@ -77,7 +81,10 @@ class Tests(unittest.TestCase):
  def test_tick_gap(self):
   with self.assertRaises(AssertionError):verify(self.source.replace("now==lastTick+1","false"),self.plan)
  def test_reset_inert(self):
-  with self.assertRaises(AssertionError):verify(self.source.replace("exactAir(new BlockPos(4,-31,-28))",""),self.plan)
+  with self.assertRaises(AssertionError):verify(self.source.replace('witnessedAir(new BlockPos(4,-31,-28),"reset")',''),self.plan)
+ def test_reset_air_and_be_guard(self):
+  for old,new in (('if(!observed.isAir()){','if(false){'),('need(level.getBlockEntity(p)==null);','need(true);')):
+   with self.assertRaises(AssertionError):verify(self.source.replace(old,new,1),self.plan)
  def test_root_nonce(self):
   with self.assertRaises(AssertionError):verify(self.source.replace('root.getFileName().toString().equals(WORLD+"-"+nonce)','true'),self.plan)
  def test_open_port(self):
