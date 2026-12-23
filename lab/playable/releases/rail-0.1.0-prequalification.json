@@ -76,7 +76,7 @@
   "seed_sha256": "f579cbeae29e57ef19e8989ba7d0ccfdf17eece5cf1777a065b409a935f879ce",
   "source_artifact": {
     "artifact_id": 17682338517,
-    "expiry": "2026-12-24T16:26:00Z",
+    "expiry": "2026-12-24T16:26:45Z",
     "outer_zip_bytes": 416950,
     "outer_zip_sha256": "fde566479c252c1678ad4d9db2eb1910b808af35baa5c11745b705b48dcd6654",
     "run_id": 51381324416
