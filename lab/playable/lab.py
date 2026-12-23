@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dedicated TLC Playlab control; never target another Compose project/world."""
-import argparse, ast, gzip, hashlib, io, json, os, re, secrets, shlex, stat, subprocess, sys, threading, time
+import argparse, ast, gzip, hashlib, io, json, os, re, secrets, shlex, stat, subprocess, sys, threading, time, zlib
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -511,26 +511,155 @@ def saved_spawn():
  need(q.returncode==0,'Lecture du spawn non attestée.')
  STAGE='hub_spawn_nbt';return decode_spawn(q.stdout)
 
-def sign_lines(pos,label):
+def chunk_nbt_signs(data,cx,cz,wanted):
+ need(len(data)<=8<<20,'Chunk NBT trop volumineux.')
+ f=io.BytesIO(data);budget=250000;out={};coords={};seen_entities=False
+ def take(n):
+  need(0<=n<=8<<20,'Longueur chunk NBT invalide.')
+  b=f.read(n);need(len(b)==n,'Chunk NBT tronqué.');return b
+ def integer(n,signed=False):return int.from_bytes(take(n),'big',signed=signed)
+ def text():return take(integer(2))
+ def step(depth):
+  nonlocal budget
+  budget-=1;need(depth<=64 and budget>=0,'Limite chunk NBT.')
+ def skip(t,depth):
+  step(depth)
+  if t in (1,2,3,4,5,6):take({1:1,2:2,3:4,4:8,5:4,6:8}[t])
+  elif t in (7,11,12):
+   n=integer(4,True);need(n>=0,'Tableau chunk invalide.');take(n*{7:1,11:4,12:8}[t])
+  elif t==8:text()
+  elif t==9:
+   subtype=integer(1);n=integer(4,True)
+   need(0<=n<=250000 and (subtype in range(1,13) or subtype==0 and n==0),'Liste chunk invalide.')
+   for _ in range(n):skip(subtype,depth+1)
+  elif t==10:
+   while True:
+    subtype=integer(1)
+    if subtype==0:break
+    text();skip(subtype,depth+1)
+  else:raise Refused('Type chunk NBT invalide.')
+ def literal_component(t,depth):
+  step(depth)
+  if t==8:
+   b=text();need(len(b)<=2048,'Composant panneau trop grand.')
+   s=b.decode('utf-8')
+   if s.startswith(('"','{','[')):
+    obj=json.loads(s)
+    need(isinstance(obj,str) or isinstance(obj,dict) and set(obj)=={'text'} and isinstance(obj['text'],str),'Composant JSON non littéral.')
+    return obj if isinstance(obj,str) else obj['text']
+   return s
+  if t==10:
+   subtype=integer(1);need(subtype==8 and text()==b'text','Composant NBT non littéral.')
+   value=text();need(len(value)<=2048 and integer(1)==0,'Composant NBT inattendu.')
+   return value.decode('utf-8')
+  raise Refused('Type composant panneau inattendu.')
+ def front_text(depth):
+  step(depth);lines=None
+  while True:
+   t=integer(1)
+   if t==0:break
+   key=text()
+   if key==b'messages':
+    need(t==9 and lines is None,'Liste messages invalide.')
+    subtype=integer(1);n=integer(4,True)
+    need(subtype in (8,10) and n==4,'Messages panneau non attestés.')
+    lines=[literal_component(subtype,depth+1) for _ in range(n)]
+   else:skip(t,depth+1)
+  return lines
+ def entity(depth):
+  step(depth);fields={};lines=None;front_seen=False
+  while True:
+   t=integer(1)
+   if t==0:break
+   key=text()
+   if key in (b'x',b'y',b'z'):
+    need(t==3 and key not in fields,'Coordonnée entité dupliquée/invalide.');fields[key]=integer(4,True)
+   elif key==b'id':
+    need(t==8 and key not in fields,'Id entité invalide.');fields[key]=text()
+   elif key==b'front_text':
+    need(t==10 and not front_seen,'Front text invalide.');front_seen=True;lines=front_text(depth+1)
+   else:skip(t,depth+1)
+  if all(k in fields for k in (b'x',b'y',b'z')):
+   pos=tuple(fields[k] for k in (b'x',b'y',b'z'))
+   if pos in wanted:
+    need(fields.get(b'id')==b'minecraft:sign' and lines is not None and pos not in out,'Panneau NBT absent/dupliqué.')
+    out[pos]=lines
+ need(integer(1)==10,'Racine chunk NBT invalide.');text()
+ while True:
+  t=integer(1)
+  if t==0:break
+  key=text()
+  if key in (b'xPos',b'zPos',b'DataVersion'):
+   need(t==3 and key not in coords,'Métadonnée chunk invalide.');coords[key]=integer(4,True)
+  elif key==b'block_entities':
+   need(t==9 and not seen_entities,'Entités chunk invalides.');seen_entities=True
+   subtype=integer(1);count=integer(4,True)
+   need(subtype==10 and 0<=count<=4096,'Nombre/forme entités chunk invalide.')
+   for _ in range(count):entity(1)
+  else:skip(t,1)
+ need(f.read(1)==b'' and coords.get(b'xPos')==cx and coords.get(b'zPos')==cz
+      and coords.get(b'DataVersion')==3955 and seen_entities,'Identité chunk divergente.')
+ need(set(out)==set(wanted),'Panneaux NBT absents.')
+ return out
+
+def chunk_location(header,file_size,cx,cz):
+ need(len(header)==4096 and 8192<=file_size<=64<<20 and file_size%4096==0,'Région Anvil invalide.')
+ index=(cx%32)+(cz%32)*32
+ slots=[]
+ for i in range(1024):
+  n=int.from_bytes(header[i*4:(i+1)*4],'big')
+  if n==0:continue
+  start,count=n>>8,n&255
+  need(start>=2 and 1<=count<=255 and (start+count)*4096<=file_size,'Secteurs Anvil hors limites.')
+  slots.append((start,start+count,i))
+ slots.sort()
+ need(all(left[1]<=right[0] for left,right in zip(slots,slots[1:])),'Secteurs Anvil chevauchants.')
+ match=[(start,end-start) for start,end,i in slots if i==index]
+ need(len(match)==1,'Chunk cible absent.');return match[0]
+
+def unpack_chunk(sectors):
+ need(4096<=len(sectors)<=255*4096 and len(sectors)%4096==0,'Taille secteurs chunk invalide.')
+ n=int.from_bytes(sectors[:4],'big')
+ need(2<=n<=len(sectors)-4,'Longueur chunk invalide.')
+ kind=sectors[4];payload=sectors[5:4+n]
+ need(kind in (1,2,3),'Compression chunk non prise en charge.')
+ if kind==3:
+  need(len(payload)<=8<<20,'Chunk brut trop volumineux.');return payload
+ d=zlib.decompressobj(31 if kind==1 else 15)
+ out=d.decompress(payload,(8<<20)+1)
+ need(len(out)<=8<<20 and d.eof and not d.unused_data and not d.unconsumed_tail,'Décompression chunk non bornée/incomplète.')
+ return out
+
+def region_read(path,skip,count):
+ need(path in ('/data/tlc-playlab-284-v1/region/r.0.-1.mca','/data/tlc-playlab-284-v1/region/r.0.0.mca')
+      and 0<=skip<16384 and 1<=count<=255,'Lecture région non autorisée.')
+ env={k:v for k,v in os.environ.items() if k not in ('PLAYLAB_WHITELIST','PLAYLAB_RCON_PASSWORD','COMPOSE_PROJECT_NAME','COMPOSE_FILE','COMPOSE_PROFILES','COMPOSE_ENV_FILES')}
+ q=subprocess.run(['docker','compose','-p',PROJECT,'--project-directory',str(HERE),
+   '-f',str(HERE/('compose.player.yaml' if MODE=='player' else 'compose.yaml')),'--env-file',str(ENVFILE),
+   'exec','-T','minecraft','dd','if='+path,'bs=4096','skip='+str(skip),'count='+str(count)],
+   cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,env=env)
+ need(q.returncode==0 and len(q.stdout)==count*4096,'Lecture région incomplète.')
+ return q.stdout
+
+def saved_signs():
  global STAGE
- need(label in ('hub_sign_1','hub_sign_2','station_sign_1','station_sign_2','station_sign_3','station_sign_4'),'Panneau inconnu.')
- STAGE=label+'_reply'
- output=rcon('execute in minecraft:overworld run data get block '+pos+' front_text.messages')
- # Official Minecraft Java 1.21.1 en_us commands.data.block.query:
- # "%s, %s, %s has the following block data: %s"
- prefix=', '.join(pos.split())+' has the following block data: '
- need(len(output)<=2048 and output.startswith(prefix),'Panneau non lisible.')
- STAGE=label+'_snbt'
- value=ast.literal_eval(output[len(prefix):])
- need(isinstance(value,list) and len(value)==4 and all(isinstance(s,str) for s in value),'Texte panneau non attesté.')
- print(f'PLAYLAB_SIGN_COMPONENT_COUNT sign={label} count={len(value)}',flush=True)
- lines=[]
- STAGE=label+'_json'
- for s in value:
-  d=json.loads(s)
-  need(isinstance(d,str) or isinstance(d,dict) and set(d)=={'text'} and isinstance(d['text'],str),'Composant panneau inattendu.')
-  lines.append(d if isinstance(d,str) else d['text'])
- return lines
+ targets={(5,71,-1),(0,71,-3),(96,71,5),(104,71,4),(94,71,7),(110,71,7)}
+ chunks={}
+ for pos in targets:chunks.setdefault((pos[0]//16,pos[2]//16),set()).add(pos)
+ need(set(chunks)=={(0,-1),(5,0),(6,0)},'Chunks panneaux inattendus.')
+ out={}
+ for cx,cz in sorted(chunks):
+  STAGE='hub_sign_region' if cz==-1 else 'station_sign_region'
+  region=f'/data/tlc-playlab-284-v1/region/r.{cx//32}.{cz//32}.mca'
+  size=compose(['exec','-T','minecraft','stat','-c','%s',region]).stdout.strip()
+  need(re.fullmatch(r'[0-9]{1,9}',size),'Taille région illisible.')
+  off,count=chunk_location(region_read(region,0,1),int(size),cx,cz)
+  STAGE='hub_sign_chunk_nbt' if cz==-1 else 'station_sign_chunk_nbt'
+  signs=chunk_nbt_signs(unpack_chunk(region_read(region,off,count)),cx,cz,chunks[(cx,cz)])
+  need(not set(out)&set(signs),'Panneau chunk dupliqué.');out.update(signs)
+  print(f'PLAYLAB_SIGN_CHUNK_PASS x={cx} z={cz} count={len(signs)}',flush=True)
+ need(set(out)==targets,'Panneaux sauvegardés non attestés.')
+ return out
 
 def verify_layout():
  global STAGE
@@ -558,9 +687,11 @@ def verify_layout():
   'station_sign_3':('94 71 7',['HUB','Marche sur or','pour revenir','']),
   'station_sign_4':('110 71 7',['RESET ATELIER','Marche sur rouge','Remet en état','cette station']),
  }
+ persisted=saved_signs()
  def check_sign(label):
   global STAGE
-  pos,expected=signs[label];actual=sign_lines(pos,label);STAGE=label+'_text'
+  pos,expected=signs[label];actual=persisted[tuple(map(int,pos.split()))];STAGE=label+'_text'
+  print(f'PLAYLAB_SIGN_COMPONENT_COUNT sign={label} count={len(actual)} source=region',flush=True)
   matched=sum(a==b for a,b in zip(actual,expected))
   print(f'PLAYLAB_SIGN_MATCH sign={label} matched={matched} expected=4',flush=True)
   need(matched==4,'Texte panneau divergent.')
@@ -682,7 +813,7 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v7-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v8-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
