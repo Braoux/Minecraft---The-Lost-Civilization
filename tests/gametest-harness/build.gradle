@@ -183,3 +183,24 @@ if (providers.gradleProperty('tlcPoweredProbe').orNull == 'true') {
 if (providers.gradleProperty('tlcWheelProbe').orNull == 'true') {
     sourceSets.main.java.srcDir('src/wheelProbe/java')
 }
+
+ 
+// #407: original rotorcraft lab probe only; never included by default.
+def air407Probe = providers.gradleProperty('tlcAir407Probe').orNull == 'true'
+if (air407Probe) {
+    def exclusive = ['tlcGround289BalancedProbe','tlcGround289Probe','tlcGround289ContactProbe',
+        'tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe','tlcTireProbe',
+        'tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice','tlcReconstructionProbe',
+        'tlcFundingCodecProbe','tlcFundingTransferProbe','tlcFundingStorageRuntimeProof',
+        'tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+    if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
+        throw new GradleException('Air407 GameTest cannot share a probe source set')
+    sourceSets.main.java.srcDir('src/air407Probe/java')
+}
+tasks.named('generateFixture') {
+    inputs.property('air407Probe', air407Probe)
+    if (air407Probe) {
+        inputs.file('../../lab/playable/candidates/air407/air407_reference_pad.nbt.base64')
+        args '--air407-probe'
+    }
+}
