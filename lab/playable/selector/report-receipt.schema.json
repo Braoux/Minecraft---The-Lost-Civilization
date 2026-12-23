@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tlc:playlab:receipt:1",
+  "title": "TLC PlayLab local launcher receipt (untrusted observations)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile",
+    "version",
+    "package_sha256",
+    "launcher_sha256",
+    "session_id",
+    "state",
+    "observations"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "profile": {
+      "enum": [
+        "create",
+        "rail",
+        "civilair",
+        "naval",
+        "ground",
+        "train",
+        "crew120",
+        "sub415"
+      ]
+    },
+    "version": {
+      "enum": [
+        "0.1.0",
+        "0.1.1"
+      ]
+    },
+    "package_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "launcher_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "state": {
+      "enum": [
+        "in_progress",
+        "awaiting_stop",
+        "ended",
+        "incomplete"
+      ]
+    },
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "profile": {
+          "const": "create"
+        },
+        "version": {
+          "const": "0.1.1"
+        },
+        "package_sha256": {
+          "const": "eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439"
+        },
+        "launcher_sha256": {
+          "const": "538a2c9f7704eaa1c070efad7ea64adf96426a2ed5163887109304840479867e"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "rail"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2"
+        },
+        "launcher_sha256": {
+          "const": "171024e60e1a19ea99a22221de62b399c1f8724db6d457279cacec3d6834fa0c"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "civilair"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36"
+        },
+        "launcher_sha256": {
+          "const": "c50a5ca0b906582f1b933520a34022cc790ee4b7f392c4517f7e2fb093900002"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "naval"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "e45e44b3ccfb0f05a27148ea9749b69f4b67584551a12979a3a6eb1df0b0ef2c"
+        },
+        "launcher_sha256": {
+          "const": "0480672454ff6a7b07d257ea02adf9a9cc18b4d321167790d7bef18d79a3cfae"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "ground"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "a03e347e0e730c34b127c2458a5c8be2cf9605b2a7381413ab97bd64db5c1fc5"
+        },
+        "launcher_sha256": {
+          "const": "676f600512f0ef2a68f2d8841a8de024e2a170cf330aa3f096e806b18b675e80"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "train"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e"
+        },
+        "launcher_sha256": {
+          "const": "72c3860c35436506e17b6a24144e338c1fa7cc0b028c6a690e52c27ce47370cc"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "crew120"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77"
+        },
+        "launcher_sha256": {
+          "const": "7674b181593563a3188e83d0902c49d0ff751853f86b8425837659bd739cf99b"
+        }
+      }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "sub415"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48"
+        },
+        "launcher_sha256": {
+          "const": "a51803bc27ed21175149700e04b00efa0c20b89cfc1e4aa435bde3ab5dd42d33"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "result",
+        "exit_code",
+        "elapsed_seconds",
+        "package_verified",
+        "markers"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "start",
+            "stop"
+          ]
+        },
+        "result": {
+          "enum": [
+            "running",
+            "exit",
+            "launch_refused",
+            "interrupted"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "elapsed_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "package_verified": {
+          "type": "boolean"
+        },
+        "markers": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "launcher_ready_message",
+              "launcher_stop_message",
+              "config_pass",
+              "player_up",
+              "player_ready",
+              "player_access",
+              "stop_pass",
+              "refused_local_config",
+              "refused_local_engine",
+              "refused_sealed_artifacts",
+              "refused_image_guard",
+              "refused_volume_guard",
+              "refused_prefetch",
+              "refused_verified_root",
+              "refused_create",
+              "refused_boot",
+              "refused_stop",
+              "refused_closed_create",
+              "refused_closed_boot",
+              "refused_closed_clean_stop",
+              "refused_closed_recheck",
+              "refused_player_create",
+              "refused_player_boot",
+              "refused_player_up",
+              "refused_player_ready",
+              "refused_player_access",
+              "refused_player_reset",
+              "refused_smoke_up",
+              "refused_smoke_ready",
+              "refused_smoke_access",
+              "refused_install",
+              "refused_closed_stop",
+              "refused_stock_exercise",
+              "refused_unknown"
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "result": {
+                "const": "exit"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "exit_code": {
+                "type": "integer"
+              },
+              "elapsed_seconds": {
+                "type": "integer"
+              },
+              "package_verified": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "exit_code": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "running",
+                  "launch_refused"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "elapsed_seconds": {
+                "type": "null"
+              },
+              "markers": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "package_verified": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "markers": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$comment": "Strict duplicate-key UTF-8/16KiB parsing, state derivation, order, marker action, and replay checks are implemented separately by load_receipt/validate_receipt. Schema validity alone does not establish evidence."
+}
