@@ -23,7 +23,7 @@ import net.minecraft.world.phys.AABB;
 final class CampFixture {
     static final int Y=-60;
     static final String RECIPE="b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717";
-    enum Phase { NONE, PRECHECK_ENTITY, PRECHECK_BLOCK, WRITE, SHAPE, BLOCKS, STOCK, SPAWN, ANIMAL, VERIFY_BLOCKS, VERIFY_STOCK, VERIFY_ANIMALS, ANIMAL_COUNT, ANIMAL_COUNT_LOW, ANIMAL_COUNT_HIGH, ANIMAL_PEN_COUNT, ANIMAL_PEN_EMPTY, ANIMAL_PEN_MULTIPLE, ANIMAL_KIND, ANIMAL_ALIVE, ANIMAL_TYPE, ANIMAL_TAME, ANIMAL_OWNER, ANIMAL_PERSISTENCE, ANIMAL_AGE, ANIMAL_POSITION, ANIMAL_UUID }
+    enum Phase { NONE, PRECHECK_ENTITY, PRECHECK_BLOCK, WRITE, SHAPE, BLOCKS, STOCK, SPAWN, ANIMAL, VERIFY_BLOCKS, VERIFY_STOCK, VERIFY_ANIMALS, ANIMAL_COUNT, ANIMAL_COUNT_LOW, ANIMAL_ID_NOT_LOADED, ANIMAL_ID_NOT_ALIVE, ANIMAL_OUTSIDE_REGION, ANIMAL_QUERY_MISMATCH, ANIMAL_COUNT_HIGH, ANIMAL_PEN_COUNT, ANIMAL_PEN_EMPTY, ANIMAL_PEN_MULTIPLE, ANIMAL_KIND, ANIMAL_ALIVE, ANIMAL_TYPE, ANIMAL_TAME, ANIMAL_OWNER, ANIMAL_PERSISTENCE, ANIMAL_AGE, ANIMAL_POSITION, ANIMAL_UUID }
     private Phase phase=Phase.NONE;
     Phase phase(){return phase;}
     private final Map<BlockPos,BlockState> before=new LinkedHashMap<>(), writes=new LinkedHashMap<>();
@@ -151,7 +151,19 @@ final class CampFixture {
         need(l.getServer().isSameThread()&&l.getServer().getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
         phase=Phase.VERIFY_BLOCKS;need(ids.size()==2&&!ids.get(0).equals(ids.get(1))&&l.getSharedSpawnPos().equals(xyz(4,1,4)));blocks(l);phase=Phase.VERIFY_STOCK;items(l,false);
         phase=Phase.ANIMAL_COUNT;List<Entity> present=entities(l,whole());
-        phase=Phase.ANIMAL_COUNT_LOW;need(present.size()>=2);
+        phase=Phase.ANIMAL_COUNT_LOW;
+        if(present.size()<2){
+            // Diagnose only; never promote an animal found outside the exact
+            // region, or restore/teleport an animal to force a passing test.
+            for(UUID id:ids){
+                Entity actual=l.getEntity(id);
+                phase=Phase.ANIMAL_ID_NOT_LOADED;need(actual!=null);
+                phase=Phase.ANIMAL_ID_NOT_ALIVE;need(actual.isAlive());
+                phase=Phase.ANIMAL_OUTSIDE_REGION;need(whole().intersects(actual.getBoundingBox()));
+                phase=Phase.ANIMAL_QUERY_MISMATCH;need(present.contains(actual));
+            }
+            phase=Phase.ANIMAL_COUNT_LOW;need(false);
+        }
         phase=Phase.ANIMAL_COUNT_HIGH;need(present.size()<=2);
         int index=0;
         for(var e:animals.entrySet()){

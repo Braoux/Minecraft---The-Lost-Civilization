@@ -26,6 +26,13 @@ class Guards(unittest.TestCase):
   self.assertIn('"127.0.0.1".equals(s.getLocalIp())',H)
   self.assertIn('effective=not_tested actors=0',H)
   self.assertIn('stage=Stage.ACTOR_INTERFERENCE;refusal();active=null;l.getServer().halt(false);',H)
+ def test_animal_lookup_diagnostic_not_acceptance(self):
+  for marker in ('ANIMAL_ID_NOT_LOADED','ANIMAL_ID_NOT_ALIVE','ANIMAL_OUTSIDE_REGION','ANIMAL_QUERY_MISMATCH'):
+   self.assertIn('Phase.'+marker,F)
+  self.assertIn('Entity actual=l.getEntity(id);',F)
+  self.assertIn('whole().intersects(actual.getBoundingBox())',F)
+  self.assertIn('phase=Phase.ANIMAL_COUNT_LOW;need(false);',F)
+  self.assertEqual(F.count('l.addFreshEntity(a)'),1)
  def test_terminal(self):
   self.assertIn('active=null;s.halt(false);',H)
   self.assertIn('l.getSharedSpawnPos().equals(xyz(4,1,4))',F)

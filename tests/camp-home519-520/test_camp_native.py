@@ -33,7 +33,7 @@ class Parse(unittest.TestCase):
   self.assertFalse(run(good()[:1]+[p.P+"HOST_REFUSED stage=AUTH_CONFIG fixture=NONE extra"])[0])
   self.assertEqual(run(good()[:2]+[p.P+"HOST_REFUSED stage=INSTALL fixture=SHAPE"]),(False,"HOST_REFUSED_INSTALL_SHAPE",2))
  def test_animal_stage_exact(self):
-  for phase in ("ANIMAL_COUNT_LOW","ANIMAL_COUNT_HIGH","ANIMAL_PEN_EMPTY","ANIMAL_PEN_MULTIPLE","ANIMAL_KIND","ANIMAL_ALIVE","ANIMAL_TYPE","ANIMAL_TAME","ANIMAL_OWNER","ANIMAL_PERSISTENCE","ANIMAL_AGE","ANIMAL_POSITION","ANIMAL_UUID"):
+  for phase in ("ANIMAL_COUNT_LOW","ANIMAL_ID_NOT_LOADED","ANIMAL_ID_NOT_ALIVE","ANIMAL_OUTSIDE_REGION","ANIMAL_QUERY_MISMATCH","ANIMAL_COUNT_HIGH","ANIMAL_PEN_EMPTY","ANIMAL_PEN_MULTIPLE","ANIMAL_KIND","ANIMAL_ALIVE","ANIMAL_TYPE","ANIMAL_TAME","ANIMAL_OWNER","ANIMAL_PERSISTENCE","ANIMAL_AGE","ANIMAL_POSITION","ANIMAL_UUID"):
    self.assertEqual(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture="+phase]),(False,"HOST_REFUSED_SETTLE_VERIFY_"+phase,2))
   self.assertFalse(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture=ANIMAL_UUID private"])[0])
 class Build(unittest.TestCase):
@@ -142,6 +142,13 @@ class Copy(unittest.TestCase):
   self.assertTrue(a.stage_world(self.source,self.root/'clean'))
  def test_occupied_sable(self):
   (self.source/'sublevels').mkdir();(self.source/'sublevels'/'r.0.0.slvlr').write_bytes(b'B'+bytes(4095))
+  with self.assertRaises(ValueError):a.stage_world(self.source,self.root/'clean')
+ def test_shared_empty_native_dimensions(self):
+  for d in ('DIM1','DIM-1'):(self.source/d/'sublevels').mkdir(parents=True)
+  self.assertTrue(a.stage_world(self.source,self.root/'clean'))
+ def test_shared_nonempty_native_dimension_refused(self):
+  d=self.source/'DIM1'/'sublevels';d.mkdir(parents=True)
+  (d/'r.0.0.slvlr').write_bytes(bytes(4096))
   with self.assertRaises(ValueError):a.stage_world(self.source,self.root/'clean')
  def test_existing_destination(self):
   with self.assertRaises(ValueError):a.stage_world(self.source,self.source)
