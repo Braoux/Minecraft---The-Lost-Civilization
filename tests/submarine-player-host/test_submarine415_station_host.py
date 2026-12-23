@@ -14,6 +14,12 @@ def verify(source,plan):
     assert boxes==[{k:r[k] for k in ("min","max","state")} for r in plan["static"]]
     assert boards==plan["signs"]
     assert source.count("TLC_SUB415_STATION_SETUP_ONLY_PASS")==1
+    assert 'expectedCold.equals(identity)' in source
+    assert 'phase=cold?5:4' in source
+    cold=source[source.index('if(phase==5)'):source.index('if(phase==4)')]
+    assert all(term not in cold for term in ('assemble()', 'fill()', 'setBlock(', 'installDry(', 'authorPanelTarget('))
+    assert 'begin("cold_observation");identity();mappedCorners(false);coldFixed();stopped(center,true)' in cold
+    assert 'if(elapsed==21)' in cold
     assert "dive=0 player_ready=0 reset=0" in source
     assert "FakePlayer" not in source and ".teleport" not in source and 'getMethod("apply"' not in source
     assert "addRegionTicket(T,c,2,c,false)" in source
