@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Windows/Docker Desktop rail lab candidate. No runtime until exact package + Docker path are independently prequalified."""
-import argparse,hashlib,io,json,os,re,stat,subprocess,sys,tempfile,time,urllib.request,uuid,zipfile
+import argparse,hashlib,io,json,os,re,secrets,stat,subprocess,sys,tempfile,time,urllib.request,uuid,zipfile
 from pathlib import Path,PurePosixPath
 HERE=Path(__file__).resolve().parent
 PROJECT="tlc-playlab-rail-318-v1"
@@ -27,6 +27,7 @@ HEX=re.compile(r"[a-f0-9]{64}")
 NONCE=re.compile(r"[a-f0-9]{32}")
 STAGE="guard"
 OWNED_ACTIVE=None
+IMAGE_VALIDATED=False
 PROOF_RUNNER="679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116"
 PROOF_JAVA="b39a0700f7a3a6fc9a9cc568397f23c25aecc19a162b60c4403bb290fd8413cb"
 HOST_SOURCE="5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3"
@@ -70,6 +71,20 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def exact_open(url,timeout):
     # Reject redirect response before a request to its destination.
     return urllib.request.build_opener(NoRedirect()).open(url,timeout=timeout)
+def validate_image_config(rows):
+    need(type(rows) is list and len(rows)==1,"image ambiguë")
+    x=rows[0];cfg=x.get("Config") or {}
+    digest=IMAGE.split("@",1)[1]
+    repos=x.get("RepoDigests") or []
+    need(any(r in ("itzg/minecraft-server@"+digest,"docker.io/itzg/minecraft-server@"+digest) for r in repos),"digest image divergent")
+    need(type(cfg.get("Volumes")) is dict and set(cfg["Volumes"])=={"/data"},"volumes déclarés image divergents")
+    return True
+def image_guard():
+    global IMAGE_VALIDATED
+    IMAGE_VALIDATED=False
+    run(["docker","pull",IMAGE],timeout=600)
+    validate_image_config(json.loads(run(["docker","image","inspect",IMAGE]).stdout))
+    IMAGE_VALIDATED=True
 def profile(name):
     # Local user supplies public Java profile name; only official Mojang profile lookup.
     url="https://api.mojang.com/users/profiles/minecraft/"+name
@@ -198,7 +213,7 @@ def fetch(url,digest,target):
     need(len(b)<=64<<20 and sha(b)==digest,"artefact officiel divergent")
     with target.open("xb") as f:f.write(b)
 def root_path(nonce):
-    need(NONCE.fullmatch(nonce),"nonce invalide");return "/rail/"+WORLD+"-"+nonce
+    need(NONCE.fullmatch(nonce),"nonce invalide");return "/data/"+WORLD+"-"+nonce
 def volume(nonce):
     p=run(["docker","volume","inspect",VOLUME],ok=False)
     if p.returncode:return False
@@ -221,12 +236,12 @@ def inspect_owned(cid,expected_nonce=None):
     need(x["Id"]==cid and x["Name"]=="/"+NAME and labels.get("com.tlc.project")==PROJECT
          and cfg["Image"]==IMAGE and cfg["WorkingDir"]==root_path(nonce) and cfg["User"]=="1000:1000"
          and cfg.get("Entrypoint")==["java"] and cfg.get("Cmd")==java_args(nonce)
-         and cfg.get("OpenStdin") is True and not cfg.get("Tty"),"conteneur étranger")
+         and cfg.get("OpenStdin") is True and not cfg.get("Tty") and (cfg.get("Healthcheck") or {}).get("Test")==["NONE"],"conteneur étranger")
     need(not host.get("Privileged") and not host.get("CapAdd") and set(host.get("CapDrop") or [])=={"ALL"}
          and set(host.get("SecurityOpt") or []) in ({"no-new-privileges"},{"no-new-privileges:true"})
          and host.get("PidMode") in ("",None) and host.get("RestartPolicy",{}).get("Name")=="no"
-         and host.get("RestartPolicy",{}).get("MaximumRetryCount")==0,"garde conteneur divergente")
-    mounts=x["Mounts"];need(len(mounts)==1 and mounts[0]["Destination"]=="/rail"
+         and host.get("RestartPolicy",{}).get("MaximumRetryCount")==0 and host.get("LogConfig")=={"Type":"json-file","Config":{"max-size":"8m","max-file":"1"}},"garde conteneur divergente")
+    mounts=x["Mounts"];need(len(mounts)==1 and mounts[0]["Destination"]=="/data"
          and mounts[0]["Type"]=="volume" and mounts[0]["Name"]==VOLUME and mounts[0].get("RW") is True
          and volume(nonce),"montages non dédiés")
     mode=host.get("NetworkMode")
@@ -244,15 +259,72 @@ def bindings(x,player):
     b=x["HostConfig"].get("PortBindings") or {}
     need(x["HostConfig"].get("NetworkMode")==("bridge" if player else "none")
          and b==({"25565/tcp":[{"HostIp":"127.0.0.1","HostPort":str(PORT)}]} if player else {}),"réseau ou port inattendu")
-def helper(nonce,body,staging=None,network="none",timeout=120):
-    args=["docker","run","--rm","--network",network,"--cap-drop","ALL",
-          "--security-opt","no-new-privileges","--mount",f"type=volume,source={VOLUME},target=/rail,volume-nocopy"]
-    if staging:
-        need("," not in str(staging) and "\n" not in str(staging),"chemin Docker ambigu")
-        args+=["--read-only","--cap-add","CHOWN","--cap-add","DAC_OVERRIDE","--cap-add","FOWNER",
-               "--mount",f"type=bind,source={staging},target=/fixture,readonly"]
-    else:args+=["--user","1000:1000"]
-    run([*args,"--entrypoint","/bin/bash",IMAGE,"-c",body],timeout=timeout)
+def owned_helper(volume,root,body,tag,staging=None,network="none",timeout=120,readonly=False):
+    """Tracked helper: detached start/wait, bounded logs, exact captured CID cleanup even on timeout."""
+    need(IMAGE_VALIDATED and re.fullmatch(r"[a-z0-9-]{3,80}",volume) and re.fullmatch(r"[a-z0-9-]{3,60}",tag)
+         and re.fullmatch(r"/data/"+WORLD+r"-[a-f0-9]{32}",root)
+         and network in ("none","bridge") and (not staging or network=="none"),"helper hors périmètre")
+    token=secrets.token_hex(8);name=tag+"-helper-"+token
+    mount=f"type=volume,source={volume},target=/data,volume-nocopy"+(",readonly" if readonly else "")
+    caps={"CHOWN","DAC_OVERRIDE","FOWNER"} if staging else set()
+    user="0:0" if staging else "1000:1000"
+    work="/data" if staging else root
+    with tempfile.TemporaryDirectory(prefix="tlc-helper-id-") as td:
+        cidfile=Path(td).resolve()/"cid"
+        args=["docker","create","--cidfile",str(cidfile),"--name",name,"--label","com.tlc.helper="+token,
+              "--network",network,"--restart","no","--no-healthcheck","--user",user,"--workdir",work,
+              "--cap-drop","ALL","--security-opt","no-new-privileges","--log-driver","json-file",
+              "--log-opt","max-size=8m","--log-opt","max-file=1","--mount",mount]
+        if staging:
+            need("," not in str(staging) and "\n" not in str(staging),"chemin Docker ambigu")
+            args+=["--read-only","--cap-add","CHOWN","--cap-add","DAC_OVERRIDE","--cap-add","FOWNER",
+                   "--mount",f"type=bind,source={staging},target=/fixture,readonly"]
+        elif readonly:args+=["--read-only"]
+        args+=["--entrypoint","/bin/bash",IMAGE,"-c",body]
+        def exact(cid):
+            need(HEX.fullmatch(cid),"helper identifiant invalide")
+            rows=json.loads(run(["docker","inspect",cid]).stdout)
+            need(len(rows)==1,"helper ambigu");x=rows[0];c=x["Config"];h=x["HostConfig"]
+            need(x["Id"]==cid and x["Name"]=="/"+name and (c.get("Labels") or {}).get("com.tlc.helper")==token
+                 and c["Image"]==IMAGE and c["User"]==user and c["WorkingDir"]==work
+                 and c["Entrypoint"]==["/bin/bash"] and c["Cmd"]==["-c",body]
+                 and (c.get("Healthcheck") or {}).get("Test")==["NONE"],"helper non identifié")
+            need(h.get("NetworkMode")==network and not h.get("PortBindings") and not h.get("Privileged")
+                 and set(h.get("CapDrop") or [])=={"ALL"} and {v.removeprefix("CAP_") for v in (h.get("CapAdd") or [])}==caps
+                 and set(h.get("SecurityOpt") or []) in ({"no-new-privileges"},{"no-new-privileges:true"})
+                 and h.get("PidMode") in ("",None) and h.get("RestartPolicy",{}).get("Name")=="no"
+                 and h.get("LogConfig")=={"Type":"json-file","Config":{"max-size":"8m","max-file":"1"}}
+                 and bool(h.get("ReadonlyRootfs"))==bool(staging or readonly),"helper garde divergente")
+            mounts={v["Destination"]:v for v in x["Mounts"]}
+            need(len(mounts)==len(x["Mounts"]) and set(mounts)==({"/data","/fixture"} if staging else {"/data"})
+                 and mounts["/data"]["Type"]=="volume" and mounts["/data"]["Name"]==volume
+                 and mounts["/data"].get("RW") is (not readonly),"helper montages divergents")
+            if staging:need(mounts["/fixture"]["Type"]=="bind" and mounts["/fixture"].get("RW") is False,"helper fixture non protégée")
+            return x
+        cid=None
+        try:
+            p=run(args,timeout=60)
+            cid=p.stdout.strip();need(HEX.fullmatch(cid) and regular(cidfile,128).decode("ascii").strip()==cid,"helper create ambigu")
+            need(not exact(cid)["State"]["Running"],"helper actif avant start")
+            run(["docker","start",cid],timeout=60)
+            need(run(["docker","wait",cid],timeout=timeout).stdout.strip()=="0","helper exit non confirmé")
+            x=exact(cid);need(not x["State"]["Running"] and x["State"]["ExitCode"]==0,"helper non propre")
+            out=run(["docker","logs","--tail","20000",cid],timeout=30)
+            need(len(out.stdout.encode())+len(out.stderr.encode())<=8<<20,"helper logs trop volumineux")
+            return out
+        finally:
+            # If create/start/wait CLI timed out, the exclusive cidfile may still identify the exact owned helper.
+            if cid is None or not HEX.fullmatch(cid):
+                if cidfile.exists():cid=regular(cidfile,128).decode("ascii").strip()
+            if cid is not None and HEX.fullmatch(cid):
+                x=exact(cid)
+                if x["State"]["Running"]:
+                    run(["docker","stop","-t","10",cid],timeout=30,ok=False)
+                    x=exact(cid)
+                need(not x["State"]["Running"],"helper encore actif; arrêt refusé")
+                run(["docker","rm","-v",cid],timeout=30)
+def helper(nonce,body,staging=None,network="none",timeout=120,readonly=False):
+    return owned_helper(VOLUME,root_path(nonce),body,PROJECT,staging,network,timeout,readonly)
 def props():
     return ("server-ip=0.0.0.0\nserver-port=25565\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\n"
       "enable-rcon=false\nenable-query=false\nmax-players=4\nlevel-name="+WORLD+"\nlevel-type=minecraft:flat\n"
@@ -283,8 +355,8 @@ def prepare_fresh(staging,m,entries):
     # Avoid Windows command-line limit for a large exact archive manifest.
     source_checks=checks.encode("ascii")
     (staging/".tlc-source-checks").write_bytes(source_checks)
-    body=f"""set -eu
-test -z "$(ls -A /rail)"
+    body=f"""set -euo pipefail
+test -z "$(ls -A /data)"
 cd /fixture
 test "$(sha256sum .tlc-source-checks | cut -d ' ' -f1)" = '{sha(source_checks)}'
 sha256sum -c .tlc-source-checks
@@ -302,38 +374,66 @@ def verify_root(m,entries):
     marker=sha((ARCHIVE_SHA256+"\n").encode("ascii"))
     seal=sha(("TLC_RAIL_PLAYER_HOST_V1\n"+nonce+"\n"+m["cart_uuid"]+"\n").encode("ascii"))
     lib=sha(library_checks(m["runtime"]));lib_count=len(m["runtime"]["libraries_sha256"])
-    body=f"""set -eu
-test -d {root} && test ! -L {root}
+    body=f"""set -euo pipefail
+test -d {root}
+test ! -L {root}
 cd {root}
 test -d {WORLD}
 test -f {WORLD}/level.dat
+test ! -L {WORLD}/level.dat
 test ! -L {WORLD}
-test ! -e .host-disabled && test ! -L .host-disabled
-test ! -e .hub-pending && test ! -L .hub-pending
-test ! -e .safety-pending && test ! -L .safety-pending
-test ! -e .reset-pending && test ! -L .reset-pending
-test ! -e .smoke-complete && test ! -L .smoke-complete
-test ! -e .rail-player-host-smoke-seal && test ! -L .rail-player-host-smoke-seal
-test -d libraries && test ! -L libraries
+test ! -e .host-disabled
+test ! -L .host-disabled
+test ! -e .hub-pending
+test ! -L .hub-pending
+test ! -e .safety-pending
+test ! -L .safety-pending
+test ! -e .reset-pending
+test ! -L .reset-pending
+test ! -e .smoke-complete
+test ! -L .smoke-complete
+test ! -e .rail-player-host-smoke-seal
+test ! -L .rail-player-host-smoke-seal
+test -d libraries
+test ! -L libraries
 test -f libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
-test -f server.properties && test ! -L server.properties
-test -f whitelist.json && test ! -L whitelist.json
-test -f ops.json && test ! -L ops.json
-test -f .tlc-local-release && test ! -L .tlc-local-release
-test -f .rail-player-host-seal && test ! -L .rail-player-host-seal
-test -f .tlc-libraries.sha256 && test ! -L .tlc-libraries.sha256
-test -d mods && test ! -L mods
-test $(find mods -mindepth 1 -maxdepth 1 | wc -l) = 4
-test -z "$(find mods -mindepth 1 -maxdepth 1 ! -type f -print -quit)"
-test $(find mods -mindepth 1 -maxdepth 1 -type f -name '*.jar' | wc -l) = 4
+test -f server.properties
+test ! -L server.properties
+test -f whitelist.json
+test ! -L whitelist.json
+test -f ops.json
+test ! -L ops.json
+test -f .tlc-local-release
+test ! -L .tlc-local-release
+test -f .rail-player-host-seal
+test ! -L .rail-player-host-seal
+test -f .tlc-libraries.sha256
+test ! -L .tlc-libraries.sha256
+test -f .tlc-rail-station-290-proof
+test ! -L .tlc-rail-station-290-proof
+test -f .attempt-consumed
+test ! -L .attempt-consumed
+test -d mods
+test ! -L mods
+mods_count=$(find mods -mindepth 1 -maxdepth 1 -printf '.\\n' | wc -l)
+test "$mods_count" = 4
+mods_bad=$(find mods -mindepth 1 -maxdepth 1 ! -type f -print -quit)
+test -z "$mods_bad"
+mods_jars=$(find mods -mindepth 1 -maxdepth 1 -type f -name '*.jar' -printf '.\\n' | wc -l)
+test "$mods_jars" = 4
 sha256sum -c - <<'CHECKS'
 {checks}{marker}  .tlc-local-release
 {seal}  .rail-player-host-seal
 {lib}  .tlc-libraries.sha256
+{m["source_payload"][".tlc-rail-station-290-proof"]["sha256"]}  .tlc-rail-station-290-proof
+{m["source_payload"][".attempt-consumed"]["sha256"]}  .attempt-consumed
 CHECKS
-test -z "$(find libraries -type l -print -quit)"
-test -z "$(find libraries ! -type d ! -type f -print -quit)"
-test $(find libraries -type f | wc -l) = {lib_count}
+lib_links=$(find libraries -type l -print -quit)
+test -z "$lib_links"
+lib_bad=$(find libraries ! -type d ! -type f -print -quit)
+test -z "$lib_bad"
+lib_files=$(find libraries -type f -printf '.\\n' | wc -l)
+test "$lib_files" = {lib_count}
 sha256sum -c .tlc-libraries.sha256
 """
     # On a restart Minecraft may rewrite whitelist formatting. Read structured entries separately, no names printed.
@@ -341,24 +441,24 @@ sha256sum -c .tlc-libraries.sha256
     required={"server-ip":"0.0.0.0","server-port":"25565","online-mode":"true","white-list":"true",
               "enforce-whitelist":"true","enable-rcon":"false","enable-query":"false","max-players":"4","level-name":WORLD}
     body+="\n"+"\n".join(
-        "test $(grep -Fxc -- '"+key+"="+value+"' server.properties) = 1 && test $(grep -c '^"+key+"=' server.properties) = 1"
+        "value_count=$(grep -Fxc -- '"+key+"="+value+"' server.properties)\n"
+        "key_count=$(grep -c '^"+key+"=' server.properties)\n"
+        'test "$value_count" = 1\ntest "$key_count" = 1'
         for key,value in required.items())+"\n"
-    helper(nonce,body,timeout=60)
+    helper(nonce,body,timeout=60,readonly=True)
     # Read actual persisted whitelist and ops using a dedicated no-network helper.
-    out=run(["docker","run","--rm","--network","none","--cap-drop","ALL","--security-opt","no-new-privileges",
-             "--user","1000:1000","--mount",f"type=volume,source={VOLUME},target=/rail,volume-nocopy",
-             "--entrypoint","/bin/bash",IMAGE,"-c",f"cd {root}; cat whitelist.json; printf '\\n'; cat ops.json"]).stdout
-    dec=json.JSONDecoder();wl,i=dec.raw_decode(out.lstrip());ops,j=dec.raw_decode(out.lstrip()[i:].lstrip())
+    out=helper(nonce,"set -euo pipefail; cat whitelist.json; printf '\\n'; cat ops.json",readonly=True).stdout
+    dec=json.JSONDecoder();wl,i=dec.raw_decode(out.lstrip());tail=out.lstrip()[i:].lstrip();ops,j=dec.raw_decode(tail)
     need(isinstance(wl,list) and sorted((e["uuid"],e["name"].lower()) for e in wl)==sorted((e["uuid"],e["name"].lower()) for e in entries)
-         and ops==[],"identités persistées divergentes")
+         and ops==[] and not tail[j:].strip(),"identités persistées divergentes")
 def create(m,player):
     # Never construct an armed launch from an unsealed package.
-    need(DOCKER_PATH_QUALIFIED and HEX.fullmatch(ARCHIVE_SHA256),"hôte non qualifié; armement refusé")
+    need(DOCKER_PATH_QUALIFIED and HEX.fullmatch(ARCHIVE_SHA256) and IMAGE_VALIDATED,"hôte ou image non qualifié; armement refusé")
     nonce=m["nonce"];root=root_path(nonce)
     attached()
     args=["docker","create","--name",NAME,"--label","com.tlc.project="+PROJECT,"--label","com.tlc.nonce="+nonce,
-          "--network","bridge" if player else "none","--restart","no","--interactive","--user","1000:1000","--cap-drop","ALL",
-          "--security-opt","no-new-privileges","--mount",f"type=volume,source={VOLUME},target=/rail,volume-nocopy",
+          "--network","bridge" if player else "none","--restart","no","--no-healthcheck","--interactive","--log-driver","json-file","--log-opt","max-size=8m","--log-opt","max-file=1","--user","1000:1000","--cap-drop","ALL",
+          "--security-opt","no-new-privileges","--mount",f"type=volume,source={VOLUME},target=/data,volume-nocopy",
           "--workdir",root]
     if player:args+=["--publish",f"127.0.0.1:{PORT}:25565"]
     args+=["--entrypoint","java",IMAGE,*java_args(nonce)]
@@ -425,6 +525,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="tlc-rail318-") as tmpname:
         staging=Path(tmpname).resolve();m=extract_stage(staging)
         stage("local_config");entries=config()
+        stage("image_guard");image_guard()
         stage("volume_guard");was_present=volume(m["nonce"])
         if current:
             need(was_present,"conteneur sans volume dédié");attached(current["Id"])
