@@ -14,8 +14,8 @@ if hashlib.sha256(HELPER.read_bytes()).hexdigest()!='679c163fc6586efa371f28ecb9d
 spec=importlib.util.spec_from_file_location('rail_native_compile_helpers',HELPER)
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 WORLD='tlc-weather-lab'
-BRANCH='refs/heads/ci/516-weather-native-host-diagnostic-once-20261223'
-WORKFLOW='.github/workflows/weather516-native-host-diagnostic-once.yml'
+BRANCH='refs/heads/ci/516-weather-native-archive-witness-once-20261223'
+WORKFLOW='.github/workflows/weather516-native-archive-witness-once.yml'
 SRC=B/'src/main/java/fr/tlc/weather/lab'
 META=B/'src/main/resources/META-INF/neoforge.mods.toml'
 PINS={SRC/'WeatherLab.java':'b47dc3af28f29f587a38613fc1dd75a567dd439d0aef05ed9cd0818b8fef769d',
@@ -23,6 +23,64 @@ PINS={SRC/'WeatherLab.java':'b47dc3af28f29f587a38613fc1dd75a567dd439d0aef05ed9cd
       META:'913f5a3ab83cdc2c0e488d1187f8d458dfbd4f7c88276d035674c463e24da507'}
 STAGES={'host_gate','source_pins','prefetch','compile','seed_root','native_launch','native_poll','native_cleanup','native_log','native_parse','seed_inventory','clean_copy','cold_root','cold_extract','post_integrity','source_recheck','checkpoint'}
 REASONS={'guard_or_io','native_launch','poll_error','log_limit','runtime_deadline','world_root','world_link','world_race','world_entries','world_size','world_file_size','world_depth','world_io','group_remaining','cleanup_permission','cleanup_refused','log_read','parser_refused','native_abort','prefetch_launch','prefetch_timeout','prefetch_log_limit','prefetch_scratch','prefetch_cleanup','prefetch_exit'}
+# Archive helper reasons are internal fixed labels, not exception messages.
+# Expose only this explicit finite set and a fixed, metadata-only path family
+# witness after a stopped seed has already refused. Never turn diagnostics into
+# archive admission and never print a filename, path, coordinate, or payload.
+ARCHIVE_REASONS=frozenset({
+    'archive_guard','root','private_payload','path_family','non_overworld_sublevel',
+    'directory_family','file_depth','data_filename','region_filename','sublevel_filename',
+    'non_overworld_sublevel_nonempty','non_overworld_sublevel_race','non_overworld_sublevel_io',
+    'file_family','sable_unexpected_body','traversal_io','traversal_root','entry_bound_or_name',
+    'case_alias','link','entry_type_or_link','lock_size','lock_bytes_or_race','serverconfig_readme',
+    'byte_bound','file_race','copy_hash_mismatch','archive_source_drift','tar_member_mismatch',
+    'tar_member_missing','extract_hash_mismatch',
+})
+ARCHIVE_PATH_REASONS=frozenset({
+    'path_family','non_overworld_sublevel','directory_family','file_depth',
+    'data_filename','region_filename','sublevel_filename','file_family',
+})
+ARCHIVE_PATH_FAMILIES=frozenset({'data','entities','region','poi','sublevels','serverconfig','datapacks','other'})
+def archive_reason(f):
+    reason=getattr(f,'reason',None)
+    return ('archive_'+reason) if type(reason) is str and reason in ARCHIVE_REASONS and reason!='archive_guard' else 'archive_guard'
+def archive_path_family(rel):
+    # The fixed candidate is grounded in the already qualified Create train
+    # archive and the pinned RailwaySavedData class, not in this failed run.
+    # This is a label for presence of an actual rejected path, not admission.
+    if rel=='data/create_tracks.dat':return 'known_create_railway_data'
+    parts=rel.split('/')
+    scope='vanilla_dimension' if parts[0] in ('DIM1','DIM-1') else 'overworld'
+    if scope=='vanilla_dimension':parts=parts[1:]
+    family=parts[0] if parts and parts[0] in ARCHIVE_PATH_FAMILIES else 'other'
+    return scope+'_'+family
+def rejected_archive_path_family(root,reason):
+    # Run only on a stopped zero-actor seed after the original inventory
+    # has rejected a path predicate. This never reads or hashes file contents.
+    if type(reason) is not str or reason not in ARCHIVE_PATH_REASONS:return 'not_applicable'
+    try:
+        if not (root.is_absolute() and root.resolve()==root and root.is_dir()):return 'diagnostic_refused'
+        saved=root.lstat();seen=set();families=set()
+        for i,p in enumerate(archive.strict_paths(root),1):
+            rel=p.relative_to(root).as_posix()
+            if i>archive.COUNT or len(rel)>300 or re.fullmatch(r'[A-Za-z0-9_./+!\\-]+',rel) is None or rel.casefold() in seen:
+                return 'diagnostic_refused'
+            seen.add(rel.casefold())
+            st=p.lstat()
+            directory=stat.S_ISDIR(st.st_mode)
+            if p.resolve()!=p or stat.S_ISLNK(st.st_mode) or getattr(st,'st_file_attributes',0)&0x400 or not (directory or stat.S_ISREG(st.st_mode) and st.st_nlink==1):
+                return 'diagnostic_refused'
+            try:archive.world_path(rel,directory)
+            except archive.ArchiveRefusal as f:
+                # Any private payload or other unexpected refusal makes this
+                # advisory witness unavailable; never expose or inspect it.
+                if f.reason!=reason:return 'diagnostic_refused'
+                families.add(archive_path_family(rel))
+        after=root.lstat()
+        if root.resolve()!=root or (saved.st_dev,saved.st_ino,saved.st_mtime_ns,saved.st_ctime_ns)!=(after.st_dev,after.st_ino,after.st_mtime_ns,after.st_ctime_ns):
+            return 'diagnostic_refused'
+        return next(iter(families)) if len(families)==1 else 'multiple_families' if families else 'not_observed'
+    except Exception:return 'diagnostic_refused'
 stage='host_gate'
 class Refusal(Exception):
     def __init__(self,reason):self.reason=reason if reason in REASONS else "guard_or_io"
@@ -306,7 +364,12 @@ def main(lab):
     mark('seed_inventory')
     attempt=exact_marker(source,'.weather-installing',f'TLC_WEATHER_INSTALL smoke {nonce}\n'.encode())
     ready=exact_marker(source,'.weather-installed',f'TLC_WEATHER_READY smoke {nonce}\n'.encode())
-    original=archive.inventory(source/source.name);r.need('level.dat' in original and 'session.lock' in original)
+    try:original=archive.inventory(source/source.name)
+    except archive.ArchiveRefusal as f:
+        family=rejected_archive_path_family(source/source.name,f.reason)
+        print(f"TLC_WEATHER_ARCHIVE_DIAG stage=seed_inventory reason={archive_reason(f)} family={family}",file=sys.stderr,flush=True)
+        raise
+    r.need('level.dat' in original and 'session.lock' in original)
     mark('clean_copy');clean=lab/'clean-export';wanted=archive.stage_world(source/source.name,clean)
     candidate=lab/'candidate-world.tar.gz';r.need(archive.archive(clean,candidate)==wanted)
     digest=r.sha(candidate);r.need(0<candidate.stat().st_size<=256<<20)
@@ -333,7 +396,7 @@ if __name__=='__main__':
     try:r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Refusal as f:
         print(f"TLC_WEATHER_NATIVE_REFUSED stage={stage} reason={f.reason}",file=sys.stderr);raise SystemExit(2)
-    except archive.ArchiveRefusal:
-        print(f"TLC_WEATHER_NATIVE_REFUSED stage={stage} reason=archive_guard",file=sys.stderr);raise SystemExit(2)
+    except archive.ArchiveRefusal as f:
+        print(f"TLC_WEATHER_NATIVE_REFUSED stage={stage} reason={archive_reason(f)}",file=sys.stderr);raise SystemExit(2)
     except Exception:
         print(f"TLC_WEATHER_NATIVE_REFUSED stage={stage} reason=guard_or_io",file=sys.stderr);raise SystemExit(2)
