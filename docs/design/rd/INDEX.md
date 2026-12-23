@@ -11,6 +11,7 @@
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
 | haltes-utiles | Haltes qui changent la suite | voyage | documentée | #123 | monde, voyage |
 | incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
+| marge-commune | Une marge partagée, quatre décisions différentes | cooperation | documentée | #305 | ressources, ingenierie, equipage, voyage |
 | ouvrage-geographie | L’ouvrage explique la géographie | infrastructure | documentée | #123 | monde, infrastructure, expedition, ingenierie |
 | ouvrage-refuse | Ouvrage refusé : un débouché sans faux pont | voyage | documentée | #123 | monde, voyage, detour |
 | plan-revisable-equipage | Un plan de bord construit avec quatre informations incomplètes | cooperation | évaluée | #220 | equipage, cooperation, expedition, accessibilite |
@@ -18,5 +19,7 @@
 | preuves-concurrentes | Deux preuves, aucune exposition forcée | mystere | évaluée | #56 | campagne, mystere |
 | recap-choisi | Récapitulatif à profondeur choisie | absence | documentée | #56 | campagne, absence |
 | relance-absent | Reprise au point sûr | absence | documentée | #120 | equipage, absence |
+| releve-observee | Relève par démonstration observable | cooperation | documentée | #305 | absence, cooperation, accessibilite, equipage |
 | relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
+| repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |
