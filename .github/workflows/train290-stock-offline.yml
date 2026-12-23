@@ -1,0 +1,26 @@
+name: Create train stock identity (offline only)
+on:
+  pull_request:
+    paths:
+      - "tests/train290-seed/train_stock_identity.py"
+      - "tests/train290-seed/train_stock_smoke.py"
+      - "tests/train290-seed/test_train_stock.py"
+      - "tests/train290-seed/train_player_trial_contract.py"
+      - "tests/train290-seed/test_train_player_trial_contract.py"
+      - "tests/train290-seed/train_world_gate.py"
+      - "tests/train290-seed/run_train290_seed.py"
+      - ".github/workflows/train290-stock-offline.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/train290-seed/test_train_stock.py
+          python3 -B tests/train290-seed/test_train_player_trial_contract.py
+          python3 -I -B -c 'import ast,pathlib; [ast.parse(path.read_text()) for path in pathlib.Path("tests/train290-seed").glob("train_stock_*.py")]'
