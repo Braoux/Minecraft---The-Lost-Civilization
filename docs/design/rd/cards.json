@@ -863,6 +863,50 @@
         "plan-revisable-equipage"
       ],
       "estimate": "Prototype papier 10–15 min, durée en jeu inconnue."
+    },
+    {
+      "id": "ingenierie-par-usage",
+      "version": 1,
+      "title": "Construire parce que cela sert, pas pour cocher une quête",
+      "family": "infrastructure",
+      "tags": [
+        "ingenierie",
+        "cooperation",
+        "survie",
+        "accessibilite"
+      ],
+      "ticket": 383,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-23",
+      "problem": "Un mécanisme imposé en campagne peut n'avoir aucun intérêt dès que la validation disparaît. Sa faisabilité technique ne garantit pas sa valeur pour une base habitée.",
+      "intention": "Faire naître une décision d'ingénierie d'une friction que les joueurs rencontrent et souhaitent eux-mêmes résoudre, sans leur dicter le plan ni faire de l'ouvrage une clé de progression.",
+      "context": "Exemple non canonique : une équipe range manuellement un stock de matériaux à chaque retour. Chaque installation appartient aux joueurs ; si la friction n'existe pas, aucun exercice obligatoire.",
+      "loop": "Observer une gêne récurrente ; choisir de continuer à la main, déléguer, ou construire une solution propre. Se mettre d'accord sur un état observable, essayer l'ouvrage sur un vrai usage ordinaire, puis choisir de l'étendre, le garder, ou le retirer. Le parcours et la découverte restent accessibles quelle que soit la solution.",
+      "risk": "Une quête peut créer artificiellement une gêne pour forcer le mécanisme ; l'automatisation peut faire disparaître la coopération ou complexifier la survie. Ne pas mesurer le temps économisé hors de son contexte ; ne pas imposer de ressource rare ou d'ouvrage qui devient inutile après un crédit.",
+      "variants": "1 joueur : choix manuel ou automatisation personnelle ; 2–3 : départager selon disponibilité ; 4 : plusieurs solutions en parallèle sans rôles obligatoires ; au-delà de 4 : utiliser un état commun lisible et garder la coordination volontaire. Un absent peut reprendre l'usage sans recommencer.",
+      "tech": "Vanilla et mécanismes déjà qualifiés ; une fixture séparée prouve seulement ses états. Pas de nouveau mod ni recette de verrouillage imposée.",
+      "effort": "faible",
+      "fallback": "Conserver le trajet, le rangement et la survie ordinaires ; l'ouvrage se retire sans réinitialiser le monde, le stock ou la connaissance.",
+      "hypothesis": "Lors d'un essai à l'aveugle de quatre groupes volontaires ayant une vraie friction observée, au moins trois expliquent à quoi sert leur réalisation et au moins deux la réutilisent librement plus tard sans rémunération ; sinon l'activité reste un bonus et ne compte pas comme un jalon de progression.",
+      "test": "Comparer une session de survie ordinaire à une session libre avec opportunité d'ingénierie ; relever friction initiale, choix de ne pas construire, décision de conception, usage observable, réemploi volontaire et possibilité de retour sans ouvrage. Ne pas aider ni suggérer l'implémentation ; distinguer preuve native de mesure humaine.",
+      "failure": "Si la gêne n'existe qu'en raison du scénario, si tous construisent uniquement pour un crédit ou si personne ne souhaite réutiliser, retirer du chemin critique. Un dispositif qui fonctionne dans le laboratoire n'invalide pas ce résultat.",
+      "source": {
+        "name": "Wube Software — Factorio Friday Facts #389",
+        "url": "https://www.factorio.com/blog/post/fff-389",
+        "observation": "Les développeurs décrivent l'évolution de la programmation des trains à partir de coûts de maintenance constatés sur des réseaux existants, avec des règles réutilisables plutôt qu'une multiplication de corrections individuelles.",
+        "date": "2026-12-23"
+      },
+      "transfer": "Inférence de conception : donner aux joueurs le contrôle du problème et de l'outil, et éprouver le bénéfice sur un usage qu'ils avaient déjà. Inspiration de méthode, sans reproduction de système ni d'interface de Factorio.",
+      "evidence": [],
+      "related": [
+        "ouvrage-geographie",
+        "repetition-transfert",
+        "poste-causal",
+        "anti-trajet-vide"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc papier 10–15 min ; essai humain sur deux sorties, durée réelle inconnue."
     }
   ]
 }

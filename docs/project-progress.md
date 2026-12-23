@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — R&D de l'ingénierie par usage (#383)
+
+- #381 : PR #382 fusionnée `efb4ce19…`, [CI 51362084675](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51362084675) verte Linux/Windows. Dernière porte de l'outil au périmètre distinct : relecture native désarmée en préparation sur copie neuve de l'initiale (sans témoin fictif joueur), sans promotion.
+- #383 : deux variantes privées d'une nouvelle activité d'ingénierie, choix volontaire et reprise libre, réemploi de deux éléments d'auteur exacts. La revue distingue la fonction de jeu du banc : usage réel et bénéfice contextuel indispensables pour compter comme jalon, mécanisme de référence non qualifié par la conception. Aucun canon ni détail publié. Suite de conception visant un bénéfice d'exploration indépendant de l'option d'ingénierie.
+- Bibliothèque R&D : 22 fiches, nouvelle carte `ingenierie-par-usage` non adoptée, source primaire Wube et hypothèse humaine réfutable de réemploi volontaire sur besoin préexistant. Treize tests du catalogue et revue indépendante GO, aucun playtest ni adoption.
+
 ## 2026-12-23 — Nouveau lieu préqualifié et chaîne de première extension
 
 - #377 clos : deuxième essai natif sur clone après correction ciblée d'observation du chargement, 218 gardes/29 placements et contrôleur précédent préservés, arrêt propre/postcheck et zéro joueur. Relecture indépendante après pose et sur copie froide distincte : 29 états et 189 autres gardes, 59+303 observations des trajets et anciens huit blocs, deux contrôleurs installés exacts. Zéro variation sémantique supplémentaire dans cinq chunks observés entre pose et froid ; 75 variations antérieures hors écritures non transférées. Source et donneur inchangés ; aucune partie réelle ni promotion. #373 second lieu HOLD de pertinence, nouveau contenu indépendant à préparer.
