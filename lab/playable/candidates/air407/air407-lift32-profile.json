@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "ticket": 407,
+  "variant": "rotorcraft-44-lift32",
+  "fixture_sha256": "d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab",
+  "geometry_blocks": 44,
+  "stock_motor_setting": {
+    "vertical": [
+      32,
+      32
+    ],
+    "horizontal": [
+      16,
+      16
+    ],
+    "api": "com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.setValue(int)",
+    "mechanically_isolated_before_setting": true
+  },
+  "predeclared_native_sequence": {
+    "lift_request_tick": 40,
+    "positive_drive_tick": 60,
+    "takeoff_tick": 80,
+    "minimum_rise_blocks": 0.5,
+    "early_rise_ceiling_blocks": 3,
+    "lift_pulse_ticks": [
+      62,
+      188,
+      2
+    ],
+    "pulse_off_above_blocks": 3,
+    "pulse_on_below_blocks": 1,
+    "pulse_ceiling_blocks": 4,
+    "all_off_tick": 190
+  },
+  "claims": {
+    "native_flight_verified": false,
+    "players": 0,
+    "creative_lab_only": true,
+    "ground_contact_verified": false
+  }
+}
