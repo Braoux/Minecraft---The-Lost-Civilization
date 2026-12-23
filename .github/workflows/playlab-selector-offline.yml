@@ -8,10 +8,17 @@ permissions:
   contents: read
 jobs:
   offline:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
           persist-credentials: false
-      - run: python3 -B lab/playable/selector/test_selector.py
+      - run: python -B lab/playable/selector/test_selector.py
+      - run: python -B lab/playable/selector/test_omnibus_builder.py
+      - run: python -B lab/playable/selector/test_session_report.py
+      - run: python -B lab/playable/selector/test_report_receipt.py
