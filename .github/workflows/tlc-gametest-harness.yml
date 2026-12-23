@@ -216,10 +216,15 @@ jobs:
           fi
 
           # Air407 opt-in: compile/packaging only, no game runtime or client.
-          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/Aircraft407ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi
-          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcAir407Probe=true
+          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/(Aircraft407ReferenceTests|Air407NearOriginEntry)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar prepareAir407NearOriginRun -PtlcAir407Probe=true -PtlcAir407NearOrigin=true
           jar tf "$jarfile" > "$RUNNER_TEMP/tlc-air407-entries.txt"
           grep -Fx 'fr/tlc/lab/Aircraft407ReferenceTests.class' "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -Fx 'fr/tlc/lab/Air407NearOriginEntry.class' "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -Fx 'fr/tlc/lab/Air407NearOriginEntry$1.class' "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -E '^fr/tlc/lab/(Aircraft407ReferenceTests|Air407NearOriginEntry)(\$[^/]+)?\.class$' "$RUNNER_TEMP/tlc-air407-entries.txt" | sort | diff -u <(printf '%s\n' 'fr/tlc/lab/Air407NearOriginEntry$1.class' 'fr/tlc/lab/Air407NearOriginEntry.class' 'fr/tlc/lab/Aircraft407ReferenceTests$Cell.class' 'fr/tlc/lab/Aircraft407ReferenceTests$Rig.class' 'fr/tlc/lab/Aircraft407ReferenceTests$Sample.class' 'fr/tlc/lab/Aircraft407ReferenceTests.class') -
+          if "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon tasks -PtlcAir407NearOrigin=true > "$RUNNER_TEMP/air407-near-origin-flag-conflict.txt" 2>&1; then exit 1; fi
+          grep -F 'Near-origin requires the exact aircraft probe' "$RUNNER_TEMP/air407-near-origin-flag-conflict.txt"
           grep -Fx 'data/tlc_gametest/structure/air407_reference_pad.nbt' "$RUNNER_TEMP/tlc-air407-entries.txt"
           grep -E '^fr/tlc/lab/[^/$]+Tests\.class$' "$RUNNER_TEMP/tlc-air407-entries.txt" | sort | diff -u <(printf '%s\n' 'fr/tlc/lab/Aircraft407ReferenceTests.class' 'fr/tlc/lab/PadTests.class') -
           grep -E '^data/tlc_gametest/structure/[^/]+\.nbt$' "$RUNNER_TEMP/tlc-air407-entries.txt" | sort | diff -u <(printf '%s\n' 'data/tlc_gametest/structure/air407_reference_pad.nbt' 'data/tlc_gametest/structure/placement_pad.nbt') -
@@ -227,4 +232,4 @@ jobs:
           if "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon tasks -PtlcAir407Probe=true -PtlcGround289BalancedProbe=true > "$RUNNER_TEMP/air407-flag-conflict.txt" 2>&1; then exit 1; fi
           grep -F 'Air407 GameTest cannot share a probe source set' "$RUNNER_TEMP/air407-flag-conflict.txt"
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcAir407Probe=false
-          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/Aircraft407ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi
+          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/(Aircraft407ReferenceTests|Air407NearOriginEntry)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi

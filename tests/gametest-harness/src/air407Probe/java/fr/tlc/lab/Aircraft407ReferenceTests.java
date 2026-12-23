@@ -133,7 +133,19 @@ public final class Aircraft407ReferenceTests {
         Object container=get.invoke(level);
         must(h,container!=null&&lev.invoke(container)==level&&((List<?>)invoke(loads,container)).isEmpty()
             &&((BitSet)invoke(occ,container)).cardinality()==0,"fresh exact server container required");
-        BlockPos first=PadTests.templateOrigin(h).offset(17,1,17), anchor=h.absolutePos(first);
+        // Physics uses float coordinates: never run the far-origin GameTestServer path.
+        BlockPos pad=PadTests.templateOrigin(h);
+        must(h,Boolean.getBoolean("tlc.qa.air407.nearOrigin")
+           &&!Boolean.getBoolean("neoforge.gameTestServer")
+           &&Boolean.getBoolean("neoforge.enableGameTest")
+           &&level.getServer() instanceof net.minecraft.server.dedicated.DedicatedServer
+           &&level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+           &&Math.abs((long)pad.getX())<=80&&Math.abs((long)pad.getZ())<=80,
+           "near-origin dedicated fixture required");
+        BlockPos first=pad.offset(17,1,17), anchor=h.absolutePos(first);
+        must(h,Math.abs((long)anchor.getX())+16<=128&&Math.abs((long)anchor.getZ())+16<=128,
+           "entire air lane must be near origin");
+        System.out.println("TLC_AIR407_NEAR_ORIGIN");
         must(h,h.absolutePos(first.east()).equals(anchor.east())&&h.absolutePos(first.south()).equals(anchor.south()),"rotation NONE only");
         // Entire finite lane must be dry clear air over the known stone pad before building.
         for(int x=-15;x<=15;x++)for(int z=-15;z<=15;z++){
