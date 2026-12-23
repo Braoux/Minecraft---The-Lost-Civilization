@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "version": "0.1.0-prequalification",
+  "scope": "source-only public reproducibility descriptor for a privately delivered synthetic laboratory; no payload published",
+  "source_only": true,
+  "distribution": "private trial; no public player archive or seed committed",
+  "profile": "Ad Astra 1.16.26 autonome ; quatre références officielles",
+  "port": 25582,
+  "package": {
+    "name": "TLC-Labo-Spatial-Ad-Astra-0.1.0.zip",
+    "bytes": 334195,
+    "sha256": "17cb7d192e719b8a0b0a113262fa3267c3c9d41c1f3d2a48c6676c61ca5ee09b",
+    "rebuilds_equal": 2,
+    "scope": "private trial"
+  },
+  "files": {
+    "ADASTRA-INPUTS.json": {
+      "bytes": 23641,
+      "sha256": "6e1eae4e5d486cb62b0a43260857d1a8d1acfa2e90c4fe2d95485f90c72b180d"
+    },
+    "PACKAGE-MANIFEST.json": {
+      "bytes": 1932,
+      "sha256": "d5bd16a5f64dc7a680f3dd63e9c24f0929eca8bc668b7eda134c17dfd9879e73"
+    },
+    "README.md": {
+      "bytes": 2460,
+      "sha256": "f2e38b696e2a2d9610136d07ddf0a738d143b68c8150a9f0b6dc00c3e74e0954"
+    },
+    "Start-SPACE.bat": {
+      "bytes": 148,
+      "sha256": "664fc4c1d12ad5d9240f3077b8f08ab3629ead2b9fa22f5aeba08f896ae2ea1f"
+    },
+    "Stop-SPACE.bat": {
+      "bytes": 143,
+      "sha256": "0500880736edbf47da4d8ccc21589c5c3e5e85c3d907c8bd9143d2cb9ba1305e"
+    },
+    "adastra-launch.py": {
+      "bytes": 45403,
+      "sha256": "a2781dcd09e6d8cd77911b4493c99e3a8c0b8adfb59a01783d58e49b2dce7324"
+    },
+    "adastra-stock-seed-not-playable.tar.gz": {
+      "bytes": 243807,
+      "sha256": "8d8158d51bde0309e7cde4fe872ab3cdf746a8302ceb48556b37abee4a179737"
+    },
+    "player-qualification.txt": {
+      "bytes": 193,
+      "sha256": "a694d0d95e399e72342b73f5246159b1f57b5492e9b8d1f8f0a2c14f9c19849a"
+    },
+    "proof/docker-smoke-aggregate.json": {
+      "bytes": 713,
+      "sha256": "a619776a226d14fc783c008deb673d7e89c1dc4786fe6f45397956800360af5e"
+    },
+    "proof/native-aggregate-receipt.json": {
+      "bytes": 400,
+      "sha256": "1b59d6ec9acc9349af862022e2525882cfc57458fff11305ee6dd7db931bf212"
+    },
+    "stock_world_gate.py": {
+      "bytes": 11273,
+      "sha256": "2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d"
+    },
+    "tlc-ad-astra-stock.mrpack": {
+      "bytes": 2610,
+      "sha256": "12a4baa317f9cc9039dbf1ed2bb2bbceea14a3f63957d757cbcd2a5c055660f0"
+    }
+  },
+  "seed": {
+    "run_id": 51428238260,
+    "artifact_id": 17702746797,
+    "artifact_name": "adastra-stock-seed-not-playable",
+    "head": "121e5fb6c48079e60a652a7ffa89d9557f97965e",
+    "outer": {
+      "name": "outer.zip",
+      "bytes": 244533,
+      "sha256": "f7f15dbe23531be60a21db650bae8ba162dafdce3b5b5ce2c73ba9afcf79587a"
+    },
+    "members": {
+      "adastra-stock-seed-not-playable.tar.gz": {
+        "bytes": 243807,
+        "sha256": "8d8158d51bde0309e7cde4fe872ab3cdf746a8302ceb48556b37abee4a179737"
+      },
+      "aggregate-receipt.json": {
+        "bytes": 400,
+        "sha256": "1b59d6ec9acc9349af862022e2525882cfc57458fff11305ee6dd7db931bf212"
+      }
+    },
+    "native_same_uuid": true,
+    "tank": true,
+    "pad": 9,
+    "players": 0,
+    "launch": false
+  },
+  "smoke": {
+    "run_id": 51437292074,
+    "artifact_id": 17707122313,
+    "artifact_name": "adastra-stock-same-path-smoke-verified",
+    "head": "a3a2662c239ca19d2076f5f26c4101a6e8c5c28a",
+    "outer": {
+      "name": "outer.zip",
+      "bytes": 46686,
+      "sha256": "442ace14355f0cd970daf4cc5e1bf0da97505dd0c6e6ba22952f903750d4024a"
+    },
+    "members": {
+      "adastra-launch-smoke.py": {
+        "bytes": 45348,
+        "sha256": "f0bc0fe3a41d7c39934c0e424e164c7d025ff96fb9ee76ef655f3fe3d95095cc"
+      },
+      "player-qualification.txt": {
+        "bytes": 193,
+        "sha256": "a694d0d95e399e72342b73f5246159b1f57b5492e9b8d1f8f0a2c14f9c19849a"
+      },
+      "smoke-aggregate.json": {
+        "bytes": 713,
+        "sha256": "a619776a226d14fc783c008deb673d7e89c1dc4786fe6f45397956800360af5e"
+      }
+    },
+    "native_same_uuid": true,
+    "tank": true,
+    "pad": 9,
+    "sign_blocks": 2,
+    "players": 0,
+    "published_ports": 0,
+    "saved": true,
+    "clean_exit": true,
+    "cleanup": true
+  },
+  "source_inputs": {
+    "ADASTRA-INPUTS.json": {
+      "path": "lab/playable/adastra-stock/ADASTRA-INPUTS.json",
+      "bytes": 23641,
+      "sha256": "6e1eae4e5d486cb62b0a43260857d1a8d1acfa2e90c4fe2d95485f90c72b180d"
+    },
+    "tlc-ad-astra-stock.mrpack.base64": {
+      "path": "lab/playable/adastra-stock/tlc-ad-astra-stock.mrpack.base64",
+      "bytes": 3481,
+      "sha256": "bfd7f2a3f4be9a0da7ad42050f4965dc3c062cf2daac124a5fb4b2aa69afeab2"
+    },
+    "stock_world_gate.py": {
+      "path": "lab/playable/adastra-stock/stock_world_gate.py",
+      "bytes": 11273,
+      "sha256": "2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d"
+    },
+    "Start-SPACE.bat": {
+      "path": "lab/playable/adastra-stock/Start-SPACE.bat",
+      "bytes": 148,
+      "sha256": "664fc4c1d12ad5d9240f3077b8f08ab3629ead2b9fa22f5aeba08f896ae2ea1f"
+    },
+    "Stop-SPACE.bat": {
+      "path": "lab/playable/adastra-stock/Stop-SPACE.bat",
+      "bytes": 143,
+      "sha256": "0500880736edbf47da4d8ccc21589c5c3e5e85c3d907c8bd9143d2cb9ba1305e"
+    },
+    "README.md": {
+      "path": "lab/playable/adastra-stock/README-PREQUALIFICATION-FR.md",
+      "bytes": 2460,
+      "sha256": "f2e38b696e2a2d9610136d07ddf0a738d143b68c8150a9f0b6dc00c3e74e0954"
+    }
+  },
+  "sealer": {
+    "path": "lab/playable/adastra-stock/seal-stock-playtest.py",
+    "sha256": "4055a162cab3a4d844e7c57851760e057d6c1bfa9cc510283fa5f292437f4fd9",
+    "local_only": true,
+    "network": false,
+    "runtime": false,
+    "usage": "python3 -I -B seal-stock-playtest.py --source ABS_SOURCE --seed ABS_SEED --smoke ABS_SMOKE --output ABS_NEW_ZIP",
+    "source_dir": "exact six files by their keys above",
+    "seed_dir": "outer.zip and exact extracted seed members",
+    "smoke_dir": "outer.zip and exact extracted smoke members",
+    "output": "fresh absolute path outside inputs; omit --output to verify without writing"
+  },
+  "public_launcher_candidate": {
+    "source_ready": false,
+    "docker_path_qualified": false,
+    "activation_requires_exact_receipt": true
+  },
+  "player_qualification": "unverified",
+  "windows_qualification": "unverified",
+  "gameplay_qualification": "unverified",
+  "launch_qualification": "unverified",
+  "four_crew_qualification": "unverified",
+  "limitations": [
+    "Independent stock-only profile, not Core/campaign.",
+    "No third-party JAR redistribution or QA host.",
+    "No public network or player in closed proof.",
+    "Private trial local player access only; no actual player, travel, flight, or four active crew proof."
+  ]
+}
