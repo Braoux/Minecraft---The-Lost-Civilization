@@ -15,9 +15,9 @@ LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^
 PLAYER=re.compile(r"joined the game|logged in with entity id",re.I)
 STOP=re.compile(r"\bStopping server\b")
 SAVE=re.compile(r"\bAll dimensions are saved\b")
-REFUSED={"host_guard","chunk_wait","dry_preflight","dry_install","dry_static_write","dry_static_shape","dry_sign_write","dry_hull_write","dry_hull_shape","dry_neighbor_notify","dry_no_motor","dry_motor_install","dry_motor_stop","assembly","wet_install","wet_observation"}
+REFUSED={"host_guard","chunk_wait","dry_preflight","dry_install","dry_static_write","dry_static_shape","dry_sign_write","dry_hull_write","dry_hull_shape","dry_panel_setup","dry_neighbor_notify","dry_no_motor","dry_motor_install","dry_motor_stop","assembly","wet_install","wet_observation"}
 FAMILIES={"none","stone","stone_bricks","wall","ladder","sign","iron","glass","door","lever","pipe","cog","clutch","gearshift","shaft","seat","motor","vent","pump","tank","prop","panel","oxygenator","barometer","water","other"}
-OPS={"phase","pre_air","set","readback","canonical","notify","sign_be","sign_text"}
+OPS={"phase","pre_air","set","readback","canonical","notify","sign_be","sign_text","source_readback","motor_absent","fixed_readback","sign_readback","reset_absent","panel_author_target","pump_be","tank_be","pump_zero","tank_zero","tank_capacity","cog_zero","clutch_powered","lever_powered","prop_zero","shaft_zero","motor_rpm","panel_target","panel_command","panel_rate"}
 def parse(raw,rc):
     if len(raw)>MAX_LOG:return False,"LOG_LIMIT",0
     try:lines=raw.decode("utf-8","strict").splitlines()
