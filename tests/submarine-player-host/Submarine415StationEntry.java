@@ -291,6 +291,7 @@ public final class Submarine415StationEntry {
     private static String stage="inactive",family="none",operation="phase";
     private static int completed;
     private static int phase,elapsed;
+    private static boolean mappedMotorReady;
     private static long lastTick,waitStart;
     private static Path root;
     private static String nonce;
@@ -483,6 +484,10 @@ public final class Submarine415StationEntry {
              &&number(panel,"pumpRate",float.class)==(double)0.66f);
     }
     private static void stopped(BlockPos base,boolean motors) throws Throwable{
+        stopped(base,motors,true);
+    }
+    private static boolean stopped(BlockPos base,boolean motors,boolean requireMotorNetwork) throws Throwable{
+        boolean networkReady=true;
         for(int side:new int[]{-1,1}){
             BlockPos pump=at(base,2*side,1,-1),tank=at(base,2*side,1,1),cog=at(base,side,1,-1);
             family="pump";operation="pump_be";BlockEntity p=entity(pump,"create_submarine:pump_controller[facing=south,seized=false]","PumpControllerBlockEntity");
@@ -505,10 +510,14 @@ public final class Submarine415StationEntry {
             need(number(prop,"getThrust",double.class)==0&&call(prop,"isActive") instanceof Boolean);
             family="gearshift";operation="shaft_zero";for(BlockPos cp:new BlockPos[]{at(base,2*side,2,2),at(base,2*side,2,3)})
                 need(number(level.getBlockEntity(cp),"getSpeed",float.class)==0);
-            family="motor";operation="motor_rpm";if(motors)for(BlockPos mp:new BlockPos[]{at(base,side,1,1),at(base,2*side,2,0)}){
+            family="motor";operation="motor_generated";if(motors)for(BlockPos mp:new BlockPos[]{at(base,side,1,1),at(base,2*side,2,0)}){
                 need(level.getBlockState(mp).is(state("create:creative_motor[facing=north]").getBlock()));
-                need(Math.abs(number(level.getBlockEntity(mp),"getGeneratedSpeed",float.class))>0
-                    &&Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0);
+                need(Math.abs(number(level.getBlockEntity(mp),"getGeneratedSpeed",float.class))>0);
+                operation="motor_network";
+                boolean active=Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0;
+                networkReady &= active;
+                if(requireMotorNetwork)need(active);
+                operation="motor_generated";
             }
         }
         family="panel";operation="panel_target";var panel=entity(at(base,1,2,-2),"create_submarine:command_sub[facing=south]","CommandSubBlockEntity");
@@ -516,6 +525,7 @@ public final class Submarine415StationEntry {
         need(number(panel,"activeTarget",int.class)==0);
         operation="panel_command";need(number(panel,"pumpCommand",int.class)==0);
         operation="panel_rate";need(number(panel,"pumpRate",float.class)==(double)0.66f);
+        return networkReady;
     }
     private static void freshContainer() throws Throwable{
         var lookup=MethodHandles.publicLookup();Class<?> base=Class.forName(SABLE+"api.sublevel.SubLevelContainer");
@@ -547,7 +557,11 @@ public final class Submarine415StationEntry {
         transform=MethodHandles.publicLookup().findVirtual(pose,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
         inverse=MethodHandles.publicLookup().findVirtual(pose,"transformPositionInverse",MethodType.methodType(Vec3.class,Vec3.class));
         for(Cell c:HULL)exactAir(c.pos());
-        mappedCorners(true);stopped(center,true);
+        // Sable just reconstructed moved BEs; Create motor initialization
+        // and network attachment run on native ticks. Keep every downstream
+        // zero/interlock and generated output gate, but never claim mapped
+        // network readiness before the later bounded wet tick witness.
+        mappedCorners(true);stopped(center,true,false);
     }
     private static void mappedCorners(boolean initial) throws Throwable{
         identity();Object pose=call(body,"logicalPose");int count=0;
@@ -634,8 +648,19 @@ public final class Submarine415StationEntry {
                 System.out.println("TLC_SUB415_DRY_MOTOR_STOP_PASS hull=203 motors=4 pump_rpm_zero=1 prop_thrust_zero=1");
                 begin("assembly");assemble();System.out.println("TLC_SUB415_ASSEMBLY_PASS cells=203 corners=1624 same_uuid=1");
                 begin("wet_install");fill();System.out.println("TLC_SUB415_WET_INSTALL_PASS water=17383 wet_ladders=32");
-                phase=3;elapsed=0;
+                phase=3;elapsed=0;mappedMotorReady=false;
             }else if(phase==3){
+                if(!mappedMotorReady){
+                    begin("wet_motor_warm");identity();mappedCorners(false);
+                    boolean active=stopped(center,true,false);exactFixed(true);dryRing();
+                    if(active){
+                        mappedMotorReady=true;elapsed=0;
+                        System.out.println("TLC_SUB415_MAPPED_MOTORS_READY motors=4 generated_nonzero=1 network_nonzero=1 downstream_zero=1");
+                    }else{
+                        family="motor";operation="motor_network_warm";need(elapsed<40);
+                    }
+                    return;
+                }
                 begin("wet_observation");identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();
                 if(elapsed==21){
                     System.out.println("TLC_SUB415_STATION_SETUP_ONLY_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
