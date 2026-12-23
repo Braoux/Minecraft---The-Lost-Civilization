@@ -8,6 +8,8 @@ on:
       - 'tests/test_playable_lab_catalog.py'
       - 'tests/test_playable_lab_candidate_assets.py'
       - 'lab/playable/candidates/**'
+      - 'pack/core.index.json'
+      - 'pack/optional.index.json'
       - '.github/workflows/playable-lab-catalog.yml'
 
 permissions:

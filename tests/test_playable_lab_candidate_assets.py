@@ -78,10 +78,18 @@ class Candidates(unittest.TestCase):
         self.assertEqual(sum(l.startswith("summon minecraft:minecart ") for l in s),1)
         self.assertFalse(any(l.startswith(("kill ","tp ","schedule ")) for l in s))
         self.assertFalse(any("installed:1b" in l for l in s))
+    def test_naval_exact_recipe(self):
+        p=CAND/"naval294"; raw=(p/"naval-basin-v0.1-fixture-rle.json").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),"fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f")
+        spec=importlib.util.spec_from_file_location("naval",p/"compile_naval294.py")
+        m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+        stats,_,_=m.exercise(json.loads((ROOT/"pack/core.index.json").read_text()),json.loads((ROOT/"pack/optional.index.json").read_text()))
+        self.assertEqual(stats["recipe_sha256"],"2140d9b34da38656309fe1852ab00fa48d68f838ad1f12bc018ca76ae1661b16")
+        self.assertEqual([stats[k] for k in ("cases","guard_cells","solid_cells","water_cells","boat_cells","assembly_guard_cells","profile_files")],[33,18060,2319,6003,58,80,4])
     def test_candidate_pins_and_status(self):
         catalogue=json.loads((ROOT/"lab/playable/stations.json").read_text())
         for s in catalogue["stations"]:
-            if s["id"] in {"ground-single","rail"}:
+            if s["id"] in {"ground-single","rail","boat"}:
                 f=s["fixture"]
                 if f is not None and "/candidates/" in f["path"]:
                     self.assertEqual(s["status"],"experimental")
