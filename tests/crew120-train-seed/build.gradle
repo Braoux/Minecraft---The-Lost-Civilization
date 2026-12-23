@@ -1,0 +1,51 @@
+import java.security.MessageDigest
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.lab'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'
+    mods { tlc_crew120_train_seed { sourceSet(sourceSets.main) } }
+}
+// Compile-only candidate. No Gradle game run, no automatic third-party downloads
+// from this module; the host obtains exact official bytes before compile.
+def dependencyRoot = providers.gradleProperty('tlcCrew120CompileRoot')
+if (!dependencyRoot.isPresent()) throw new GradleException('Explicit pinned compile input directory required')
+def depRoot = new File(dependencyRoot.get()).absoluteFile
+if (!depRoot.isDirectory() || depRoot.canonicalFile != depRoot)
+    throw new GradleException('Invalid compile input directory')
+def expected = [
+    'create-1.21.1-6.0.10.jar': 'ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a',
+    'Registrate-MC1.21-1.3.0+67.jar': '510f4041c41739f1d8ea8850ab8364d3e3a5fada8529beed5d9f479e2523db52',
+    'flywheel-neoforge-1.21.1-1.0.6.jar': '31dda15c205eb596d3b3449ef03f6af7363a6cd35b3da4bfe916b304f9e5337e',
+    'ponder-neoforge-1.0.82+mc1.21.1.jar': '0cf4611ad853042b689ac386184c5bbe02950efcffddb49e5f604e82baddb0dc'
+]
+if (depRoot.listFiles() == null || depRoot.listFiles().collect { it.name }.toSet() != expected.keySet())
+    throw new GradleException('Unexpected compile input member')
+def pinned = expected.collect { name, hash ->
+    def f = new File(depRoot, name)
+    if (!f.isFile() || f.canonicalFile != f.absoluteFile || f.length() <= 0 || f.length() > 64L*1024L*1024L)
+        throw new GradleException('Unexpected compile input type')
+    def digest = MessageDigest.getInstance('SHA-256')
+    f.withInputStream { input ->
+        byte[] buffer = new byte[65536]
+        for (int n = input.read(buffer); n != -1; n = input.read(buffer)) digest.update(buffer, 0, n)
+    }
+    if (digest.digest().encodeHex().toString() != hash) throw new GradleException('Compile SHA mismatch')
+    return f
+}
+dependencies { compileOnly files(pinned) }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Jar).configureEach {
+    reproducibleFileOrder = true
+    preserveFileTimestamps = false
+}
+tasks.configureEach {
+    if (name.startsWith('run')) enabled = false
+}
