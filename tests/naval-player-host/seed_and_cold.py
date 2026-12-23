@@ -6,6 +6,7 @@ from pathlib import Path
 import compile_only as c
 import naval_world_gate as gate
 import naval_export_candidate as exp
+import naval_sable_canonical as canonical
 r=c.r
 WORLD="tlc-naval294-station"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
@@ -177,21 +178,26 @@ def main(lab):
         meta=world["files"][name];kind="submarine" if name=="serverconfig/create_submarine-server.toml" else "high_seas"
         print(f"TLC_NAVAL294_CONFIG_DEFAULT kind={kind} bytes={meta['bytes']} sha256={meta['sha256']}",flush=True)
     if os.environ.get("TLC_NAVAL294_EXPORT_CANDIDATE")=="yes":
-        try:omitted=exp.omit_defaults(world)
-        except gate.Refused as exc:
-            r.need(str(exc)=="EXPORT_STALE_SABLE_HOLD")
-            print("TLC_NAVAL294_CANDIDATE_HELD reason=EXPORT_STALE_SABLE_HOLD",flush=True);return
-        recreated={}
-        if omitted:
-            # Separate derived clone of byte-identical donor. Omit only the
-            # two exact declared server configs (if present) in this copy.
-            parent=lab/'defaults-cold';parent.mkdir();derived=mkdir_root(parent,nonce,d,mods,host,a)
-            gate.clone_without_lock(source/WORLD,derived/WORLD,world)
+        candidate_world=source/WORLD;candidate_snapshot=world;normalization={}
+        if "WORLD_SABLE_STALE_PRIVATE_ONLY" in world["export_hold"]:
+            parent=lab/'canonical-source';parent.mkdir()
+            candidate_world=parent/WORLD
+            candidate_snapshot,normalization=canonical.prepare(source/WORLD,candidate_world,world)
+            r.need("WORLD_SABLE_STALE_PRIVATE_ONLY" not in candidate_snapshot["export_hold"])
+        omitted=exp.omit_defaults(candidate_snapshot);recreated={}
+        if omitted or normalization:
+            # Distinct execution clone only. A canonical donor is never started.
+            parent=lab/'candidate-cold';parent.mkdir();derived=mkdir_root(parent,nonce,d,mods,host,a)
+            if normalization:
+                r.need(canonical.verify(source/WORLD,candidate_world,world)==(candidate_snapshot,normalization))
+                shutil.copytree(candidate_world,derived/WORLD)
+                r.need(world_index(derived,False)==candidate_snapshot)
+            else:gate.clone_without_lock(source/WORLD,derived/WORLD,world)
             for name,meta in omitted.items():
                 target=derived/WORLD/name
                 raw=gate.secure_read(target,65536);r.need(exp.metadata(raw)==meta)
                 target.unlink()
-            r.need(world_index(derived,False)==exp.omit_index(world,omitted))
+            r.need(world_index(derived,False)==exp.omit_index(candidate_snapshot,omitted))
             r.exclusive(derived/'.naval-seed-attempt',b'ONE EXACT NAVAL294 INSTALL ATTEMPT\n')
             r.exclusive(derived/'.naval-seed-proof',proof);r.exclusive(derived/'.naval-cold-seal',f'TLC_NAVAL294_COLD_V1\n{nonce}\n{ident}\n'.encode())
             r.need(run(derived,nonce,java,'COLD')==ident)
@@ -203,12 +209,18 @@ def main(lab):
             recreated={n:observed["files"][n] for n in sorted(set(observed["files"])&gate.PRIVATE_TOML)}
             if recreated!=omitted:
                 print("TLC_NAVAL294_CANDIDATE_HELD reason=EXPORT_DEFAULT_RECREATION_MISMATCH",flush=True);return
-            print(f"TLC_NAVAL294_DEFAULT_REGEN_PASS configs={len(recreated)} same_bytes=1 same_uuid=1 players=0",flush=True)
+            if omitted:print(f"TLC_NAVAL294_DEFAULT_REGEN_PASS configs={len(recreated)} same_bytes=1 same_uuid=1 players=0",flush=True)
+            if normalization:
+                r.need(canonical.verify(source/WORLD,candidate_world,world)==(candidate_snapshot,normalization))
+                print(f"TLC_NAVAL294_CANONICAL_SABLE_PASS pages={len(normalization)} changed_bytes={sum(x['zeroed_nonzero_bytes'] for x in normalization.values())} active_records={sum(x['records'] for x in normalization.values())} same_uuid=1 players=0",flush=True)
         r.need(world_index(source)==world and world_index(cold)==cold_world and proof_data(source,nonce,ident)==proof)
-        source_pins={k:r.sha(v) for k,v in {"java":c.SRC,"metadata":c.META,"fixture":c.FIXTURE,"runner":Path(__file__).resolve(),"gate":Path(gate.__file__).resolve(),"export":Path(exp.__file__).resolve()}.items()}
+        source_pins={k:r.sha(v) for k,v in {"java":c.SRC,"metadata":c.META,"fixture":c.FIXTURE,"runner":Path(__file__).resolve(),"gate":Path(gate.__file__).resolve(),"export":Path(exp.__file__).resolve(),"canonical":Path(canonical.__file__).resolve()}.items()}
         artifact_pins={n:{"bytes":a.PIN[n][0],"sha1":a.PIN[n][1],"sha512":a.PIN[n][2],"sha256":a.PIN[n][3]} for n in sorted(a.PIN)}
-        archive,digest,public=exp.build_archive(lab,source/WORLD,host,proof,world,omitted,recreated,nonce,ident,source_pins,artifact_pins)
-        receipt={"schema":1,"kind":"checked synthetic candidate, not playable","archive_sha256":digest,"archive_bytes":archive.stat().st_size,"world_files":len(public["world_files"]),"defaults_recreated":len(recreated),"players":0,"same_uuid":True,"source_unchanged":True,"player_release":False,"native_driving":False}
+        original_hash=gate.sha(exp.manifest_bytes(world))
+        archive,digest,public=exp.build_archive(lab,candidate_world,host,proof,candidate_snapshot,omitted,recreated,nonce,ident,source_pins,artifact_pins,normalization,original_hash)
+        r.need(world_index(source)==world and world_index(cold)==cold_world)
+        if normalization:r.need(canonical.verify(source/WORLD,candidate_world,world)==(candidate_snapshot,normalization))
+        receipt={"schema":1,"kind":"checked synthetic candidate, not playable","archive_sha256":digest,"archive_bytes":archive.stat().st_size,"world_files":len(public["world_files"]),"defaults_recreated":len(recreated),"canonical_pages":len(normalization),"canonical_changed_bytes":sum(x["zeroed_nonzero_bytes"] for x in normalization.values()),"players":0,"same_uuid":True,"source_unchanged":True,"player_release":False,"native_driving":False}
         r.exclusive(lab/'naval294-aggregate-receipt.json',(json.dumps(receipt,sort_keys=True)+"\n").encode())
         print("TLC_NAVAL294_CANDIDATE_CHECKED archive=1 players=0 release=0",flush=True)
 if __name__=='__main__':
