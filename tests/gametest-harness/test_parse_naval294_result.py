@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Synthetic parser/ABI guard regression; no network, JVM or game."""
+import io, contextlib, re, hashlib, json
+def fixture(ns,initial=3.0,final=1.0,drop=2.0):
+ return [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['ASSEMBLY'],
+  f"{ns['PREFIX']}INITIAL relative_y={initial:.4f}",
+  f"{ns['PREFIX']}SETTLED_POSE_DIAGNOSTIC_PASS samples=81 relative_y={final:.4f} drop={drop:.4f}",
+  "All 2 required tests passed :)"]
+class P:
+ def __init__(self,l):self.l=l
+ def open(self,mode):return io.BytesIO(("\n".join(self.l)+"\n").encode())
+def exercise(ns,abi,core,optional,javasrc):
+ cases=0
+ def run(rows,ok,reason=None,rc=0):
+  nonlocal cases
+  buf=io.StringIO()
+  try:
+   with contextlib.redirect_stdout(buf):ns['main'](P(rows),rc)
+   assert ok,buf.getvalue()
+  except SystemExit as e:
+   assert not ok and e.code==3,buf.getvalue()
+   if reason:assert reason in buf.getvalue(),buf.getvalue()
+  cases+=1
+  return buf.getvalue()
+ rows=fixture(ns);assert 'flotation_proof=0' in run(rows,True)
+ run(fixture(ns,initial=2.5000,final=1.0000,drop=1.5000),True)
+ for marker in [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['ASSEMBLY'],rows[-3],rows[-2]]:
+  bad=rows.copy();bad.remove(marker);run(bad,False)
+  bad=rows.copy();bad.insert(bad.index(marker),marker);run(bad,False)
+ bad=rows.copy();bad[2],bad[3]=bad[3],bad[2];run(bad,False,"STAGE_MARKERS_INVALID")
+ bad=rows.copy();bad[7],bad[8]=bad[8],bad[7];run(bad,False,"INSTALL_ASSEMBLY_ORDER_INVALID")
+ bad=rows.copy();bad[6]=ns['PREFIX']+'STAGE CONTAINER_COUNTS loaded=1 occupied=0';run(bad,False,"STAGE_MARKERS_INVALID")
+ bad=rows.copy();bad[6]=ns['PREFIX']+'STAGE CONTAINER_COUNTS loaded=0000 occupied=0';run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+ bad=rows.copy();bad[-2]=bad[-2].replace('samples=81','samples=80');run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+ bad=rows.copy();bad[-2]=bad[-2].replace('relative_y=1.0000','relative_y=NaN');run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+ run(fixture(ns,initial=2.5,final=1.4,drop=1.1),False,"POSE_DIAGNOSTIC_BOUNDS_OR_CONSISTENCY")
+ run(fixture(ns,initial=4,final=2,drop=2),False,"POSE_DIAGNOSTIC_BOUNDS_OR_CONSISTENCY")
+ run(fixture(ns,initial=1,final=-1.1,drop=2.1),False,"POSE_DIAGNOSTIC_BOUNDS_OR_CONSISTENCY")
+ run(fixture(ns,initial=3,final=1,drop=1.8),False,"POSE_DIAGNOSTIC_BOUNDS_OR_CONSISTENCY")
+ bad=rows.copy();bad[-1]="All 3 required tests passed";run(bad,False,"REQUIRED_TEST_VERDICT_INVALID")
+ run(rows+["All 2 required tests passed"],False,"REQUIRED_TEST_VERDICT_INVALID")
+ bad=rows.copy();bad[-1]="All 2 required tests passed";bad.insert(1,bad.pop());run(bad,False,"VERDICT_ORDER_INVALID")
+ run(rows+["required tests failed"],False,"REQUIRED_TEST_VERDICT_INVALID")
+ run(rows+["Steve joined the game"],False,"PLAYER_INTERFERENCE")
+ run(rows,False,"GAME_OR_LAUNCH_FAILED",rc=124)
+ for step,cause in [("CONTAINER_CLASS_LOAD","NO_CLASS_DEF"),("CONTAINER_HANDLE_RESOLVE","WRONG_METHOD_TYPE"),("FRESHNESS","GUARD_OR_OTHER")]:
+  mark=f"{ns['PREFIX']}SETUP_REFUSED step={step} cause={cause}"
+  out=run(rows+[mark],False);assert "DIAGNOSTIC_ONLY "+mark in out
+ mark=f"{ns['PREFIX']}SETUP_REFUSED step=CONTAINER_LOADS cause=RAW_PRIVATE_SENTINEL"
+ out=run(rows+[mark],False,"UNEXPECTED_OR_MALFORMED_MARKER");assert 'RAW_PRIVATE_SENTINEL' not in out
+ assert hashlib.sha256(javasrc).hexdigest()=="1347bcf5270ade8f25a78601b4983c3151e82cb45944399c3960bcac287f1d89"
+ # No-argument exact engine ABI accepted; float-only aliases refused.
+ checks=abi["CHECKS"]["com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"]
+ expected=["public net.minecraft.world.SimpleContainer getFuelSlot();","public boolean hasDriver();","public boolean hasFuel();","public float getThrottle();","public float getSteer();"]
+ assert all(sum(bool(re.fullmatch(p,x)) for x in expected)==1 for p in checks);cases+=1
+ wrong=[x.replace('getThrottle()','getThrottle(float)').replace('getSteer()','getSteer(float)') for x in expected]
+ assert not all(sum(bool(re.fullmatch(p,x)) for x in wrong)==1 for p in checks);cases+=1
+ class Fake:
+  def __init__(self,x):self.x=x
+  def read_bytes(self):return self.x
+ abi["validate_profile"](Fake(core),Fake(optional));cases+=1
+ try:abi["validate_profile"](Fake(core+b' '),Fake(optional));raise AssertionError('modified profile accepted')
+ except ValueError:cases+=1
+ print(f"Naval294 synthetic parser/ABI cases={cases} passed; no runtime")
+ return cases
+
+if __name__=='__main__':
+ from pathlib import Path
+ import parse_naval294_result as parser
+ import check_naval294_abi as abi
+ root=Path(__file__).resolve().parents[2]
+ exercise(vars(parser),vars(abi),(root/'pack/core.index.json').read_bytes(),(root/'pack/optional.index.json').read_bytes(),(root/'tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java').read_bytes())
