@@ -1,6 +1,6 @@
 # Laboratoire jouable — couverture et protocole
 
-**État initial (23 décembre 2026) : catalogue, pas encore de station livrée prête.** [#282](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/282) demande un environnement sans spoilers dans lequel un joueur se connecte, sélectionne une station et peut immédiatement essayer le système, sans construire ni configurer. [#284](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/284) construit le premier hub et la première station Create.
+**État (23 décembre 2026) : première station Create en préqualification serveur, artefact de premier essai local livré au commanditaire.** Le [descripteur immuable](releases/core-0.1.0-prequalification.json) identifie le pack et le code éprouvés ; [mode d'emploi](README.md). Le retour par dalle, le clic réel et le lancement Windows restent à constater : statut `experimental`, aucune station `ready-for-test`. [#282](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/282) demande un environnement sans spoilers dans lequel un joueur se connecte, sélectionne une station et peut immédiatement essayer le système, sans construire ni configurer. [#284](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/284) construit le premier hub et la première station Create.
 
 ## Catalogue versionné
 

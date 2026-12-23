@@ -4,7 +4,7 @@
 
 Construisez votre maison, cultivez vos terres, développez un atelier. Partez ensuite à la découverte d'un monde dont vous ignorez encore l'histoire. L'ingénierie, les expéditions et les découvertes scientifiques deviennent les instruments d'une aventure collective, sans jamais supprimer la liberté de construire ou d'explorer à votre rythme.
 
-> **État au 23 décembre 2026 : en développement actif.** Le laboratoire Core fonctionne, la première ouverture possède une version d'essai privée et la campagne complète existe en version d'auteur candidate. Aucun modpack de production, monde officiel ni campagne intégralement jouable n'est encore publié.
+> **État au 23 décembre 2026 : en développement actif.** Le laboratoire Core fonctionne et dispose d'une première station Create préqualifiée côté serveur, la première ouverture possède une version d'essai privée et la campagne complète existe en version d'auteur candidate. Aucun modpack de production, monde officiel ni campagne intégralement jouable n'est encore publié.
 
 ## L'expérience visée
 
@@ -34,7 +34,7 @@ Un test hors jeu, un succès côté serveur sans joueur et une partie réellemen
 
 ## Jouer ou contribuer
 
-**Joueurs :** la version complète n'est pas encore distribuée. Un laboratoire sans spoilers à stations préconfigurées est en cours de construction : [catalogue](lab/playable/CATALOG.md) ([#282](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/282)). Le laboratoire ne contient pas la campagne finale et ne doit pas servir de monde officiel. Le projet prévoit un pack reproductible et un serveur dédié ; les contenus, cartes et sauvegardes de campagne seront distribués par une voie contrôlée.
+**Joueurs :** la version complète n'est pas encore distribuée. Un laboratoire sans spoilers à stations préconfigurées est en cours de construction : [catalogue](lab/playable/CATALOG.md). **Premier essai Create 0.1.0 préqualifié côté serveur** : [installation Windows / Prism](lab/playable/README.md), [descripteur de release](lab/playable/releases/core-0.1.0-prequalification.json), [preuve native](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918) et [smoke Docker](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105). Lancement Windows, passage réel sur les dalles et interactions joueur restent à vérifier. Projet du laboratoire ([#282](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/282)). Le laboratoire ne contient pas la campagne finale et ne doit pas servir de monde officiel. Le projet prévoit un pack reproductible et un serveur dédié ; les contenus, cartes et sauvegardes de campagne seront distribués par une voie contrôlée.
 
 **Développement :**
 
