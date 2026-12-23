@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Archétypes narratifs volontaires
+
+- #277 : [contrat et modèle pur](../runtime/expedition-core/NARRATIVE-PROFILE.md), catalogue synthétique de 16 possibilités, dix axes, huit contextes, consentement et retrait, rejeu idempotent, preuves insuffisantes/égalité et lecture personnelle. 277 assertions Java locales passées, revue indépendante sans P1 au modèle inerte. Aucun profilage réel, chat, tracking, persistance, hôte authentifié, UI ou scène adoptée. #75 intact.
+
 ## 2026-12-23 — Campagne complète au périmètre auteur
 
 - #270 : [rapport public](design/campaign-final-arc-author-v02.md), dernier arc et conclusion v0.2 révisés, 11 séquences/24 assets/21 exigences non vérifiées, compilation privée déterministe et deuxième revue indépendante sans P1 de conception. Archive privée contrôlée ; pas d'implantation, voyage, acteur, jeu humain ou adoption définitive du canon. Préserve #75 et les conditions du monde officiel.
