@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Première alpha privée livrée (#346 P0-00)
+
+- Core 0.3.5 candidat distribué au commanditaire avec installateur, pack exact et sauvegarde initiale. Original inchangé, 58 fichiers source identiques après normalisation d'archive ; deux démarrages fonctionnels réels isolés, sauvegardes et projection de 49 chunks préservée, sans joueur. Contrôle externe d'arrêt refusé : qualification globale non acquise. Revue indépendante et correction du verrou de premier lancement ; 25 contrôles hors exécution du lanceur.
+- Reste : premier démarrage Docker fermé sur le PC, connexion authentifiée, preuve restauration sur cible distincte, coopération et essai de l'ouverture. Garder la boucle locale par défaut et ne jamais écraser le monde. [Contrat de livraison et évolution](alpha-private-handoff.md) ; [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) ouvert. #75 figé et aucun contenu privé publié.
+
 ## 2026-12-23 — Station ferroviaire exacte positive, moteur terrestre et diagnostic spatial
 
 - #317 : [run station rail exact 51307288555](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51307288555) réussite. Vrai levier, 18,521 blocs, arrêt et reset administratif même UUID, refus corps étranger, vrais ticks et événements Post, sauvegarde propre ; sans joueur. #318 prochain incrément accès hub/reset joueur. [Rapport](../tests/reports/rail290-station-native-2026-12-23.md).
