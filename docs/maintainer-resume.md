@@ -17,10 +17,10 @@
 | Rang | Station / porte | Prochain résultat utile |
 |---|---|---|
 | P0-00 | #282 laboratoire, #406 Windows, #284 hub | 0.1.1 corrective livrée, CI Windows 16/16 et ZIP exact ; confirmer le nouveau lancement. ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
-| P0-01 | #289/#38 terrestre | Résoudre la traction du châssis équilibré ; vrai pilotage, circuit, arrêt/reset/hub. |
-| P0-02 | #407 aérien | Préassembler un aéronef avec commandes natives, décollage/arrêt/récupération et piste. |
-| P0-03 | #294 bateaux, puis sous-marins | Résoudre la stabilisation/propulsion et les contrôles réellement utiles ; bassin et plongée distincts ; comparer versions/alternatives isolées. |
-| P0-04 | #290/#318 rail | Voie Vanilla 18,521 blocs confirmés de nouveau, garde Sable levée ; nouveau refus B_HOST_BUILD, débloquer release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
+| P0-01 | #289/#38 terrestre | Témoin Rapier valide et vitesse, pose lointaine sans translation mesurable : vérifier près de l'origine sans hausse de puissance ; vrai pilotage, circuit, arrêt/reset/hub. |
+| P0-02 | #407 aérien | Candidat rotorcraft opt-in compilé sur PR #416, cohérence pins #418 en CI ; déplacement/arrêt/récupération et piste à qualifier. |
+| P0-03 | #294 bateaux, puis sous-marins | Naval 3.4.8 isolé garde refusée ; correction du scheduler GameTest #419 en CI ; sous-marin #415 source statique distincte. |
+| P0-04 | #290/#318 rail | Voie Vanilla 18,521 blocs, A/B et seed export exact validés ; smoke Docker du seed refuse PREFETCH, diagnostic ciblé ; release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
 | P0-05 | #339/#264 spatial | Profil expérimental séparé, véritable trajet contrôlé et retour ; pas de simple warp/menu. |
 | P0-06 | #120/#190 coop à quatre | Quatre fonctions réellement complémentaires, diagnostic individuel, transport et coopération authentiques. |
 
