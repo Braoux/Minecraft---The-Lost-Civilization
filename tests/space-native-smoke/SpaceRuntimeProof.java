@@ -7,6 +7,7 @@ import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
@@ -16,6 +17,11 @@ public final class SpaceRuntimeProof {
     private boolean entered;
     public SpaceRuntimeProof(){
         if(System.getProperty(P+"nonce")!=null){
+            var supplied=Path.of(System.getProperty(P+"root",""));
+            // Exact NeoForge Sable platform calls this same FML game directory accessor.
+            must(supplied.isAbsolute() && supplied.normalize().equals(supplied)
+                && FMLPaths.GAMEDIR.get().toAbsolutePath().normalize().equals(supplied));
+            System.out.println("TLC_264_PROOF_STEP game_directory");
             NeoForge.EVENT_BUS.addListener(this::started);
             System.out.println("TLC_264_PROOF_STEP constructed");
         }
