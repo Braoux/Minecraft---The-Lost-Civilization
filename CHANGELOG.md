@@ -1,5 +1,10 @@
 # Changelog
 
+## Laboratoire indépendant Rail 0.1.0 — 23 décembre 2026, 18h49
+
+- #318/#424 : cause PREFETCH isolée à RLIMIT_FSIZE 16 Mio ; correction bornée à la taille exacte maximale attendue, logs à part et nettoyage des descendants. [Run 51398261922](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51398261922) réel, Docker fermé sans joueur, sauvegarde / arrêt / UUID / nettoyage PASS. ZIP privé de 473 190 octets, SHA256 `479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2`, deux reconstructions identiques, 80 tests lanceur ; remis. Wagonnet Vanilla, pas train Create. Windows et joueur non qualifiés.
+- #423 : déplacement natif terrestre observé près de l'origine (run 51398229618 : candidat ~3,14 blocs entre t41–60 ; contrôle quasi immobile), verdict global en échec sur sortie de la piste ; déplacement de 7,60 blocs atteint avant refus, aucune qualification terminale ou pilotage. #419 : pose navale stabilisée, run 51385055691 ; flottabilité/navigation non prouvées. #425 aérien CI compile-only en cours.
+
 ## Développement laboratoire — non distribué après 0.1.1
 
 - #318 seed ferroviaire synthétique validé A/B/export et téléchargé exact ; smoke Docker final refusé PREFETCH, package final désarmé. #289 backend/valeurs réelles enregistrées, pose lointaine sans déplacement, piste near-origin. #407 rotorcraft source compile, #294 profil naval 3.4.8 avec correction scheduler en cours, #415 sous-marin inerte. Aucun nouveau véhicule livré ou déclaré pilotable.
