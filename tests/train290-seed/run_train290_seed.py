@@ -22,7 +22,7 @@ JARJAR={
 PINS={
  "src/main/java/fr/tlc/train290/Train290Seed.java":"07364d0db68b1a2dbe815910a1cee79f9e967743db93b1f879c4193c92eb338d",
  "src/main/resources/META-INF/neoforge.mods.toml":"dd05c0ef853f1563a26c8de90ad490aec77c7b127c862af38e43485f46043091",
- "train_world_gate.py":"e5999d5a946ed35137305ca312c570e30b5eb1edcff0489a00927041962d7f25"}
+ "train_world_gate.py":"f2ac9172f08ac030f6c611fb6941de02bfd33d24adcd9c15bf23a414236f9fa2"}
 LOG=16<<20; LIBCAP=2<<30; FILECAP=512<<20
 STAGES=("HOST","CONSUME","FRESH_WORLD","REGISTRY","TICKET_ADD","PREFLIGHT","PREFLIGHT_CHUNKS","PREFLIGHT_FLOOR","PREFLIGHT_AIR","PREFLIGHT_ENTITY","TRACK","PLATFORM","SIGNS","GRAPH","STATION_PLACEMENT","STATION_GRAPH","STATION_NAME","CARRIAGE","GLUE","ASSEMBLY_MODE","NATIVE_ASSEMBLY","ASSEMBLY_EXIT","NATIVE_IDLE","SAVE")
 PHASES=("INERT","LOAD","GRAPH","STATIONS","ASSEMBLY","VERIFY_IDLE","DONE","REFUSED")
@@ -50,7 +50,7 @@ def exclusive(p,data):
  with p.open("xb") as f:f.write(data)
 def gate(lab):
  e=os.environ
- expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-create-train-floor-once-20261223","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAIN290_ARMED":"yes"}
+ expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-create-train-empty-mca-once-20261223","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAIN290_ARMED":"yes"}
  need(all(e.get(k)==v for k,v in expect.items()) and os.getuid()!=0,"HOST_REFUSED")
  need(lab.is_absolute() and lab.resolve()==lab and lab.parent==Path(e["RUNNER_TEMP"]).resolve()
       and re.fullmatch(r"tlc-train290\.[A-Za-z0-9]{8}",lab.name) and lab.is_dir() and not list(lab.iterdir()),"LAB_REFUSED")
@@ -255,12 +255,14 @@ def main(lab):
  libs=inventory(installed/"libraries");host_hash=sha(host)
  nonce=uuid.uuid4().hex;source=lab/"seed";stage(source,nonce,installed,mods,host,libs)
  ident=native(source,nonce,java,"build");world=source/(TRAIN+nonce)
+ print("TLC_TRAIN290_BUILD_CHECKED parked=1 players=0 clean_stop=1 tickets=0",flush=True)
  before=w.snapshot(world,True);source_seals={n:sha(source/n) for n in (".attempt-consumed",".tlc-train290-seal",".build-result")}
  runtime_roster(source,host,libs);need(sha(host)==host_hash,"SOURCE_RUNTIME_CHANGED")
  nonce2=uuid.uuid4().hex;clone=lab/"cold";stage(clone,nonce2,installed,mods,host,libs)
  coldworld=clone/(TRAIN+nonce2)
  w.clone_without_lock(world,coldworld,before)
  need(native(clone,nonce2,java,"verify",ident)==ident,"COLD_IDENTITY")
+ print("TLC_TRAIN290_COLD_CHECKED same_uuid=1 parked=1 players=0 clean_stop=1 tickets=0",flush=True)
  after=w.snapshot(coldworld,True)
  need(w.snapshot(world,True)==before and all(sha(source/n)==h for n,h in source_seals.items()) and sha(host)==host_hash,"SOURCE_CHANGED")
  runtime_roster(source,host,libs);runtime_roster(clone,host,libs)
@@ -280,6 +282,12 @@ if __name__=="__main__":
  except (Refused,w.Refused) as exc:
   # Only controlled fixed failure codes, never an exception path or raw log.
   reason=str(exc)
-  print("TLC_TRAIN290_NOT_PROVEN reason="+(reason if re.fullmatch(r"[A-Z_]{1,60}",reason) else "OTHER"),file=sys.stderr);raise SystemExit(2)
+  print("TLC_TRAIN290_NOT_PROVEN reason="+(reason if re.fullmatch(r"[A-Z_]{1,60}",reason) else "OTHER"),file=sys.stderr)
+  details=getattr(exc,"mca_length",None)
+  if type(details) is tuple and len(details)==4:
+   kind,size,digest,name_hash=details
+   if kind in ("region","entities","poi") and type(size) is int and 0<=size<=w.MAX_FILE and all(type(h) is str and re.fullmatch(r"[a-f0-9]{64}",h) for h in (digest,name_hash)):
+    print(f"TLC_TRAIN290_MCA_LENGTH kind={kind} bytes={size} sha256={digest} name_sha256={name_hash}",file=sys.stderr)
+  raise SystemExit(2)
  except Exception:
   print("TLC_TRAIN290_NOT_PROVEN reason=OTHER",file=sys.stderr);raise SystemExit(2)

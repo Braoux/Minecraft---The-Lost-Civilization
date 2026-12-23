@@ -56,6 +56,13 @@ class World(unittest.TestCase):
   for b2 in (b+b"tail",gzip.compress(b"x")):
    with self.assertRaises(w.Refused):w.verify_member("data/create_tracks.dat",b2)
   self.assertEqual(w.verify_member("sublevels/r.0.0.slvlr",bytes(4096)),("slvlr",0,None))
+ def test_empty_mca_narrow(self):
+  for name in ("entities/r.0.0.mca","poi/r.-1.0.mca","DIM1/poi/r.0.0.mca","DIM-1/entities/r.0.-1.mca"):
+   self.assertEqual(w.verify_member(name,b""),("mca",0,None))
+   for invalid in (b"x",bytes(4096),bytes(8191)):
+    with self.assertRaises(w.Refused):w.verify_member(name,invalid)
+  for name in ("region/r.0.0.mca","DIM1/region/r.0.0.mca","Entities/r.0.0.mca","entities/r.-0.0.mca","entities/r.00.0.mca","data/unknown.dat"):
+   with self.assertRaises(w.Refused):w.verify_member(name,b"")
  def test_lock_and_notice(self):
   self.assertEqual(w.verify_member(w.LOCK,w.LOCK_BYTES),("lock",0,None))
   with self.assertRaises(w.Refused):w.verify_member(w.LOCK,b"x")
@@ -86,11 +93,16 @@ class Filesystem(unittest.TestCase):
    root=Path(tmp).resolve();a=root/"seed";a.mkdir();(a/"data").mkdir();(a/"playerdata").mkdir()
    b=gzip.compress(b"\x0a\x00\x00\x00",mtime=0)
    (a/"level.dat").write_bytes(b);(a/"data/create_tracks.dat").write_bytes(b);(a/w.LOCK).write_bytes(w.LOCK_BYTES)
+   (a/"entities").mkdir();(a/"entities/r.0.0.mca").write_bytes(b"")
+   (a/"poi").mkdir();(a/"poi/r.-1.0.mca").write_bytes(b"")
    before=w.snapshot(a,True);cold=root/"cold"
    self.assertTrue(w.clone_without_lock(a,cold,before))
    self.assertEqual(w.snapshot(a,True),before);self.assertEqual(w.snapshot(cold,False),w.without_lock(before))
    archive=root/"candidate.tar.gz";self.assertEqual(r.archive_candidate(a,archive,before),r.sha(archive))
-   with tarfile.open(archive,"r:gz") as tar:self.assertEqual(set(tar.getnames()),{"level.dat","data/create_tracks.dat"})
+   with tarfile.open(archive,"r:gz") as tar:
+    self.assertEqual(set(tar.getnames()),{"level.dat","data/create_tracks.dat","entities/r.0.0.mca","poi/r.-1.0.mca"})
+    self.assertEqual(tar.extractfile("entities/r.0.0.mca").read(),b"")
+    self.assertEqual(tar.extractfile("poi/r.-1.0.mca").read(),b"")
    self.assertEqual(w.snapshot(a,True),before)
    for name in ("playerdata/fixture.dat","unknown.bin","serverconfig/unknown.toml"):
     p=a/name;p.parent.mkdir(exist_ok=True);p.write_bytes(b)
