@@ -1,0 +1,95 @@
+name: Crew120 train three clone native proof
+on:
+  push:
+    branches: ['ci/120-train-crew-native-once-20261223']
+    paths: ['.github/workflows/crew120-train-native-once.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tlc-crew120-train-native-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SEALED: 'yes'
+      PIN: 9899e466c3bed5d2e631b1ad33c936828cd639c5
+      DEADLINE: '2026-12-23T20:30:00+00:00'
+      WORKFLOW: .github/workflows/crew120-train-native-once.yml
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import json,os,re,sys
+          from datetime import datetime,timezone,timedelta
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_CREW120_WRAPPER_REFUSED stage=event")
+          keys={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/120-train-crew-native-once-20261223","GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          now=datetime.now(timezone.utc);deadline=datetime.fromisoformat(e["DEADLINE"])
+          need(e["SEALED"]=="yes" and all(e.get(k)==v for k,v in keys.items()) and os.getuid()!=0 and deadline.utcoffset()==timedelta(0) and timedelta(0)<deadline-now<=timedelta(hours=1))
+          pin=e["PIN"];sha=e["GITHUB_SHA"];need(re.fullmatch("[a-f0-9]{40}",pin) and re.fullmatch("[a-f0-9]{40}",sha) and sha!=pin)
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read(1048577)
+          need(len(raw)<=1048576);event=json.loads(raw)
+          need(event.get("ref")==e["GITHUB_REF"] and event.get("before")==pin and event.get("after")==sha
+               and event.get("repository",{}).get("id")==1505696439 and event.get("repository",{}).get("full_name")==e["GITHUB_REPOSITORY"]
+               and event.get("sender",{}).get("login")=="Braoux" and event.get("sender",{}).get("id")==41698399
+               and all(event.get(k) is False for k in ("created","deleted","forced")))
+          commits=event.get("commits");need(isinstance(commits,list) and len(commits)==1)
+          expected=(sha,"qa(#120): arm exact crew120 train three-clone native proof")
+          need(all((c.get("id"),c.get("message"))==expected for c in (commits[0],event.get("head_commit",{}))))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove source pins and pure tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = 'qa(#120): arm exact crew120 train three-clone native proof'
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          5124121e4733e62fd28b6c30ba68b6707346d9ba19807bf4b8157037696d34fc  tests/crew120-train-seed/src/main/java/fr/tlc/crew120/TrainCrew120Seed.java
+          4e5934339fc92870923d7c5339ee05d468b5304fe0040acd62cab9283f1caa50  tests/crew120-train-seed/src/main/resources/META-INF/neoforge.mods.toml
+          4b2f69593e45a3f2a685a93cb4d0903aac8bd6f1293fc9f2e36bfef99383584b  tests/crew120-train-seed/test_crew120_seed.py
+          f2ac9172f08ac030f6c611fb6941de02bfd33d24adcd9c15bf23a414236f9fa2  tests/train290-seed/train_world_gate.py
+          a2ee9efb9ffd62520bc2202f349ddea521390a50d90d766066535708efb4eb5b  tests/crew120-train-seed/run_crew120_seed.py
+          18e98fafa4ec9d9d29a589d71639061adad64722d4a602aa3e826572fea7ad6e  tests/crew120-train-seed/test_run_crew120_seed.py
+          PINS
+          python3 -B tests/crew120-train-seed/test_crew120_seed.py
+          python3 -B tests/crew120-train-seed/test_run_crew120_seed.py
+      - name: Three isolated ordinary dedicated worlds, zero actors
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B -c 'from datetime import datetime,timezone;import os,sys;sys.exit(not(os.environ["SEALED"]=="yes" and datetime.now(timezone.utc)<datetime.fromisoformat(os.environ["DEADLINE"])))'
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-crew120.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          output="$lab.wrapper-private.log"
+          unset GITHUB_TOKEN GH_TOKEN ARTIFACT_READ_TOKEN
+          rc=0
+          TLC_CREW120_ARMED=yes TLC_CREW120_SOURCE="$PIN" timeout --kill-after=30s 30m python3 -B tests/crew120-train-seed/run_crew120_seed.py "$lab" >"$output" 2>&1 || rc=$?
+          python3 -I -B - "$output" "$rc" <<'PY'
+          import re,sys
+          from pathlib import Path
+          path=Path(sys.argv[1]);rc=int(sys.argv[2])
+          if not(path.is_file() and not path.is_symlink() and path.stat().st_nlink==1 and path.stat().st_size<=32768):sys.exit("TLC_CREW120_WRAPPER_REFUSED stage=output")
+          lines=path.read_text("utf8",errors="strict").splitlines()
+          expected=["TLC_CREW120_BUILD_CHECKED parked=1 players=0 clean_stop=1 tickets=0","TLC_CREW120_COLD_CHECKED same_uuid=1 parked=1 players=0 clean_stop=1 tickets=0","TLC_CREW120_PROBE_CHECKED same_uuid=1 fuel_consumed=1 cargo_transferred=1 train_file_changed=1 players=0 clean_stop=1 tickets=0","TLC_CREW120_THREE_CLONES_PASS source_unchanged=1 cold_unchanged=1 players=0 release=0 native_driving=0 artifact=0"]
+          for line in lines:
+              if line in expected or re.fullmatch(r"TLC_CREW120_(?:NOT_PROVEN reason=[A-Z_]{1,60}|DIAGNOSTIC stage=[A-Z_]+ gate=[A-Z_]+|MCA_LENGTH kind=(?:region|entities|poi) bytes=\d{1,9} sha256=[a-f0-9]{64} name_sha256=[a-f0-9]{64})",line):print(line)
+          if rc!=0 or lines!=expected:sys.exit("TLC_CREW120_WRAPPER_REFUSED stage=runtime")
+          print("TLC_CREW120_WRAPPER_PASS artifact=0 player_release=0")
+          PY
+          # Scratch stays private until disposable hosted-runner teardown; never delete a live/refused world.
