@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Reçu de sauvegarde candidat et cohérence indépendante
+
+- #372 clos au périmètre candidat : module générique #374 fusionné, [CI Linux/Windows](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51357928365) verte après correction du checkout LF ; adaptateur hôte privé inactif 14 tests Linux/mocks et revue indépendante GO. Vraies opérations Windows/Docker, distribution et qualification joueur distinctes. #376 prépare la chaîne de restauration sur copie.
+- #375 comparateur borné et typé de deux level.dat distincts, sans écriture ; cinq observations de génération/départ égales entre extraction exacte initiale et copie froide indépendante privée. 8 tests Linux sur fixtures, revue GO au périmètre hors jeu. L'outil ne prouve ni origine ni fermeture (précondition), et aucune valeur sensible n'est publiée. [Contrat](../server/compare-level-identity.md).
+- #373 : révision créative après refus de terrain ; prototype mécanique fictif 18 blocs et topologie relus à froid, stimulus commande non concluant, interaction joueur non qualifiée. Une autre direction créative sans dépendance de ce mécanisme a passé la revue éditoriale ; une emprise est géométriquement admissible, seconde HOLD de pertinence. #377 préparer la première implantation indépendante sur clone, sans prétendre une boucle complète. Ne pas répéter les recherches inchangées.
+
 ## 2026-12-23 — Reçu de sauvegarde fermée et prochain segment d'exploration
 
 - #372 : brique générique inactive, 17 tests Linux (publication exclusive sur disque comprise) et 2 tests d'intégration TAR fictif avec vérificateur #359 épinglé, relecture positive et refus d'altération/changement d'epoch. Revue indépendante GO après correction de la casse et identité native des objets. [Contrat](../server/alpha-backup-receipt.md). Pas encore d'adaptateur local complet, de Windows/Docker réels, de modification du lanceur livré ni d'autorité de migration.
