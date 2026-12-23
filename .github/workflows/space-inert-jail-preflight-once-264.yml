@@ -1,0 +1,89 @@
+name: Space inert jail preflight (one approved source)
+
+on:
+  push:
+    branches: [ci/264-jail-preflight-once]
+    paths: ['.github/workflows/space-inert-jail-preflight-once-264.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: e393d12e08731aff09b3f2e8571e9208346ca924
+      WRAPPER: .github/workflows/space-inert-jail-preflight-once-264.yml
+      PROOF_SHA256: ca42b7a7a196ac68485401a7bacf08fb08b4f403501dfa8e74fa53d350a1d8ec
+      RUNNER_SHA256: 3224e903e4c5196728bd5702f3439b62a38d2f20a11bb8eb8ae08889ea911aa2
+      TOML_SHA256: 975460ad2497d1a76d7a91a870e8eea872b050b210df93e3f0d127247304a68c
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timezone
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/264-jail-preflight-once','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(datetime.now(timezone.utc)<datetime.fromisoformat('2026-12-23T11:00:00+00:00'))
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN'])
+               and all(re.fullmatch('[a-f0-9]{64}',e[k]) for k in ('PROOF_SHA256','RUNNER_SHA256','TOML_SHA256')))
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f: raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==e['GITHUB_SHA']
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('repository',{}).get('id')==1505696439
+               and p.get('head_commit',{}).get('id')==e['GITHUB_SHA']
+               and p.get('head_commit',{}).get('message')=='ci(#264): arm exact inert jail preflight once'
+               and p.get('sender',{}).get('login')=='Braoux' and p.get('sender',{}).get('id')==41698399
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify fixture files; package and check inert jail
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          tmp=$(realpath "$RUNNER_TEMP")
+          workspace=$(mktemp -d "$tmp/tlc-jail-preflight-264.XXXXXXXX")
+          cleanup() { rc=$?; trap - EXIT; case "$workspace" in "$tmp"/tlc-jail-preflight-264.*) sudo -n rm -rf --one-file-system -- "$workspace" || rc=2;; *) rc=2;; esac; exit "$rc"; }
+          trap cleanup EXIT
+          # Execute only native fixture sources already reviewed on the exact immutable parent.
+          archive="$workspace/source.tar"
+          git archive --format=tar "$PIN" tests/space-native-smoke/SpaceRuntimeProof.java tests/space-native-smoke/neoforge.mods.toml tests/space-native-jail-preflight/run.py >"$archive"
+          sha256sum "$archive"
+          mkdir "$workspace/src" "$workspace/lab"
+          tar --extract --file "$archive" --directory "$workspace/src" --no-same-owner
+          (
+            cd "$workspace/src"
+            printf '%s  %s\n' \
+              "$PROOF_SHA256" tests/space-native-smoke/SpaceRuntimeProof.java \
+              "$RUNNER_SHA256" tests/space-native-jail-preflight/run.py \
+              "$TOML_SHA256" tests/space-native-smoke/neoforge.mods.toml | sha256sum -c
+          )
+          test "$(find "$workspace/src" -type f | wc -l)" -eq 3
+          cp -- "$workspace/src/tests/space-native-smoke/SpaceRuntimeProof.java" "$workspace/src/tests/space-native-jail-preflight/SpaceRuntimeProof.java"
+          cp -- "$workspace/src/tests/space-native-smoke/neoforge.mods.toml" "$workspace/src/tests/space-native-jail-preflight/neoforge.mods.toml"
+          (
+            cd "$workspace/src/tests/space-native-jail-preflight"
+            printf '%s  %s\n' "$PROOF_SHA256" SpaceRuntimeProof.java "$TOML_SHA256" neoforge.mods.toml "$RUNNER_SHA256" run.py | sha256sum -c
+          )
+          python3 -B -c 'import ast,sys; ast.parse(open(sys.argv[1],"rb").read())' "$workspace/src/tests/space-native-jail-preflight/run.py"
+          test -n "$JAVA_HOME_21_X64"
+          TLC_264_JAIL_PREFLIGHT_ARMED=yes python3 -B "$workspace/src/tests/space-native-jail-preflight/run.py" "$workspace/lab"
+
