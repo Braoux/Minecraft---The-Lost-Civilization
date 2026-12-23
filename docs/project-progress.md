@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Catalogue et préparation matérielle
+
+- #276 : [catalogue](design/campaign-author-index-v01.md) privé épinglé, 87 éléments, 13 lots et 75 exigences non vérifiées ; revue indépendante et archive contrôlée. #279 : [préparation v0.2](design/campaign-material-assets-v02.md), 3 structures NBT exactes hors ligne, 55 blocs et 1 548 gardes, 29 cas de recette et 24 mutations NBT refusées, deux compilations/relecture indépendante. Aucun actif accepté intégralement, pose, monde, trajet ou joueur. Reste adaptateur privé borné et preuve native.
+- #264 : [rapport](../tests/reports/space-dedicated-preflight-2026-12-23.md). Premier préflight refusé (run 51284828234), loader bundlé lowcode exact diagnostiqué. Second préflight 5/30/3 (51285779957) passé avant refus non classé, aucun serveur prouvé. Compilation seule 51286619349 success sans alpha ni serveur. Sources inertes, pas de réarmement, profil expérimental non activé ; #264 ouvert.
+
 ## 2026-12-23 — Archétypes narratifs volontaires
 
 - #277 : [contrat et modèle pur](../runtime/expedition-core/NARRATIVE-PROFILE.md), catalogue synthétique de 16 possibilités, dix axes, huit contextes, consentement et retrait, rejeu idempotent, preuves insuffisantes/égalité et lecture personnelle. 277 assertions Java locales passées, revue indépendante sans P1 au modèle inerte. Aucun profilage réel, chat, tracking, persistance, hôte authentifié, UI ou scène adoptée. #75 intact.
