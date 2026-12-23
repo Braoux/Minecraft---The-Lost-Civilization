@@ -9,17 +9,17 @@ ISOLATION=PREFIX+"NETPID_LOOPBACK_ONLY"
 # Log messages may be bare stdout or Minecraft's STDOUT logger. No substring
 # matches in arbitrary exception text. Exact source markers contain no user data.
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_=,. -]+)$")
-GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","PRE_FORWARD_PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","PROP_DIRECTION","SCALED_THRUST","MASS_BALANCE","OTHER_GUARD","ABI_OR_OTHER"])
+GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","PRE_FORWARD_PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","PROP_DIRECTION","SCALED_THRUST","MASS_BALANCE","BALANCE_MASS","BALANCE_LOCAL_UNIT","BALANCE_WORLD_DIRECTION","BALANCE_WORLD_OFFSET","OTHER_GUARD","ABI_OR_OTHER"])
 VALUE=r"(?:NA|-?\d{1,6}\.\d{4})"
 QUAD=VALUE+r"(?:,"+VALUE+r"){3}"
-FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") scaled=("+QUAD+r") airflow=("+QUAD+r") pressure=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r") mass=("+VALUE+r") com_dx=("+VALUE+r") com_dz=("+VALUE+r") com_offset=("+VALUE+r") com_y=("+VALUE+r") pitch_y=("+VALUE+r") angular_x=("+VALUE+r") angular_y=("+VALUE+r") angular_z=("+VALUE+r") horizontal_moment_x=("+VALUE+r")")
+FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") scaled=("+QUAD+r") airflow=("+QUAD+r") pressure=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r") mass=("+VALUE+r") com_dx=("+VALUE+r") com_dz=("+VALUE+r") com_offset=("+VALUE+r") com_y=("+VALUE+r") pitch_y=("+VALUE+r") angular_x=("+VALUE+r") angular_y=("+VALUE+r") angular_z=("+VALUE+r") horizontal_moment_x=("+VALUE+r") world_lift_up=("+VALUE+r") world_lift_side=("+VALUE+r") world_line_offset=("+VALUE+r")")
 FAIL_VERDICT=PREFIX+"NATIVE_VERDICT passed=0 failed=1"
 PULSE=re.compile(r"TLC_AIR407_LIFT_PULSES count=(0|[1-9]|[1-5][0-9]|6[0-4])")
 SETUP=re.compile(r"TLC_AIR407_SETUP_REFUSED gate=([A-Z_]+)")
 PAIR=r"(-?\d{1,6}\.\d{4}),(-?\d{1,6}\.\d{4})"
 FORCE=re.compile(r"TLC_AIR407_FORCE_(UP|NORTH) rpm="+PAIR+r" raw="+PAIR+r" scaled="+PAIR+r" airflow="+PAIR+r" pressure="+PAIR)
 
-BALANCE=re.compile(r"TLC_AIR407_BALANCE_(IDLE|ACTIVE) mass=(\d{1,6}\.\d{4}) dx=(-?\d{1,6}\.\d{4}) dz=(-?\d{1,6}\.\d{4}) offset=(\d{1,6}\.\d{4}) direction_up=(\d{1,6}\.\d{4})")
+BALANCE=re.compile(r"TLC_AIR407_BALANCE_(IDLE|ACTIVE) mass=(\d{1,6}\.\d{4}) dx=(-?\d{1,6}\.\d{4}) dz=(-?\d{1,6}\.\d{4}) offset=(\d{1,6}\.\d{4}) direction_up=(\d{1,6}\.\d{4}) world_offset=(\d{1,6}\.\d{4}) world_side=(\d{1,6}\.\d{4})")
 DWELL=re.compile(r"TLC_AIR407_PREFORWARD_DWELL samples=([3-6]) com_y=(\d{1,2}\.\d{4}) horizontal_arm_y=(-?\d{1,2}\.\d{4})")
 def normalize(mark):
     if m:=DWELL.fullmatch(mark):
@@ -27,9 +27,9 @@ def normalize(mark):
         if 0<=cy<=4 and abs(arm-(1.5-cy))<=.0002:return PREFIX+"PREFORWARD_DWELL"
 
     if m:=BALANCE.fullmatch(mark):
-        mass,dx,dz,offset,up=map(float,m.groups()[1:])
+        mass,dx,dz,offset,up,world_offset,side=map(float,m.groups()[1:])
         limit=.20 if m[1]=="IDLE" else .25
-        if 0<mass<=100000 and 0<=offset<=limit and abs(offset-(dx*dx+dz*dz)**.5)<=.0002 and .99<=up<=1.01:
+        if 0<mass<=100000 and 0<=offset<=limit and abs(offset-(dx*dx+dz*dz)**.5)<=.0002 and .99<=up<=1.01 and 0<=world_offset<=limit and 0<=side<=.02:
             return PREFIX+"BALANCE_"+m[1]
     if PULSE.fullmatch(mark):return PREFIX+"LIFT_PULSES"
     if m:=FORCE.fullmatch(mark):
