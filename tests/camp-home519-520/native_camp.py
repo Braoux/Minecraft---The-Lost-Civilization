@@ -14,8 +14,8 @@ if hashlib.sha256(HELPER.read_bytes()).hexdigest()!='679c163fc6586efa371f28ecb9d
 spec=importlib.util.spec_from_file_location('rail_native_compile_helpers',HELPER)
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 WORLD='tlc-camp-home'
-BRANCH='refs/heads/ci/519-camp-native-closed-profile-once-20261223'
-WORKFLOW='.github/workflows/camp519-native-closed-profile-once.yml'
+BRANCH='refs/heads/ci/519-camp-native-animal-witness-once-20261223'
+WORKFLOW='.github/workflows/camp519-native-animal-witness-once.yml'
 SRC=B/'src/main/java/fr/tlc/camp/lab'
 META=B/'src/main/resources/META-INF/neoforge.mods.toml'
 ARCHIVE=B.parent/'weather-lab/weather_archive.py'
@@ -24,7 +24,7 @@ if hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()!='559eae51da92ad3e64dfab30b3
 spec=importlib.util.spec_from_file_location('neutral_closed_archive',ARCHIVE)
 archive=importlib.util.module_from_spec(spec);spec.loader.exec_module(archive)
 RECIPE='b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717'
-PINS={SRC/'CampFixture.java':'1a63aa1fd06df0085feeaf6c3538cf451bff915f97e68c2e71c1e08bf4828604',
+PINS={SRC/'CampFixture.java':'563cf74153b48ce94aee9688ad6fceb680e1d2e70933196c26587fa35bc675ad',
       SRC/'CampHomeHost.java':'aaaf57b20f7c8262cc3c64ced19e63d5372b92a7417681db5296d3c8f7cf323a',
       B/'camp_fixture.py':'900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72',
       META:'edbcb0633957d1ac0556ffa8693cc1d7659ec45457bc1f1e4121895ca5dbcf94'}
