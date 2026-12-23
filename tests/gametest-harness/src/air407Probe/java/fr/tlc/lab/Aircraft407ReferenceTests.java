@@ -38,47 +38,47 @@ public final class Aircraft407ReferenceTests {
         new Cell(-3, 0, -1, "minecraft:spruce_planks"),
         new Cell(-3, 0, 0, "minecraft:spruce_planks"),
         new Cell(-3, 0, 1, "minecraft:spruce_planks"),
+        new Cell(-3, 1, -1, "aeronautics:wooden_propeller[facing=north,reversed=true]"),
+        new Cell(-3, 1, 0, "create:clutch[axis=z,powered=true]"),
+        new Cell(-3, 1, 1, "create:creative_motor[facing=north]"),
         new Cell(-2, 0, -1, "minecraft:spruce_planks"),
         new Cell(-2, 0, 0, "minecraft:spruce_planks"),
         new Cell(-2, 0, 1, "minecraft:spruce_planks"),
-        new Cell(-1, 0, -2, "minecraft:spruce_planks"),
-        new Cell(-1, 0, -1, "aeronautics:levitite"),
+        new Cell(-2, 1, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
+        new Cell(-1, 0, -1, "minecraft:spruce_planks"),
         new Cell(-1, 0, 0, "minecraft:spruce_planks"),
-        new Cell(-1, 0, 1, "aeronautics:levitite"),
-        new Cell(-1, 0, 2, "minecraft:spruce_planks"),
+        new Cell(-1, 0, 1, "minecraft:spruce_planks"),
+        new Cell(-1, 1, 0, "create:creative_motor[facing=up]"),
+        new Cell(-1, 2, -1, "aeronautics:levitite"),
+        new Cell(-1, 2, 0, "create:clutch[axis=y,powered=true]"),
+        new Cell(-1, 2, 1, "aeronautics:levitite"),
+        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]"),
         new Cell(0, 0, -2, "minecraft:spruce_planks"),
         new Cell(0, 0, -1, "minecraft:spruce_planks"),
         new Cell(0, 0, 0, "minecraft:spruce_planks"),
         new Cell(0, 0, 1, "minecraft:spruce_planks"),
         new Cell(0, 0, 2, "minecraft:spruce_planks"),
-        new Cell(1, 0, -2, "minecraft:spruce_planks"),
-        new Cell(1, 0, -1, "aeronautics:levitite"),
+        new Cell(0, 1, 0, "minecraft:spruce_planks"),
+        new Cell(0, 1, 1, "create:white_seat"),
+        new Cell(0, 2, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
+        new Cell(1, 0, -1, "minecraft:spruce_planks"),
         new Cell(1, 0, 0, "minecraft:spruce_planks"),
-        new Cell(1, 0, 1, "aeronautics:levitite"),
-        new Cell(1, 0, 2, "minecraft:spruce_planks"),
+        new Cell(1, 0, 1, "minecraft:spruce_planks"),
+        new Cell(1, 1, 0, "create:creative_motor[facing=up]"),
+        new Cell(1, 2, -1, "aeronautics:levitite"),
+        new Cell(1, 2, 0, "create:clutch[axis=y,powered=true]"),
+        new Cell(1, 2, 1, "aeronautics:levitite"),
+        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]"),
         new Cell(2, 0, -1, "minecraft:spruce_planks"),
         new Cell(2, 0, 0, "minecraft:spruce_planks"),
         new Cell(2, 0, 1, "minecraft:spruce_planks"),
+        new Cell(2, 1, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
         new Cell(3, 0, -1, "minecraft:spruce_planks"),
         new Cell(3, 0, 0, "minecraft:spruce_planks"),
         new Cell(3, 0, 1, "minecraft:spruce_planks"),
-        new Cell(-3, 1, -1, "aeronautics:wooden_propeller[facing=north,reversed=true]"),
-        new Cell(-3, 1, 0, "create:clutch[axis=z,powered=true]"),
-        new Cell(-3, 1, 1, "create:creative_motor[facing=north]"),
-        new Cell(-2, 1, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
-        new Cell(-1, 1, 0, "create:creative_motor[facing=up]"),
-        new Cell(0, 1, 0, "minecraft:spruce_planks"),
-        new Cell(0, 1, 1, "create:white_seat"),
-        new Cell(1, 1, 0, "create:creative_motor[facing=up]"),
-        new Cell(2, 1, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
         new Cell(3, 1, -1, "aeronautics:wooden_propeller[facing=north,reversed=true]"),
         new Cell(3, 1, 0, "create:clutch[axis=z,powered=true]"),
-        new Cell(3, 1, 1, "create:creative_motor[facing=north]"),
-        new Cell(-1, 2, 0, "create:clutch[axis=y,powered=true]"),
-        new Cell(0, 2, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
-        new Cell(1, 2, 0, "create:clutch[axis=y,powered=true]"),
-        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]"),
-        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]")
+        new Cell(3, 1, 1, "create:creative_motor[facing=north]")
     };
     private static final BlockPos LIFT=new BlockPos(0,2,0), LEFT=new BlockPos(-2,1,0), RIGHT=new BlockPos(2,1,0);
     private static final BlockPos[] LIFT_PROPS={new BlockPos(-1,3,0),new BlockPos(1,3,0)};
@@ -138,6 +138,7 @@ public final class Aircraft407ReferenceTests {
             case "native local thrust unit refused" -> "BALANCE_LOCAL_UNIT";
             case "native world thrust direction refused" -> "BALANCE_WORLD_DIRECTION";
             case "native force-weighted world line refused" -> "BALANCE_WORLD_OFFSET";
+            case "native elevated levitite readback refused" -> "LEVITITE_BALANCE";
             case "unexpected external entity" -> "ENTITY";
             case "native control state differs from requested channel" -> "CONTROL";
             case "actual clutch state differs from control" -> "CLUTCH";
@@ -501,6 +502,50 @@ public final class Aircraft407ReferenceTests {
             throw new IllegalStateException("native dwell witness refused",failure);
         }
     }
+    private static void verifyElevatedLevitite(GameTestHelper h,Rig r){
+        try{
+            // Exact Sable FloatingClusterContainer uses native state material and
+            // floating scale; center of each registered block is (x+.5,y+.5,z+.5).
+            // Recompute the expected cluster centroid from native mapped states;
+            // this is not a private controller field/solver force measurement.
+            Class<?> helper=Class.forName(SABLE+"physics.config.block_properties.PhysicsBlockPropertyHelper");
+            Class<?> material=Class.forName(SABLE+"physics.floating_block.FloatingBlockMaterial");
+            var getMaterial=helper.getMethod("getFloatingMaterial",BlockState.class);
+            var getScale=helper.getMethod("getFloatingScale",BlockState.class);
+            double sum=0,x=0,y=0,z=0;int count=0;Object first=null;
+            for(Cell cell:CELLS){
+                BlockPos bp=r.center.offset(cell.x,cell.y,cell.z);
+                BlockState actual=h.getLevel().getBlockState(bp);Object m=getMaterial.invoke(null,actual);
+                if(!cell.state.equals("aeronautics:levitite")){
+                    must(h,m==null,"native elevated levitite readback refused");continue;
+                }
+                must(h,cell.y==2&&Math.abs(cell.x)==1&&Math.abs(cell.z)==1&&m!=null
+                    &&h.getLevel().getBlockState(bp.above()).isAir()
+                    &&h.getLevel().getBlockState(bp.relative(cell.z>0?Direction.NORTH:Direction.SOUTH)).is(expected("create:clutch[axis=y,powered=true]").getBlock()),
+                    "native elevated levitite readback refused");
+                if(first==null)first=m;
+                must(h,m.equals(first)&&Boolean.TRUE.equals(material.getMethod("preventSelfLift").invoke(m))
+                    &&((Number)material.getMethod("liftStrength").invoke(m)).doubleValue()==10.0,
+                    "native elevated levitite readback refused");
+                double w=((Number)getScale.invoke(null,actual)).doubleValue();
+                must(h,Double.isFinite(w)&&w>0,"native elevated levitite readback refused");
+                x+=(cell.x+.5)*w;y+=(cell.y+.5)*w;z+=(cell.z+.5)*w;sum+=w;count++;
+            }
+            Balance b=nativeBalance(h,r,false);
+            double cx=(LIFT_PROPS[0].getX()+LIFT_PROPS[1].getX()+1)/2.0-b.dx;
+            double cz=(LIFT_PROPS[0].getZ()+LIFT_PROPS[1].getZ()+1)/2.0-b.dz;
+            must(h,count==4&&Double.isFinite(sum)&&sum>0&&Double.isFinite(x/sum)&&Double.isFinite(y/sum)&&Double.isFinite(z/sum),
+                "native elevated levitite readback refused");
+            double gap=y/sum-b.cy,offset=Math.hypot(x/sum-cx,z/sum-cz);
+            must(h,gap>=.25&&offset<=.20,"native elevated levitite readback refused");
+            System.out.println("TLC_AIR407_LEVITITE_BALANCE cells=4 com_y="+bounded(b.cy)+" centroid_y="+bounded(y/sum)
+              +" above_com="+bounded(gap)+" offset="+bounded(offset));
+        }catch(Throwable failure){
+            if(failure instanceof VirtualMachineError v)throw v;if(failure instanceof ThreadDeath d)throw d;
+            if(failure instanceof RuntimeException x)throw x;
+            throw new IllegalStateException("Pinned levitite readback ABI refused",failure);
+        }
+    }
     private static void verifyBalance(GameTestHelper h,Rig r,boolean active){
         Balance b=nativeBalance(h,r,active);
         must(h,b.offset<=(active?.25:.20),"native COM or force-line balance refused");
@@ -629,7 +674,7 @@ public final class Aircraft407ReferenceTests {
                 if(tick==20){baseline[0]=q;assertDrive(h,r,false,false,false);}
                 if(tick<=40){
                     must(h,dist(q.pos,baseline[0].pos)<0.25&&Math.abs(q.pos.y-baseline[0].pos.y)<0.25&&Math.abs(angle(q.yaw,baseline[0].yaw))<0.05,"idle body or yaw drift");
-                    if(tick==40){verifyBalance(h,r,false);setStopped(h,r,LIFT,false);System.out.println("TLC_AIR407_LIFT_REQUESTED");}
+                    if(tick==40){verifyBalance(h,r,false);verifyElevatedLevitite(h,r);setStopped(h,r,LIFT,false);System.out.println("TLC_AIR407_LIFT_REQUESTED");}
                 }
                 // Before the positive t60 drive witness, overshoot refuses the run
                 // and all controls are stopped by the failure cleanup.

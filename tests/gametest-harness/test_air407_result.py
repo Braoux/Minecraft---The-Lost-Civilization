@@ -4,6 +4,7 @@ import unittest
 from parse_air407_result import result,diagnostic,actual_pulses,MAX_LOG,MARKS,ISOLATION
 def pulse(mark):
  if mark in ("TLC_AIR407_BALANCE_IDLE","TLC_AIR407_BALANCE_ACTIVE"):return mark+" mass=30.0000 dx=0.0100 dz=0.0100 offset=0.0141 direction_up=1.0000 world_offset=0.0141 world_side=0.0000"
+ if mark=="TLC_AIR407_LEVITITE_BALANCE":return mark+" cells=4 com_y=1.5000 centroid_y=2.5000 above_com=1.0000 offset=0.0100"
  if mark=="TLC_AIR407_PREFORWARD_DWELL":return mark+" samples=3 com_y=1.0000 horizontal_arm_y=0.5000"
  if mark=="TLC_AIR407_LIFT_PULSES":return mark+" count=4"
  if mark in ("TLC_AIR407_FORCE_UP","TLC_AIR407_FORCE_NORTH"):
@@ -71,6 +72,10 @@ class DwellTests(unittest.TestCase):
  def test_short_dwell(self):self.assertFalse(run([x.replace("samples=3","samples=2") for x in good()])[0])
  def test_bad_arm(self):self.assertFalse(run([x.replace("horizontal_arm_y=0.5000","horizontal_arm_y=0.8000") for x in good()])[0])
 class BalanceTests(unittest.TestCase):
+ def test_missing_levitite(self):self.assertFalse(run([x for x in good() if "LEVITITE_BALANCE" not in x])[0])
+ def test_bad_levitite_gap(self):self.assertFalse(run([x.replace("above_com=1.0000","above_com=0.2000") for x in good()])[0])
+ def test_wrong_levitite_count(self):self.assertFalse(run([x.replace("cells=4 com_y","cells=3 com_y") for x in good()])[0])
+
  def test_world_offset(self):self.assertFalse(run([x.replace("world_offset=0.0141","world_offset=0.3000") for x in good()])[0])
  def test_world_side(self):self.assertFalse(run([x.replace("world_side=0.0000","world_side=0.0210") for x in good()])[0])
 

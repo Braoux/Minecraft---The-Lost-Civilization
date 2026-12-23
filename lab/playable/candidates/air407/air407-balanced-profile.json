@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "ticket": 407,
-  "variant": "rotorcraft-44-balanced-pitch-hinged-polarity-lift32",
-  "fixture_sha256": "4c36cee18636d599b473e2c06bc4b8cee74fe3334ab345288aed18bbd9802eb4",
+  "variant": "rotorcraft-44-elevated-levitite-world-frame",
+  "fixture_sha256": "2e499f18b3da6cb454c5a5b7d65badb7494b1ed592740165db48aef3edaa1bbf",
   "prior_geometry_fixture_sha256": "9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52",
   "geometry_blocks": 44,
   "stock_motor_setting": {
@@ -59,7 +59,7 @@
     "active_world_projected_force_point_offset_max": 0.25,
     "active_local_offset_preserved": true
   },
-  "previous_runtime": "51423769786: no terminal pass, t60 MASS_BALANCE after lift +.4776; pitch_y .1028; horizontal zero. Local near-UP hypothesis requires native transformed direction and force-point readback.",
+  "previous_runtime": "51426437593: t80 PRE_FORWARD_PITCH, COM_y 1.1436, lift world up1.0000, side .0028, world_line_offset .3979, no horizontal drive; native flight not verified.",
   "stock_pitch_hinge": {
     "axis": "z",
     "both_vertical_props": true,
@@ -75,5 +75,13 @@
     "horizontal_props_stopped": true,
     "horizontal_prop_application_height": 1.5,
     "no_com_y_claim": true
+  },
+  "elevated_levitite": {
+    "native_source": "Sable 2.0.6 FloatingClusterContainer uses PhysicsBlockPropertyHelper material/scale, block center and COM; FloatingBlockController applies gravity-opposing force and cross-product torque. Aero1.3.3 levitite: prevent_self_lift true, lift_strength 10. Readback-derived expected centroid, not private actual cluster/solver proof.",
+    "same_stock_block_multiset": true,
+    "above_com_min": 0.25,
+    "offset_max": 0.2,
+    "centroid_y": 2.5,
+    "same_rpm": true
   }
 }
