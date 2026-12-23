@@ -5,6 +5,8 @@
 - Hub et transmission préconstruits, scripts Windows et serveur Docker dédié au laboratoire avec pack Core exact. [Installation](lab/playable/README.md), [release épinglée](lab/playable/releases/core-0.1.0-prequalification.json).
 - Arrêt/reprise par vrai levier testé nativement, reset local et redémarrage vérifié ; smoke Docker positif. Aucun clic client, passage réel par dalle ni démarrage Windows constaté. Ni campagne, ni modèle officiel de monde, ni qualification des véhicules.
 - [Catalogue](lab/playable/CATALOG.md) 18 stations, prototypes terrestres, ferroviaires et navals distincts ; zéro station pleinement prête selon le contrat strict.
+- Reproduction du ZIP livré octet par octet en local et CI : [procédure](lab/playable/releases/REPRODUCE.md) (#302). Sept tests.
+- Diagnostic ferroviaire Vanilla réellement exécuté : deux sens distincts, arrêt et reset mêmes UUID, refus de corps étranger ; [rapport](tests/reports/rail290-native-2026-12-23.md). Pas un trajet joueur, train Create ni station déjà disponible.
 
 ## Non publié — laboratoire v0.2.0
 
