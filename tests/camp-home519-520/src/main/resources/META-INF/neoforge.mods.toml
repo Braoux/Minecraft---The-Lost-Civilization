@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project internal QA candidate"
+[[mods]]
+modId="tlc_camp_home_lab"
+version="0.1.0"
+displayName="TLC camp and home lab (disabled)"
+description="Separate fictional Vanilla survival, camp, storage, and animal companion test lab; no campaign or player release."
+[[dependencies.tlc_camp_home_lab]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_camp_home_lab]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"
