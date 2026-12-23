@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.3",
+  "revision": "0.1.4",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -110,6 +110,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/289",
           "summary": "Châssis de référence et variante de contrôle préparés, NBT de dalle décodé ; test de traction et contrôle non exécutés."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51300414805",
+          "summary": "Échec avant assemblage : ABI et staging exacts, GameTest arrêté à PRECONTAINER. Aucun résultat de traction ; diagnostic #303 compilé, critères préservés."
         }
       ],
       "fixture": {
@@ -187,6 +192,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/290",
           "summary": "Prototype Vanilla de rails et wagon avec 525 gardes air ; reset/activation non implémentés, pas de train Create."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51302172964",
+          "summary": "GameTest Vanilla : deux directions indépendantes, un wagon par voie, départ après alimentation, déplacement signé ≥15 blocs, arrêt stable, même UUID et reset avec refus d’occupation étrangère ; sans joueur, pas une station ni train Create."
         }
       ],
       "fixture": {
@@ -230,6 +240,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/294",
           "summary": "Bassin et coque candidats, 33 contrôles statiques, artefact Deep Seas exact inspecté ; aucun assemblage, trajet ou contrôle authentifié."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/304",
+          "summary": "Diagnostic d’assemblage/pose statique compilé en CI ; NBT/RLE exacts, opt-out vérifié. Aucun résultat natif ni flottabilité prouvée."
         }
       ],
       "fixture": {
