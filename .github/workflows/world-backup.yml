@@ -4,6 +4,8 @@ on:
     paths:
       - "server/world_backup.py"
       - "tests/test_world_backup.py"
+      - "server/alpha_tar_restore.py"
+      - "tests/test_alpha_tar_restore.py"
       - ".github/workflows/world-backup.yml"
   workflow_dispatch:
 permissions:
@@ -20,3 +22,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python tests/test_world_backup.py -v
+      - run: python tests/test_alpha_tar_restore.py -v
