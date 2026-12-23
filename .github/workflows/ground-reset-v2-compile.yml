@@ -1,0 +1,71 @@
+name: Ground reset V2 (locked source only)
+on:
+  pull_request:
+    paths:
+      - 'tests/ground-reset-v2/**'
+      - 'lab/playable/ground289-reset-v2/**'
+      - 'tests/ground-player-mode/**'
+      - '.github/workflows/ground-reset-v2-compile.yml'
+permissions:
+  contents: read
+jobs:
+  mocks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          cp tests/ground-reset-v2/{GroundPlayerHost.java,test_ground_reset_watch.py} "$fixture/"
+          cp lab/playable/ground289-reset-v2/{ground-launch-v2.py,ground-reset-watch.py} "$fixture/"
+          python -B "$fixture/test_ground_reset_watch.py"
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
+          test "$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.specification.version = //p')" = 21
+          base=tests/ground-player-mode
+          # Only the previous reviewed compile dependencies are reused; the V1 host stays untouched.
+          sha256sum -c <<EOF
+          88c3e9d78c2c45445ddee5511a078db37f2eeb2b32dc6d3ad77118bb415ac13f  $base/build.gradle
+          6f34473351b8b7f479cc980911083c716993ad5288132dc0effd87417793b955  $base/settings.gradle
+          d916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f  $base/src/main/java/GroundPlan.java
+          2942d66874109758cfb8739b15f1f6c3b72a713a6a5e9ab501bfaccf9c47b25e  $base/src/main/java/GroundIdle.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  $base/src/main/java/GroundWitness.java
+          bacf33886944ee9ac72cd1e38879b077bae85d97689a79d63a04550b2723426c  $base/src/main/resources/META-INF/neoforge.mods.toml
+          EOF
+          module="$RUNNER_TEMP/ground-reset-v2-compile"
+          mkdir -p "$module/src/main/java" "$module/src/main/resources/META-INF"
+          cp "$base/"{build.gradle,settings.gradle} "$module/"
+          cp "$base/src/main/java/"{GroundPlan.java,GroundIdle.java,GroundWitness.java} "$module/src/main/java/"
+          cp "$base/src/main/resources/META-INF/neoforge.mods.toml" "$module/src/main/resources/META-INF/"
+          cp tests/ground-reset-v2/GroundPlayerHost.java "$module/src/main/java/"
+          grep -F 'ACTIVATION_REVIEWED=false' "$module/src/main/java/GroundPlayerHost.java"
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p "$module" --no-daemon clean jar
+          jarfile="$module/build/libs/tlc-ground-player-host-0.1.0.jar"
+          jar tf "$jarfile" > "$RUNNER_TEMP/reset-v2-entries.txt"
+          test "$(grep -c '\.class$' "$RUNNER_TEMP/reset-v2-entries.txt")" -eq 6
+          grep -Fx 'fr/tlc/playlab/GroundPlayerHost.class' "$RUNNER_TEMP/reset-v2-entries.txt"
+          grep -Fx 'fr/tlc/playlab/GroundIdle.class' "$RUNNER_TEMP/reset-v2-entries.txt"
+          ! grep -E 'GroundStationPrepare|GroundStationCold|GroundIdleTest' "$RUNNER_TEMP/reset-v2-entries.txt"
+          echo 'TLC_GROUND_RESET_V2_COMPILE_ONLY activation=0 minecraft=0'
