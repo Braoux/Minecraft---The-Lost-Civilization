@@ -5,6 +5,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HexFormat;
@@ -48,13 +51,7 @@ public final class Naval294ReferenceTests {
                 && h.absolutePos(PadTests.templateOrigin(h).offset(18,6,23)).equals(origin.south()),
                 "Rotation.NONE only");
         System.out.println("TLC_NAVAL294_STAGE ORIGIN_OK");
-        Object container = Class.forName(S + "api.sublevel.SubLevelContainer")
-                .getMethod("getContainer",ServerLevel.class).invoke(null,level);
-        h.assertTrue(container != null,"no Sable container");
-        System.out.println("TLC_NAVAL294_STAGE CONTAINER_LOOKUP_OK");
-        int live=loaded(container).size(), used=occupied(container);
-        System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_STAGE CONTAINER_COUNTS loaded=%d occupied=%d%n",Math.min(live,999),Math.min(used,999));
-        h.assertTrue(live==0 && used==0,"fresh dedicated empty Sable dimension required");
+        ContainerAccess container = exactFreshContainer(h,level);
         noActors(h,origin);
         JsonObject plan;
         try (var resource = Naval294ReferenceTests.class.getResourceAsStream("/tlc294/naval-basin-v0.1-fixture-rle.json")) {
@@ -179,7 +176,7 @@ public final class Naval294ReferenceTests {
     private static void check(GameTestHelper h,Map<BlockPos,BlockState> states) {
         for(var e:states.entrySet())h.assertTrue(h.getLevel().getBlockState(e.getKey()).equals(e.getValue()),"exact fixture state differs");
     }
-    private static void checkRig(GameTestHelper h,Object container,Object rig,UUID id,BlockPos anchor,BlockPos center,Map<BlockPos,BlockState> hull){
+    private static void checkRig(GameTestHelper h,ContainerAccess container,Object rig,UUID id,BlockPos anchor,BlockPos center,Map<BlockPos,BlockState> hull){
         h.assertTrue(loaded(container).size()==1 && loaded(container).get(0)==rig && occupied(container)==1
                 && id.equals(call(rig,"getUniqueId")) && !(boolean)call(rig,"isRemoved") && call(rig,"getLevel")==h.getLevel()
                 && center.equals(call(call(rig,"getPlot"),"getCenterBlock")),"assembly identity changed");
@@ -196,7 +193,7 @@ public final class Naval294ReferenceTests {
                 h.assertTrue(be!=null && be.getClass().getName().equals("com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"),"unexpected exact engine BE");
                 var fuel=(SimpleContainer)call(be,"getFuelSlot");
                 h.assertTrue(fuel.isEmpty() && !(boolean)call(be,"hasDriver") && !(boolean)call(be,"hasFuel")
-                        && Math.abs(interpolated(be,"getThrottle"))<=0.001 && Math.abs(interpolated(be,"getSteer"))<=0.001,
+                        && Math.abs(number(be,"getThrottle"))<=0.001 && Math.abs(number(be,"getSteer"))<=0.001,
                         "unexpected fuel/driver/input state");
             }
         }
@@ -207,19 +204,84 @@ public final class Naval294ReferenceTests {
             new AABB(o.getX()-18,o.getY()-6,o.getZ()-22,o.getX()+19,o.getY()+8,o.getZ()+23)).isEmpty(),
             "no players or external entities permitted");
     }
-    private static List<?> loaded(Object x){return (List<?>)call(x,"getAllSubLevels");}
-    private static int occupied(Object x){return ((BitSet)call(x,"getOccupancy")).cardinality();}
+    // Exact server overload and erased descriptors; avoid reflection enumeration of client-only overloads.
+    private record ContainerAccess(Object receiver,MethodHandle loaded,MethodHandle occupancy) {}
+    private static ContainerAccess exactFreshContainer(GameTestHelper h,ServerLevel level) {
+        String step="CONTAINER_CLASS_LOAD";
+        try {
+            Class<?> base=Class.forName(S+"api.sublevel.SubLevelContainer");
+            Class<?> server=Class.forName(S+"api.sublevel.ServerSubLevelContainer");
+            System.out.println("TLC_NAVAL294_STAGE CONTAINER_CLASS_LOAD_OK");
+            step="CONTAINER_HANDLE_RESOLVE";
+            MethodHandles.Lookup lookup=MethodHandles.publicLookup();
+            MethodHandle get=lookup.findStatic(base,"getContainer",MethodType.methodType(server,ServerLevel.class));
+            MethodHandle loads=lookup.findVirtual(base,"getAllSubLevels",MethodType.methodType(List.class));
+            MethodHandle occupancy=lookup.findVirtual(base,"getOccupancy",MethodType.methodType(BitSet.class));
+            MethodHandle getLevel=lookup.findVirtual(server,"getLevel",MethodType.methodType(ServerLevel.class));
+            System.out.println("TLC_NAVAL294_STAGE CONTAINER_HANDLE_RESOLVE_OK");
+            step="CONTAINER_INVOKE";
+            Object receiver=get.invoke(level);
+            System.out.println("TLC_NAVAL294_STAGE CONTAINER_INVOKE_OK");
+            step="NULL_CONTAINER";
+            h.assertTrue(receiver!=null,"no Sable container");
+            step="CONTAINER_IDENTITY";
+            h.assertTrue(server.isInstance(receiver)&&getLevel.invoke(receiver)==level,
+                    "container must belong to this server dimension");
+            ContainerAccess result=new ContainerAccess(receiver,loads,occupancy);
+            System.out.println("TLC_NAVAL294_STAGE CONTAINER_LOOKUP_OK");
+            step="CONTAINER_LOADS";
+            int live=loaded(result).size();
+            step="CONTAINER_OCCUPANCY";
+            int used=occupied(result);
+            System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_STAGE CONTAINER_COUNTS loaded=%d occupied=%d%n",
+                    Math.min(live,999),Math.min(used,999));
+            step="FRESHNESS";
+            h.assertTrue(live==0&&used==0,"fresh dedicated empty Sable dimension required");
+            return result;
+        }catch(Throwable failure){
+            if(failure instanceof VirtualMachineError fatal)throw fatal;
+            if(failure instanceof ThreadDeath fatal)throw fatal;
+            String category=containerCause(failure);
+            System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_SETUP_REFUSED step=%s cause=%s%n",step,category);
+            throw new IllegalStateException("Pinned container setup refused: "+step+"/"+category);
+        }
+    }
+    private static final class ContainerAccessFailure extends IllegalStateException {
+        private final String category;
+        ContainerAccessFailure(String category){super("Pinned container accessor refused: "+category);this.category=category;}
+    }
+    private static Object invokeContainer(MethodHandle handle,Object receiver){
+        try{return handle.invoke(receiver);}
+        catch(Throwable failure){
+            if(failure instanceof VirtualMachineError fatal)throw fatal;
+            if(failure instanceof ThreadDeath fatal)throw fatal;
+            throw new ContainerAccessFailure(containerCause(failure));
+        }
+    }
+    private static String containerCause(Throwable failure){
+        Throwable c=failure;
+        for(int i=0;i<5&&c!=null;i++,c=c.getCause()){
+            if(c instanceof ContainerAccessFailure wrapped)return wrapped.category;
+            if(c instanceof java.lang.invoke.WrongMethodTypeException)return "WRONG_METHOD_TYPE";
+            if(c instanceof java.lang.reflect.InaccessibleObjectException)return "INACCESSIBLE_OBJECT";
+            if(c instanceof IllegalArgumentException)return "ILLEGAL_ARGUMENT";
+            if(c instanceof NoClassDefFoundError)return "NO_CLASS_DEF";
+            if(c instanceof NoSuchMethodException)return "NO_METHOD";
+            if(c instanceof IllegalAccessException||c instanceof SecurityException)return "ACCESS";
+            if(c instanceof java.lang.reflect.InvocationTargetException)return "INVOCATION";
+            if(c instanceof ClassNotFoundException)return "CLASS_MISSING";
+            if(c instanceof LinkageError)return "LINKAGE";
+            if(c instanceof ClassCastException)return "TYPE";
+            if(c instanceof NullPointerException)return "NULL_VALUE";
+        }
+        return "GUARD_OR_OTHER";
+    }
+    private static List<?> loaded(ContainerAccess c){return (List<?>)invokeContainer(c.loaded,c.receiver);}
+    private static int occupied(ContainerAccess c){return ((BitSet)invokeContainer(c.occupancy,c.receiver)).cardinality();}
     private static Pose pose(Object rig){Object p=call(call(rig,"logicalPose"),"position");return new Pose(number(p,"x"),number(p,"y"),number(p,"z"));}
     private static Object call(Object o,String m){
         try{return o.getClass().getMethod(m).invoke(o);}
         catch(ReflectiveOperationException e){throw new IllegalStateException("Pinned API missing: "+m,e);}
-    }
-    private static double interpolated(Object o,String m){
-        try {
-            double v=((Number)o.getClass().getMethod(m,float.class).invoke(o,1.0f)).doubleValue();
-            if(!Double.isFinite(v))throw new IllegalStateException("non-finite pinned input measurement");
-            return v;
-        } catch(ReflectiveOperationException e){throw new IllegalStateException("Pinned input API missing: "+m,e);}
     }
     private static double number(Object o,String m){
         double v=((Number)call(o,m)).doubleValue();

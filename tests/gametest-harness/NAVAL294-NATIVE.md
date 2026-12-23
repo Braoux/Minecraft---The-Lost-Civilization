@@ -10,3 +10,5 @@ Opt-in `-PtlcNaval294Probe=true`, no runtime on PR. Uses exact public RLE fixtur
 Only compile, fixture hash and opt-out are checked by PR CI. Native activation requires an independent exact reviewed one-shot on a closed ephemeral hosted runner; first resolve ground #289 setup failure before using a related runtime initialization path. Report individual failed stages without lowering acceptance bounds. No user trial or station promotion.
 
 Offline generation twice identified identical NBT SHA256 `ac3f70263e1cacf738d5aeb368352e77d65718b741d1a28fa7e21af4cd4005f9`; same RLE hash and absence of both generated assets after opt-out. This does not execute Java or Minecraft.
+
+Accesseur conteneur : le test terrestre #313 a réellement franchi la liaison publique exacte par descripteur Sable serveur. Cette sonde reprend le même accès public et gardes niveau/identité/fraîcheur, sans fallback ni recherche privée. Pas de preuve navale à partir de la seule réussite terrestre. Runtime propre et distinct requis.
