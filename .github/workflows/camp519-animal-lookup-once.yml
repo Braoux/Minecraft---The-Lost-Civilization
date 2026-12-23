@@ -1,0 +1,149 @@
+name: Camp519 animal lookup native seed cold one shot
+'on':
+  push:
+    branches: [ci/519-camp-animal-lookup-once-20261223]
+    paths: [.github/workflows/camp519-animal-lookup-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-camp519-animal-lookup-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '95182b57b2bf0b6c5a6d229f5adb3e5f275d6254' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: '95182b57b2bf0b6c5a6d229f5adb3e5f275d6254'
+      DEADLINE_UTC: '2026-12-23T23:09:04+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/519-camp-animal-lookup-once-20261223
+      WORKFLOW: .github/workflows/camp519-animal-lookup-once.yml
+      MESSAGE: 'qa(#519): arm exact camp animal lookup once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_CAMP_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          f322a18e0051406d4c8a815aee94415445442b397042f42dac39fded216d336b  tests/camp-home519-520/NATIVE-HOST.md
+          9c4e623674ecfdf3f4e62a7f9bca83a9a6a7f74cd75d6030de997090f2ad4ea4  tests/camp-home519-520/NATIVE-SMOKE.md
+          b3077226e6bd92c854bbe640de63156dc48c61ddb31b84487fa9eb732fea5b62  tests/camp-home519-520/README.md
+          900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72  tests/camp-home519-520/camp_fixture.py
+          c7184870a757f36d4a6d75909f6bc16d57b14f1e6b2fcec8d0fdccfb2d85de68  tests/camp-home519-520/compile_camp.py
+          a32c7752e5460b75103e11d236770ec62c249f9eee1d156a19479b9925e10b3d  tests/camp-home519-520/native_camp.py
+          9f5c29546e4a6c0a9db67b6d4d0b6bc663bcd073517ea59b495f646e17c307f6  tests/camp-home519-520/parse_camp.py
+          cecaa3112ee2a87037b8b119d855c0bd14d129f5c39c0ace858012fcfac9cf49  tests/camp-home519-520/src/main/java/fr/tlc/camp/lab/CampFixture.java
+          aaaf57b20f7c8262cc3c64ced19e63d5372b92a7417681db5296d3c8f7cf323a  tests/camp-home519-520/src/main/java/fr/tlc/camp/lab/CampHomeHost.java
+          edbcb0633957d1ac0556ffa8693cc1d7659ec45457bc1f1e4121895ca5dbcf94  tests/camp-home519-520/src/main/resources/META-INF/neoforge.mods.toml
+          6efe4d8d0dc139c16729f0ab634d0cd0f93ddc2874ecd7e91153386350fdddfd  tests/camp-home519-520/test_camp_fixture.py
+          3c1f2e674819f901fd4bbcdd2ea41afafb80be1764364644af745ab9c33eb29c  tests/camp-home519-520/test_camp_host_source.py
+          a130570c99af0bb695286b27c51a5f72c3f005f2797ae3c16f3ef0d7a2e0d0e6  tests/camp-home519-520/test_camp_native.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact closed camp native seed and cold smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_CAMP_WRAPPER_REFUSED stage=deadline")
+          PY
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_CAMP_NATIVE_ARMED=yes TLC_CAMP_NATIVE_SOURCE="$PIN"
+          python3 -B tests/camp-home519-520/test_camp_fixture.py
+          python3 -B tests/camp-home519-520/test_camp_host_source.py
+          python3 -B tests/camp-home519-520/test_camp_native.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-camp-seed.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_CAMP_WRAPPER_REFUSED stage=deadline")
+          PY
+          python3 -B tests/camp-home519-520/native_camp.py "$lab"
+          test ! -e "$RUNNER_TEMP/tlc-camp-cold-checked"
+          mkdir -m 700 "$RUNNER_TEMP/tlc-camp-cold-checked"
+          cp --no-clobber "$lab/candidate-world.tar.gz" "$lab/cold-qualified.json" "$RUNNER_TEMP/tlc-camp-cold-checked/"
+      - name: Verify the two bounded aggregate artifacts before upload
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'tlc-camp-cold-checked'
+          assert root.resolve()==root and {p.name for p in root.iterdir()}=={'candidate-world.tar.gz','cold-qualified.json'}
+          a=root/'candidate-world.tar.gz';r=root/'cold-qualified.json'
+          assert all(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 for p in (a,r))
+          assert r.stat().st_size<=4096 and 0<a.stat().st_size<=256<<20
+          j=json.loads(r.read_bytes())
+          fixed={'schema':1,'kind':'synthetic closed camp seed, NOT release','blocks_seed':307,'guards_seed':3136,'containers_seed':4,'untamed_animals_seed':2,
+             'untamed_animals_cold':2,'same_uuids':True,
+             'players':0,'client':False,'same_source_unchanged':True,'verified_cold':True,'clean_saved':True,
+             'archive_host_absent':True,'cold_host_present':True,'player_release':False}
+          assert set(j)==set(fixed)|{'archive_sha256','archive_bytes','files'}
+          assert all(type(j[k])==type(v) and j[k]==v for k,v in fixed.items())
+          assert type(j['files']) is int and 0<j['files']<=4096 and type(j['archive_bytes']) is int and j['archive_bytes']==a.stat().st_size
+          with a.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==j['archive_sha256']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('approved=yes\n')
+          print('TLC_CAMP_CHECKED_ARCHIVE sha256='+actual+' player=0 playable=0')
+          PY
+      - name: Preserve only checked synthetic world and aggregate receipt
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: camp519-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/tlc-camp-cold-checked/candidate-world.tar.gz
+            ${{ runner.temp }}/tlc-camp-cold-checked/cold-qualified.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
