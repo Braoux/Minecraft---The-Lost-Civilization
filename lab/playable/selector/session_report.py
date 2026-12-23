@@ -11,8 +11,9 @@ MAX_RECEIPT=16384
 MAX_LINE=2048
 HEX32=re.compile(r"[0-9a-f]{32}")
 STAGES=set("local_config local_engine sealed_artifacts image_guard volume_guard prefetch verified_root create boot stop closed_create closed_boot closed_clean_stop closed_recheck player_create player_boot player_up player_ready player_access player_reset smoke_up smoke_ready smoke_access install closed_stop stock_exercise unknown".split())
-LABELS={"rail":"rail","civilair":"vol civil","naval":"naval","ground":"sol","train":"train Create","crew120":"train collectif Create","sub415":"sous-marin"}
-PORTS={"rail":25577,"civilair":25581,"naval":25578,"ground":25579,"train":25580,"crew120":25584,"sub415":25583}
+SPACE_STAGES=set("guard local_engine sealed_artifacts image_guard prefetch prefetch_unpack prefetch_mods prefetch_installer prefetch_stage_copy prefetch_install verified_root create boot stop closed_stop_fifo closed_stop_inspect closed_stop_java_exit closed_stop_deadline closed_state_inspect closed_state_running closed_state_oom closed_state_pid closed_state_exit closed_log_read closed_log_stop closed_log_save closed_attachment unknown".split())
+LABELS={"rail":"rail","civilair":"vol civil","naval":"naval","ground":"sol","train":"train Create","crew120":"train collectif Create","sub415":"sous-marin","adastra-stock":"spatial"}
+PORTS={"rail":25577,"civilair":25581,"naval":25578,"ground":25579,"train":25580,"crew120":25584,"sub415":25583,"adastra-stock":25582}
 class Filter:
     """Bounded line framing; raw console bytes never enter the receipt."""
     def __init__(self,profile,action):
@@ -57,7 +58,7 @@ class Filter:
                 self.add("launcher_stop_message");return True
             m=re.fullmatch(r"Lancement "+re.escape(label)+r" non confirmé, étape ([a-z_]{1,48})\. Volume conservé\.",line)
         if m:
-            self.add("refused_"+(m.group(1) if m.group(1) in STAGES else "unknown"));return True
+            self.add("refused_"+(m.group(1) if m.group(1) in (SPACE_STAGES if p=="adastra-stock" else STAGES) else "unknown"));return True
         return False
 
 def need(v):
