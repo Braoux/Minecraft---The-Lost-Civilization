@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_playlab_native_proof"
+version="0.1.0"
+displayName="TLC synthetic Playlab native proof"
+description='''One bounded no-player synthetic proof. Never part of production or client pack.'''
+[[dependencies.tlc_playlab_native_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_playlab_native_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
