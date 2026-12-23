@@ -1,0 +1,80 @@
+name: Campaign interruption and recovery (one approved source)
+
+on:
+  push:
+    branches: [ci/268-native-one-shot]
+    paths: ['.github/workflows/campaign-native-once-268.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: 550bb0349f7625392e63a86a97ebba34a869cfe2
+      WRAPPER: .github/workflows/campaign-native-once-268.yml
+      FACTS_SHA256: bfcdc98245fa8f72cc8554cb3651b1859e69e3a9d54b2a4b4f4a1a94c35e8883
+      CODEC_SHA256: 4b1526ed699c138fe4853326e656ca1218f59cbd927367debd59413c1c4a5251
+      STORE_SHA256: 490fadc524c15f71230bbec1ed285483888045ec34af97875b17d1b62fd35a9f
+      PROOF_SHA256: e65a294fa6515990dbbcc07ce329f358fdcd845fa94c7f1e260207646c59c62b
+      RUNNER_SHA256: cef503cd6f0a30a67235c485a603f1d810a403284c93ed7e6da2e51bff29f352
+      TOML_SHA256: 02a82e513c979578a5fbe8ebc441d46dd2e4688c4c6eca45a0ddcb959c3d7eae
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/268-native-one-shot','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN'])
+               and all(re.fullmatch('[a-f0-9]{64}',e[k]) for k in ('FACTS_SHA256','CODEC_SHA256','STORE_SHA256','PROOF_SHA256','RUNNER_SHA256','TOML_SHA256')))
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f: raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==e['GITHUB_SHA']
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('sender',{}).get('login')=='Braoux'
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Build exact synthetic fixture and perform isolated native proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          tmp=$(realpath "$RUNNER_TEMP")
+          workspace=$(mktemp -d "$tmp/tlc-campaign-268.XXXXXXXX")
+          trap 'rm -rf -- "$workspace"' EXIT
+          # Execute only native fixture sources already reviewed on the exact immutable parent.
+          archive="$workspace/source.tar"
+          git archive --format=tar "$PIN" tests/campaign-interruption-native runtime/expedition-core >"$archive"
+          sha256sum "$archive"
+          mkdir "$workspace/src" "$workspace/lab"
+          tar --extract --file "$archive" --directory "$workspace/src" --no-same-owner
+          (
+            cd "$workspace/src"
+            printf '%s  %s\n' \
+              "$FACTS_SHA256" runtime/expedition-core/src/main/java/fr/tlc/expedition/core/CampaignFacts.java \
+              "$CODEC_SHA256" runtime/expedition-core/src/main/java/fr/tlc/expedition/core/CampaignSnapshotCodec.java \
+              "$STORE_SHA256" runtime/expedition-core/src/main/java/fr/tlc/expedition/core/CampaignSnapshotStore.java \
+              "$PROOF_SHA256" tests/campaign-interruption-native/CampaignInterruptionRuntimeProof.java \
+              "$RUNNER_SHA256" tests/campaign-interruption-native/run.py \
+              "$TOML_SHA256" tests/campaign-interruption-native/neoforge.mods.toml | sha256sum -c
+          )
+          test -n "$JAVA_HOME_21_X64"
+          TLC_268_ARMED=yes python3 -B "$workspace/src/tests/campaign-interruption-native/run.py" "$workspace/lab"
