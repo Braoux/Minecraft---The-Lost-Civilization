@@ -15,7 +15,7 @@ META=B/'neoforge.mods.toml'
 FIXTURE=REPO/'lab/playable/candidates/submarine415/submarine415-candidate.json'
 PLAN=B/'submarine415_station.py'
 TEST=B/'test_submarine415_station_host.py'
-PINS={SRC:'174f169720953ede049ec7c79a892606af1198d87a82e02f95705778dd3878a7',
+PINS={SRC:'f0757fb89ad90d0bef81a0c675d9aad18e3181dc6b9565fa51cdf18020e0a23d',
       META:'4c8cddc33d75795af971bf71046f57efc54be4c2420d1d51699356d1ab354fa9',
       FIXTURE:'cf2cc88ecfe2386d1225b23a0282a5bd9ddaa1f217d57413429abd9b0ebd0e63',
       PLAN:'852b45ec5bf46066167bfcef14d19f5f426c5c3dd3c25d1a3d95b3ffee6a9fba',
