@@ -6,6 +6,12 @@
 - Deux démarrages réels et sauvegardes sur copie isolée, sans joueur ; contrôle externe d'arrêt refusé. Tests hors jeu du lanceur et relecture de l'archive réussis. Pas de qualification Windows/client, restauration du volume joueur ni partie coopérative.
 - [Contrat de livraison et évolution](docs/alpha-private-handoff.md), [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) encore ouvert. Pas de publication du paquet, du monde ou du scénario.
 
+## Développement après alpha 0.3.5 — non distribué
+
+- Client seul privé remis ; reproduction du manifeste Core exact. Prototype de relais LAN temporaire et correction de roster revus hors exécution ; pas de port ouvert pour les autres joueurs ([#351](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/351)).
+- Contrôle TAR hors ligne et absence de slots Anvil, erreur de comparaison Windows mesurée puis corrigée avec deux CI vertes ([#357](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/357) · [#359](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/359)).
+- Reconnaissance native d'une première extension, 60 tickets explicitement ciblés puis retirés, trajet géométrique réversible. Micro-scène de huit ajouts sur air avec 90 gardes relues à froid et 1 566 cellules du parcours préservées ([#360](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/360) · [#362](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/362)). Aucun transfert de régions ni migration d'une partie réelle ; prototype non distribué.
+
 ## Laboratoire indépendant Create 0.1.0 — préqualification, 23 décembre 2026
 
 - Hub et transmission préconstruits, scripts Windows et serveur Docker dédié au laboratoire avec pack Core exact. [Installation](lab/playable/README.md), [release épinglée](lab/playable/releases/core-0.1.0-prequalification.json).
