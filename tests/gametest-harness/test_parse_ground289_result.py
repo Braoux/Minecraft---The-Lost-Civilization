@@ -5,7 +5,7 @@ from pathlib import Path
 import parse_ground289_result as target
 here=Path(__file__).resolve().parent
 src=here.parent.parent/"lab/playable/candidates/ground289/Ground289ReferenceTests.java"
-if hashlib.sha256(src.read_bytes()).hexdigest()!="d589897e9441d3363755d70f066fcaa5d78564be31d0cacfac4031b97935a479":
+if hashlib.sha256(src.read_bytes()).hexdigest()!="9755766e6838a4d0dcda484fed051e8ee8d6126388ca35b76d659619018d50f7":
  raise AssertionError("unexpected revised witness source")
 ns=vars(target)
 I="11111111-1111-1111-1111-111111111111";J="22222222-2222-2222-2222-222222222222"
@@ -42,12 +42,25 @@ t=list(range(60,141));t[10],t[11]=t[11],t[10];run(fixture(ticks=t),False,"POWER_
 run(fixture(end=11.3),False,"POWERED_ENDPOINT")
 run(fixture(ctrl=36.3),False,"CONTROL_DRIFT")
 rows=fixture();rows.append("joined the game");run(rows,False,"PLAYER_INTERFERENCE")
-rows=fixture();rows.remove(ns["SETUP_OK"][1]);run(rows,False,"STAGE_MARKERS_INVALID")
-rows=fixture();rows[3]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=1 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
-rows=fixture();rows[3]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=0000 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
+for marker in ns["SETUP_OK"][1:5]:
+ rows=fixture();rows.remove(marker);run(rows,False,"STAGE_MARKERS_INVALID")
+ rows=fixture();rows.insert(rows.index(marker),marker);run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();i=rows.index(ns["SETUP_OK"][1]);j=rows.index(ns["SETUP_OK"][2]);rows[i],rows[j]=rows[j],rows[i];run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();rows[rows.index(ns["SETUP_OK"][-2])]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=1 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();rows[rows.index(ns["SETUP_OK"][-2])]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=0000 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
 rows=fixture();rows.append("TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=ACCESS")
 assert "DIAGNOSTIC_ONLY TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=ACCESS" in run(rows,False,"UNEXPECTED_OR_MALFORMED_MARKER")
 rows=fixture();rows.append("TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=RAW_PRIVATE_SENTINEL")
 assert "RAW_PRIVATE_SENTINEL" not in run(rows,False,"UNEXPECTED_OR_MALFORMED_MARKER")
-print("Ground289 parser fixture: 13 cases passed (not runtime)")
+for step,cause in [
+ ("CONTAINER_CLASS_LOAD","NO_CLASS_DEF"),
+ ("CONTAINER_HANDLE_RESOLVE","INACCESSIBLE_OBJECT"),
+ ("CONTAINER_HANDLE_RESOLVE","ILLEGAL_ARGUMENT"),
+ ("CONTAINER_INVOKE","WRONG_METHOD_TYPE"),
+ ("CONTAINER_INVOKE","LINKAGE"),
+ ("CONTAINER_IDENTITY","GUARD_OR_OTHER")]:
+ marker=f"TLC_GROUND289_SETUP_REFUSED step={step} cause={cause}"
+ rows=fixture();rows.append(marker)
+ assert "DIAGNOSTIC_ONLY "+marker in run(rows,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+print("Ground289 parser fixture: 27 cases passed (not runtime)")
 

@@ -1,5 +1,8 @@
 package fr.tlc.lab;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -43,6 +46,7 @@ public final class Ground289ReferenceTests {
 
     private record Rig(Object body, UUID id, BlockPos anchor, BlockPos center,
                        List<ItemStack> tires, DataComponentType<?> component) {}
+    private record ContainerAccess(Object receiver, MethodHandle loaded, MethodHandle occupancy) {}
     private record Drive(double burn, double generated, double driven) {}
     private record Pose(double x, double y, double z) {
         double horizontalFrom(Pose start) { return Math.hypot(x - start.x, z - start.z); }
@@ -53,16 +57,31 @@ public final class Ground289ReferenceTests {
             throws ReflectiveOperationException {
         helper.assertTrue(helper.getLevel().players().isEmpty(), "no player permitted before fixture placement");
         System.out.println("TLC_GROUND289_STAGE PRECONTAINER");
-        Object container;
+        ContainerAccess container;
         BlockPos pad;
-        String setup = "CONTAINER_LOOKUP";
+        String setup = "CONTAINER_CLASS_LOAD";
         try {
-            container = Class.forName(SABLE + "api.sublevel.SubLevelContainer")
-                    .getMethod("getContainer", ServerLevel.class).invoke(null, helper.getLevel());
-            if (container == null) {
+            Class<?> base = Class.forName(SABLE + "api.sublevel.SubLevelContainer");
+            Class<?> server = Class.forName(SABLE + "api.sublevel.ServerSubLevelContainer");
+            System.out.println("TLC_GROUND289_STAGE CONTAINER_CLASS_LOAD_OK");
+            setup = "CONTAINER_HANDLE_RESOLVE";
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            MethodHandle get = lookup.findStatic(base, "getContainer", MethodType.methodType(server, ServerLevel.class));
+            MethodHandle loads = lookup.findVirtual(base, "getAllSubLevels", MethodType.methodType(List.class));
+            MethodHandle occupancy = lookup.findVirtual(base, "getOccupancy", MethodType.methodType(BitSet.class));
+            MethodHandle level = lookup.findVirtual(server, "getLevel", MethodType.methodType(ServerLevel.class));
+            System.out.println("TLC_GROUND289_STAGE CONTAINER_HANDLE_RESOLVE_OK");
+            setup = "CONTAINER_INVOKE";
+            Object receiver = get.invoke(helper.getLevel());
+            System.out.println("TLC_GROUND289_STAGE CONTAINER_INVOKE_OK");
+            if (receiver == null) {
                 setup = "NULL_CONTAINER";
                 helper.assertTrue(false, "traction inconclusive: dimension must be fresh with no occupied Sable plots");
             }
+            setup = "CONTAINER_IDENTITY";
+            helper.assertTrue(server.isInstance(receiver) && level.invoke(receiver) == helper.getLevel(),
+                    "traction inconclusive: container is not the exact server dimension");
+            container = new ContainerAccess(receiver, loads, occupancy);
             System.out.println("TLC_GROUND289_STAGE CONTAINER_LOOKUP_OK");
             setup = "CONTAINER_LOADS";
             int live = loaded(container).size();
@@ -76,9 +95,12 @@ public final class Ground289ReferenceTests {
             setup = "ORIGIN_CONTROLLER";
             pad = PadTests.templateOrigin(helper);
             System.out.println("TLC_GROUND289_STAGE ORIGIN_CONTROLLER_OK");
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            System.out.printf(Locale.ROOT,"TLC_GROUND289_SETUP_REFUSED step=%s cause=%s%n",setup,setupCause(failure));
-            throw failure;
+        } catch (Throwable failure) {
+            if (failure instanceof VirtualMachineError fatal) throw fatal;
+            if (failure instanceof ThreadDeath fatal) throw fatal;
+            String category = setupCause(failure);
+            System.out.printf(Locale.ROOT,"TLC_GROUND289_SETUP_REFUSED step=%s cause=%s%n",setup,category);
+            throw new IllegalStateException("Pinned container setup refused: " + setup + "/" + category);
         }
         System.out.println("TLC_GROUND289_STAGE BUILD_PAIR");
         Rig powered = assemble(helper, pad.offset(10, 1, 10));
@@ -227,15 +249,33 @@ public final class Ground289ReferenceTests {
         return new Rig(body, id, anchor, center, List.copyOf(tires), component);
     }
 
-    private static List<?> loaded(Object container) {
-        return (List<?>) call(container, "getAllSubLevels");
+    private static final class ContainerAccessFailure extends IllegalStateException {
+        private final String category;
+        ContainerAccessFailure(String category) {
+            super("Pinned container accessor refused: " + category);
+            this.category = category;
+        }
     }
 
-    private static int occupied(Object container) {
-        return ((BitSet) call(container, "getOccupancy")).cardinality();
+    private static Object invokeContainer(MethodHandle handle, Object receiver) {
+        try {
+            return handle.invoke(receiver);
+        } catch (Throwable failure) {
+            if (failure instanceof VirtualMachineError fatal) throw fatal;
+            if (failure instanceof ThreadDeath fatal) throw fatal;
+            throw new ContainerAccessFailure(setupCause(failure));
+        }
     }
 
-    private static void assertPair(GameTestHelper helper, Object container, Rig powered, Rig control) {
+    private static List<?> loaded(ContainerAccess container) {
+        return (List<?>) invokeContainer(container.loaded, container.receiver);
+    }
+
+    private static int occupied(ContainerAccess container) {
+        return ((BitSet) invokeContainer(container.occupancy, container.receiver)).cardinality();
+    }
+
+    private static void assertPair(GameTestHelper helper, ContainerAccess container, Rig powered, Rig control) {
         List<?> rigs = loaded(container);
         helper.assertTrue(occupied(container) == 2 && rigs.size() == 2
                         && rigs.stream().anyMatch(x -> x == powered.body)
@@ -346,6 +386,11 @@ public final class Ground289ReferenceTests {
     private static String setupCause(Throwable failure) {
         Throwable cause = failure;
         for (int i=0;i<5 && cause!=null;i++,cause=cause.getCause()) {
+            if(cause instanceof ContainerAccessFailure wrapped)return wrapped.category;
+            if(cause instanceof java.lang.invoke.WrongMethodTypeException)return "WRONG_METHOD_TYPE";
+            if(cause instanceof java.lang.reflect.InaccessibleObjectException)return "INACCESSIBLE_OBJECT";
+            if(cause instanceof IllegalArgumentException)return "ILLEGAL_ARGUMENT";
+            if(cause instanceof NoClassDefFoundError)return "NO_CLASS_DEF";
             if(cause instanceof NoSuchMethodException)return "NO_METHOD";
             if(cause instanceof IllegalAccessException || cause instanceof SecurityException)return "ACCESS";
             if(cause instanceof java.lang.reflect.InvocationTargetException)return "INVOCATION";
