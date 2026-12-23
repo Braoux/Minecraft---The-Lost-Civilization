@@ -58,4 +58,10 @@ class Tests(unittest.TestCase):
     g.smoke_dispose_failed()
     self.assertFalse(any(c.args[0][1] in ('rm','volume') for c in command.call_args_list))
     output.assert_called_once_with('TLC_GROUND_SMOKE_DISPOSAL result=refused',flush=True)
+ def test_idle_witness_exact(self):
+  r="TLC_GROUND_PLAYER_IDLE_DIAG step=linear reason=linear_speed attempts=241 streak=0 max_streak=19 linear_mm_s=51 angular_millirad_s=-1 horizontal_mm=999999 vertical_mm=0 angle_millirad=10";summary="host_refusal=idle ready=0"
+  self.assertEqual(g.idle_witness("[Server thread/INFO] [STDOUT/]: [fr.tlc:53]: "+r,summary),r)
+  for raw in (r+"\n"+r,r.replace("attempts=241","attempts=242"),r.replace("linear_mm_s=51","linear_mm_s=-2"),r.replace("step=linear","step=/private"),r.replace("horizontal_mm=999999","horizontal_mm=1000000")):
+   self.assertIsNone(g.idle_witness(raw,summary))
+  self.assertIsNone(g.idle_witness(r,"host_refusal=initialize ready=0"))
 if __name__=="__main__":unittest.main()

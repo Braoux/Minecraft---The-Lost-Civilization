@@ -8,15 +8,16 @@ DERIVE=REPO/'tests/ground-player-mode/derive_seed_receipt.py'
 DERIVE_SHA='a1912f0b4c7814cbfca1b85e8298d0d932654869232d914760f05c1599e1b8fa'
 LAUNCHER=REPO/'lab/playable/ground289/ground-launch.py'
 INDEX=LAUNCHER.with_name('GROUND-INPUTS.json')
-LAUNCHER_SHA='4945f2f6dbf23d9a020d42259478511f92edecf5b47e0eda3e2bf99e5206737b'
+LAUNCHER_SHA='aded17a8b039164a2842e6f037e5d0d7e29a85e6c76806fa3ce52ce0aa35f2e6'
 INDEX_SHA='185c5c3643ce4fda984784795d16ad2779ed14ea8c5d765ff22de19b42ec4816'
 SEED_SHA='7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0'
 RECEIPT_SHA='73fc2cd4712683f94d0874b18c7b76230b204caf898c2503057f663c44ab3326'
 CORE_PACK_SHA='bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e'
-SOURCE_SHA='37a31c9c6cc260da05fc64366f634c5bdcae1a2ffac00ffd8f5ad4c78e4c84bf'
-ACTIVATED_SHA='a49154881ef349c9eaf2205e7bfe5d8de587db7a3841dd14ef9678f149bcef92'
+SOURCE_SHA='5bba6e809c49b0506c4cd95d50ed0bbcd9a33bc18843a695b84f7c0e5159a6c9'
+ACTIVATED_SHA='6fa7d778ad93019ae37f6c6db940ccbccf39f05434c8023ad509a3ab24122b95'
 SUCCESS='TLC_GROUND_DOCKER_CLOSED_PASS players=0 published_ports=0 release=0 cleanup=1'
 BOOT_DIAG=re.compile(r'TLC_GROUND_BOOT_DIAG step=(?:not_started|start_call|start_returned|inspect|logs|native_marker|wait|ready_observed) state=(?:unknown|running|exited|dead|oom|restarting) exit=(?:unknown|zero|nonzero) pid=(?:unknown|zero|positive) log=(?:(?:unavailable|oversize)|bounded host_refusal=(?:scope_or_seed_receipt|initialize|idle|none|ambiguous) ready=[0-2] done=[01] stop=[0-2] save=[0-2] join=[01] categories=(?:none|(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)(?:,(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)){0,11}))')
+IDLE_DIAG=re.compile(r'TLC_GROUND_PLAYER_IDLE_DIAG step=(?:scope|body|brake|bounds|handle|linear|angular|pose|sample|people|ready_body|ready_signs|ready_chest|ready_spawn|ready_marker) reason=(?:unknown|abi|brake|bounds|nonfinite|linear_speed|angular_speed|first_sample|orientation_drift|horizontal_drift|vertical_drift|stable|people) attempts=(?:0|[1-9][0-9]?|1[0-9]{2}|2[0-3][0-9]|24[01]) streak=(?:[0-9]|1[0-9]|20) max_streak=(?:[0-9]|1[0-9]|20) linear_mm_s=(?:-1|0|[1-9][0-9]{0,5}) angular_millirad_s=(?:-1|0|[1-9][0-9]{0,5}) horizontal_mm=(?:-1|0|[1-9][0-9]{0,5}) vertical_mm=(?:-1|0|[1-9][0-9]{0,5}) angle_millirad=(?:-1|0|[1-9][0-9]{0,5})')
 DISPOSAL=re.compile(r'TLC_GROUND_SMOKE_DISPOSAL result=(?:pass|refused)')
 STAGE='guard'
 def need(v):
@@ -74,7 +75,7 @@ def capture_launcher(path,env,seconds=1100):
     lines=bytes(data).decode('utf-8','strict').splitlines()
     if rc!=0:
         known={'guard','local_engine','sealed_artifacts','image_guard','prefetch','verified_root','create','boot','closed_stop'}
-        for pattern in (BOOT_DIAG,DISPOSAL):
+        for pattern in (BOOT_DIAG,IDLE_DIAG,DISPOSAL):
             found=[l for l in lines if pattern.fullmatch(l)]
             if len(found)==1:print(found[0],flush=True)
         for l in lines:

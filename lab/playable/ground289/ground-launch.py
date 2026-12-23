@@ -511,6 +511,15 @@ def boot_fields(state,raw,step):
     joined=int(any(re.search(r'joined the game|logged in with entity id',l,re.I) for l in lines))
     cats=','.join(k for k,v in BOOT_ERRORS.items() if v in raw) or 'none'
     return f"step={step} state={st} exit={ec} pid={pid} log=bounded host_refusal={refusal} ready={ready_count} done={done} stop={stop_count} save={save_count} join={joined} categories={cats}"
+IDLE_DIAG=re.compile(r'TLC_GROUND_PLAYER_IDLE_DIAG step=(?:scope|body|brake|bounds|handle|linear|angular|pose|sample|people|ready_body|ready_signs|ready_chest|ready_spawn|ready_marker) reason=(?:unknown|abi|brake|bounds|nonfinite|linear_speed|angular_speed|first_sample|orientation_drift|horizontal_drift|vertical_drift|stable|people) attempts=(?:0|[1-9][0-9]?|1[0-9]{2}|2[0-3][0-9]|24[01]) streak=(?:[0-9]|1[0-9]|20) max_streak=(?:[0-9]|1[0-9]|20) linear_mm_s=(?:-1|0|[1-9][0-9]{0,5}) angular_millirad_s=(?:-1|0|[1-9][0-9]{0,5}) horizontal_mm=(?:-1|0|[1-9][0-9]{0,5}) vertical_mm=(?:-1|0|[1-9][0-9]{0,5}) angle_millirad=(?:-1|0|[1-9][0-9]{0,5})')
+def idle_witness(raw,summary):
+    # Only one exact native witness in the actual idle-refusal branch.
+    if raw is None or 'host_refusal=idle ' not in summary or len(raw.encode('utf-8','replace'))>8<<20:return None
+    mentions=[l for l in raw.splitlines() if 'TLC_GROUND_PLAYER_IDLE_DIAG' in l]
+    if len(mentions)!=1:return None
+    l=mentions[0].strip();m=IDLE_DIAG.fullmatch(l)
+    if not m and ']: ' in l:m=IDLE_DIAG.fullmatch(l.rsplit(']: ',1)[1])
+    return m[0] if m else None
 def boot_diagnostic(cid):
     state=None;raw=None
     try:
@@ -520,7 +529,10 @@ def boot_diagnostic(cid):
         p=run(["docker","logs","--tail","1200",cid],timeout=30)
         raw=p.stdout+"\n"+p.stderr
     except Exception:pass
-    print("TLC_GROUND_BOOT_DIAG "+boot_fields(state,raw,BOOT_STEP),flush=True)
+    summary=boot_fields(state,raw,BOOT_STEP)
+    print("TLC_GROUND_BOOT_DIAG "+summary,flush=True)
+    witness=idle_witness(raw,summary)
+    if witness is not None:print(witness,flush=True)
 def smoke_dispose_failed():
     # Only a volume created explicitly in the current hosted smoke branch.
     # This never runs for player mode. If ownership/stop cannot be proven,

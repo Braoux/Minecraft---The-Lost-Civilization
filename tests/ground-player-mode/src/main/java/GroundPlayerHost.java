@@ -44,6 +44,17 @@ public final class GroundPlayerHost {
     private String archivePin;
     private long confirmUntil;
     private int idleTicks,startupTicks,smokeTicks;
+    private String idleStep="scope",idleReason="unknown";
+    private int idleAttempts,maxIdleStreak,linearMm=-1,angularMilli=-1,horizontalMm=-1,verticalMm=-1,angleMilli=-1;
+    private static int metric(double value){
+        return Double.isFinite(value)&&value>=0?(int)Math.min(999999,Math.round(value*1000)):-1;
+    }
+    private void idleDiagnostic(){
+        System.out.println("TLC_GROUND_PLAYER_IDLE_DIAG step="+idleStep+" reason="+idleReason
+            +" attempts="+Math.min(idleAttempts,241)+" streak="+Math.min(idleTicks,20)+" max_streak="+Math.min(maxIdleStreak,20)
+            +" linear_mm_s="+linearMm+" angular_millirad_s="+angularMilli
+            +" horizontal_mm="+horizontalMm+" vertical_mm="+verticalMm+" angle_millirad="+angleMilli);
+    }
     private final boolean smoke="smoke".equals(System.getProperty(P+"mode"));
     private boolean scoped,initialized;
     private double[] priorPosition,priorOrientation;
@@ -171,30 +182,42 @@ public final class GroundPlayerHost {
         return true;
     }
     private boolean idle()throws ReflectiveOperationException{
-        Object b=body();BlockPos o=center(b);
+        idleAttempts=Math.min(241,idleAttempts+1);
+        linearMm=angularMilli=horizontalMm=verticalMm=angleMilli=-1;
+        idleReason="abi";idleStep="body";Object b=body();BlockPos o=center(b);
+        idleStep="brake";
         for(int x:new int[]{0,2})for(int z:new int[]{-2,2})
-            if(level.getSignal(o.offset(x,1,z),Direction.UP)!=15)return false;
-        Object box=call(b,"boundingBox");
+            if(level.getSignal(o.offset(x,1,z),Direction.UP)!=15){idleReason="brake";return false;}
+        idleStep="bounds";Object box=call(b,"boundingBox");
         double minX=number(box,"minX"),maxX=number(box,"maxX"),minY=number(box,"minY"),maxY=number(box,"maxY"),
             minZ=number(box,"minZ"),maxZ=number(box,"maxZ");
-        for(double n:new double[]{minX,maxX,minY,maxY,minZ,maxZ})need(Double.isFinite(n));
+        for(double n:new double[]{minX,maxX,minY,maxY,minZ,maxZ})if(!Double.isFinite(n)){idleReason="nonfinite";return false;}
         if(minX< -16||maxX>16||minZ< -46||maxZ>46||minY< -60||maxY> -49
-           ||minX>=maxX||minY>=maxY||minZ>=maxZ||maxX-minX>12||maxY-minY>12||maxZ-minZ>12)return false;
-        Class<?> handleType=Class.forName("dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle");
+           ||minX>=maxX||minY>=maxY||minZ>=maxZ||maxX-minX>12||maxY-minY>12||maxZ-minZ>12){idleReason="bounds";return false;}
+        idleStep="handle";Class<?> handleType=Class.forName("dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle");
         Object h=handleType.getMethod("of",Class.forName("dev.ryanhcode.sable.sublevel.ServerSubLevel")).invoke(null,b);
-        need(h!=null&&Boolean.TRUE.equals(call(h,"isValid")));
-        Class<?> vect=Class.forName("org.joml.Vector3d");
+        need(h!=null&&Boolean.TRUE.equals(handleType.getMethod("isValid").invoke(h)));
+        idleStep="linear";Class<?> vect=Class.forName("org.joml.Vector3d");
         Object v=handleType.getMethod("getLinearVelocity",vect).invoke(h,vect.getConstructor().newInstance());
-        double speed2=0;for(String axis:List.of("x","y","z")){double n=number(v,axis);need(Double.isFinite(n));speed2+=n*n;}
-        Object w=handleType.getMethod("getAngularVelocity",vect).invoke(h,vect.getConstructor().newInstance());
-        double omega2=0;for(String axis:List.of("x","y","z")){double n=number(w,axis);need(Double.isFinite(n));omega2+=n*n;}
-        Object pose=call(b,"logicalPose"), p=call(pose,"position"), q=call(pose,"orientation");
+        double speed2=0;for(String axis:List.of("x","y","z")){double n=number(v,axis);if(!Double.isFinite(n)){idleReason="nonfinite";return false;}speed2+=n*n;}
+        linearMm=metric(Math.sqrt(speed2));
+        idleStep="angular";Object w=handleType.getMethod("getAngularVelocity",vect).invoke(h,vect.getConstructor().newInstance());
+        double omega2=0;for(String axis:List.of("x","y","z")){double n=number(w,axis);if(!Double.isFinite(n)){idleReason="nonfinite";return false;}omega2+=n*n;}
+        angularMilli=metric(Math.sqrt(omega2));
+        idleStep="pose";Object pose=call(b,"logicalPose"), p=call(pose,"position"), q=call(pose,"orientation");
         double[] pos={number(p,"x"),number(p,"y"),number(p,"z")};
         double[] quat={number(q,"x"),number(q,"y"),number(q,"z"),number(q,"w")};
-        boolean stable=GroundIdle.stable(speed2,omega2,priorPosition,pos,priorOrientation,quat);
+        if(GroundIdle.finite(priorPosition,3)&&GroundIdle.finite(pos,3)){
+            horizontalMm=metric(Math.hypot(pos[0]-priorPosition[0],pos[2]-priorPosition[2]));
+            verticalMm=metric(Math.abs(pos[1]-priorPosition[1]));
+        }
+        angleMilli=metric(GroundIdle.angle(priorOrientation,quat));
+        idleStep="sample";idleReason=GroundIdle.reason(speed2,omega2,priorPosition,pos,priorOrientation,quat);
         priorPosition=pos;
         priorOrientation=GroundIdle.normalize(quat);
-        return stable&&safePeople();
+        if(!idleReason.equals("stable"))return false;
+        idleStep="people";if(!safePeople()){idleReason="people";return false;}
+        return true;
     }
     private void tick(ServerTickEvent.Post e){
         if(stopping||!scoped)return;
@@ -205,20 +228,21 @@ public final class GroundPlayerHost {
             return;
         }
         try{
-            scope();
+            idleStep="scope";idleReason="abi";scope();
             if(idle())idleTicks=Math.min(20,idleTicks+1);else{idleTicks=0;pending=null;}
+            maxIdleStreak=Math.max(maxIdleStreak,idleTicks);
             if(pending!=null&&(server.getPlayerList().getPlayer(pending)==null||System.nanoTime()>confirmUntil))pending=null;
             if(!ready){
                 if(idleTicks>=20){
-                    GroundWitness.verify(level,center(body()));
-                    exactSign(GUIDE,"CHARBON AU COFFRE","Frein serre","Monte au siege","Charge 1 charbon");
+                    idleStep="ready_body";idleReason="abi";GroundWitness.verify(level,center(body()));
+                    idleStep="ready_signs";exactSign(GUIDE,"CHARBON AU COFFRE","Frein serre","Monte au siege","Charge 1 charbon");
                     exactSign(RESET,"RESET VEHICULE","Freine puis sors","Accroupi + clic","Confirme 2e clic");
-                    var be=level.getBlockEntity(CHEST);need(be instanceof ChestBlockEntity);
+                    idleStep="ready_chest";var be=level.getBlockEntity(CHEST);need(be instanceof ChestBlockEntity);
                     var chest=(ChestBlockEntity)be;
                     need(ItemStack.matches(chest.getItem(0),new ItemStack(Items.COAL,8)));
                     for(int i=1;i<chest.getContainerSize();i++)need(chest.getItem(i).isEmpty());
-                    need(level.getSharedSpawnPos().equals(new BlockPos(20,-58,32)));
-                    Files.createFile(control.resolve("player-init.ready"));
+                    idleStep="ready_spawn";need(level.getSharedSpawnPos().equals(new BlockPos(20,-58,32)));
+                    idleStep="ready_marker";Files.createFile(control.resolve("player-init.ready"));
                     if(smoke){
                         Files.createFile(control.resolve("closed-smoke.ready"));
                         stopping=true;
@@ -232,8 +256,9 @@ public final class GroundPlayerHost {
                     throw new IllegalStateException("idle startup refused");
                 }
             }
-        }catch(Exception ex){idleTicks=0;pending=null;priorPosition=null;priorOrientation=null;
-            if(!ready){stopping=true;System.out.println("TLC_GROUND_PLAYER_HOST refused stage=idle");server.halt(false);}
+        }catch(Exception ex){
+            if(!ready){idleDiagnostic();stopping=true;System.out.println("TLC_GROUND_PLAYER_HOST refused stage=idle");server.halt(false);}
+            idleTicks=0;pending=null;priorPosition=null;priorOrientation=null;
         }
     }
     private void click(PlayerInteractEvent.RightClickBlock e){

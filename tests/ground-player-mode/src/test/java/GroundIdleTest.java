@@ -11,6 +11,10 @@ public final class GroundIdleTest {
         need(!GroundIdle.stable(0,0,P,P,Q,new double[]{0,0,0,2}));
         need(!GroundIdle.stable(0,0,P,new double[]{.03,-56,0},Q,Q));
         need(!GroundIdle.stable(0,0,P,new double[]{0,Double.NaN,0},Q,Q));
-        System.out.println("8 exact idle assertions passed");
+        need(GroundIdle.reason(.003,0,P,P,Q,Q).equals("linear_speed"));
+        need(GroundIdle.reason(0,.003,P,P,Q,Q).equals("angular_speed"));
+        need(GroundIdle.reason(0,0,P,P,null,Q).equals("first_sample"));
+        need(GroundIdle.reason(0,0,P,P,Q,new double[]{0,Math.sin(.02),0,Math.cos(.02)}).equals("orientation_drift"));
+        System.out.println("12 exact idle assertions passed");
     }
 }
