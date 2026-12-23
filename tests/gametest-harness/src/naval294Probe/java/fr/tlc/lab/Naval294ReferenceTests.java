@@ -123,7 +123,7 @@ public final class Naval294ReferenceTests {
                                     "no-input pose did not settle");
                         }
                         if(tick==END){
-                            check(h,after);
+                            checkEnd(h,after,hull,water,solid,p,initial,steady[0],origin,samples[0]);
                             h.assertTrue(samples[0]==END-START+1 && initial.y-p.y>=1.5
                                             && p.y>=origin.getY()-1 && p.y<=origin.getY()+1.5,
                                     "inconclusive: no settled surface-band descent observed");
@@ -175,6 +175,29 @@ public final class Naval294ReferenceTests {
     }
     private static void check(GameTestHelper h,Map<BlockPos,BlockState> states) {
         for(var e:states.entrySet())h.assertTrue(h.getLevel().getBlockState(e.getKey()).equals(e.getValue()),"exact fixture state differs");
+    }
+    // Diagnostic-only replacement for the exact final guard read. Identical ordered
+    // state equality and assertion; emit one bounded first-failure category, no coordinates.
+    private static void checkEnd(GameTestHelper h,Map<BlockPos,BlockState> states,
+                                 Map<BlockPos,BlockState> hull,Map<BlockPos,BlockState> water,
+                                 Map<BlockPos,BlockState> solid,Pose p,Pose initial,Pose steady,
+                                 BlockPos origin,int samples) {
+        for(var e:states.entrySet()) {
+            var observed=h.getLevel().getBlockState(e.getKey());
+            boolean equal=observed.equals(e.getValue());
+            if(!equal) {
+                String role=hull.containsKey(e.getKey()) ? "HULL_SOURCE_AIR"
+                        : water.containsKey(e.getKey()) ? "WATER"
+                        : solid.containsKey(e.getKey()) ? "SOLID" : "GUARD_AIR";
+                String actual=observed.isAir() ? "AIR" : observed.is(Blocks.WATER)
+                        ? (observed.getFluidState().isSource() ? "WATER_SOURCE" : "WATER_FLOW") : "OTHER";
+                System.out.printf(java.util.Locale.ROOT,
+                        "TLC_NAVAL294_FINAL_GUARD_REFUSED tick=200 samples=%d role=%s observed=%s relative_y=%.4f drop=%.4f horizontal_drift=%.4f vertical_drift=%.4f%n",
+                        samples,role,actual,p.y-origin.getY(),initial.y-p.y,
+                        p.horizontal(steady),Math.abs(p.y-steady.y));
+            }
+            h.assertTrue(equal,"exact fixture state differs");
+        }
     }
     private static void checkRig(GameTestHelper h,ContainerAccess container,Object rig,UUID id,BlockPos anchor,BlockPos center,Map<BlockPos,BlockState> hull){
         h.assertTrue(loaded(container).size()==1 && loaded(container).get(0)==rig && occupied(container)==1

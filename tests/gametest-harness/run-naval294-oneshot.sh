@@ -22,11 +22,11 @@ source="$scratch/mod-input"
 mkdir "$source" "$scratch/home" "$scratch/tmp"
 export TMPDIR="$scratch/tmp" HOME="$scratch/home" JAVA_HOME="$JAVA_HOME_21_X64" GRADLE_USER_HOME="$scratch/gradle-home"
 export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
-# Exact revised #320 active diagnostic source. Never execute wet/dry clearance
+# Exact revised final guard diagnostic source. Never execute wet/dry clearance
 # source set, other probes, private content or a changed fixture.
 (
  cd "$scratch"
- echo "1347bcf5270ade8f25a78601b4983c3151e82cb45944399c3960bcac287f1d89  tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java" | sha256sum -c
+ echo "fdf9943d766af86afc1557d4ab14a4e1f3eec6bb60fa8c00ba176d90636d613f  tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java" | sha256sum -c
  echo "fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f  lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json" | sha256sum -c
  echo "9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java" | sha256sum -c
  echo "83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json" | sha256sum -c

@@ -48,7 +48,16 @@ def exercise(ns,abi,core,optional,javasrc):
   out=run(rows+[mark],False);assert "DIAGNOSTIC_ONLY "+mark in out
  mark=f"{ns['PREFIX']}SETUP_REFUSED step=CONTAINER_LOADS cause=RAW_PRIVATE_SENTINEL"
  out=run(rows+[mark],False,"UNEXPECTED_OR_MALFORMED_MARKER");assert 'RAW_PRIVATE_SENTINEL' not in out
- assert hashlib.sha256(javasrc).hexdigest()=="1347bcf5270ade8f25a78601b4983c3151e82cb45944399c3960bcac287f1d89"
+ # Final guard diagnostic is failure-only, one fixed shape and no raw data.
+ mark=ns['PREFIX']+'FINAL_GUARD_REFUSED tick=200 samples=81 role=WATER observed=WATER_FLOW relative_y=0.1000 drop=3.7909 horizontal_drift=0.0100 vertical_drift=0.0200'
+ fail=rows[:-2]+[mark,'exact fixture state differs','1 required test failed']
+ out=run(fail,False,'GAME_OR_LAUNCH_FAILED',rc=1)
+ assert 'DIAGNOSTIC_ONLY '+mark in out and 'REAL_RESULT=' not in out
+ out=run(rows[:-1]+[mark,rows[-1]],False,'MARKER_COUNT');assert 'REAL_RESULT=' not in out
+ for badmark in [mark.replace('role=WATER','role=RAW_PRIVATE_SENTINEL'),mark.replace('observed=WATER_FLOW','observed=RAW_PRIVATE_SENTINEL'),mark+' RAW_PRIVATE_SENTINEL=1,2,3',mark.replace('relative_y=0.1000','relative_y=NaN'),mark.replace('tick=200','tick=199'),mark.replace('samples=81','samples=80')]:
+  out=run(rows[:-2]+[badmark],False,'GAME_OR_LAUNCH_FAILED',rc=1)
+  assert 'DIAGNOSTIC_ONLY '+badmark not in out and 'RAW_PRIVATE_SENTINEL' not in out
+ assert hashlib.sha256(javasrc).hexdigest()=="fdf9943d766af86afc1557d4ab14a4e1f3eec6bb60fa8c00ba176d90636d613f"
  # No-argument exact engine ABI accepted; float-only aliases refused.
  checks=abi["CHECKS"]["com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"]
  expected=["public net.minecraft.world.SimpleContainer getFuelSlot();","public boolean hasDriver();","public boolean hasFuel();","public float getThrottle();","public float getSteer();"]
