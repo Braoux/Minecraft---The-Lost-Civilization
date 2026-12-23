@@ -33,6 +33,22 @@ SMOKE_READY="TLC_RAIL_PLAYER_HOST_SMOKE_READY"
 SMOKE_PASS="TLC_RAIL_PLAYER_HOST_SMOKE_PASS"
 CAP=256<<20
 class Refused(ValueError):pass
+DIAG_STAGES=frozenset(["entry","A_HOST_GUARD","A_PACK_CHECK","A_PREFETCH","A_COMPILE","A_CREATE_SOURCE","A_NATIVE","A_POST_MOD_PINS","A_POST_LIBRARY_PINS","A_POST_ORIGINAL_DIGEST","A_POST_PARSE","A_POST_PAYLOAD","A_POST_REREAD","OUTPUT_GUARD","B_HOST_BUILD","B_CLONE_SETUP","B_NATIVE","B_POST_PINS","B_RELEASE_GATE","B_ARCHIVE"])
+DIAG_STAGE="entry"
+def phase(label):
+ global DIAG_STAGE
+ if type(label) is not str or label not in DIAG_STAGES:raise Refused("GUARD_REFUSED")
+ DIAG_STAGE=label
+ # Only source-defined fixed stage literals; never paths, raw logs or identifiers.
+ print("TLC_RAIL318_STAGE "+label,flush=True)
+def unknown_world_reason(rel):
+ # Classification only: the allowlist decision stays exactly the same.
+ root=rel.split("/",1)[0]
+ return {"data":"WORLD_UNKNOWN_DATA","serverconfig":"WORLD_UNKNOWN_SERVERCONFIG",
+         "dimensions":"WORLD_UNKNOWN_DIMENSION","DIM-1":"WORLD_UNKNOWN_NETHER",
+         "DIM1":"WORLD_UNKNOWN_END","datapacks":"WORLD_UNKNOWN_DATAPACK",
+         "region":"WORLD_UNKNOWN_REGION","entities":"WORLD_UNKNOWN_ENTITY",
+         "poi":"WORLD_UNKNOWN_POI","sublevels":"WORLD_UNKNOWN_SUBLEVELS"}.get(root,"WORLD_UNKNOWN_OTHER")
 def need(v,reason="GUARD_REFUSED"):
  if not v:raise Refused(reason)
 def sha(b):return hashlib.sha256(b).hexdigest()
@@ -129,7 +145,7 @@ def collect_world(world):
  out={};fold=set();total=0
  for p,st in bounded_world_walk(world):
   rel=p.relative_to(world).as_posix()
-  need(world_allowed(rel),"WORLD_PATH_UNAPPROVED")
+  need(world_allowed(rel),unknown_world_reason(rel))
   need(rel.casefold() not in fold,"WORLD_CASE_COLLISION");fold.add(rel.casefold())
   raw=secure_read(p,MAX_WORLD_FILE);total+=len(raw);need(total<=CAP,"WORLD_SIZE")
   if rel.endswith(".toml"):
@@ -189,22 +205,26 @@ def verify_core(root):
   raw=secure_read(root/name);need(len(raw)==size and hashlib.sha1(raw).hexdigest()==h1 and hashlib.sha512(raw).hexdigest()==h512 and sha(raw)==h256,"CORE_HASH")
 def stage_a_from_pinned_runner(source_dir,lab,java):
  # Sole orchestration path, no CLI taking arbitrary raw logs as proof.
+ phase("A_HOST_GUARD")
  need(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted" and os.environ.get("GITHUB_REPOSITORY")=="Braoux/Minecraft---The-Lost-Civilization" and os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("TLC_RAIL318_ARMED")=="yes" and os.getuid()!=0,"HOSTED_GUARD")
  need(lab.is_absolute() and lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()),"LAB_SCOPE")
  p=source_dir/"tests/rail-station-native/run.py";j=p.with_name("RailStationNativeProof.java")
  need(sha(secure_read(p))==PROOF_RUNNER and sha(secure_read(j))==PROOF_JAVA,"SOURCE_PIN")
  spec=importlib.util.spec_from_file_location("exact_proof_317",p);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+ phase("A_PACK_CHECK")
  (lab/"home").mkdir();mod.pack_ok(mod.PACK)
- d,mods=mod.prefetch(lab,java);verify_core(mods);proof=mod.build(lab,java,d)
- lib=mod.index(d/"libraries",900<<20)
+ phase("A_PREFETCH");d,mods=mod.prefetch(lab,java);verify_core(mods)
+ phase("A_COMPILE");proof=mod.build(lab,java,d)
+ phase("A_CREATE_SOURCE");lib=mod.index(d/"libraries",900<<20)
  src,nonce,pins=mod.mk(lab,d,mods,proof)
  need(mod.index(src/"libraries",900<<20)==lib,"LIBRARY_COPY")
- mod.run(src,nonce,java) # returns only after exact #317 strict parser and rc=0
- mod.verified(pins);need(mod.index(src/"libraries",900<<20)==lib,"LIBRARY_CHANGED")
- mod.digest(src);mod.pack_ok(mod.PACK)
- ident=parse_proof(secure_read(src/"proof-private.log",8<<20),0,False)
- payload=source_payload(src,nonce);full=manifest_hashes(collect_world(src/WORLD))
- need(source_payload(src,nonce)==payload and manifest_hashes(collect_world(src/WORLD))==full,"SOURCE_CHANGED")
+ phase("A_NATIVE");mod.run(src,nonce,java) # returns only after exact #317 strict parser and rc=0
+ phase("A_POST_MOD_PINS");mod.verified(pins)
+ phase("A_POST_LIBRARY_PINS");need(mod.index(src/"libraries",900<<20)==lib,"LIBRARY_CHANGED")
+ phase("A_POST_ORIGINAL_DIGEST");mod.digest(src);mod.pack_ok(mod.PACK)
+ phase("A_POST_PARSE");ident=parse_proof(secure_read(src/"proof-private.log",8<<20),0,False)
+ phase("A_POST_PAYLOAD");payload=source_payload(src,nonce);full=manifest_hashes(collect_world(src/WORLD))
+ phase("A_POST_REREAD");need(source_payload(src,nonce)==payload and manifest_hashes(collect_world(src/WORLD))==full,"SOURCE_CHANGED")
  return {"source":src,"nonce":nonce,"identity":ident,"payload":payload,"source_full_world":full,"library_index":lib,"source_mod_pins":{str(k):v for k,v in pins.items()},"installed":d,"core":mods}
 def validate_host_jar(data):
  need(type(data) is bytes and len(data)<=2<<20,"HOST_JAR_SIZE")

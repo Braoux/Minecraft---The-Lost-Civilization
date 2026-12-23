@@ -120,27 +120,34 @@ def run_smoke(root,nonce,identity,java):
 def _orchestrate(source_dir,lab,java,output,run_id):
  # No free-form CLI. Exact hosted wrapper must establish parent/events and
  # pins for host sources, call this function with approved constants.
+ gate.phase("OUTPUT_GUARD")
  gate.need(run_id==os.environ.get('GITHUB_RUN_ID') and output.is_absolute() and output.parent.resolve()==output.parent and not output.exists() and not output.is_symlink(),"OUTPUT_SCOPE")
  stage=gate.stage_a_from_pinned_runner(source_dir,lab,java)
- jar=build_host(stage,source_dir/'tests/rail-player-host',lab,java)
- root=stage_smoke(stage,lab,jar)
- raw,rc=run_smoke(root,stage["nonce"],stage["identity"],java)
- gate.need(index(root/"libraries")==stage["library_index"] and index(stage['source']/"libraries")==stage["library_index"],"SMOKE_LIBRARIES_CHANGED")
+ gate.phase("B_HOST_BUILD");jar=build_host(stage,source_dir/'tests/rail-player-host',lab,java)
+ gate.phase("B_CLONE_SETUP");root=stage_smoke(stage,lab,jar)
+ gate.phase("B_NATIVE");raw,rc=run_smoke(root,stage["nonce"],stage["identity"],java)
+ gate.phase("B_POST_PINS");gate.need(index(root/"libraries")==stage["library_index"] and index(stage['source']/"libraries")==stage["library_index"],"SMOKE_LIBRARIES_CHANGED")
  gate.need({p.name for p in (root/'mods').iterdir()}==set(gate.CORE)|{'tlc-rail-player-host.jar'},'SMOKE_MOD_SET')
  for name,(size,h1,h512,h256) in gate.CORE.items():
   raw_mod=gate.secure_read(root/'mods'/name);gate.need(len(raw_mod)==size and hashlib.sha1(raw_mod).hexdigest()==h1 and hashlib.sha512(raw_mod).hexdigest()==h512 and gate.sha(raw_mod)==h256,'SMOKE_MOD_CHANGED')
  gate.need(gate.sha(gate.secure_read(root/'mods'/'tlc-rail-player-host.jar'))==gate.sha(jar),'SMOKE_HOST_CHANGED')
  gate.verify_source_mod_set(stage)
- blob,manifest=gate.release_payload(stage,root,raw,rc,jar,run_id,HOST_PINS["RailStationPlayerHost.java"])
- gate.exclusive(output,blob)
+ gate.phase("B_RELEASE_GATE");blob,manifest=gate.release_payload(stage,root,raw,rc,jar,run_id,HOST_PINS["RailStationPlayerHost.java"])
+ gate.phase("B_ARCHIVE");gate.exclusive(output,blob)
  gate.need(gate.secure_read(output,gate.CAP+(8<<20))==blob,"ARCHIVE_REREAD")
  print("TLC_RAIL318_SEED_ARCHIVE_PASS sha256="+gate.sha(blob)+" bytes="+str(len(blob))+" stage_a_source_unchanged=1 closed_smoke=1 players=0")
  return manifest
+
+DIAG_REASONS=frozenset(["ARCHIVE_REREAD","CART_ID","CLASSPATH_FILES","CLASSPATH_SHAPE","CLONE_DIGEST","CLONE_PARENT","CLONE_PATH","CLOSED_SMOKE","CONFIG_SECRET","CORE_HASH","CORE_SET","FILE_LINK","FILE_RACE","FILE_TYPE_SIZE","GUARD_REFUSED","HOSTED_GUARD","HOST_CLASS_FORMAT","HOST_COMPILE","HOST_JAR_CLASSES","HOST_JAR_CRC","HOST_JAR_FORMAT","HOST_JAR_ID","HOST_JAR_MEMBER","HOST_JAR_SIZE","HOST_LIBRARIES","HOST_LIBRARIES_CHANGED","HOST_PURE_COMPILE","HOST_PURE_TEST","HOST_SOURCE_PIN","HOST_SOURCE_SCOPE","HOST_TOML_PIN","LAB_SCOPE","LIBRARY_CHANGED","LIBRARY_COPY","LIBRARY_LINK","LIBRARY_SCOPE","LIBRARY_SIZE","LIBRARY_TYPE","OUTPUT_SCOPE","PLAYER_OR_LOG_PATH","PROOF_IDENTITY","PROOF_ISOLATION","PROOF_MARKER","PROOF_MARKERS","PROOF_PROCESS","PROOF_TRAVEL","RELEASE_PROVENANCE","SMOKE_COPY","SMOKE_HOST_CHANGED","SMOKE_HOST_JAR","SMOKE_ISOLATION","SMOKE_JOURNAL","SMOKE_LIBRARIES","SMOKE_LIBRARIES_CHANGED","SMOKE_MARKERS","SMOKE_MOD_CHANGED","SMOKE_MOD_SET","SMOKE_PENDING","SMOKE_PROCESS","SMOKE_SCOPE","SMOKE_SEAL","SMOKE_SHUTDOWN","SOURCE_ALREADY_HOSTED","SOURCE_CHANGED","SOURCE_MOD_CHANGED","SOURCE_MOD_SET","SOURCE_PIN","SOURCE_SCOPE","UNSAFE_PATH","WORLD_CASE_COLLISION","WORLD_COUNT","WORLD_DATAPACKS","WORLD_FILE_SIZE","WORLD_LINK","WORLD_PACK","WORLD_PATH","WORLD_SIZE","WORLD_TRAVERSAL","WORLD_UNKNOWN_DATA","WORLD_UNKNOWN_DATAPACK","WORLD_UNKNOWN_DIMENSION","WORLD_UNKNOWN_END","WORLD_UNKNOWN_ENTITY","WORLD_UNKNOWN_NETHER","WORLD_UNKNOWN_OTHER","WORLD_UNKNOWN_POI","WORLD_UNKNOWN_REGION","WORLD_UNKNOWN_SERVERCONFIG","WORLD_UNKNOWN_SUBLEVELS","ZIP_CONTENT","ZIP_CRC","ZIP_ENTRY","ZIP_MEMBERS"])
+def fixed_failure(exc):
+ stage=gate.DIAG_STAGE if gate.DIAG_STAGE in gate.DIAG_STAGES else "entry"
+ reason=exc.args[0] if type(exc) is gate.Refused and len(exc.args)==1 and type(exc.args[0]) is str and exc.args[0] in DIAG_REASONS else "UNCLASSIFIED_REFUSAL"
+ return "TLC_RAIL318_NOT_PROVEN reason="+reason+" stage="+stage
 
 def orchestrate(source_dir,lab,java,output,run_id):
  # Fixed external failure label only; no raw traceback, paths or logs.
  os.umask(0o077)
  try:return _orchestrate(source_dir,lab,java,output,run_id)
- except Exception:
-  print('TLC_RAIL318_NOT_PROVEN reason=GUARD_OR_STAGE_REFUSED',file=__import__('sys').stderr,flush=True)
+ except Exception as exc:
+  print(fixed_failure(exc),file=__import__('sys').stderr,flush=True)
   raise SystemExit(2) from None
