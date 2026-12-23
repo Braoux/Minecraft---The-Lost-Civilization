@@ -507,15 +507,25 @@ def smoke_console(cid):
         if all(len(re.findall(r"(?m)\[Server\] "+m+r"$",logs))==1 for m in markers) and re.search(r"There are 0 of a max of 1 players online",logs) and "Saved the game" in logs:return
         time.sleep(2)
     raise Refused("preuve console non confirmée")
+def stock_inventory_body(root,files):
+    need(files==["entities/r.-1.-1.mca","entities/r.-1.0.mca","entities/r.0.-1.mca","entities/r.0.0.mca"],"index entités divergent")
+    return f"set -euo pipefail\ncd {root}/{WORLD}\n"+"unexpected=$(find . -type f -path '*/entities/*' -print | LC_ALL=C sort)\ntest \"$unexpected\" = \"$(printf '%s\\n' "+" ".join("./"+k for k in files)+")\"\n"
 def stock_readback(m):
     # Exact closed Overworld entity region family; no raw UUID is printed.
     n=m["nonce"];root=root_path(n);files=sorted(k for k in m["world"] if k.startswith("entities/"))
-    need(len(files)==4,"index entités divergent")
-    body=f"set -euo pipefail\ncd {root}/{WORLD}\n"
-    body+="unexpected=$(find . -type f -path '*/entities/*' -print | sort)\ntest \"$unexpected\" = \"$(printf '%s\\n' "+" ".join("./"+k for k in files)+")\"\n"
+    stage("stock_readback_inventory")
+    inventory=stock_inventory_body(root,files)
+    helper(n,inventory,readonly=True)
+    stage("stock_readback_region_read")
+    # Repeat the same inventory check in the read helper to preserve the strict
+    # pre-read family equality; the world is stopped and the mount read-only.
+    body=inventory
     for k in files:body+=f"test -f {k}\ntest ! -L {k}\ntest \"$(stat -c %s {k})\" -le 1048576\nbase64 -w0 {k}\nprintf '\\n'\n"
-    raw=helper(n,body,readonly=True).stdout.splitlines();need(len(raw)==4,"lecture entités divergente")
+    raw=helper(n,body,readonly=True).stdout.splitlines()
+    stage("stock_readback_decode")
+    need(len(raw)==4,"lecture entités divergente")
     data={k:base64.b64decode(v,validate=True) for k,v in zip(files,raw,strict=True)}
+    stage("stock_readback_typed_witness")
     identity,fuel=entity_witness(data,m["uuid"]);need(identity==m["uuid"] and fuel==m["manifest"]["fuel_attachment_sha256"],"identité ou carburant perdu")
 
 def check_closed(cid):
