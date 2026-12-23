@@ -8,7 +8,9 @@
 
 ## Développement après alpha 0.3.5 — non distribué
 
-- #279 : trois structures d'auteur NBT v0.3 et contrôles statiques relus ; aucun site ou test natif. #397 : contrôle géométrique générique de deux approches, tests et CI verts. #398 : 23e fiche R&D, proposition non adoptée.
+- #402 : fabrication d'auteur de trois NBT exacts, contrôle statique et revue indépendants. #279 : premier essai négatif isolé interrompu avant pose au prérequis de chargement, aucun faux succès.
+
+- #279 : trois structures d'auteur NBT v0.3 et contrôles statiques relus ; aucun site qualifié ni test natif validé. #397 : contrôle géométrique générique de deux approches, tests et CI verts. #398 : 23e fiche R&D, proposition non adoptée.
 
 - #390 : montage sec sur maquette isolée et reprise native à froid vérifiés indépendamment, sans joueur ni nouvelle pose ; site réel, eau et expérience humaine distincts. #394 : fenêtre prospective native observée (49 cibles FULL, eau et deux chemins géométriques) ; génération ambiante mesurée, aucune destination promue ni transfert.
 
