@@ -1,0 +1,146 @@
+name: Sub415 exact native cold archive one shot
+'on':
+  push:
+    branches: [ci/415-submarine-cold-storage-water-export-once-20261223]
+    paths: [.github/workflows/sub415-cold-storage-water-export-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-sub415-cold-storage-water-export-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '21ec9924b9d5b1b3659f87c3b8da2cc1a4b8d81c' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: '21ec9924b9d5b1b3659f87c3b8da2cc1a4b8d81c'
+      DEADLINE_UTC: '2026-12-23T20:45:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/415-submarine-cold-storage-water-export-once-20261223
+      WORKFLOW: .github/workflows/sub415-cold-storage-water-export-once.yml
+      MESSAGE: 'qa(#415): arm exact submarine cold storage water export once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_SUB415_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          b65753d4a955d0e302cf61fb4da7312c6187e892734046bb21275258d380b78a  tests/submarine-player-host/seed_only.py
+          7a3ab88edec1cbd6559e5ac61a00d7cc15e72c20d448aa592d7ae6570ddb3200  tests/submarine-player-host/parse_sub415_seed.py
+          5a6a2c80cc4a6da4c4282d989ce8636fc39e7314ee069499694293df5dfa5cf7  tests/submarine-player-host/test_parse_sub415_seed.py
+          d725671864e67ec90446b39fb3a0ed26c7deca5a18359545c7dbcc20fb350a52  tests/submarine-player-host/test_seed_live_budget.py
+          8e8a4242c161666458b707c97ea793d4f239f3df1a7dbf0d5da2b6524d68a8a6  tests/submarine-player-host/test_submarine415_station_host.py
+          d326b7dc5a3d0977f55854317ead42a607cc0599b66ad55903e538eeec153065  tests/submarine-player-host/compile_only.py
+          68ebd4cd4130fd5f8244da734c4e59ad7158bfa64b359f66f2efefa51798da65  tests/submarine-player-host/Submarine415StationEntry.java
+          4c8cddc33d75795af971bf71046f57efc54be4c2420d1d51699356d1ab354fa9  tests/submarine-player-host/neoforge.mods.toml
+          852b45ec5bf46066167bfcef14d19f5f426c5c3dd3c25d1a3d95b3ffee6a9fba  tests/submarine-player-host/submarine415_station.py
+          cf2cc88ecfe2386d1225b23a0282a5bd9ddaa1f217d57413429abd9b0ebd0e63  lab/playable/candidates/submarine415/submarine415-candidate.json
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f  tests/gametest-harness/check_naval294_348_abi.py
+          83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
+          16decc1e84a28266ced38736760ac7c36e32890f169eed31a20ab925d6625c71  lab/playable/candidates/naval294/naval-deep-seas-3.4.8-profile.json
+          f0dce9f6ffdc03711cf0ff71109d8c23990b7735bf871361d1c69ff612209e66  tests/submarine-player-host/sub415_archive.py
+          84f328fa750d7c6fbe29c7bd3d7323c00f1979b4b5f346a063ae8423d80348c8  tests/submarine-player-host/test_sub415_archive.py
+          PINS
+      - name: Run exact closed ordinary dedicated submarine setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_SUB415_WRAPPER_REFUSED stage=deadline")
+          PY
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_SUB415_SEED_ARMED=yes TLC_SUB415_SEED_SOURCE="$PIN"
+          python3 -B tests/submarine-player-host/test_submarine415_station_host.py
+          python3 -B tests/submarine-player-host/test_parse_sub415_seed.py
+          python3 -B tests/submarine-player-host/test_seed_live_budget.py
+          python3 -B tests/submarine-player-host/test_sub415_archive.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-sub415-seed.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          # The exact runner owns its child process group; no cleanup on unproved exit.
+          # Hosted worker disposal handles failed scratch. Upload only independently checked synthetic candidate.
+          python3 -B tests/submarine-player-host/seed_only.py "$lab"
+          # Copy only the two expected outputs, strictly new private transport dir.
+          test ! -e "$RUNNER_TEMP/tlc-sub415-cold-checked"
+          mkdir -m 700 "$RUNNER_TEMP/tlc-sub415-cold-checked"
+          cp --no-clobber "$lab/candidate-world.tar.gz" "$lab/cold-qualified.json" "$RUNNER_TEMP/tlc-sub415-cold-checked/"
+      - name: Verify the two bounded aggregate artifacts before upload
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'tlc-sub415-cold-checked'
+          assert root.resolve()==root and {p.name for p in root.iterdir()}=={'candidate-world.tar.gz','cold-qualified.json'}
+          a=root/'candidate-world.tar.gz';r=root/'cold-qualified.json'
+          assert all(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 for p in (a,r))
+          assert r.stat().st_size<=4096 and 0<a.stat().st_size<=256<<20
+          j=json.loads(r.read_bytes())
+          fixed={'schema':1,'kind':'synthetic closed submarine seed, NOT release','same_uuid':True,'cold_verified':True,
+             'clean_saved':True,'source_unchanged':True,'storage_water':17383,'archive_host_absent':True,'cold_runtime_probe_present':True,
+             'players':0,'dive':False,'player_release':False}
+          assert set(j)==set(fixed)|{'archive_sha256','archive_bytes','files'}
+          assert all(type(j[k])==type(v) and j[k]==v for k,v in fixed.items())
+          assert type(j['files']) is int and 0<j['files']<=4096 and type(j['archive_bytes']) is int and j['archive_bytes']==a.stat().st_size
+          with a.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==j['archive_sha256']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('approved=yes\n')
+          print('TLC_SUB415_CHECKED_ARCHIVE sha256='+actual+' player=0 playable=0')
+          PY
+      - name: Preserve only checked synthetic world and aggregate receipt
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sub415-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/tlc-sub415-cold-checked/candidate-world.tar.gz
+            ${{ runner.temp }}/tlc-sub415-cold-checked/cold-qualified.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
