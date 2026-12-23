@@ -7,8 +7,8 @@ from parse_sub415_seed import parse,MAX_LOG,MARKS,COLD_MARKS
 import sub415_archive as archive
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-cold-empty-dim-once-20261223"
-WORKFLOW=".github/workflows/sub415-cold-empty-dim-once.yml"
+BRANCH="refs/heads/ci/415-submarine-cold-scope-diagnostic-once-20261223"
+WORKFLOW=".github/workflows/sub415-cold-scope-diagnostic-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
