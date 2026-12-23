@@ -734,6 +734,135 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Banc papier 15–25 min environ, durée de jeu/integration inconnue."
+    },
+    {
+      "version": 1,
+      "ticket": 305,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-23",
+      "evidence": [],
+      "decision": "non-adoptée",
+      "id": "repetition-transfert",
+      "title": "Répéter un geste, transférer une méthode",
+      "family": "cooperation",
+      "tags": [
+        "atelier",
+        "ingenierie",
+        "accessibilite",
+        "cooperation"
+      ],
+      "problem": "Apprendre quatre interfaces séparées peut devenir une longue formalité avant le vrai voyage. Réussir un exercice connu ne démontre ni compréhension ni plaisir.",
+      "intention": "Que le joueur reconnaisse une relation de cause à effet hors de son contexte d'apprentissage et l'explique spontanément pendant l'expédition.",
+      "context": "Une station facultative, à réarmer instantanément, dans un laboratoire sans spoiler. En campagne le même principe matériel apparaît sous une configuration différente, sans examen obligatoire.",
+      "loop": "Observer l'état initial, choisir une manipulation, observer un témoin indépendant, rétablir l'état initial. Plus tard, transférer le geste à une situation qui change un seul paramètre ; échanger avec un autre poste avant de décider.",
+      "risk": "Une formation imposée rend l'expérience scolaire ; des boutons copiés à l'identique créent de la mémorisation. Ne fournir ni XP, ni badge de progression, ni durée minimale ; limiter le transfert à une relation compréhensible.",
+      "variants": "Solo : diagnostic d'un poste sans débloquer de grade ; 2–3 : rôles d'observation et d'action permutables ; 4 : chaque poste apporte un contrôle différent, sans compter la formation comme départ réel ; >4 : observateurs volontaires sur une interface non intrusive.",
+      "tech": "Réutiliser le hub #282 et les vraies commandes disponibles, états de référence et retour/reset scoped. Enregistrement consentant des résultats de test, aucun effet canonique.",
+      "effort": "moyen",
+      "fallback": "Laisser la formation facultative, proposer une fiche visuelle et un arrêt sûr. Si le transfert n'est pas compréhensible, retravailler le témoin plutôt que le seuil d'accès.",
+      "hypothesis": "Après un seul essai, au moins 3 groupes sur 4 peuvent expliquer la cause du changement sur une variante non vue et revenir à un état sûr sans indication de solution ; le témoin sans répétition permet de comparer.",
+      "test": "Répartir l'ordre des variantes entre groupes ; 5 minutes maximum au banc avant le cas inconnu. Noter temps jusqu'au premier geste utile, explication, erreurs et souhait de rejouer ; dissocier test serveur et vrai transfert joueur.",
+      "failure": "Si la manipulation est réussie par hasard, le groupe ne peut pas expliquer son choix, le joueur occasionnel doit refaire une suite répétitive ou ne peut pas interrompre, le concept n'est pas adoptable.",
+      "source": {
+        "name": "NASA — JSC Mission Control Center",
+        "url": "https://www.nasa.gov/johnson/jsc-mission-control-center/",
+        "observation": "Le centre participe à la préparation des vols et répartit les fonctions entre responsables spécialisés.",
+        "date": "2026-12-23"
+      },
+      "transfer": "Créer une répétition libre à une seule variable puis un transfert en environnement différent ; pas de reproduction des consoles, procédures ou scénarios NASA.",
+      "related": [
+        "poste-causal",
+        "incident-lisible",
+        "boussole-qui-efface"
+      ],
+      "estimate": "Banc 5 min + transfert court, objectif indicatif ; aucune durée mesurée."
+    },
+    {
+      "version": 1,
+      "ticket": 305,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-23",
+      "evidence": [],
+      "decision": "non-adoptée",
+      "id": "releve-observee",
+      "title": "Relève par démonstration observable",
+      "family": "cooperation",
+      "tags": [
+        "absence",
+        "cooperation",
+        "accessibilite",
+        "equipage"
+      ],
+      "problem": "La perte d'un joueur expérimenté peut bloquer l'équipage ; un remplacement forcé ou un long rattrapage décourage les joueurs occasionnels.",
+      "intention": "Le poste reste une responsabilité vivante, acquise par une courte passation contextualisée plutôt que des privilèges permanents ou un questionnaire punitif.",
+      "context": "Au repos ou à une halte sûre, deux participants volontaires se passent un poste. Aucune permutation au milieu d'une manœuvre critique ; pas d'IA jouant à la place du joueur.",
+      "loop": "Le titulaire montre un état observable ; le remplaçant décrit ce qu'il surveillera, choisit une action de vérification non destructive, puis l'équipe valide volontairement un nouveau départ. Si la vérification échoue, rester au point sûr.",
+      "risk": "Un joueur dominant peut monopoliser ou humilier. La passation ne note personne, ne publie pas de profil, ne rend pas les choix irrévocables ; autoriser le refus ou une nouvelle tentative au rythme du groupe.",
+      "variants": "Solo : s'entraîner sans conséquence de campagne ; 2–3 : autres activités ouvertes, aucun faux équipage de quatre ; 4 : relève formelle avec consentement de chacun ; >4 : volontaires proposés, spectateurs sans droits implicites.",
+      "tech": "Réutiliser le contrat #120 de pause et remplacement consenti, témoin local versionné et vérification distincte avant reprise. Aucun contrôle distant administrateur ou attribution automatique.",
+      "effort": "moyen",
+      "fallback": "Pause, retour libre, reprise plus tard ou autre activité Minecraft indépendante ; ne jamais annuler les acquis collectifs de l'absent.",
+      "hypothesis": "Trois groupes sur quatre savent reprendre après remplacement volontaire sans explication hors jeu supplémentaire ; aucun retour forcé, faux succès ou poste tenu par le système.",
+      "test": "Simuler une absence annoncée en phase sûre avec un vrai groupe ; comparer fiche statique seule et courte passation. Demander au remplaçant d'expliquer un contrôle de son poste, mesurer temps, compréhension et liberté de refus.",
+      "failure": "Si un membre doit agir à la place d'un autre, une reprise naît d'un consentement périmé, la passation se transforme en évaluation sociale ou la mission devient définitivement impossible, refuser.",
+      "source": {
+        "name": "NASA — Mission Control: Eye of the Storm",
+        "url": "https://www.nasa.gov/podcasts/houston-we-have-a-podcast/mission-control-eye-of-the-storm/",
+        "observation": "La formation évoque la pratique en conditions réelles accompagnée par un mentor, en plus de la simulation.",
+        "date": "2026-12-23"
+      },
+      "transfer": "Appliquer une transmission volontaire par démonstration d'un état, dans un jeu sans certification individuelle ni reproduction de procédure réelle.",
+      "related": [
+        "relance-absent",
+        "poste-causal",
+        "recap-choisi"
+      ],
+      "estimate": "Passation visée 2–4 min, non mesurée."
+    },
+    {
+      "version": 1,
+      "ticket": 305,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-23",
+      "evidence": [],
+      "decision": "non-adoptée",
+      "id": "marge-commune",
+      "title": "Une marge partagée, quatre décisions différentes",
+      "family": "cooperation",
+      "tags": [
+        "ressources",
+        "ingenierie",
+        "equipage",
+        "voyage"
+      ],
+      "problem": "Des postes fournis de commandes différentes peuvent rester décoratifs si le pilote décide de tout, ou produire une friction artificielle si chaque autorisation se réduit à quatre clics.",
+      "intention": "Chaque rôle dispose d'une marge d'action réelle qui change les options des autres, sans hiérarchie automatique ni minuteur punitive.",
+      "context": "Un trajet de référence synthétique propose une contrainte commune visible (ex. réserve d'énergie raisonnable) et une alternative de retour. Les rôles évaluent chacun une conséquence différente d'un choix ; pas de carburant consommé artificiellement à l'arrêt.",
+      "loop": "Comparer davantage d'effort et un trajet plus direct à une option conservatrice ; le poste de navigation propose, le poste de maintenance annonce une limite, l'observation vérifie un indice matériel, la conduite exécute la manœuvre choisie. À une halte, revoir le plan à partir de mesures réelles ; conserver une réserve de retour.",
+      "risk": "Un chiffre opaque conduit au calcul optimal unique, des réserves trop pauvres au grind ou à la peur du départ. Les marges doivent être observables, non monétaires si possible et ajustables ; éviter les pertes irréversibles, permettre l'abandon sans punition.",
+      "variants": "Solo : poste diagnostic avec réserve fixe, aucune qualification collective ; 2–3 : variante individuelle seulement si débloquée, pas de quatre fictifs ; 4 : chacun doit provoquer au moins une révision compréhensible du plan ; >4 : décisions fiables par poste, aucune voix supplémentaire obligatoire.",
+      "tech": "Prototype papier à deux options, puis banc véhicule déjà qualifié et télémétrie réelle, ledger de réserve et checkpoint. Aucune capacité de vol, moteur ou pression supposée disponible.",
+      "effort": "moyen",
+      "fallback": "Réduire à une seule contrainte lisible et à un trajet réversible ; renoncer à cette mécanique si elle crée du remplissage sans décision.",
+      "hypothesis": "Dans 3 équipages sur 4, chaque participant peut citer une décision de sa propre fonction ayant changé une option ou réduit un risque ; au moins deux stratégies viables, aucun joueur purement décoratif.",
+      "test": "Essai comparatif 4 postes avec réserve partagée vs commandes indépendantes ; exercice de retour à une halte sûre à mi-parcours. Relever décisions attribuables, changements de plan, temps passif, sentiment de maîtrise et abandon, sans donner de solution.",
+      "failure": "Une stratégie domine systématiquement, un poste reste passif, la perte de temps ou le grind remplacent la décision, ou le retour sans perte n'est pas disponible ; ne pas adopter.",
+      "source": {
+        "name": "Rare — Sea of Thieves, Getting Started",
+        "url": "https://www.seaofthieves.com/getting-started",
+        "observation": "Le guide décrit plusieurs responsabilités de navigation et d'entretien sur un navire, ainsi que l'accès à des bateaux adaptés aux équipages plus petits.",
+        "date": "2026-12-23"
+      },
+      "transfer": "Créer un budget partagé lisible et des décisions techniques distribuées selon le trajet TLC ; ne reproduire aucun navire, combat, interface ou contenu de Sea of Thieves.",
+      "related": [
+        "cargaison-choisie",
+        "poste-causal",
+        "plan-revisable-equipage"
+      ],
+      "estimate": "Prototype papier 10–15 min, durée en jeu inconnue."
     }
   ]
 }
