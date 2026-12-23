@@ -18,5 +18,6 @@ jobs:
       - run: |
           python3 -B tests/submarine-player-host/test_submarine415_station_host.py
           python3 -B tests/submarine-player-host/test_parse_sub415_seed.py
+          python3 -B tests/submarine-player-host/test_seed_live_budget.py
           python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/submarine-player-host/seed_only.py").read_text())'
           python3 -B tests/submarine-player-host/compile_only.py

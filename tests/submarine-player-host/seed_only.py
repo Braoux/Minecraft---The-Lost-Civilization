@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """#415 separately armed exact hosted *seed setup only*. No archive/upload/player/cold run."""
-import hashlib,importlib.util,json,os,re,resource,secrets,shutil,signal,subprocess,sys,tempfile,time,zipfile
+import hashlib,importlib.util,json,os,re,resource,secrets,shutil,signal,stat,subprocess,sys,tempfile,time,zipfile
 from pathlib import Path
 import compile_only as c
 from parse_sub415_seed import parse,MAX_LOG,MARKS
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-seed-shapes-once-20261223"
-WORKFLOW=".github/workflows/sub415-seed-shapes-once.yml"
+BRANCH="refs/heads/ci/415-submarine-seed-diag-once-20261223"
+WORKFLOW=".github/workflows/sub415-seed-diag-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
@@ -32,6 +32,70 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   -Dtlc.playerlab.sub415.nonce="$6" -Dtlc.playerlab.sub415.root="$5" \
   @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
 '''
+STAGES={"host_gate","source_pins","profile_abi","dependency_prefetch","artifact_abi","compile","library_index","root_stage","native_launch","native_poll","native_cleanup","native_log","native_parse","receipt","post_integrity","snapshot","checkpoint"}
+REASONS={"guard_or_io","native_launch","poll_error","log_limit","runtime_deadline","world_root","world_link","world_race","world_entries","world_size","world_file_size","world_depth","world_io","group_remaining","cleanup_permission","cleanup_refused","log_read","parser_refused","native_abort"}
+stage="host_gate"
+class Refusal(Exception):
+    def __init__(self,reason):self.reason=reason if reason in REASONS else "guard_or_io"
+def mark(value):
+    global stage
+    if value not in STAGES:raise Refusal("guard_or_io")
+    stage=value
+def need_budget(condition,reason):
+    if not condition:raise Refusal(reason)
+def live_world_budget(root,max_total=256<<20,max_file=64<<20,max_entries=4096,scandir=os.scandir,opener=os.open):
+    # Mutable live metadata only; strict stopped snapshot later. Only disappearance
+    # during a normal atomic save rename is reconsidered at next scan.
+    need_budget(root.is_absolute() and root.resolve()==root,"world_root")
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    count=total=0
+    def same(a,b):return (a.st_dev,a.st_ino)==(b.st_dev,b.st_ino)
+    def walk(fd,depth):
+        nonlocal count,total
+        need_budget(depth<=128,"world_depth")
+        with scandir(fd) as listing:
+            for entry in listing:
+                count+=1;need_budget(count<=max_entries,"world_entries")
+                try:st=entry.stat(follow_symlinks=False)
+                except FileNotFoundError:continue
+                if stat.S_ISDIR(st.st_mode):
+                    try:child=opener(entry.name,flags,dir_fd=fd)
+                    except FileNotFoundError:continue
+                    except OSError:raise Refusal("world_race")
+                    try:
+                        opened=os.fstat(child)
+                        need_budget(stat.S_ISDIR(opened.st_mode) and same(st,opened),"world_race")
+                        walk(child,depth+1)
+                    finally:os.close(child)
+                elif stat.S_ISREG(st.st_mode):
+                    need_budget(st.st_nlink==1,"world_link")
+                    need_budget(st.st_size<=max_file,"world_file_size")
+                    total+=st.st_size;need_budget(total<=max_total,"world_size")
+                else:raise Refusal("world_link")
+    try:fd=opener(root,flags)
+    except OSError:raise Refusal("world_root")
+    try:
+        initial=os.fstat(fd);need_budget(stat.S_ISDIR(initial.st_mode),"world_root")
+        walk(fd,0)
+        try:current=os.lstat(root)
+        except OSError:raise Refusal("world_race")
+        need_budget(stat.S_ISDIR(current.st_mode) and same(initial,current) and root.resolve()==root,"world_race")
+    except Refusal:raise
+    except OSError:raise Refusal("world_io")
+    finally:os.close(fd)
+    return total,count
+def native_diagnostic(raw,rc,abort):
+    ok,reason,matched=parse(raw,rc)
+    if abort is not None:
+        # Diagnostic ONLY even if raw markers happen to be complete.
+        need_budget(abort in REASONS,"guard_or_io")
+        exitcode=str(rc) if type(rc) is int and -255<=rc<=255 else "unknown"
+        print(f"TLC_SUB415_NATIVE_ABORT reason={abort} parser={reason} matched={matched} exit={exitcode}",flush=True)
+        raise Refusal("native_abort")
+    if not ok:
+        print(f"TLC_SUB415_SEED_NOT_PROVEN reason={reason} matched={matched}",flush=True)
+        raise Refusal("parser_refused")
+    for marker in MARKS:print(marker,flush=True)
 def abi_module():
     r.need(r.sha(ABI)==ABI_HASH)
     spec=importlib.util.spec_from_file_location('sub415_exact_artifact_abi',ABI)
@@ -111,26 +175,41 @@ def stop_group(proc):
 def run(root,nonce,java):
     cmd=['timeout','--kill-after=15s','240s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
       '/bin/bash','-c',NS,'isolated-sub415',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce]
-    log=root/'sub415-private.log';began=time.monotonic();abort=False
+    log=root/'sub415-private.log';began=time.monotonic();abort=None;seen_world=False
     def limit():
         resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    mark("native_launch")
     with log.open('xb') as out:
-        proc=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,close_fds=True,start_new_session=True,preexec_fn=limit,
-          env={'HOME':str(root/'home'),'JAVA_HOME':str(java),'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+        try:
+            proc=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,close_fds=True,start_new_session=True,preexec_fn=limit,
+              env={'HOME':str(root/'home'),'JAVA_HOME':str(java),'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+        except (OSError,subprocess.SubprocessError):raise Refusal("native_launch")
+        mark("native_poll")
         try:
             while proc.poll() is None:
-                if log.stat().st_size>MAX_LOG or time.monotonic()-began>260:abort=True;break
-                if (root/WORLD).exists():r.files(root/WORLD)
+                if log.stat().st_size>MAX_LOG:abort="log_limit";break
+                if time.monotonic()-began>260:abort="runtime_deadline";break
+                w=root/WORLD
+                if w.exists() or w.is_symlink():seen_world=True;live_world_budget(w)
+                elif seen_world:raise Refusal("world_root")
                 time.sleep(.5)
+        except Refusal as f:abort=f.reason
+        except Exception:abort="poll_error"
         finally:
+            mark("native_cleanup")
             if proc.poll() is None or group_exists(proc.pid):
-                abort=True;stop_group(proc)
-        r.need(not abort and not group_exists(proc.pid))
-    with log.open('rb') as f:raw=f.read(MAX_LOG+1)
-    ok,reason,matched=parse(raw,proc.returncode)
-    if not ok:
-        print(f"TLC_SUB415_SEED_NOT_PROVEN reason={reason} matched={matched}",flush=True);raise RuntimeError('seed proof refused')
-    for mark in MARKS:print(mark,flush=True)
+                if abort is None:abort="group_remaining"
+                try:stop_group(proc)
+                except PermissionError:raise Refusal("cleanup_permission")
+                except Exception:raise Refusal("cleanup_refused")
+            if group_exists(proc.pid) or proc.poll() is None:raise Refusal("cleanup_refused")
+    mark("native_log")
+    try:
+        r.need(log.is_file() and not log.is_symlink())
+        with log.open('rb') as f:raw=f.read(MAX_LOG+1)
+    except Exception:raise Refusal("log_read")
+    mark("native_parse")
+    native_diagnostic(raw,proc.returncode,abort)
 def snapshot(root):
     # Private observed file index only; NOT an approved export allowlist.
     w=root/WORLD;files=r.files(w)
@@ -156,31 +235,34 @@ def host_gate(lab):
     temp=Path(e['RUNNER_TEMP']).resolve()
     r.need(lab.is_absolute() and lab.resolve()==lab and lab.parent==temp and lab.name.startswith('tlc-sub415-seed.') and lab.is_dir() and not list(lab.iterdir()))
 def main(lab):
-    host_gate(lab);os.umask(0o077)
+    mark("host_gate");host_gate(lab);os.umask(0o077)
     java=Path(os.environ['JAVA_HOME_21_X64']).resolve();r.need((java/'bin/javac').is_file())
-    r.verified(c.PINS);a=abi_module()
-    (lab/'home').mkdir();d,mods=r.prefetch(lab,java)
+    mark("source_pins");r.verified(c.PINS);mark("profile_abi");a=abi_module()
+    mark("dependency_prefetch");(lab/'home').mkdir();d,mods=r.prefetch(lab,java)
     r.exclusive(mods/DEEP,r.fetch(DEEP_URL,'cdn.modrinth.com',a.PIN[DEEP][0]))
     r.need({p.name for p in mods.iterdir()}==set(a.PIN))
     for name in a.PIN:a.pinned(mods/name,name)
-    abi(a,mods,java,lab)
-    host=c.build(lab,java,d);host_hash=r.sha(host);lib=r.index(d/'libraries',900<<20)
+    mark("artifact_abi");abi(a,mods,java,lab)
+    mark("compile");host=c.build(lab,java,d);host_hash=r.sha(host);mark("library_index");lib=r.index(d/'libraries',900<<20)
     # No network fetches from this point. Only closed namespaces can start.
-    nonce=secrets.token_hex(16);source=mkdir_root(lab,nonce,d,mods,host,a)
+    mark("root_stage");nonce=secrets.token_hex(16);source=mkdir_root(lab,nonce,d,mods,host,a)
     r.need(r.index(source/'libraries',900<<20)==lib)
     run(source,nonce,java)
-    r.need((source/'.tlc-sub415-attempt').read_bytes()==f'TLC_SUB415_STATION_ATTEMPT_V1\n{nonce}\n'.encode('ascii'))
+    mark("receipt");r.need((source/'.tlc-sub415-attempt').read_bytes()==f'TLC_SUB415_STATION_ATTEMPT_V1\n{nonce}\n'.encode('ascii'))
+    mark("post_integrity")
     for name in a.PIN:a.pinned(source/'mods'/name,name)
     r.need({p.name for p in (source/'mods').iterdir()}==set(a.PIN)|{host.name})
     r.need(r.sha(source/'mods'/host.name)==host_hash and r.index(source/'libraries',900<<20)==lib)
-    world=snapshot(source);r.need(snapshot(source)==world)
+    mark("snapshot");world=snapshot(source);r.need(snapshot(source)==world)
     # No export: exact host source does not persist the UUID for cold validation.
     manifest={'schema':1,'kind':'private synthetic staging checkpoint, NOT release','nonce':nonce,'source_root_name':source.name,
       'host_jar_sha256':host_hash,'world_sha256':world,'same_uuid_during_run':True,'identity_for_cold':None,
       'cold_verified':False,'archive_verified':False,'player_release':False}
-    r.exclusive(lab/'sub415-seed-ready.json',(json.dumps(manifest,sort_keys=True,indent=2)+'\n').encode())
+    mark("checkpoint");r.exclusive(lab/'sub415-seed-ready.json',(json.dumps(manifest,sort_keys=True,indent=2)+'\n').encode())
     print(f"TLC_SUB415_SEED_SETUP_PASS files={len(world)} players=0 cold=0 archive=0 release=0",flush=True)
 if __name__=='__main__':
     try:r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
+    except Refusal as f:
+        print(f"TLC_SUB415_SEED_NOT_PROVEN stage={stage} reason={f.reason}",file=sys.stderr);raise SystemExit(2)
     except Exception:
-        print("TLC_SUB415_SEED_NOT_PROVEN",file=sys.stderr);raise SystemExit(2)
+        print(f"TLC_SUB415_SEED_NOT_PROVEN stage={stage} reason=guard_or_io",file=sys.stderr);raise SystemExit(2)
