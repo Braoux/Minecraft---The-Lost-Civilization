@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic #264 one-shot runner. Never invoke outside the approved hosted wrapper."""
-import hashlib, json, os, re, resource, secrets, shutil, signal, stat, tomllib, subprocess, sys, time
+import hashlib, io, json, os, re, resource, secrets, shutil, signal, stat, tomllib, subprocess, sys, time
 from pathlib import Path
 from urllib.parse import urlparse
 import urllib.request
@@ -42,6 +42,30 @@ chown -hR "$uid:$gid" "$source"
 chmod -R u+rwX,go+rX "$source"
 mount --bind "$source" "$jail$target"
 mount -o remount,bind,rw,nosuid,nodev,noexec "$jail$target"
+# Keep the world writable/noexec; sticky root prevents runtime UID renaming root-owned anchors.
+chown 0:"$gid" "$jail$target"
+chmod 1775 "$jail$target"
+test "$(stat -c "%u:%g:%a" "$jail$target")" = "0:$gid:1775"
+anchor="$jail$target/.sable"
+native="$anchor/natives"
+test ! -e "$anchor" && test ! -L "$anchor"
+mkdir -m 0555 "$anchor" "$native"
+test "$(realpath -e "$native")" = "$native" && test ! -L "$anchor" && test ! -L "$native"
+test "$(stat -c "%u:%a" "$anchor")" = "0:555"
+mount -t tmpfs -o size=2m,nr_inodes=4,mode=0700,uid="$uid",gid="$gid",nosuid,nodev,exec tmpfs "$native"
+test "$(findmnt -rn -o FSTYPE --target "$native")" = tmpfs
+native_id=$(findmnt -rn -o ID --target "$native")
+world_id=$(findmnt -rn -o ID --target "$jail$target")
+[[ "$native_id" =~ ^[0-9]+$ && "$world_id" =~ ^[0-9]+$ && "$native_id" != "$world_id" ]] || exit 2
+native_opts=$(findmnt -rn -o OPTIONS --target "$native")
+case ",$native_opts," in *,noexec,*) exit 2;; esac
+for opt in rw nosuid nodev; do case ",$native_opts," in *,"$opt",*) ;; *) exit 2;; esac; done
+test "$(stat -c "%u:%g:%a" "$native")" = "$uid:$gid:700"
+read -r blocks fragment inodes < <(stat -f -c "%b %S %c" "$native")
+test "$((blocks*fragment))" -eq 2097152 && test "$inodes" -eq 4
+test "$$" -eq 1
+test -z "$(ls -A "$native")"
+echo TLC_264_RAPIER_TMPFS_READY
 # Freeze only the two exact, already indexed immutable trees. Never chmod Java or the parent.
 for input in "$immutable/libraries" "$immutable/mods"; do
   test -d "$input"; test "$(realpath "$input")" = "$input"
@@ -137,7 +161,8 @@ for fd in /proc/self/fd/*; do
   if test "$n" -gt 2; then eval "exec $n>&-"; fi
 done
 echo TLC_264_JAIL_STEP identity
-exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=UTC \
+set +e
+env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=UTC \
   "$(command -v chroot)" "$jail" /usr/bin/setpriv --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
   /bin/bash --noprofile --norc -c '
@@ -166,6 +191,8 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
       if test "$n" -gt 2 && test -L "$fd"; then exit 2; fi
     done
     cd "$1"
+    test "$(pwd -P)" = "$1" && test -d .sable/natives && test ! -L .sable && test ! -L .sable/natives || exit 2
+    test -w .sable/natives && test ! -w .sable || exit 2
     test -r /java/bin/java && test -x /java/bin/java && test ! -w /java/bin/java || exit 2
     for lib in /java/lib/server/libjvm.so /java/lib/libjava.so /java/lib/libjli.so; do
       test -f "$lib" && test -r "$lib" && test ! -w "$lib" || exit 2
@@ -192,6 +219,7 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
     modules= legacy= seen_modules=0 seen_legacy=0
     while IFS= read -r line || test -n "$line"; do
       case "$line" in
+        --gameDir*) exit 2;;
         "-p "*) modules="${line#-p }"; seen_modules=$((seen_modules+1));;
         "-DlegacyClassPath="*) legacy="${line#-DlegacyClassPath=}"; seen_legacy=$((seen_legacy+1));;
       esac
@@ -211,6 +239,40 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
       -Dtlc.qa.space264.dimensions="$3" -Dtlc.qa.space264.root="$1" \
       @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
   ' jail "$target" "$nonce" "$dims"
+child_rc=$?
+set -e
+# The root supervisor is still PID namespace init. Refuse surviving descendants before opening files.
+test "$$" -eq 1
+for d in /proc/[0-9]*; do
+  test -d "$d" || continue
+  test "${d##*/}" = "$$" || { echo TLC_264_RAPIER_POSTCHECK_REFUSED; exit 2; }
+done
+test "$(realpath -e "$native")" = "$native" && test ! -L "$anchor" && test ! -L "$native"
+test "$(stat -c "%u:%a" "$anchor")" = "0:555"
+test "$(findmnt -rn -o ID --target "$native")" = "$native_id"
+test "$(findmnt -rn -o ID --target "$jail$target")" = "$world_id"
+test "$(findmnt -rn -o FSTYPE --target "$native")" = tmpfs
+test "$(stat -c "%u:%g:%a" "$jail$target")" = "0:$gid:1775"
+test "$(stat -c "%u:%g:%a" "$native")" = "$uid:$gid:700"
+native_post_opts=$(findmnt -rn -o OPTIONS --target "$native")
+world_post_opts=$(findmnt -rn -o OPTIONS --target "$jail$target")
+case ",$native_post_opts," in *,noexec,*) exit 2;; esac
+for opt in rw nosuid nodev; do case ",$native_post_opts," in *,"$opt",*) ;; *) exit 2;; esac; done
+for opt in rw nosuid nodev noexec; do case ",$world_post_opts," in *,"$opt",*) ;; *) exit 2;; esac; done
+read -r blocks fragment inodes < <(stat -f -c "%b %S %c" "$native")
+test "$((blocks*fragment))" -eq 2097152 && test "$inodes" -eq 4
+shopt -s dotglob nullglob
+native_files=("$native"/*)
+expected="$native/sable_rapier_x86_64_linux.so"
+if test "${#native_files[@]}" -ne 1 || test "${native_files[0]:-}" != "$expected" \
+   || test ! -f "$expected" || test -L "$expected" \
+   || test "$(stat -c "%s:%h:%u:%g" "$expected")" != "1887608:1:$uid:$gid" \
+   || test "$(sha256sum < "$expected" | cut -d " " -f1)" != "442c1ffb2f13250caab0e9e26d8e0aa507bad7d401474a723670f8f76b26832f"; then
+  echo TLC_264_RAPIER_POSTCHECK_REFUSED
+  exit 2
+fi
+echo TLC_264_RAPIER_POSTCHECK_PASS
+exit "$child_rc"
 '''
 
 def need(v):
@@ -280,7 +342,31 @@ def metadata(p,mid,version):
  except Exception:
   raise MetadataRefused(stage) from None
 
+RAPIER_JAR='META-INF/jarjar/dev.ryanhcode.sable.sable-sable_rapier-1.21.1-2.0.6.jar'
+RAPIER_FRAME='natives/sable_rapier/sable_rapier_binaries.zip.l4z'
+RAPIER_JAR_SHA256='0f0ec5f9a0cdbff937fb36542eb568988f27e6eb7f848cb4df35ad202ced53a7'
+RAPIER_FRAME_SHA256='986d1edc78a943ec46cc4aab27844cff92c49f85cd3d7d3e6fb4341da3dd03ae'
+
+def check_rapier_archive(raw):
+ # Match the exact previously decompressed and inspected source of the expected ELF.
+ # Never extract executable materials on the host. Child extracts inside the exact tmpfs.
+ def one(z,name,maximum):
+  matches=[e for e in z.infolist() if e.filename==name]
+  need(len(matches)==1 and 0<matches[0].file_size<=maximum)
+  with z.open(matches[0]) as stream:
+   b=stream.read(maximum+1)
+  need(len(b)==matches[0].file_size and len(b)<=maximum)
+  return b
+ with ZipFile(io.BytesIO(raw)) as z:
+  native_jar=one(z,RAPIER_JAR,16<<20)
+ need(digest_bytes(native_jar,'sha256')==RAPIER_JAR_SHA256)
+ with ZipFile(io.BytesIO(native_jar)) as z:
+  frame=one(z,RAPIER_FRAME,16<<20)
+ need(len(frame)==9072872 and digest_bytes(frame,'sha256')==RAPIER_FRAME_SHA256)
+ print('TLC_264_RAPIER_ARCHIVE_PIN_PASS',flush=True)
+
 def prefetch(lab,java):
+ global STAGE
  d=lab/'installed';d.mkdir()
  jar=d/'installer.jar'
  exclusive(jar,fetch(INSTALLER,'maven.neoforged.net',32<<20));need(sha(jar)==INSTALLER_HASH)
@@ -289,6 +375,11 @@ def prefetch(lab,java):
       stdout=f,stderr=subprocess.STDOUT,timeout=420,
       env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
  need(q.returncode==0 and (d/ARGS).is_file() and sha(jar)==INSTALLER_HASH)
+ STAGE='fml_gamedir_static'
+ # Same materialized install later copied/pinned read-only; helper only disassembles JARs.
+ import check_fml_gamedir
+ check_fml_gamedir.main(['check_fml_gamedir.py',str(d),str((java/'bin/java').resolve())])
+ STAGE='mod_prefetch'
  mods=lab/'core';mods.mkdir()
  dims=set();dependency_count=0;add_on_dims=set()
  for name,mid,version,size,h1,h512,url in PINS:
@@ -297,6 +388,8 @@ def prefetch(lab,java):
    raw=fetch(url,'cdn.modrinth.com',64<<20)
    stage='integrity'
    need(len(raw)==size and digest_bytes(raw,'sha1')==h1 and digest_bytes(raw,'sha512')==h512)
+   if mid=='sable':
+    stage='rapier_archive_pin';check_rapier_archive(raw)
    stage='staging';p=mods/name;exclusive(p,raw)
    ds,n=metadata(p,mid,version)
   except MetadataRefused as refused:
@@ -387,17 +480,17 @@ ELF_TARGETS=('BASH','SETPRIV','JAVABIN','JVM','LIBJAVA','LIBJLI','LIBNET','LIBNI
  'LIBVERIFY','LIBJIMAGE','LIBINSTRUMENT','LIBMANAGEMENT')
 ELF_REASONS=('TARGET_MISSING','TARGET_BIND','TARGET_PATH','LDD_EXIT','DEP_MISSING','DEP_PARSE','DEP_PATH','DEP_BIND')
 JAIL_MARKS=(
- 'TLC_264_JAIL_STEP namespace','TLC_264_JAIL_STEP mounts','TLC_264_JAIL_STEP elf',
+ 'TLC_264_JAIL_STEP namespace','TLC_264_JAIL_STEP mounts','TLC_264_RAPIER_TMPFS_READY','TLC_264_JAIL_STEP elf',
  *(f'TLC_264_ELF_TARGET {target}' for target in ELF_TARGETS),'TLC_264_JAIL_STEP proc',
  'TLC_264_NAMESPACE_LOOPBACK_ONLY','TLC_264_JAIL_TRANSIENT_UID','TLC_264_JAIL_STEP identity',
  'TLC_264_UID_DROPPED','TLC_264_JAIL_STEP_fd','TLC_264_JAIL_STEP_readonly',
  'TLC_264_JAIL_STEP_args_access','TLC_264_INPUTS_READONLY','TLC_264_JAIL_STEP_dedicated_exec')
 PROOF_STEPS=tuple('TLC_264_PROOF_STEP '+step for step in
- ('constructed','server_event','exact_mods','dedicated_policy','world_scope','dimension_registry'))
+ ('game_directory','constructed','server_event','exact_mods','dedicated_policy','world_scope','dimension_registry'))
 
 def validate_dedicated(raw,rc,aborted,dimensions):
  lines=raw.decode('utf-8','replace').splitlines()
- marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_ELF_TARGET','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS')))
+ marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_ELF_TARGET','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS','TLC_264_RAPIER_TMPFS_READY')))
  # Only known constant labels cross the log boundary. Incomplete prefix is diagnostic, not success.
  prefix=0
  for a,b in zip(marks,JAIL_MARKS):
@@ -419,11 +512,13 @@ def validate_dedicated(raw,rc,aborted,dimensions):
  if proof_prefix:print(PROOF_STEPS[proof_prefix-1],flush=True)
  result=[line[line.index('TLC_264 '):].strip() for line in lines if 'TLC_264 ' in line]
  match=re.fullmatch(r'TLC_264 PASS started=1 mods=5 static_dimensions=([0-9]{1,3}) loaded_dimensions=([0-9]{1,3}) players=0',result[0]) if len(result)==1 else None
- ok=(not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
+ rapier_post=[i for i,line in enumerate(lines) if line=='TLC_264_RAPIER_POSTCHECK_PASS']
+ rapier_refusal=lines.count('TLC_264_RAPIER_POSTCHECK_REFUSED')
+ ok=(len(rapier_post)==1 and not rapier_refusal and not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
      and proof==PROOF_STEPS and match is not None and int(match[1])==len(dimensions)
      and max(3,len(dimensions))<=int(match[2])<=128
      and not re.search(rb'joined the game|logged in with entity id',raw,re.I)
-     and lines.index(JAIL_MARKS[-1])<proof_idx[0]<=proof_idx[-1]<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line))
+     and lines.index(JAIL_MARKS[-1])<proof_idx[0]<=proof_idx[-1]<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line)<rapier_post[0])
  if not ok:
   child=str(rc) if type(rc) is int and -127<=rc<=255 else 'unknown'
   print(f'TLC_264_DEDICATED_CHILD exit={child} bounded_abort={int(bool(aborted))} log_oversize={int(len(raw)>8<<20)}',flush=True)
@@ -434,6 +529,7 @@ def validate_dedicated(raw,rc,aborted,dimensions):
    ('module_access',bool(re.search(rb'InaccessibleObjectException|IllegalAccessError',raw))),
    ('filesystem_access',bool(re.search(rb'AccessDeniedException|Permission denied|Read-only file system',raw))),
    ('fatal_signal',bool(re.search(rb'SIGILL|SIGSEGV|SIGBUS',raw))),
+   ('rapier_postcheck',len(rapier_post)!=1 or bool(rapier_refusal)),
    ('proof_sequence',proof!=PROOF_STEPS),
    ('namespace_or_jail',prefix<len(JAIL_MARKS)),
    ('jvm_boot',bool(re.search(rb'Error occurred during initialization of (?:VM|boot layer)|Could not create the Java Virtual Machine',raw))),
@@ -446,6 +542,7 @@ def validate_dedicated(raw,rc,aborted,dimensions):
   names=','.join(k for k,found in categories if found) or 'unclassified'
   print(f'TLC_264_DEDICATED_NOT_PROVEN categories={names}',flush=True)
  need(ok)
+ print('TLC_264_RAPIER_POSTCHECK_PASS',flush=True)
  print(f'TLC_264 PASS started=1 mods=5 static_dimensions={int(match[1])} loaded_dimensions={int(match[2])} players=0',flush=True)
 
 STAGE='entry'
@@ -453,7 +550,7 @@ STAGE='entry'
 def main():
  global STAGE
  need(os.environ.get('TLC_264_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
-   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-dedicated-diagnostic-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-rapier-tmpfs-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
  os.umask(0o077)
  lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
  java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
@@ -466,6 +563,7 @@ def main():
  STAGE='fixture_copy';root,nonce,inputs=mk(lab,d,mods,proof)
  need(index(root/'libraries',900<<20)==lib)
  print('TLC_264_FIXTURE_COPY_PASS',flush=True)
+ need(os.uname().machine=='x86_64')
  STAGE='uid_preflight'
  # Reserve a distinct numeric identity only on this dedicated hosted VM.
  need(61064 not in (os.getuid(),os.getgid()))

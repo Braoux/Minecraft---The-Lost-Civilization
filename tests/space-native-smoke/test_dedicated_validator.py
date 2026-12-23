@@ -6,16 +6,19 @@ import importlib.util
 import io
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 
 PATH = Path(__file__).with_name("run.py")
-PIN = "ab2b542c66ae3b8a670537fb4fcbbc5d0de8f55fa179a66f117f5f46cc5b5e05"
+PIN = "ed3bf6ce2696d2c2c6615dcadee8f3f92c5a6294dee91991288050b469e7df97"
 assert hashlib.sha256(PATH.read_bytes()).hexdigest() == PIN, "runner pin changed; review fixture assumptions"
 SPEC = importlib.util.spec_from_file_location("tlc264_offline_validator", PATH)
 TARGET = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(TARGET)  # guarded __main__ not called
 
 RESULT = "[Server thread/INFO] TLC_264 PASS started=1 mods=5 static_dimensions=3 loaded_dimensions=6 players=0"
-GOOD = [*TARGET.JAIL_MARKS, *TARGET.PROOF_STEPS, RESULT]
+POST = 'TLC_264_RAPIER_POSTCHECK_PASS'
+GOOD = [*TARGET.JAIL_MARKS, *TARGET.PROOF_STEPS, RESULT, POST]
 DIMS = ("synthetic:a", "synthetic:b", "synthetic:c")
 
 
@@ -34,6 +37,14 @@ class DedicatedVerdictTest(unittest.TestCase):
         if not passed:
             self.assertNotIn("TLC_264 PASS started=1", text)
         return text
+
+    def test_supervisor_requires_exact_namespace_pid_and_mounts(self):
+        s = TARGET.NS
+        self.assertEqual(s.count('test "$$" -eq 1'),2)
+        self.assertIn('test "${d##*/}" = "$$"',s)
+        self.assertNotIn('test "$" -eq 1',s)
+        for marker in ('= "$native_id"', '= "$world_id"', 'rw nosuid nodev noexec'):
+            self.assertIn(marker,s)
 
     def test_exact_good(self):
         self.assertIn("TLC_264 PASS started=1 mods=5", self.invoke(GOOD, passed=True))
@@ -60,10 +71,10 @@ class DedicatedVerdictTest(unittest.TestCase):
         self.assertIn("proof_refused", self.invoke([*GOOD, "TLC_264 REFUSED"]))
 
     def test_loaded_dimensions_inadequate(self):
-        self.invoke([*GOOD[:-1], RESULT.replace("loaded_dimensions=6", "loaded_dimensions=2")])
+        self.invoke([*GOOD[:-2], RESULT.replace("loaded_dimensions=6", "loaded_dimensions=2")])
 
     def test_static_dimension_count_mismatch(self):
-        self.invoke([*GOOD[:-1], RESULT.replace("static_dimensions=3", "static_dimensions=4")])
+        self.invoke([*GOOD[:-2], RESULT.replace("static_dimensions=3", "static_dimensions=4")])
 
     def test_player_join_refused(self):
         self.invoke([*GOOD, "joined the game"])
@@ -90,9 +101,43 @@ class DedicatedVerdictTest(unittest.TestCase):
         self.assertIn("proof_sequence", self.invoke(rows))
 
     def test_scoped_report_filters_raw_error(self):
-        out = self.invoke(GOOD[:-1]+["UnsatisfiedLinkError PRIVATE_SENTINEL"], rc=41)
+        out = self.invoke(GOOD[:-2]+["UnsatisfiedLinkError PRIVATE_SENTINEL"], rc=41)
         self.assertIn("jni",out)
         self.assertIn("exit=41",out)
+
+
+    def test_postcheck_out_of_order(self):
+        self.invoke([*GOOD[:-2], POST, RESULT])
+
+    def test_duplicate_postcheck(self):
+        self.invoke([*GOOD, POST])
+
+    def test_postcheck_refusal_even_after_pass(self):
+        self.assertIn("rapier_postcheck",self.invoke([*GOOD, 'TLC_264_RAPIER_POSTCHECK_REFUSED']))
+
+    def test_no_fml_game_directory(self):
+        rows=[x for x in GOOD if x != TARGET.PROOF_STEPS[0]]
+        self.assertIn("proof_sequence",self.invoke(rows))
+
+
+    def test_rapier_wrong_nested_archive_hash_refused(self):
+        blob=io.BytesIO()
+        with ZipFile(blob,'w') as archive:
+            archive.writestr(TARGET.RAPIER_JAR,b'wrong')
+        with self.assertRaises(RuntimeError):
+            TARGET.check_rapier_archive(blob.getvalue())
+
+    def test_rapier_frame_wrong_hash_refused(self):
+        inner=io.BytesIO()
+        with ZipFile(inner,'w') as archive:
+            archive.writestr(TARGET.RAPIER_FRAME,b'x'*9072872)
+        nested=inner.getvalue()
+        outer=io.BytesIO()
+        with ZipFile(outer,'w') as archive:
+            archive.writestr(TARGET.RAPIER_JAR,nested)
+        with patch.object(TARGET,'RAPIER_JAR_SHA256',hashlib.sha256(nested).hexdigest()):
+            with self.assertRaises(RuntimeError):
+                TARGET.check_rapier_archive(outer.getvalue())
 
 
 if __name__ == "__main__":
