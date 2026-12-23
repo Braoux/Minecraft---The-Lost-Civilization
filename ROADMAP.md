@@ -11,7 +11,11 @@
 - v0.9.0 : qualification finale.
 - v1.0.0 : lancement du monde officiel.
 
-Aucune version opérationnelle publiée. Chaque jalon exige des preuves de validation.
+Aucune version de campagne durable publiée. Chaque jalon exige des preuves de validation.
+
+## Directive de livraison anticipée — 23 décembre, 13h03
+
+Le commanditaire veut commencer à jouer le plus tôt possible et accepter des mises à jour successives sur le même monde. **#346 P0-00 devient la prochaine livraison**, distincte des versions cibles historiques : première alpha privée de campagne, début de survie et une boucle complète, installation, sauvegarde et migration contrôlées. Les capacités et contenus ultérieurs peuvent arriver après le démarrage de la partie. Le voyage spatial reste obligatoire pour la campagne complète, mais pas pour cette première release. Les preuves techniques indispensables aux données, sécurité, cohérence et compatibilité restent bloquantes ; les qualifications de véhicules avancés et de shaders ne le sont pas. Aucune réécriture du monde des joueurs. Le candidat #75 reste figé ; toute adaptation/greffe se fait sur une copie versionnée distincte.
 
 ## Pilotage global du backlog — 23 décembre 2026
 
@@ -19,6 +23,7 @@ Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou port
 
 | Rang | Ticket | Action / condition |
 |---|---|---|
+| P0-00 | #346 Alpha jouable durable | Première boucle de campagne réellement accessible, pack de départ connu, sauvegardes et migrations additives, périmètre stable puis mises à jour. Traiter avant les travaux facultatifs des rangs suivants. |
 | P0-01 | #123 Terraformation et réseaux | Atlas, terrain, temps de voyage, réseau et reconstruction. Tranches #142/#147/#151/#153/#158 closes à leur périmètre ; #158 reprise à froid close ; #167 compilateur et #170 export réel clos, #171 coût invariant au découpage et #176 audit de composition clos ; #179 emprises refusées, #181 reconnaissance sans corridor strict ; #185 décision réévaluée : escale naturelle témoin sans travaux ; #210 recalcul v2 sur export observé, #215 ADR de chaîne auteur retenue (pas de preset promu), #219 contrat de revue de lisière additive, #222 preuve réelle sur petite paire fictive et clone, #226 témoins de sommets hydro sur archive, #229 cohérence de drainage d’auteur déclaratif, #232 témoin natif humide borné sur copie fermée, #235 dossier d’auteur régional livré (conception), #238 pack de coupe compilé, banc natif en attente d’isolement ; #253 deux traces d’auteur précalculées/refus d’emprise ; #199 outil d'étalonnage déclaratif (aucune durée réelle mesurée), #200 visualisation auteur hors jeu, #204 tuilage de l'export privé contrôlé ; #130/#139 ont établi la variabilité native, conserver carte observée et archivée. |
 | P0-02 | #32 QA autonome | Preuves ciblées pour #123 et les tranches jouables ; #233 audit des écarts ambiants sur copies existantes, garde globale maintenue ; aucune validation inventée. ; #282 laboratoire jouable prioritaire, #285 catalogue 18 stations (0 pleinement prêtes), #284 première station Create préqualifiée, ZIP de premier essai livré, retour par dalle/client Windows non testés ; #289 accesseur et assemblage résolus, RPM 32 mais déplacement 0 sur banc ; #290 deux déplacements Vanilla, station exacte (18,521 blocs) et reset natifs réussis ; #318 intégration hub et reset joueur à réaliser ; #294 assemblage réel 58 blocs, trois sièges et un moteur ; relecture finale refusée, flottabilité/propulsion non validées ; #302 ZIP initial reproduit à l'identique. |
 | P0-03 | #75 Première aventure | Candidat privé figé, essai humain à l'aveugle quand disponible ; aucune attente bloquante ni modification du candidat. |
