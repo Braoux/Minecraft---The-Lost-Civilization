@@ -15,11 +15,11 @@ META=B/'neoforge.mods.toml'
 FIXTURE=REPO/'lab/playable/candidates/submarine415/submarine415-candidate.json'
 PLAN=B/'submarine415_station.py'
 TEST=B/'test_submarine415_station_host.py'
-PINS={SRC:'174f169720953ede049ec7c79a892606af1198d87a82e02f95705778dd3878a7',
+PINS={SRC:'f0757fb89ad90d0bef81a0c675d9aad18e3181dc6b9565fa51cdf18020e0a23d',
       META:'4c8cddc33d75795af971bf71046f57efc54be4c2420d1d51699356d1ab354fa9',
       FIXTURE:'cf2cc88ecfe2386d1225b23a0282a5bd9ddaa1f217d57413429abd9b0ebd0e63',
       PLAN:'852b45ec5bf46066167bfcef14d19f5f426c5c3dd3c25d1a3d95b3ffee6a9fba',
-      TEST:'1ba3cbfa975b7d96f33b44c0421a5b9b455fcc149a682eb0b649a8099e79c5ce'}
+      TEST:'8bd2788cf19039b5b33df7679ad02bee58091ecc1455a512a867930d03cd9c46'}
 def build(root,java,install):
     r.verified(PINS);r.need(FIXTURE.stat().st_size<65536)
     lines=(install/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
