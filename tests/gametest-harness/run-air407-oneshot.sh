@@ -7,9 +7,9 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_AIR407_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_AIR407_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-pitch-hinge-once-20261223 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-pitch-hinge-full-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
-[[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-pitch-hinge-once.yml)" ]]
+[[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-pitch-hinge-full-once.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/air407 pack/core.index.json) ]]
 scratch=$(mktemp -d "$RUNNER_TEMP/tlc-air407.XXXXXXXX")
 [[ $(realpath "$scratch") == "$scratch" ]]
@@ -47,7 +47,7 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
 ac95f84ee19c8b46fe459f98bddb62b5a27864695721656298c1c8904c601b77  tests/gametest-harness/parse_air407_result.py
 cd31632a4354ec333a5983bd343029f08c83e12ee4899112f7df8159f55cfbcb  tests/gametest-harness/test_air407_result.py
-23a4ed3a5943a815e3e5e739187c41e972e3bd49c18c28dd96c90002376d5d07  tests/gametest-harness/run_air407_owned.py
+25c37cd2ed32dff1bb8b96156ec7715a9c8181f5b254bc79f7ffde60a3108909  tests/gametest-harness/run_air407_owned.py
 b93dca03f04f6ad63b18eae4acb01f3b320e0350ea892dbed0cc18472c0e16f2  tests/gametest-harness/test_air407_owned.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
