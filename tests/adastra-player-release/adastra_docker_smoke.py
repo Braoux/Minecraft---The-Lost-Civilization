@@ -5,7 +5,7 @@ from pathlib import Path
 B=Path(__file__).resolve().parent
 REPO=B.parent.parent
 SOURCE=REPO/"lab/playable/adastra-stock"
-LAUNCH_SHA="7cd07c8955e9638abdf7a5df8952657abf115a3aa1ec18a9a69cc4043c4624bd"
+LAUNCH_SHA="1c16f69dfcf45f3a8b506e1acf03e41a45746e1ceef44376b35799f6752e3028"
 INDEX_SHA="6e1eae4e5d486cb62b0a43260857d1a8d1acfa2e90c4fe2d95485f90c72b180d"
 PACK_SHA="12a4baa317f9cc9039dbf1ed2bb2bbceea14a3f63957d757cbcd2a5c055660f0"
 SEED_SHA="8d8158d51bde0309e7cde4fe872ab3cdf746a8302ceb48556b37abee4a179737"
@@ -26,7 +26,7 @@ def exclusive(path,raw):
 def activate_smoke(raw):
     need(sha(raw)==LAUNCH_SHA and raw.count(b"SOURCE_READY=False")==1 and raw.count(b"DOCKER_PATH_QUALIFIED=False")==1 and raw.count(b"QUALIFICATION_SHA256='UNSEALED'")==1)
     return raw.replace(b"SOURCE_READY=False",b"SOURCE_READY=True",1)
-PHASES={"guard","sealed_artifacts","local_engine","image_guard","prefetch","prefetch_unpack","prefetch_mods","prefetch_installer","prefetch_stage_copy","prefetch_install","verified_root","create","boot","stock_console","closed_stop","stock_readback","closed_stop_attach","closed_stop_command","closed_stop_inspect","closed_stop_attach_status","closed_stop_java_exit","closed_stop_attach_exit","closed_stop_deadline","closed_state_inspect","closed_state_running","closed_state_oom","closed_state_pid","closed_state_exit","closed_log_read","closed_log_stop","closed_log_save","closed_attachment","closed_root_verify","closed_root_files","closed_root_access","closed_player_log"}
+PHASES={"guard","sealed_artifacts","local_engine","image_guard","prefetch","prefetch_unpack","prefetch_mods","prefetch_installer","prefetch_stage_copy","prefetch_install","verified_root","create","boot","stock_console","closed_stop","stock_readback","closed_stop_fifo","closed_stop_inspect","closed_stop_java_exit","closed_stop_deadline","closed_state_inspect","closed_state_running","closed_state_oom","closed_state_pid","closed_state_exit","closed_log_read","closed_log_stop","closed_log_save","closed_attachment","closed_root_verify","closed_root_files","closed_root_access","closed_player_log"}
 def capture(path,env,seconds=1100):
     p=subprocess.Popen([sys.executable,"-I","-B",str(path),"smoke"],cwd=path.parent,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,close_fds=True)
     data=bytearray();deadline=time.monotonic()+seconds;timed=False
