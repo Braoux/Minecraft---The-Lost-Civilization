@@ -1,0 +1,18 @@
+name: Weather lab (offline only)
+'on':
+  push:
+    paths: ['tests/weather-lab/**', '.github/workflows/weather-lab-offline.yml']
+  pull_request:
+    paths: ['tests/weather-lab/**', '.github/workflows/weather-lab-offline.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/weather-lab/test_weather_source.py
+      - run: python3 -B tests/weather-lab/test_weather_native.py
