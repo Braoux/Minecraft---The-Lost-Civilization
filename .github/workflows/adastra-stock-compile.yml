@@ -18,6 +18,7 @@ jobs:
       - run: |
           set -euo pipefail
           python3 -B tests/adastra-stock/test_station.py
+          python3 -B tests/adastra-stock/test_stock_world_gate.py
           python3 -I -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("tests/adastra-stock/compile_only.py","tests/adastra-stock/seed_only.py","tests/adastra-stock/test_station.py")]'
           unset GITHUB_TOKEN GH_TOKEN
           python3 -B tests/adastra-stock/compile_only.py
