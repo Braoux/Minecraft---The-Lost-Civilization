@@ -31,3 +31,6 @@ Regrouper B à E quand les préconditions sont satisfaites et que les joueurs so
 5. Les migrations de schéma, changements de dimensions, mises à jour de mods et changements géographiques doivent chacun avoir un protocole propre. Aucun rechargement à chaud présumé, aucun réemploi du ZIP d'installation sur un volume existant, aucun transvasement de région d'un autre atlas.
 
 Les protections d'archive génériques (#345) et le prototype d'identité de copie ne sont pas à eux seuls une migration Minecraft qualifiée. Une preuve locale hors jeu peut réduire les risques sans faire passer C ou la promotion de contenu. Aucun changement de réseau ni d'infrastructure de joueur n'a été exécuté.
+
+
+#386 : la chaîne successive sur copie de développement isolée a conservé deux anciens contrôleurs installés et chargé un troisième ZIP fictif désarmé ; restauration ultérieure strictement vérifiée, pas de données joueurs ni promotion. Ces preuves ne dispensent pas de vérifier la sauvegarde du PC, la révision, le catalogue des packs existants et l'état de la copie avant toute vraie mise à jour.
