@@ -53,11 +53,33 @@ public final class Ground289ReferenceTests {
             throws ReflectiveOperationException {
         helper.assertTrue(helper.getLevel().players().isEmpty(), "no player permitted before fixture placement");
         System.out.println("TLC_GROUND289_STAGE PRECONTAINER");
-        Object container = Class.forName(SABLE + "api.sublevel.SubLevelContainer")
-                .getMethod("getContainer", ServerLevel.class).invoke(null, helper.getLevel());
-        helper.assertTrue(container != null && loaded(container).isEmpty() && occupied(container) == 0,
-                "traction inconclusive: dimension must be fresh with no occupied Sable plots");
-        BlockPos pad = PadTests.templateOrigin(helper);
+        Object container;
+        BlockPos pad;
+        String setup = "CONTAINER_LOOKUP";
+        try {
+            container = Class.forName(SABLE + "api.sublevel.SubLevelContainer")
+                    .getMethod("getContainer", ServerLevel.class).invoke(null, helper.getLevel());
+            if (container == null) {
+                setup = "NULL_CONTAINER";
+                helper.assertTrue(false, "traction inconclusive: dimension must be fresh with no occupied Sable plots");
+            }
+            System.out.println("TLC_GROUND289_STAGE CONTAINER_LOOKUP_OK");
+            setup = "CONTAINER_LOADS";
+            int live = loaded(container).size();
+            setup = "CONTAINER_OCCUPANCY";
+            int occupied = occupied(container);
+            System.out.printf(Locale.ROOT,"TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=%d occupied=%d%n",
+                    Math.min(live,999),Math.min(occupied,999));
+            setup = "FRESHNESS";
+            helper.assertTrue(container != null && live == 0 && occupied == 0,
+                    "traction inconclusive: dimension must be fresh with no occupied Sable plots");
+            setup = "ORIGIN_CONTROLLER";
+            pad = PadTests.templateOrigin(helper);
+            System.out.println("TLC_GROUND289_STAGE ORIGIN_CONTROLLER_OK");
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            System.out.printf(Locale.ROOT,"TLC_GROUND289_SETUP_REFUSED step=%s cause=%s%n",setup,setupCause(failure));
+            throw failure;
+        }
         System.out.println("TLC_GROUND289_STAGE BUILD_PAIR");
         Rig powered = assemble(helper, pad.offset(10, 1, 10));
         Rig control = assemble(helper, pad.offset(36, 1, 10));
@@ -319,6 +341,20 @@ public final class Ground289ReferenceTests {
         helper.assertTrue(entity != null && entity.getClass().getName().equals(className),
                 "unexpected Core block entity " + className);
         return entity;
+    }
+
+    private static String setupCause(Throwable failure) {
+        Throwable cause = failure;
+        for (int i=0;i<5 && cause!=null;i++,cause=cause.getCause()) {
+            if(cause instanceof NoSuchMethodException)return "NO_METHOD";
+            if(cause instanceof IllegalAccessException || cause instanceof SecurityException)return "ACCESS";
+            if(cause instanceof java.lang.reflect.InvocationTargetException)return "INVOCATION";
+            if(cause instanceof ClassNotFoundException)return "CLASS_MISSING";
+            if(cause instanceof LinkageError)return "LINKAGE";
+            if(cause instanceof ClassCastException)return "TYPE";
+            if(cause instanceof NullPointerException)return "NULL_VALUE";
+        }
+        return "GUARD_OR_OTHER";
     }
 
     private static Object call(Object target, String method) {
