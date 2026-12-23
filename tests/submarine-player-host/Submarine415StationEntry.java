@@ -287,6 +287,7 @@ public final class Submarine415StationEntry {
     private static Object container, body;
     private static MethodHandle loads,occupied,transform,inverse;
     private static UUID identity;
+    private static UUID expectedCold;
     private static BlockPos center;
     private static String stage="inactive",family="none",operation="phase";
     private static int completed;
@@ -295,7 +296,7 @@ public final class Submarine415StationEntry {
     private static long lastTick,waitStart;
     private static Path root;
     private static String nonce;
-    private static boolean scoped,released;
+    private static boolean scoped,released,cold;
     private static final Set<ChunkPos> held=new LinkedHashSet<>();
     public Submarine415StationEntry(){
         NeoForge.EVENT_BUS.addListener(Submarine415StationEntry::onStart);
@@ -527,14 +528,41 @@ public final class Submarine415StationEntry {
         operation="panel_rate";need(number(panel,"pumpRate",float.class)==(double)0.66f);
         return networkReady;
     }
-    private static void freshContainer() throws Throwable{
+    private static void lookupContainer() throws Throwable{
         var lookup=MethodHandles.publicLookup();Class<?> base=Class.forName(SABLE+"api.sublevel.SubLevelContainer");
         Class<?> type=Class.forName(SABLE+"api.sublevel.ServerSubLevelContainer");
         container=lookup.findStatic(base,"getContainer",MethodType.methodType(type,ServerLevel.class)).invoke(level);
         loads=lookup.findVirtual(base,"getAllSubLevels",MethodType.methodType(List.class));
         occupied=lookup.findVirtual(base,"getOccupancy",MethodType.methodType(BitSet.class));
         need(container!=null&&lookup.findVirtual(type,"getLevel",MethodType.methodType(ServerLevel.class)).invoke(container)==level);
+    }
+    private static void freshContainer() throws Throwable{
+        lookupContainer();
         need(((List<?>)loads.invoke(container)).isEmpty()&&((BitSet)occupied.invoke(container)).cardinality()==0);
+    }
+    private static boolean coldBody() throws Throwable{
+        lookupContainer();
+        List<?> bodies=(List<?>)loads.invoke(container);
+        int occupancy=((BitSet)occupied.invoke(container)).cardinality();
+        need(bodies.size()<=1&&occupancy==1);
+        if(bodies.isEmpty())return false;
+        body=bodies.getFirst();need(body.getClass().getName().equals(SABLE+"sublevel.ServerSubLevel"));
+        identity=(UUID)call(body,"getUniqueId");need(expectedCold.equals(identity));
+        center=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");need(!center.equals(ANCHOR));identity();
+        Class<?> pose=Class.forName(SABLE+"companion.math.Pose3dc");
+        transform=MethodHandles.publicLookup().findVirtual(pose,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
+        inverse=MethodHandles.publicLookup().findVirtual(pose,"transformPositionInverse",MethodType.methodType(Vec3.class,Vec3.class));
+        return true;
+    }
+    private static void coldFixed(){
+        // Read-only canonical derivation, unlike the authored dry wall update.
+        for(var e:fixed.entrySet())if(e.getValue().is(Blocks.STONE_BRICK_WALL)){
+            BlockState expected=Block.updateFromNeighbourShapes(Blocks.STONE_BRICK_WALL.defaultBlockState(),level,e.getKey());
+            need(expected.is(Blocks.STONE_BRICK_WALL)&&!expected.getValue(BlockStateProperties.WATERLOGGED));
+            e.setValue(expected);
+        }
+        exactFixed(true);dryRing();
+        for(BlockPos p:water)need(level.getBlockState(p).is(Blocks.WATER));
     }
     private static void identity() throws Throwable{
         need(((List<?>)loads.invoke(container)).size()==1&&((List<?>)loads.invoke(container)).get(0)==body
@@ -606,16 +634,22 @@ public final class Submarine415StationEntry {
             need(nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)
                  &&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of(".").toRealPath().equals(root));
             Path w=root.resolve(WORLD);need(w.toRealPath().equals(w)&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(w));
+            cold=Boolean.getBoolean(P+"cold");
             Path seal=root.resolve(".tlc-sub415-source-seal"),attempt=root.resolve(".tlc-sub415-attempt");
+            if(cold){
+                String receipt=exact(root.resolve(".tlc-sub415-expected-identity"),100);
+                need(receipt.matches("TLC_SUB415_IDENTITY_V1\\n[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\n"));
+                expectedCold=UUID.fromString(receipt.split("\n")[1]);
+            }else need(!Files.exists(root.resolve(".tlc-sub415-expected-identity"),LinkOption.NOFOLLOW_LINKS));
             need(exact(seal,160).equals(SEAL+nonce+"\n")&&!Files.exists(attempt,LinkOption.NOFOLLOW_LINKS));
-            buildMaps();freshContainer();scoped=true;
+            buildMaps();if(cold)lookupContainer();else freshContainer();scoped=true;
             // Consume exact attempt durably BEFORE even requesting fresh region tickets.
             journal(attempt,"TLC_SUB415_STATION_ATTEMPT_V1\n"+nonce+"\n");
             for(int x=-2;x<=1;x++)for(int z=-2;z<=1;z++)held.add(new ChunkPos(x,z));
             need(held.size()==16);
             for(var c:held)level.getChunkSource().addRegionTicket(T,c,2,c,false);
-            phase=4;elapsed=0;waitStart=level.getGameTime();lastTick=Long.MIN_VALUE;
-            System.out.println("TLC_SUB415_HOST_ARMED tickets=16 players=0");
+            phase=cold?5:4;elapsed=0;waitStart=level.getGameTime();lastTick=Long.MIN_VALUE;
+            System.out.println(cold?"TLC_SUB415_COLD_ARMED tickets=16 players=0":"TLC_SUB415_HOST_ARMED tickets=16 players=0");
         }catch(Throwable failure){refuse(failure);}
     }
     private static void installDry() throws Throwable{
@@ -636,6 +670,33 @@ public final class Submarine415StationEntry {
         try{
             need(event.getServer()==server);guardServer();noActors();long now=level.getGameTime();
             need(lastTick==Long.MIN_VALUE?(now>=waitStart&&now<=waitStart+1):now==lastTick+1);lastTick=now;
+            if(phase==5){
+                begin("cold_chunk_wait");need(now-waitStart<=200);
+                if(!liveChunks()||!coldBody())return;
+                begin("cold_geometry");coldFixed();
+                for(Cell c:HULL){if(water.contains(c.pos()))need(level.getBlockState(c.pos()).is(Blocks.WATER));else exactAir(c.pos());}
+                mappedCorners(false);stopped(center,true,false);
+                System.out.println("TLC_SUB415_COLD_BODY_PASS cells=203 same_uuid=1 corners=1624 water=17383");
+                phase=6;elapsed=0;return;
+            }
+            if(phase==6){
+                need(liveChunks());elapsed++;
+                begin("cold_motor_warm");identity();mappedCorners(false);coldFixed();
+                if(stopped(center,true,false)){
+                    System.out.println("TLC_SUB415_COLD_MOTORS_READY motors=4 generated_nonzero=1 network_nonzero=1 downstream_zero=1");
+                    phase=7;elapsed=0;
+                }else{family="motor";operation="motor_network_warm";need(elapsed<40);}
+                return;
+            }
+            if(phase==7){
+                need(liveChunks());elapsed++;
+                begin("cold_observation");identity();mappedCorners(false);coldFixed();stopped(center,true);
+                if(elapsed==21){
+                    System.out.println("TLC_SUB415_COLD_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
+                    phase=0;release();server.halt(false);
+                }
+                return;
+            }
             if(phase==4){stage="chunk_wait";if(!liveChunks()){need(now-waitStart<=200);return;}freshContainer();installDry();return;}
             need(liveChunks());elapsed++;
             if(phase==1&&elapsed==40){
@@ -663,6 +724,7 @@ public final class Submarine415StationEntry {
                 }
                 begin("wet_observation");identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();
                 if(elapsed==21){
+                    journal(root.resolve(".tlc-sub415-identity"),"TLC_SUB415_IDENTITY_V1\n"+identity+"\n");
                     System.out.println("TLC_SUB415_STATION_SETUP_ONLY_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
                     phase=0;release();server.halt(false);
                 }
