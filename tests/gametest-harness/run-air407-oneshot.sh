@@ -7,7 +7,7 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_AIR407_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_AIR407_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-near-origin-once-20261223 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-failure-witness-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
 [[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-oneshot.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/air407 pack/core.index.json) ]]
@@ -41,10 +41,10 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-7b6e4948ab9c35f29cc16a6ddccd458acd5eb0b8b4eb78b2622e3e8699122936  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
+a2edcdf1eec3f31cd116156ff535f9b64853b67d7c4762e3404838da95666d8b  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
 60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
-95b7cefe840a60fe6bd04bb28db9145443110460601e5e9d94c884fdd230e603  tests/gametest-harness/parse_air407_result.py
-b30a41e1ffb3341e9b67539a4dc00df8c4e45fc61fbc98633c70039913fe9232  tests/gametest-harness/test_air407_result.py
+ab7ff8bf851d3317d66576b2941090ea5e79bf0fbb51545bd568af20fc1cc500  tests/gametest-harness/parse_air407_result.py
+b60adff031836c5189f75a012d63819de3ca987fe200746721f5d91697d60c8b  tests/gametest-harness/test_air407_result.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
 cd6e64857e79027c8c110363c68fba89266c0ed4985798c5007655d972dee029  tests/gametest-harness/test_air407_prefetch.py
@@ -143,7 +143,7 @@ import re,sys
 from pathlib import Path
 lines=Path(sys.argv[1]).read_text().splitlines()
 air=[s for s in lines if re.fullmatch(r'fr/tlc/lab/(Aircraft407ReferenceTests|Air407NearOriginEntry)(\$[^/]+)?\.class',s)]
-if sorted(air)!=['fr/tlc/lab/Air407NearOriginEntry$1.class','fr/tlc/lab/Air407NearOriginEntry.class','fr/tlc/lab/Aircraft407ReferenceTests$Cell.class','fr/tlc/lab/Aircraft407ReferenceTests$Rig.class','fr/tlc/lab/Aircraft407ReferenceTests$Sample.class','fr/tlc/lab/Aircraft407ReferenceTests.class']:raise SystemExit('unexpected aircraft classes')
+if sorted(air)!=['fr/tlc/lab/Air407NearOriginEntry$1.class','fr/tlc/lab/Air407NearOriginEntry.class','fr/tlc/lab/Aircraft407ReferenceTests$Cell.class','fr/tlc/lab/Aircraft407ReferenceTests$FlightGate.class','fr/tlc/lab/Aircraft407ReferenceTests$Rig.class','fr/tlc/lab/Aircraft407ReferenceTests$Sample.class','fr/tlc/lab/Aircraft407ReferenceTests.class']:raise SystemExit('unexpected aircraft classes')
 java=[s for s in lines if re.fullmatch(r'fr/tlc/lab/[^/$]+Tests\.class',s)]
 struct=[s for s in lines if re.fullmatch(r'data/tlc_gametest/structure/[^/]+\.nbt',s)]
 if sorted(java)!=['fr/tlc/lab/Aircraft407ReferenceTests.class','fr/tlc/lab/PadTests.class']:raise SystemExit('unexpected GameTest classes')
