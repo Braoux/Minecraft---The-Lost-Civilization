@@ -44,6 +44,7 @@ final class WeatherLab {
     private int smokeStep;
     private static final Action[] SMOKE={Action.RESET,Action.RAIN,Action.STORM,Action.NIGHT,Action.CLEAR,Action.RESET};
     private static void need(boolean b){if(!b)throw new IllegalStateException("weather fixture refused");}
+    private static void diagnosticNeed(boolean b,String code){if(!b)throw new IllegalStateException("WEATHER_DIAG:"+code);}
     private static Map<BlockPos,BlockState> geometry(){
         Map<BlockPos,BlockState> result=new LinkedHashMap<>();
         Map<Action,Block> colors=Map.of(Action.CLEAR,Blocks.WHITE_WOOL,Action.RAIN,Blocks.BLUE_WOOL,
@@ -62,30 +63,31 @@ final class WeatherLab {
         return Map.copyOf(result);
     }
     static void preflight(ServerLevel l,boolean installed){
-        need(l.getServer().isSameThread());
+        diagnosticNeed(l.getServer().isSameThread(),"THREAD");
         for(int x=-6;x<=10;x++)for(int z=-5;z<=11;z++){
             BlockPos foot=pos(x,0,z);var chunk=l.getChunkSource().getChunkNow(x>>4,z>>4);
-            need(chunk!=null&&chunk.getBlockState(foot.below()).is(Blocks.GRASS_BLOCK));
+            diagnosticNeed(chunk!=null,"CHUNK_ABSENT");
+            diagnosticNeed(chunk.getBlockState(foot.below()).is(Blocks.GRASS_BLOCK),"GROUND");
             for(int y=0;y<=3;y++){
                 BlockPos p=foot.above(y);BlockState state=chunk.getBlockState(p);
-                need(chunk.getBlockEntity(p)==null);
-                if(installed)need(state.equals(EXPECTED.getOrDefault(p,Blocks.AIR.defaultBlockState())));
-                else need(state.isAir());
+                diagnosticNeed(chunk.getBlockEntity(p)==null,"BLOCK_ENTITY");
+                if(installed)diagnosticNeed(state.equals(EXPECTED.getOrDefault(p,Blocks.AIR.defaultBlockState())),"BLOCK_STATE");
+                else diagnosticNeed(state.isAir(),"BLOCK_STATE");
             }
         }
-        need(l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(-6,Y,-5,11,Y+4,12)).isEmpty());
+        diagnosticNeed(l.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(-6,Y,-5,11,Y+4,12)).isEmpty(),"ENTITY_PRESENT");
     }
     static void install(ServerLevel l){
         preflight(l,false);
-        for(var e:EXPECTED.entrySet())need(l.setBlock(e.getKey(),e.getValue(),Block.UPDATE_ALL));
+        for(var e:EXPECTED.entrySet())diagnosticNeed(l.setBlock(e.getKey(),e.getValue(),Block.UPDATE_ALL),"SET_BLOCK");
         preflight(l,true);
         l.setDefaultSpawnPos(spawn(),0);
-        need(l.getSharedSpawnPos().equals(spawn()));
+        diagnosticNeed(l.getSharedSpawnPos().equals(spawn()),"SPAWN");
     }
     private static void report(ServerPlayer p,String s){p.sendSystemMessage(Component.literal(s));}
     void enable(ServerLevel l,boolean smoke){
-        need(level==null&&l.players().isEmpty()&&l.getServer().getPlayerList().getPlayers().isEmpty());level=l;this.smoke=smoke;smokeStep=0;
-        need(scoped()&&fixtureIntact());
+        diagnosticNeed(level==null&&l.players().isEmpty()&&l.getServer().getPlayerList().getPlayers().isEmpty(),"ENABLE_ACTORS");level=l;this.smoke=smoke;smokeStep=0;
+        diagnosticNeed(scoped(),"ENABLE_SCOPE");diagnosticNeed(fixtureIntact(),"ENABLE_FIXTURE");
         // A restart is a deliberately clear midday baseline, not a save of weather.
         apply(Action.RESET);
     }
@@ -101,8 +103,12 @@ final class WeatherLab {
     }
     private boolean scoped(){
         if(level==null||!(level.getServer() instanceof DedicatedServer s)||!s.isSameThread()||s.overworld()!=level||
-            !level.dimension().equals(Level.OVERWORLD)||!s.usesAuthentication()||!s.enforceSecureProfile())return false;
+            !level.dimension().equals(Level.OVERWORLD)||!s.usesAuthentication())return false;
         var p=s.getProperties();var ps=s.getPlayerList();
+        // Closed isolated smoke has no profile-key service, zero actors; actual player path
+        // must continue to require effective validation on every scope check.
+        if(!p.onlineMode||!p.enforceSecureProfile||(!smoke&&!s.enforceSecureProfile()))return false;
+        if(smoke&&(!ps.getPlayers().isEmpty()||!level.players().isEmpty()))return false;
         return p.serverIp.equals("127.0.0.1")&&(smoke?p.serverPort==0:p.serverPort==25586)
             &&s.getDefaultGameType()==GameType.ADVENTURE&&p.forceGameMode&&level.getDifficulty()==Difficulty.PEACEFUL
             &&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getOps().getUserList().length==0
