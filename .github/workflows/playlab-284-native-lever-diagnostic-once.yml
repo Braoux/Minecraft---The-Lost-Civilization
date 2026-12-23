@@ -1,0 +1,99 @@
+name: Playlab 284 direct Core mechanism (one reviewed source)
+on:
+  push:
+    branches: [ci/284-native-lever-diagnostic-once]
+    paths: ['.github/workflows/playlab-284-native-lever-diagnostic-once.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PIN: 9d29018383c703b42ca0f4a6df75ebe3bebfeb7a
+      WRAPPER: .github/workflows/playlab-284-native-lever-diagnostic-once.yml
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/284-native-lever-diagnostic-once','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN']))
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f:raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==e['GITHUB_SHA']
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('sender',{}).get('login')=='Braoux'
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Qualify exact Core mechanism on isolated fresh world
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          tmp=$(realpath "$RUNNER_TEMP")
+          workspace=$(mktemp -d "$tmp/tlc-playlab-284.XXXXXXXX")
+          trap 'rm -rf -- "$workspace"' EXIT
+          archive="$workspace/source.tar"
+          git archive --format=tar "$PIN" \
+            lab/playable/datapack/data/minecraft/tags/function/tick.json \
+            lab/playable/datapack/data/tlc_playlab/function/build_hub.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/enter_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/private/finish_install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/private/install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/reset_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/return_hub.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/smoke_layout.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/tick.mcfunction \
+            lab/playable/datapack/pack.mcmeta \
+            tests/playlab-native-lever/neoforge.mods.toml \
+            tests/playlab-native-lever/PlaylabNativeProof.java \
+            tests/playlab-native-lever/run.py >"$archive"
+          mkdir "$workspace/src" "$workspace/lab"
+          tar --extract --file "$archive" --directory "$workspace/src" --no-same-owner
+          (
+            cd "$workspace/src"
+            sha256sum -c <<'CHECKSUMS'
+          46e2c370df7db1daa2a071b4138b3e4ad4aba7e26e7777bd760f7a2b8877c2bf  lab/playable/datapack/data/minecraft/tags/function/tick.json
+          f914783ab9962aedf5e806ec13857215b4f49b96eb1ce8d7b804e1decc2b8991  lab/playable/datapack/data/tlc_playlab/function/build_hub.mcfunction
+          edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960  lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction
+          9ec7ade406889c9e44da937ac1eea4392347c23b41fac138dd28374a62cfc6d9  lab/playable/datapack/data/tlc_playlab/function/enter_station.mcfunction
+          6948da6c7b6b557dfafc7637bd5f2934b36f5d010e23c6521022a19816727710  lab/playable/datapack/data/tlc_playlab/function/install.mcfunction
+          ba5aa0cae18fe9e07247e9edf5cc0ea0502898525cd9ea001bb3eeb441c1f472  lab/playable/datapack/data/tlc_playlab/function/private/finish_install.mcfunction
+          50f2f6a0a4a1018ff6eb64c42f06f8ed3738c763f073b53ee97df8b0e085cade  lab/playable/datapack/data/tlc_playlab/function/private/install.mcfunction
+          c4808ee417e86ecb4a5ac7e4e5eaf62edc57630a1c18af456751d812211b58fd  lab/playable/datapack/data/tlc_playlab/function/reset_station.mcfunction
+          0ffd753f4a6f9599107266ec64579c36b4967c984b77190e8fbc50ed83e18af4  lab/playable/datapack/data/tlc_playlab/function/return_hub.mcfunction
+          3080b29be94d32169979d281142c4ee1d464c29668362c5a9867d0287a5eaf9e  lab/playable/datapack/data/tlc_playlab/function/smoke_layout.mcfunction
+          dafc2950263547ec04ba8569dcf3779a5d8f0e09e84930a19baed1224483c532  lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction
+          bd50c12b1a12e27197841f2a57e32808586ba2acbf1b7602f69fe1b044d98ba5  lab/playable/datapack/data/tlc_playlab/function/tick.mcfunction
+          51f9578635af0c826549d6f5cf07af249c02e75721562006ba2ffd2d31b19f94  lab/playable/datapack/pack.mcmeta
+          75e448b50c56f774824cc844dced016aa8c6b14eddb0b292240b7bddd7067fa5  tests/playlab-native-lever/neoforge.mods.toml
+          4ff86aa91d1ebdd4f8248231db4332094568a832eeb88fe7c724c499488bffcc  tests/playlab-native-lever/PlaylabNativeProof.java
+          be87fd1b999ce281b06fea35b26bfe36a5fe7590805f2923c6a647b5569c7ac9  tests/playlab-native-lever/run.py
+          CHECKSUMS
+            test "$(find . -type f | wc -l)" -eq 16
+          )
+          test -n "$JAVA_HOME_21_X64"
+          python3 -B -c 'import ast,sys; ast.parse(open(sys.argv[1],"rb").read())' "$workspace/src/tests/playlab-native-lever/run.py"
+          TLC_284_NATIVE_ARMED=yes python3 -B "$workspace/src/tests/playlab-native-lever/run.py" "$workspace/lab"
