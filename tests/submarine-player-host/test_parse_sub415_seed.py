@@ -1,0 +1,27 @@
+"""Offline exact log protocol fixture tests; no game run."""
+import unittest
+from parse_sub415_seed import parse,MARKS,P,MAX_LOG
+def good():
+ return [MARKS[0],*[f"[Server thread/INFO] [STDOUT/]: [fr.tlc.playlab.Submarine415StationEntry:1]: {m}" for m in MARKS[1:]],"Stopping server","All dimensions are saved"]
+def run(lines,rc=0):return parse(("\n".join(lines)+"\n").encode(),rc)
+class Tests(unittest.TestCase):
+ def test_good(self):self.assertEqual(run(good()),(True,"PASS",7))
+ def test_raw(self):self.assertTrue(run([*MARKS,"Stopping server","All dimensions are saved"])[0])
+ def test_duplicate(self):self.assertFalse(run(good()+[MARKS[-1]])[0])
+ def test_missing(self):self.assertFalse(run(good()[:3]+good()[4:])[0])
+ def test_reorder(self):
+  a=good();a[2],a[3]=a[3],a[2];self.assertFalse(run(a)[0])
+ def test_refused(self):self.assertEqual(run(good()[:2]+[P+"STATION_REFUSED stage=dry_no_motor"]),(False,"REFUSED_dry_no_motor",2))
+ def test_unknown_refusal(self):self.assertFalse(run(good()[:2]+[P+"STATION_REFUSED stage=arbitrary"])[0])
+ def test_bad_marker(self):self.assertFalse(run(good()+["exception "+MARKS[1]])[0])
+ def test_nonzero(self):self.assertFalse(run(good(),1)[0])
+ def test_player(self):self.assertFalse(run(good()+["Test joined the game"])[0])
+ def test_save_early(self):self.assertFalse(run(good()[:-2]+good()[-2:][::-1])[0])
+ def test_duplicate_stop(self):self.assertFalse(run(good()+["Stopping server"])[0])
+ def test_duplicate_post_stop_save(self):self.assertFalse(run(good()+["All dimensions are saved"])[0])
+ def test_prior_save_allowed(self):self.assertTrue(run([*good()[:2],"All dimensions are saved",*good()[2:]])[0])
+ def test_save_before_stop_allowed(self):self.assertTrue(run([*good()[:-2],"All dimensions are saved",*good()[-2:]])[0])
+ def test_stop_missing(self):self.assertFalse(run(good()[:-2]+good()[-1:])[0])
+ def test_bad_encoding(self):self.assertFalse(parse(b"\xff",0)[0])
+ def test_bound(self):self.assertFalse(parse(b"x"*(MAX_LOG+1),0)[0])
+if __name__=="__main__":unittest.main()
