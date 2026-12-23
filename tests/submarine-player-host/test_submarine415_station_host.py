@@ -1,0 +1,69 @@
+"""Pure fixture/protocol agreement, not Minecraft/Java compilation."""
+import hashlib,json,re,unittest
+from pathlib import Path
+from submarine415_station import build,validate,HULL_PIN
+ROOT=Path(__file__).parent
+def verify(source,plan):
+    cells=[{"at":list(map(int,p[:3])),"state":json.loads(p[3])}
+      for p in re.findall(r'new Cell\((-?\d+),(-?\d+),(-?\d+),("(?:[^"\\]|\\.)*")\)',source)]
+    boxes=[{"min":list(map(int,p[:3])),"max":list(map(int,p[3:6])),"state":json.loads(p[6])}
+      for p in re.findall(r'new Box\((-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),("(?:[^"\\]|\\.)*")\)',source)]
+    boards=[{"at":list(map(int,p[:3])),"lines":json.loads("["+p[3]+"]")}
+      for p in re.findall(r'new Board\((-?\d+),(-?\d+),(-?\d+),new String\[\]\{([^}]+)\}\)',source)]
+    assert cells==[{k:r[k] for k in ("at","state")} for r in plan["hull"]]
+    assert boxes==[{k:r[k] for k in ("min","max","state")} for r in plan["static"]]
+    assert boards==plan["signs"]
+    assert source.count("TLC_SUB415_STATION_SETUP_ONLY_PASS")==1
+    assert "dive=0 player_ready=0 reset=0" in source
+    assert "FakePlayer" not in source and ".teleport" not in source and 'getMethod("apply"' not in source
+    assert "addRegionTicket(T,c,2,c,false)" in source
+    assert source.index("journal(attempt")<source.index("addRegionTicket(T,c,2,c,false)")<source.index("stage=\"dry_install\"")
+    assert "removeRegionTicket(T,c,2,c,false)" in source
+    assert "isPositionTicking(c.toLong())" in source and "now-waitStart<=200" in source
+    assert "root.getFileName().toString().equals(WORLD+\"-\"+nonce)" in source
+    assert "root.toRealPath().equals(root)" in source and "Path.of(\".\").toRealPath().equals(root)" in source
+    assert "p.serverPort==0" in source and "players.getWhiteListNames().length==0" in source
+    assert "p.enableRcon" in source and "!p.enableQuery" in source and "!p.enableStatus" in source
+    assert "level.getSeed()==SEED" in source and "instanceof FlatLevelSource" in source
+    assert "mod(\"create_submarine\",\"3.4.8\")" in source and "!ModList.get().isLoaded(\"tlc_gametest\")" in source
+    assert source.index("stopped(ANCHOR,false)")<source.index("for(Cell c:HULL)if(motor(c))put")
+    assert "stopped(ANCHOR,true);" in source
+    assert source.index("stopped(ANCHOR,true);")<source.index("stage=\"assembly\";assemble()")<source.index("stage=\"wet_install\";fill()")
+    assert source.index("mappedCorners(true);stopped(center,true);")<source.index("private static void fill()")
+    assert "now==lastTick+1" in source
+    assert "need(count==1624)" in source and "exactAir(new BlockPos(4,-31,-28))" in source
+    assert "number(p,\"getSpeed\",float.class)==0" in source and "number(t,\"getClusterTotalAmount\",int.class)==0" in source
+    assert 'number(panel,"activeTarget",int.class)==0' in source
+    assert 'number(prop,"getThrust",double.class)==0' in source
+    assert "exactFixed(true);dryRing();" in source
+    assert "getGeneratedSpeed" in source and 'Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0' in source
+class Tests(unittest.TestCase):
+ def setUp(self):
+  raw=(ROOT.parent.parent/"lab/playable/candidates/submarine415/submarine415-candidate.json").read_bytes()
+  self.assertEqual(hashlib.sha256(raw).hexdigest(),HULL_PIN)
+  self.plan=build(json.loads(raw)); self.source=(ROOT/"Submarine415StationEntry.java").read_text()
+ def test_geometry(self):self.assertEqual(validate(self.plan),{"static":4117,"wet":17383,"source_hull":203,"signs":4,"verified":"geometry only"})
+ def test_equivalent(self):verify(self.source,self.plan)
+ def test_removed_cell(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('new Cell(-3,-32,-13,"minecraft:iron_block"),','',1),self.plan)
+ def test_wrong_water_gate(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('stopped(ANCHOR,true);','',1),self.plan)
+ def test_faked_player(self):
+  with self.assertRaises(AssertionError):verify(self.source+"\nFakePlayer",self.plan)
+ def test_target_setter(self):
+  with self.assertRaises(AssertionError):verify(self.source+'\ngetMethod("apply")',self.plan)
+ def test_false_claim(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("dive=0 player_ready=0 reset=0","dive=1 player_ready=1 reset=1"),self.plan)
+ def test_tick_gap(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("now==lastTick+1","false"),self.plan)
+ def test_reset_inert(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("exactAir(new BlockPos(4,-31,-28))",""),self.plan)
+ def test_root_nonce(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('root.getFileName().toString().equals(WORLD+"-"+nonce)','true'),self.plan)
+ def test_open_port(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("p.serverPort==0","p.serverPort==25565"),self.plan)
+ def test_nonempty_whitelist(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("players.getWhiteListNames().length==0","true"),self.plan)
+ def test_force_ticket(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("addRegionTicket(T,c,2,c,false)","addRegionTicket(T,c,2,c,true)"),self.plan)
+if __name__=="__main__":unittest.main()
