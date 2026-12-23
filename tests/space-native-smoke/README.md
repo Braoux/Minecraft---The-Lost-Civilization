@@ -1,3 +1,6 @@
 # Qualification expérimentale #264
 
 Sources de test inertes. [Rapport](../reports/space-dedicated-preflight-2026-12-23.md) : préflight cinq pins et compilation de la preuve validés séparément ; démarrage non démontré. Ne pas exécuter directement ni réarmer une ancienne branche. Nouveau runtime seulement après diagnostic, revue et périmètre exact. Le profil de production, le client et le Core ne sont pas modifiés.
+
+## Diagnostic ELF 23 décembre 2026
+Le [préflight inerte réussi](../reports/space-inert-jail-success-2026-12-23.md) valide Java 21 en jail après recherche bornée des dépendances JDK pour ldd. La correction est transférée à ce runner dédié : cinq pins et Java/TOML exacts, garde d'identité, montage, réseau, PID, UID, FD, permissions et env vide inchangés. Nouveau jeu strict de marqueurs par cible, démarrage dédié avec dimensions statiques réellement chargées, arrêt propre et monde jetable vérifié ; catégories de refus sans logs bruts. Aucun lancement lors de la PR, 14 tests synthétiques du parseur. Un nouveau wrapper exact relu est requis pour activer le profil réel. Un succès prouve seulement le démarrage dédié et les dimensions constatées, pas un voyage, un vrai client, quatre personnes ou un cockpit.
