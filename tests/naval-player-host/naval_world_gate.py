@@ -140,7 +140,14 @@ def verify_member(name,raw):
  if fam=="lock":need(raw==LOCK_BYTES,"WORLD_LOCK_BYTES")
  elif fam=="notice":need(len(raw)==469 and sha(raw)==NOTICE_HASH,"WORLD_README_PIN")
  elif fam=="nbt":gzip_nbt(raw)
- elif fam=="mca":verify_mca(raw)
+ elif fam=="mca":
+  # RegionFile.create opens an empty channel; no header is written until a
+  # chunk write/clear, and close leaves length zero unchanged. Existing
+  # stopped synthetic Core worlds produce empty POI/entity region files.
+  # Never permit an empty terrain region or a nonzero truncated header.
+  _,rel=scoped(name)
+  if type(raw) is bytes and raw==b"" and rel.split("/",1)[0] in ("entities","poi"):pass
+  else:verify_mca(raw)
  elif fam in ("slvlr","slvls"):
   active,clean=verify_page(raw,fam)
   if not clean:hold="WORLD_SABLE_STALE_PRIVATE_ONLY"
@@ -178,7 +185,12 @@ def snapshot(world,expect_lock):
     fam=family(rel)
     cap=65536 if fam=="private_toml" else 469 if fam=="notice" else 3 if fam=="lock" else MAX_FILE
     raw=secure_read(p,cap);total+=len(raw);need(total<=CAP,"WORLD_SIZE")
-    fam,count_active,hold=verify_member(rel,raw)
+    try:fam,count_active,hold=verify_member(rel,raw)
+    except Refused as exc:
+     if str(exc)=="WORLD_MCA_LENGTH" and fam=="mca":
+      # Fixed family, size, digests only; never raw path or data.
+      _,member=scoped(rel);exc.mca_length=(member.split("/",1)[0],len(raw),sha(raw),sha(rel.encode("ascii")))
+     raise
     if hold:holds.add(hold)
     dim,n=scoped(rel)
     if fam=="slvlr" and count_active:

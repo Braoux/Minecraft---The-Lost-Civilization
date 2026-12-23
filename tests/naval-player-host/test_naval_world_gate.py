@@ -50,6 +50,12 @@ def pure():
  yes(g.verify_member("region/r.-1.0.mca",bytes(raw))[0]=="mca")
  yes(g.verify_member("DIM1/entities/r.0.0.mca",bytes(8192))[0]=="mca")
  raw[8196]=129;no(lambda:g.verify_member("region/r.-1.0.mca",bytes(raw)))
+ for name in ("entities/r.0.0.mca","poi/r.-1.0.mca","DIM1/entities/r.0.0.mca","DIM-1/poi/r.0.-1.mca"):
+  yes(g.verify_member(name,b"")==("mca",0,None))
+  for bad in (b"x",bytes(4096),bytes(8191),bytes(8193)):
+   no(lambda:g.verify_member(name,bad))
+ for name in ("region/r.0.0.mca","DIM1/region/r.0.0.mca","entities/r.00.0.mca","Entities/r.0.0.mca"):
+  no(lambda:g.verify_member(name,b""))
  for name in g.PRIVATE_TOML:
   yes(g.verify_member(name,b'[physics]\nvalue=1\nids=["minecraft:water"]\n')[2]=="WORLD_CONFIG_PRIVATE_ONLY")
   for bad in (b'token="foo"',b'password="x"',b'api_key="abc"',b'foo="secret_token"',b'X=1\nx=2',b'invalid',b'v=inf'):
@@ -85,10 +91,14 @@ def filesystem_mock_notice():
   (src/"sublevels/r.0.0.0.s").mkdir();(src/"serverconfig").mkdir();(src/g.NOTICE).write_bytes(NOTICE)
   (src/"level.dat").write_bytes(NBT);(src/"data/sable_sub_level_occupancy.dat").write_bytes(NBT)
   (src/"sublevels/r.0.0.slvlr").write_bytes(page(128));(src/"sublevels/r.0.0.0.slvls").write_bytes(page(4096));(src/g.LOCK).write_bytes(g.LOCK_BYTES)
+  (src/"entities").mkdir();(src/"poi").mkdir()
+  (src/"entities/r.0.0.mca").write_bytes(b"");(src/"poi/r.-1.0.mca").write_bytes(b"")
   before=g.snapshot(src,True);cold=root/"cold"
   assert g.clone_without_lock(src,cold,before)
   assert (src/g.LOCK).read_bytes()==g.LOCK_BYTES and not (cold/g.LOCK).exists()
   assert g.snapshot(src,True)==before and g.snapshot(cold,False)==g.without_lock(before)
+  for name in ("entities/r.0.0.mca","poi/r.-1.0.mca"):
+   assert before["files"][name]=={"bytes":0,"sha256":g.sha(b"")} and (cold/name).read_bytes()==b"" and g.export_index(before)[name]==before["files"][name]
   assert "playerdata" in before["dirs"] and not any(x.startswith("playerdata/") for x in g.export_index(before))
   def reject(add,remove):
    add()
@@ -104,6 +114,13 @@ def filesystem_mock_notice():
   bad=cold/"sublevels/r.0.0.0.s/0.slvl";reject(lambda:bad.write_bytes(NBT),lambda:bad.unlink())
   bad=cold/"sublevels/r.0.0.1.s";reject(lambda:bad.mkdir(),lambda:bad.rmdir())
   bad=cold/g.LOCK;reject(lambda:bad.write_bytes(g.LOCK_BYTES),lambda:bad.unlink())
+  bad=cold/"entities/r.0.1.mca";bad.write_bytes(bytes(4096))
+  try:
+   try:g.snapshot(cold,False)
+   except g.Refused as exc:
+    assert str(exc)=="WORLD_MCA_LENGTH" and exc.mca_length==("entities",4096,g.sha(bytes(4096)),g.sha(b"entities/r.0.1.mca"))
+   else:raise AssertionError("truncated MCA accepted")
+  finally:bad.unlink()
   assert g.snapshot(src,True)==before
- print("Naval world filesystem clone cases=7 negative plus source retention passed")
+ print("Naval world filesystem clone cases=8 negative plus source retention and exact zero MCA passed")
 if __name__=="__main__":pure();filesystem()
