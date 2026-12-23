@@ -34,7 +34,12 @@ def verify(source,plan):
     assert "Block.updateFromNeighbourShapes(planned,level,c.pos()).equals(planned)" in source
     assert "begin(\"dry_hull_shape\");verifyHullShape();need(completed==199)" in source
     assert "level.setBlock(p,wanted,Block.UPDATE_CLIENTS)" in source  # wet and motor not suppressed
-    assert source.index("mappedCorners(true);stopped(center,true);")<source.index("private static void fill()")
+    assert source.index("mappedCorners(true);stopped(center,true,false);")<source.index("private static void fill()")
+    assert 'if(!mappedMotorReady)' in source and 'need(elapsed<40)' in source
+    assert 'if(requireMotorNetwork)need(active)' in source
+    assert 'boolean active=stopped(center,true,false);exactFixed(true);dryRing()' in source
+    assert 'TLC_SUB415_MAPPED_MOTORS_READY motors=4 generated_nonzero=1 network_nonzero=1 downstream_zero=1' in source
+    assert 'begin("wet_observation");identity();mappedCorners(false);stopped(center,true)' in source
     assert "now==lastTick+1" in source
     assert "need(count==1624)" in source and "exactAir(new BlockPos(4,-31,-28))" in source
     assert "number(p,\"getSpeed\",float.class)==0" in source and "number(t,\"getClusterTotalAmount\",int.class)==0" in source
@@ -90,4 +95,8 @@ class Tests(unittest.TestCase):
   with self.assertRaises(AssertionError):verify(self.source.replace('number(panel,"pumpRate",float.class)==(double)0.66f','number(panel,"pumpRate",float.class)==0'),self.plan)
  def test_no_command_waiver(self):
   with self.assertRaises(AssertionError):verify(self.source.replace('operation="panel_command";need(number(panel,"pumpCommand",int.class)==0);','operation="panel_command";'),self.plan)
+ def test_no_mapped_motor_warm_bound_waiver(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('need(elapsed<40)','need(true)'),self.plan)
+ def test_no_mapped_motor_final_waiver(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('if(requireMotorNetwork)need(active)','if(requireMotorNetwork)need(true)'),self.plan)
 if __name__=="__main__":unittest.main()

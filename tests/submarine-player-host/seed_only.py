@@ -6,8 +6,8 @@ import compile_only as c
 from parse_sub415_seed import parse,MAX_LOG,MARKS
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-panel-stock-once-20261223"
-WORKFLOW=".github/workflows/sub415-panel-stock-once.yml"
+BRANCH="refs/heads/ci/415-submarine-mapped-motor-once-20261223"
+WORKFLOW=".github/workflows/sub415-mapped-motor-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
