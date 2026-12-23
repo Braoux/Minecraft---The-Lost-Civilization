@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "ticket": 407,
-  "variant": "rotorcraft-44-elevated-levitite-world-frame",
+  "variant": "rotorcraft-44-elevated-levitite-forward-window",
   "fixture_sha256": "2e499f18b3da6cb454c5a5b7d65badb7494b1ed592740165db48aef3edaa1bbf",
   "prior_geometry_fixture_sha256": "9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52",
   "geometry_blocks": 44,
@@ -33,13 +33,28 @@
     "early_rise_ceiling_blocks": 3,
     "lift_pulse_ticks": [
       62,
-      188,
+      208,
       2
     ],
     "pulse_off_above_blocks": 3,
     "pulse_on_below_blocks": 1,
     "pulse_ceiling_blocks": 4,
-    "all_off_tick": 190
+    "all_off_tick": 210,
+    "forward_window": {
+      "start": 80,
+      "sign_check_tick": 110,
+      "minimum_interim_projection": 0.02,
+      "end": 130,
+      "minimum_projection": 0.5,
+      "direction": "initial actual world forward x/z (nose); unchanged threshold"
+    },
+    "first_turn_end": 170,
+    "opposite_turn_end": 210,
+    "settle_window": [
+      250,
+      280,
+      2
+    ]
   },
   "claims": {
     "native_flight_verified": false,
@@ -59,7 +74,7 @@
     "active_world_projected_force_point_offset_max": 0.25,
     "active_local_offset_preserved": true
   },
-  "previous_runtime": "51426437593: t80 PRE_FORWARD_PITCH, COM_y 1.1436, lift world up1.0000, side .0028, world_line_offset .3979, no horizontal drive; native flight not verified.",
+  "previous_runtime": "51429594505: t110 FORWARD, dy2.6207, baseline dxz .5176; native lift stable, both North scaled +14.81. Signed displacement since t80 unknown; extension requires measured positive interim progress.",
   "stock_pitch_hinge": {
     "axis": "z",
     "both_vertical_props": true,
