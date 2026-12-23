@@ -5,6 +5,7 @@ import hashlib,importlib.util,json,math,os,re,resource,secrets,shutil,signal,sub
 from pathlib import Path
 import compile_only as c
 import naval_world_gate as gate
+import naval_export_candidate as exp
 r=c.r
 WORLD="tlc-naval294-station"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
@@ -157,6 +158,8 @@ def main(lab):
     r.need(r.sha(cold/'mods'/host.name)==host_hash and r.index(cold/'libraries',900<<20)==lib)
     r.need(world_index(source)==world and proof_data(source,nonce,ident)==proof and (source/'.naval-seed-attempt').read_bytes()==b'ONE EXACT NAVAL294 INSTALL ATTEMPT\n')
     cold_world=world_index(cold)
+    for root in (source,cold):
+        r.need({p.name for p in (root/'mods').iterdir()}==set(a.PIN)|{host.name})
     # Known private-only generated config or stale Sable storage bytes are
     # carried into the isolated cold clone, but not eligible for export.
     export_index=None
@@ -167,6 +170,47 @@ def main(lab):
     r.exclusive(lab/'naval-seed-ready.json',(json.dumps(manifest,sort_keys=True,indent=2)+'\n').encode())
     print("TLC_NAVAL294_ORDINARY_SEED_AND_COLD_PASS players=0 source_unchanged=1 release=0")
     print("TLC_NAVAL294_EXPORT_SCOPE "+("SCOPED_NOT_RELEASED" if export_index is not None else "HOLD"))
+    for hold in world["export_hold"]:
+        r.need(hold in ("WORLD_CONFIG_PRIVATE_ONLY","WORLD_SABLE_STALE_PRIVATE_ONLY"))
+        print("TLC_NAVAL294_EXPORT_HOLD reason="+hold,flush=True)
+    for name in sorted(set(world["files"])&gate.PRIVATE_TOML):
+        meta=world["files"][name];kind="submarine" if name=="serverconfig/create_submarine-server.toml" else "high_seas"
+        print(f"TLC_NAVAL294_CONFIG_DEFAULT kind={kind} bytes={meta['bytes']} sha256={meta['sha256']}",flush=True)
+    if os.environ.get("TLC_NAVAL294_EXPORT_CANDIDATE")=="yes":
+        try:omitted=exp.omit_defaults(world)
+        except gate.Refused as exc:
+            r.need(str(exc)=="EXPORT_STALE_SABLE_HOLD")
+            print("TLC_NAVAL294_CANDIDATE_HELD reason=EXPORT_STALE_SABLE_HOLD",flush=True);return
+        recreated={}
+        if omitted:
+            # Separate derived clone of byte-identical donor. Omit only the
+            # two exact declared server configs (if present) in this copy.
+            parent=lab/'defaults-cold';parent.mkdir();derived=mkdir_root(parent,nonce,d,mods,host,a)
+            gate.clone_without_lock(source/WORLD,derived/WORLD,world)
+            for name,meta in omitted.items():
+                target=derived/WORLD/name
+                raw=gate.secure_read(target,65536);r.need(exp.metadata(raw)==meta)
+                target.unlink()
+            r.need(world_index(derived,False)==exp.omit_index(world,omitted))
+            r.exclusive(derived/'.naval-seed-attempt',b'ONE EXACT NAVAL294 INSTALL ATTEMPT\n')
+            r.exclusive(derived/'.naval-seed-proof',proof);r.exclusive(derived/'.naval-cold-seal',f'TLC_NAVAL294_COLD_V1\n{nonce}\n{ident}\n'.encode())
+            r.need(run(derived,nonce,java,'COLD')==ident)
+            r.need((derived/'.naval-cold-complete').read_bytes()==f'TLC_NAVAL294_COLD_PASS\n{nonce}\n{ident}\n'.encode() and not (derived/'.naval-host-disabled').exists())
+            for name in a.PIN:a.pinned(derived/'mods'/name,name)
+            r.need({p.name for p in (derived/'mods').iterdir()}==set(a.PIN)|{host.name}
+                and r.sha(derived/'mods'/host.name)==host_hash and r.index(derived/'libraries',900<<20)==lib)
+            observed=world_index(derived)
+            recreated={n:observed["files"][n] for n in sorted(set(observed["files"])&gate.PRIVATE_TOML)}
+            if recreated!=omitted:
+                print("TLC_NAVAL294_CANDIDATE_HELD reason=EXPORT_DEFAULT_RECREATION_MISMATCH",flush=True);return
+            print(f"TLC_NAVAL294_DEFAULT_REGEN_PASS configs={len(recreated)} same_bytes=1 same_uuid=1 players=0",flush=True)
+        r.need(world_index(source)==world and world_index(cold)==cold_world and proof_data(source,nonce,ident)==proof)
+        source_pins={k:r.sha(v) for k,v in {"java":c.SRC,"metadata":c.META,"fixture":c.FIXTURE,"runner":Path(__file__).resolve(),"gate":Path(gate.__file__).resolve(),"export":Path(exp.__file__).resolve()}.items()}
+        artifact_pins={n:{"bytes":a.PIN[n][0],"sha1":a.PIN[n][1],"sha512":a.PIN[n][2],"sha256":a.PIN[n][3]} for n in sorted(a.PIN)}
+        archive,digest,public=exp.build_archive(lab,source/WORLD,host,proof,world,omitted,recreated,nonce,ident,source_pins,artifact_pins)
+        receipt={"schema":1,"kind":"checked synthetic candidate, not playable","archive_sha256":digest,"archive_bytes":archive.stat().st_size,"world_files":len(public["world_files"]),"defaults_recreated":len(recreated),"players":0,"same_uuid":True,"source_unchanged":True,"player_release":False,"native_driving":False}
+        r.exclusive(lab/'naval294-aggregate-receipt.json',(json.dumps(receipt,sort_keys=True)+"\n").encode())
+        print("TLC_NAVAL294_CANDIDATE_CHECKED archive=1 players=0 release=0",flush=True)
 if __name__=='__main__':
     try:
         r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
