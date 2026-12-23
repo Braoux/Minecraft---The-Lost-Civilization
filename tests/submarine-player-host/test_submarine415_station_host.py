@@ -39,6 +39,10 @@ def verify(source,plan):
     assert "need(count==1624)" in source and "exactAir(new BlockPos(4,-31,-28))" in source
     assert "number(p,\"getSpeed\",float.class)==0" in source and "number(t,\"getClusterTotalAmount\",int.class)==0" in source
     assert 'number(panel,"activeTarget",int.class)==0' in source
+    assert 'tag.putInt("TargetDepth",0)' in source and 'panel.loadWithComponents(tag,level.registryAccess())' in source
+    assert 'number(panel,"pumpRate",float.class)==(double)0.66f' in source
+    assert 'operation="panel_command";need(number(panel,"pumpCommand",int.class)==0);' in source
+    assert source.index('authorPanelTarget();')<source.index('begin("dry_neighbor_notify")')
     assert 'number(prop,"getThrust",double.class)==0' in source
     assert "exactFixed(true);dryRing();" in source
     assert "getGeneratedSpeed" in source and 'Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0' in source
@@ -80,4 +84,10 @@ class Tests(unittest.TestCase):
  def test_water_unsuppressed(self):
   altered=self.source.replace("level.setBlock(p,wanted,Block.UPDATE_CLIENTS)","level.setBlock(p,wanted,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE)")
   with self.assertRaises(AssertionError):verify(altered,self.plan)
+ def test_no_nonzero_depth(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('tag.putInt("TargetDepth",0)','tag.putInt("TargetDepth",20)'),self.plan)
+ def test_no_rate_zero_assumption(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('number(panel,"pumpRate",float.class)==(double)0.66f','number(panel,"pumpRate",float.class)==0'),self.plan)
+ def test_no_command_waiver(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace('operation="panel_command";need(number(panel,"pumpCommand",int.class)==0);','operation="panel_command";'),self.plan)
 if __name__=="__main__":unittest.main()
