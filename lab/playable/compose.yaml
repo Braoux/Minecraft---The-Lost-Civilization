@@ -1,0 +1,50 @@
+name: tlc-playlab-284
+services:
+  minecraft:
+    image: docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456
+    restart: "no"
+    environment:
+      EULA: "TRUE"
+      TYPE: MODRINTH
+      VERSION: "1.21.1"
+      NEOFORGE_VERSION: "21.1.268"
+      MODRINTH_MODPACK: /pack/tlc-lab-core.mrpack
+      MODRINTH_LOADER: neoforge
+      MEMORY: "4G"
+      ONLINE_MODE: "TRUE"
+      ENABLE_WHITELIST: "TRUE"
+      ENFORCE_WHITELIST: "TRUE"
+      ENABLE_RCON: "TRUE"
+      RCON_PASSWORD: ${PLAYLAB_RCON_PASSWORD:?Set local lab secret}
+      LEVEL: tlc-playlab-284-v1
+      LEVEL_TYPE: flat
+      GENERATE_STRUCTURES: "FALSE"
+      MODE: adventure
+      FORCE_GAMEMODE: "TRUE"
+      DIFFICULTY: peaceful
+      SPAWN_PROTECTION: "0"
+      MAX_PLAYERS: "4"
+      VIEW_DISTANCE: "8"
+      SIMULATION_DISTANCE: "6"
+    volumes:
+      - playlab-data:/data
+      - type: bind
+        source: ./empty-whitelist.json
+        target: /data/whitelist.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../dist/tlc-lab-core.mrpack
+        target: /pack/tlc-lab-core.mrpack
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./datapack
+        target: /data/tlc-playlab-284-v1/datapacks/tlc_playlab
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  playlab-data:
