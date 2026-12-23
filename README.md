@@ -14,6 +14,10 @@ Construisez votre maison, cultivez vos terres, développez un atelier. Partez en
 
 > **Dernière livraison : [laboratoire transversal 0.2.0](lab/playable/releases/omnibus-0.2.0-prequalification.json)** (22h04). ZIP unique privé, huit stations isolées, sélecteur, [rapport local de session](lab/playable/selector/README-SESSION-REPORT.md). Décompresser dans un nouveau dossier, ouvrir le sélecteur, choisir le profil/Prism, démarrer ; après usage, arrêter et envoyer volontairement le JSON du rapport. 84 tests hors-jeu (CI Linux/Windows), aucun essai joueur ni Windows réel nouveau. [Couverture de tous les tickets](lab/playable/qualification/BACKLOG.md) et [guide des stations](lab/playable/qualification/QUALIFICATION.md) : désormais tout élément testable et isolable, pas seulement les véhicules. Les prototypes météo, foyer/campement, découverte et territoire ne sont pas inclus dans le ZIP livré ; instrumentation native à venir.
 
+> **Spatial stock séparé remis à 22h08** : [descripteur et guide](lab/playable/releases/adastra-stock-0.1.0-prequalification.json), 9e station expérimentale (port 25582, pack Prism dédié). Même UUID/réservoir natifs et arrêt/relecture Docker prouvés sans acteur ; aucun trajet, retour, quatre postes ou essai utilisateur affirmé. Le prochain sélecteur source intègre ce profil ; le ZIP groupé déjà remis reste exact et limité à huit.
+
+> **Bancs hors véhicules** : météo, foyer/campement, découverte, terrain/reconstruction et acoustique candidats versionnés. Les premières exécutions météo/camp/découverte ont refusé des portes réelles de qualification ; pas de faux succès. Les rapports V2 natifs sont encore source-only. Tous les tickets testables bénéficieront d'un banc, pas uniquement les véhicules.
+
 ## L'expérience visée
 
 - **Survie libre :** vivre, construire, cultiver, décorer et développer ses propres projets, sans arbre de quêtes imposant un ordre unique.
