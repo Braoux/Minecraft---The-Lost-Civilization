@@ -38,8 +38,8 @@ class Parse(unittest.TestCase):
   self.assertFalse(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture=ANIMAL_UUID private"])[0])
 class Build(unittest.TestCase):
  def test_exact_fresh_trigger(self):
-  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-native-animal-witness-once-20261223')
-  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-native-animal-witness-once.yml')
+  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-animal-lookup-once-20261223')
+  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-animal-lookup-once.yml')
 
  def test_exact_activation(self):
   raw=(n.SRC/'CampHomeHost.java').read_bytes();active=n.activate(raw)
