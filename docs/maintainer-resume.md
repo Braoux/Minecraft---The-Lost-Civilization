@@ -1,6 +1,6 @@
 # Reprendre le développement
 
-État vérifié le 22 décembre 2026. **Ne pas utiliser ce document comme un état plus récent que les commits et exécutions GitHub.** Les changements se font par branche et PR ; les rapports et tickets expliquent la preuve, pas un souvenir de chat.
+État vérifié le 23 décembre 2026. **Ne pas utiliser ce document comme un état plus récent que les commits et exécutions GitHub.** Les changements se font par branche et PR ; les rapports et tickets expliquent la preuve, pas un souvenir de chat.
 
 ## Ordre de reprise
 
@@ -90,4 +90,4 @@ Budget nul sans autorisation, pas de nouveau service ni nouvelle permission par 
 
 **#279 :** [actifs NBT hors ligne v0.2](design/campaign-material-assets-v02.md) privés, 3 fichiers/55 blocs/1 548 gardes ; exactitude binaire revue indépendamment, aucun actif intégral accepté ou installé. Ne pas affaiblir l'ancien garde ni prétendre au jeu ; seul adaptateur privé borné à un nouvel environnement conforme puis preuve froide. #264 : [rapport](../tests/reports/space-dedicated-preflight-2026-12-23.md), 5 pins et compilation de la preuve validés séparément ; démarrage dédié non démontré. Pas de relance à l'aveugle.
 
-**#282/#285/#289/#290 :** [catalogue](../lab/playable/CATALOG.md) 18 stations versionnées, révision 0.1.1, aucune prête. #289 châssis terrestre candidat et NBT déchiffré, aucune traction/commande ; #290 préfab Vanilla inerte sans tick/reset, host-only. Préserver les preuves séparées, pas de fausse invitation ni de changement du monde canonique.
+**#282/#285/#289/#290 :** [catalogue](../lab/playable/CATALOG.md) 18 stations versionnées, révision 0.1.3, aucune pleinement prête. #284 première station Create préqualifiée côté serveur : [installation](../lab/playable/README.md), [descripteur exact](../lab/playable/releases/core-0.1.0-prequalification.json), vrai levier #51295920918, Docker #51298417105 ; ZIP premier essai livré au commanditaire, clic client/dalles/Windows encore non testés. #289 harnais opt-in compilé, exécution native à consulter avant tout relancement (run 51300414805) ; #290 préfab Vanilla inerte sans tick/reset, host-only ; #294 bassin naval inerte, profil Deep Seas séparé. Préserver les preuves séparées, pas de changement du monde canonique.

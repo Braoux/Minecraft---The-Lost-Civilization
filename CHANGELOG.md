@@ -1,5 +1,11 @@
 # Changelog
 
+## Laboratoire indépendant Create 0.1.0 — préqualification, 23 décembre 2026
+
+- Hub et transmission préconstruits, scripts Windows et serveur Docker dédié au laboratoire avec pack Core exact. [Installation](lab/playable/README.md), [release épinglée](lab/playable/releases/core-0.1.0-prequalification.json).
+- Arrêt/reprise par vrai levier testé nativement, reset local et redémarrage vérifié ; smoke Docker positif. Aucun clic client, passage réel par dalle ni démarrage Windows constaté. Ni campagne, ni modèle officiel de monde, ni qualification des véhicules.
+- [Catalogue](lab/playable/CATALOG.md) 18 stations, prototypes terrestres, ferroviaires et navals distincts ; zéro station pleinement prête selon le contrat strict.
+
 ## Non publié — laboratoire v0.2.0
 
 - Serveur Docker local : Minecraft 1.21.1 / NeoForge 21.1.268. LAB-01 : démarrage et connexion Prism confirmés par l’opérateur. [#6](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/6)
