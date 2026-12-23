@@ -5,7 +5,7 @@ from pathlib import Path
 B=Path(__file__).resolve().parent
 REPO=B.parent.parent
 SOURCE=REPO/"lab/playable/adastra-stock"
-LAUNCH_SHA="2329922b4d9f8b21955629d833f76e82de11aba5a5ae1bc890238760cd900b80"
+LAUNCH_SHA="7cd07c8955e9638abdf7a5df8952657abf115a3aa1ec18a9a69cc4043c4624bd"
 INDEX_SHA="6e1eae4e5d486cb62b0a43260857d1a8d1acfa2e90c4fe2d95485f90c72b180d"
 PACK_SHA="12a4baa317f9cc9039dbf1ed2bb2bbceea14a3f63957d757cbcd2a5c055660f0"
 SEED_SHA="8d8158d51bde0309e7cde4fe872ab3cdf746a8302ceb48556b37abee4a179737"
@@ -26,7 +26,7 @@ def exclusive(path,raw):
 def activate_smoke(raw):
     need(sha(raw)==LAUNCH_SHA and raw.count(b"SOURCE_READY=False")==1 and raw.count(b"DOCKER_PATH_QUALIFIED=False")==1 and raw.count(b"QUALIFICATION_SHA256='UNSEALED'")==1)
     return raw.replace(b"SOURCE_READY=False",b"SOURCE_READY=True",1)
-PHASES={"guard","sealed_artifacts","local_engine","image_guard","prefetch","prefetch_unpack","prefetch_mods","prefetch_installer","prefetch_stage_copy","prefetch_install","verified_root","create","boot","stock_console","closed_stop","stock_readback"}
+PHASES={"guard","sealed_artifacts","local_engine","image_guard","prefetch","prefetch_unpack","prefetch_mods","prefetch_installer","prefetch_stage_copy","prefetch_install","verified_root","create","boot","stock_console","closed_stop","stock_readback","closed_stop_attach","closed_stop_command","closed_stop_inspect","closed_stop_attach_status","closed_stop_java_exit","closed_stop_attach_exit","closed_stop_deadline","closed_state_inspect","closed_state_running","closed_state_oom","closed_state_pid","closed_state_exit","closed_log_read","closed_log_stop","closed_log_save","closed_attachment","closed_root_verify","closed_root_files","closed_root_access","closed_player_log"}
 def capture(path,env,seconds=1100):
     p=subprocess.Popen([sys.executable,"-I","-B",str(path),"smoke"],cwd=path.parent,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,close_fds=True)
     data=bytearray();deadline=time.monotonic()+seconds;timed=False
@@ -56,6 +56,9 @@ def capture(path,env,seconds=1100):
             m=re.fullmatch(r"TLC_ADASTRA_STOCK_SMOKE_FAILURE phase=([a-z_]+) cleanup=(verified_owned_only|unconfirmed)",l)
             if m and m[1] in PHASES:matches.append((m[1],m[2]))
         phase,cleanup=matches[0] if len(matches)==1 else ("unconfirmed","unconfirmed")
+        w=[l for l in lines if re.fullmatch(r"TLC_ADASTRA_STOCK_STOP_WITNESS stop=[0-9]{1,4} saves=[0-9]{1,4} after=[0-9]{1,4}",l)]
+        if len(w)==1 and all(0<=int(x)<=1201 for x in re.findall(r"=([0-9]+)",w[0])):
+            print(w[0],flush=True)
         print("TLC_ADASTRA_DOCKER_REFUSED phase="+phase+" cleanup="+cleanup+" exit="+("2" if rc==2 else "other")+" timeout="+str(int(timed)),flush=True)
     need(not timed and rc==0 and lines==[SUCCESS])
 def main():

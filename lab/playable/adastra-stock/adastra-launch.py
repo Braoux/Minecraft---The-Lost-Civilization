@@ -25,6 +25,7 @@ MAX_FILES=4096
 HEX=re.compile(r"[a-f0-9]{64}")
 NONCE=re.compile(r"[a-f0-9]{32}")
 STAGE="guard"
+STOP_WITNESS=None
 OWNED_ACTIVE=None
 OWNED_SMOKE_NONCE=None
 OWNED_SMOKE_CID=None
@@ -418,7 +419,10 @@ sha256sum -c - <<'CHECKS'
     for key,value in props(mode).items():
         if key in ("level-type","generator-settings"):continue
         script+=f"test \"$(grep -Fxc -- '{key}={value}' server.properties)\" = 1\ntest \"$(grep -c '^{key}=' server.properties)\" = 1\n"
+    poststop=STAGE=="closed_root_verify"
+    if poststop:stage("closed_root_files")
     helper(nonce,script,timeout=60,readonly=True)
+    if poststop:stage("closed_root_access")
     out=helper(nonce,"set -euo pipefail; cat whitelist.json; printf '\\n'; cat ops.json",readonly=True).stdout
     dec=json.JSONDecoder();wl,i=dec.raw_decode(out.lstrip());tail=out.lstrip()[i:].lstrip();ops,j=dec.raw_decode(tail)
     need(isinstance(wl,list) and sorted((e["uuid"],e["name"].lower()) for e in wl)==sorted((e["uuid"],e["name"].lower()) for e in entries) and ops==[] and not tail[j:].strip(),"identités persistées divergentes")
@@ -444,23 +448,30 @@ def clean_stop(cid):
     # Host forbids RCON. Write the genuine console command on an asynchronous attach.
     # Discard both output streams (no unbounded buffers/raw logs), and keep stdin open until
     # the exact Java container exits. Detaching/killing this local CLI never signals the server.
+    stage("closed_stop_attach")
     p=subprocess.Popen(docker_args(["docker","attach","--sig-proxy=false",cid]),cwd=HERE,
                        stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,text=True)
     try:
+        stage("closed_stop_command")
         need(p.stdin is not None,"console serveur indisponible")
         p.stdin.write("stop\n");p.stdin.flush()
         end=time.monotonic()+120
         while time.monotonic()<end:
+            stage("closed_stop_inspect")
             x=inspect_owned(cid)
             need(x["Id"]==cid,"conteneur changé pendant arrêt")
+            stage("closed_stop_attach_status")
             rc=p.poll()
             need(rc is None or rc==0,"console serveur non confirmée")
             if not x["State"]["Running"]:
+                stage("closed_stop_java_exit")
                 need(x["State"]["ExitCode"]==0,"arrêt serveur non propre")
                 # The CLI must also exit successfully, not merely detach while Java continues.
+                stage("closed_stop_attach_exit")
                 need(p.wait(timeout=10)==0,"sortie console non confirmée")
                 return
             time.sleep(2)
+        stage("closed_stop_deadline")
         raise Refused("arrêt propre non confirmé")
     finally:
         if p.stdin is not None:
@@ -519,10 +530,27 @@ def stock_readback(m):
     identity,fuel=entity_witness(data,m["uuid"]);need(identity==m["uuid"] and fuel==m["manifest"]["fuel_attachment_sha256"],"identité ou carburant perdu")
 
 def check_closed(cid):
-    x=inspect_owned(cid);need(not x["State"]["Running"] and not x["State"].get("Restarting") and not x["State"].get("Dead") and not x["State"].get("OOMKilled") and x["State"].get("Pid")==0 and x["State"]["ExitCode"]==0,"arrêt non confirmé")
+    global STOP_WITNESS
+    stage("closed_state_inspect")
+    x=inspect_owned(cid);state=x["State"]
+    stage("closed_state_running")
+    need(not state["Running"] and not state.get("Restarting") and not state.get("Dead"),"arrêt non confirmé")
+    stage("closed_state_oom")
+    need(not state.get("OOMKilled"),"arrêt non confirmé")
+    stage("closed_state_pid")
+    need(state.get("Pid")==0,"arrêt non confirmé")
+    stage("closed_state_exit")
+    need(state["ExitCode"]==0,"arrêt non confirmé")
+    stage("closed_log_read")
     p=run(["docker","logs","--tail","1200",cid]);lines=(p.stdout+"\n"+p.stderr).splitlines()
     stop=[i for i,l in enumerate(lines) if "Stopping server" in l];save=[i for i,l in enumerate(lines) if "All dimensions are saved" in l]
-    need(len(stop)==1 and len([i for i in save if i>stop[0]])==1,"arrêt/sauvegarde non observés")
+    after=len([i for i in save if i>stop[0]]) if len(stop)==1 else 0
+    STOP_WITNESS=(min(len(stop),1201),min(len(save),1201),min(after,1201))
+    stage("closed_log_stop")
+    need(len(stop)==1,"arrêt/sauvegarde non observés")
+    stage("closed_log_save")
+    need(after==1,"arrêt/sauvegarde non observés")
+    stage("closed_attachment")
     attached(x["Config"]["Labels"]["com.tlc.nonce"],cid)
     return x
 def reset_requested(cid,m):
@@ -620,8 +648,8 @@ def main():
         stage("create");cid=create(m,not smoke)
         stage("boot");OWNED_ACTIVE=cid;run(["docker","start",cid]);ready(cid,mode,m["uuid"])
         if smoke:
-            stage("stock_console");smoke_console(cid);stage("closed_stop");clean_stop(cid);check_closed(cid);OWNED_ACTIVE=None;verify_root(m,entries,mode)
-            logs=run(["docker","logs","--tail","1200",cid]);need(not re.search(r"joined the game|logged in with entity id",logs.stdout+"\n"+logs.stderr,re.I),"joueur pendant smoke")
+            stage("stock_console");smoke_console(cid);stage("closed_stop");clean_stop(cid);check_closed(cid);OWNED_ACTIVE=None;stage("closed_root_verify");verify_root(m,entries,mode)
+            stage("closed_player_log");logs=run(["docker","logs","--tail","1200",cid]);need(not re.search(r"joined the game|logged in with entity id",logs.stdout+"\n"+logs.stderr,re.I),"joueur pendant smoke")
             stage("stock_readback");stock_readback(m)
             run(["docker","rm",cid]);OWNED_SMOKE_CID=None;attached(m["nonce"]);need(volume(m["nonce"]),"fixture volume divergent")
             run(["docker","volume","rm",volume_name(m["nonce"])]);need(not volume(m["nonce"]),"nettoyage smoke non confirmé");OWNED_SMOKE_NONCE=None
@@ -638,6 +666,8 @@ if __name__=="__main__":
             try:
                 cleanup_failed_smoke();cleanup="verified_owned_only"
             except Exception:pass
+            if STOP_WITNESS is not None:
+                print("TLC_ADASTRA_STOCK_STOP_WITNESS stop="+str(STOP_WITNESS[0])+" saves="+str(STOP_WITNESS[1])+" after="+str(STOP_WITNESS[2]),file=sys.stderr,flush=True)
             print("TLC_ADASTRA_STOCK_SMOKE_FAILURE phase="+STAGE+" cleanup="+cleanup,file=sys.stderr,flush=True)
         else:
             try:
