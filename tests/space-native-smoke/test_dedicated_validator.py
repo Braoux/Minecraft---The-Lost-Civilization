@@ -8,14 +8,14 @@ from pathlib import Path
 import unittest
 
 PATH = Path(__file__).with_name("run.py")
-PIN = "376d7c3be6b2aa6a9f2b77f9c08bf947b41976ba05a242a3bfd5939a7d4f1661"
+PIN = "ab2b542c66ae3b8a670537fb4fcbbc5d0de8f55fa179a66f117f5f46cc5b5e05"
 assert hashlib.sha256(PATH.read_bytes()).hexdigest() == PIN, "runner pin changed; review fixture assumptions"
 SPEC = importlib.util.spec_from_file_location("tlc264_offline_validator", PATH)
 TARGET = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(TARGET)  # guarded __main__ not called
 
 RESULT = "[Server thread/INFO] TLC_264 PASS started=1 mods=5 static_dimensions=3 loaded_dimensions=6 players=0"
-GOOD = [*TARGET.JAIL_MARKS, RESULT]
+GOOD = [*TARGET.JAIL_MARKS, *TARGET.PROOF_STEPS, RESULT]
 DIMS = ("synthetic:a", "synthetic:b", "synthetic:c")
 
 
@@ -77,6 +77,22 @@ class DedicatedVerdictTest(unittest.TestCase):
 
     def test_loader_error_only_category(self):
         self.assertIn("mod_loader", self.invoke([*GOOD[:-1], "ModLoadingException PRIVATE_SENTINEL"]))
+
+
+    def test_missing_proof_milestone(self):
+        rows = [x for x in GOOD if x != TARGET.PROOF_STEPS[1]]
+        self.assertIn("proof_sequence", self.invoke(rows))
+
+    def test_wrong_order_proof_milestone(self):
+        rows = GOOD.copy()
+        q = rows.index(TARGET.PROOF_STEPS[0])
+        rows[q], rows[q+1] = rows[q+1], rows[q]
+        self.assertIn("proof_sequence", self.invoke(rows))
+
+    def test_scoped_report_filters_raw_error(self):
+        out = self.invoke(GOOD[:-1]+["UnsatisfiedLinkError PRIVATE_SENTINEL"], rc=41)
+        self.assertIn("jni",out)
+        self.assertIn("exit=41",out)
 
 
 if __name__ == "__main__":
