@@ -13,13 +13,13 @@ class Guards(unittest.TestCase):
  def test_cold_identity(self):
   for s in ('identities=ready();','fixture.verify(l,identities);settle=l.getGameTime()+40','fixture.verify(l,identities);','same_uuids=2','read(root.resolve(".camp-pending"),160)'):
    self.assertIn(s,H)
-  self.assertIn('validateAnimal((TamableAnimal)inside.get(0),e.getValue(),pen).equals(ids.get(index++))',F)
+  self.assertIn('need(observed.equals(ids.get(index++)))',F)
  def test_scope_and_actor(self):
   for s in ('root.isAbsolute()&&root.normalize().equals(root)','p instanceof FakePlayer','p.connection.isAcceptingMessages()','ps.isWhiteListed(p.getGameProfile())','(!MODE.equals("player")||s.enforceSecureProfile())','p.serverLevel()==active','need(scoped(l));'):
    self.assertIn(s,H)
   self.assertEqual(H.count('"unix:nlink"'),2)
  def test_native_animals_stock(self):
-  for s in ('EntityType.WOLF','EntityType.CAT','a.setPersistenceRequired()','l.noCollision(a)&&l.addFreshEntity(a)','!a.isTame()&&a.getOwnerUUID()==null','a.isPersistenceRequired()','!a.isBaby()','ItemStack.matches(box.getItem(i),expected)'):
+  for s in ('EntityType.WOLF','EntityType.CAT','a.setPersistenceRequired()','l.noCollision(a)&&l.addFreshEntity(a)','!a.isTame()','a.getOwnerUUID()==null','a.isPersistenceRequired()','!a.isBaby()','ItemStack.matches(box.getItem(i),expected)'):
    self.assertIn(s,F)
  def test_closed_config_and_no_actor(self):
   self.assertIn('p.onlineMode&&p.enforceSecureProfile&&(!MODE.equals("player")||s.enforceSecureProfile())',H)
