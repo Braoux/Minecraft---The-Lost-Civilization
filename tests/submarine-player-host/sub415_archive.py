@@ -4,8 +4,11 @@ This validates closed metadata, hashes and Sable allocation spans, NOT all
 Anvil structures or NBT. The canonical player release gate is independent."""
 import hashlib,shutil,re,stat,struct,tarfile
 LIMIT=256<<20;COUNT=4096;OMIT={'session.lock'}
-def need(ok):
-    if not ok:raise ValueError('archive refused')
+class ArchiveRefusal(ValueError):
+    def __init__(self,reason):self.reason=reason
+def need(ok,reason="archive_guard"):
+    if not ok:raise ArchiveRefusal(reason)
+
 def sha(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 DAT={'aeronautics_unloaded_balloons.dat','neoforge_data_attachments.dat','raids.dat','raids_end.dat',
@@ -15,23 +18,24 @@ REG=r'r\.'+N+r'\.'+N
 def world_path(r,is_dir):
     parts=r.split('/')
     need(not any(x.casefold() in ('playerdata','advancements','stats') for x in parts) or
-         (is_dir and len(parts)==1 and r in ('playerdata','advancements','stats')))
+         (is_dir and len(parts)==1 and r in ('playerdata','advancements','stats')),'private_payload')
     if is_dir and r in ('playerdata','advancements','stats','datapacks','serverconfig','DIM1','DIM-1'):return
     if not is_dir and (r in OMIT or r in ('level.dat','level.dat_old','serverconfig/readme.txt')):return
     non_overworld=parts[0] in ('DIM1','DIM-1')
     if non_overworld:parts=parts[1:]
-    need(bool(parts))
+    need(bool(parts),"path_family")
     if is_dir:
-        need(not (non_overworld and parts[0]=='sublevels'))
+        need(not (non_overworld and parts[0]=='sublevels'),'non_overworld_sublevel')
         need((len(parts)==1 and parts[0] in ('data','entities','region','poi','sublevels')) or
-             (len(parts)==2 and parts[0]=='sublevels' and re.fullmatch(REG+r'(?:\.[0-9]{1,6})?\.[rs]',parts[1])))
+             (len(parts)==2 and parts[0]=='sublevels' and re.fullmatch(REG+r'(?:\.[0-9]{1,6})?\.[rs]',parts[1])),'directory_family')
     else:
-        need(len(parts)==2)
+        need(len(parts)==2,'file_depth')
         kind,name=parts
-        need(not (non_overworld and kind=='sublevels'))
+        need(not (non_overworld and kind=='sublevels'),'non_overworld_sublevel')
         need((kind=='data' and name in DAT) or
              (kind in ('entities','region','poi') and re.fullmatch(REG+r'\.mca',name)) or
-             (kind=='sublevels' and re.fullmatch(REG+r'(?:\.slvlr|\.[0-9]{1,6}\.slvls)',name)))
+             (kind=='sublevels' and re.fullmatch(REG+r'(?:\.slvlr|\.[0-9]{1,6}\.slvls)',name)),
+             {'data':'data_filename','entities':'region_filename','region':'region_filename','poi':'region_filename','sublevels':'sublevel_filename'}.get(kind,'file_family'))
 def sable_pages(root,manifest):
     # Exact 2.0.6 4096-byte span header. Region sectors are 128 bytes,
     # storage sectors 4096. Check allocated span bounds and overlap, not NBT.
@@ -39,48 +43,48 @@ def sable_pages(root,manifest):
     for r,(size,_) in manifest.items():
         if not r.startswith('sublevels/') or not r.endswith(('.slvlr','.slvls')):continue
         ext=r.rsplit('.',1)[1];sector=128 if ext=='slvlr' else 4096
-        need(size>=4096 and size%sector==0)
+        need(size>=4096 and size%sector==0,"sable_page_size")
         with (root/r).open('rb') as f:header=f.read(4096)
-        need(len(header)==4096)
+        need(len(header)==4096,"sable_header")
         spans=[]
         for (span,) in struct.iter_unpack('>I',header):
             if span==0:continue
             start=span>>8;length=span&255
-            need(start>=4096//sector and length>0 and (start+length)*sector<=size)
+            need(start>=4096//sector and length>0 and (start+length)*sector<=size,"sable_span_bounds")
             spans.append((start,start+length))
         spans.sort()
-        need(all(a[1]<=b[0] for a,b in zip(spans,spans[1:])))
+        need(all(a[1]<=b[0] for a,b in zip(spans,spans[1:])),"sable_span_overlap")
         occupied[ext]+=len(spans)
-    need(all(occupied.values()))
+    need(all(occupied.values()),"sable_region_empty" if not occupied["slvlr"] else "sable_storage_empty")
 def inventory(root, omit=False, world=True):
-    need(root.is_dir() and root.resolve()==root and root.is_absolute())
+    need(root.is_dir() and root.resolve()==root and root.is_absolute(),"root")
     out={};total=0;aliases=set();entries=0
     for p in sorted(root.rglob('*')):
         r=p.relative_to(root).as_posix()
         entries+=1
-        need(entries<=COUNT and len(r)<=300 and re.fullmatch(r'[A-Za-z0-9_./+!\-]+',r) is not None)
-        need(r.casefold() not in aliases);aliases.add(r.casefold())
+        need(entries<=COUNT and len(r)<=300 and re.fullmatch(r'[A-Za-z0-9_./+!\-]+',r) is not None,'entry_bound_or_name')
+        need(r.casefold() not in aliases,"case_alias");aliases.add(r.casefold())
         st=p.lstat()
-        need(not stat.S_ISLNK(st.st_mode) and not getattr(st,'st_file_attributes',0)&0x400)
-        need(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode) and st.st_nlink==1)
+        need(not stat.S_ISLNK(st.st_mode) and not getattr(st,'st_file_attributes',0)&0x400,'link')
+        need(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode) and st.st_nlink==1,"entry_type_or_link")
         if world:world_path(r,stat.S_ISDIR(st.st_mode))
         if p.is_dir():continue
         if r in OMIT:
             # Minecraft DirectoryLock writes exactly the UTF-8 snowman.
             # Both owning process groups have stopped before this function.
             # Verify/hash these three root lock bytes even when omission is requested.
-            need(r=="session.lock" and st.st_size==3)
+            need(r=="session.lock" and st.st_size==3,"lock_size")
             with p.open('rb') as f:raw=f.read(4)
             after=p.lstat()
             need(raw==bytes.fromhex('e29883') and
                  (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)==
-                 (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns))
+                 (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),"lock_bytes_or_race")
             if not omit:out[r]=(st.st_size,hashlib.sha256(raw).hexdigest())
             continue
-        if world and r=='serverconfig/readme.txt':need(st.st_size==469 and sha(p)=='b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186')
-        total+=st.st_size;need(total<=LIMIT and st.st_size<=64<<20)
+        if world and r=='serverconfig/readme.txt':need(st.st_size==469 and sha(p)=='b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186','serverconfig_readme')
+        total+=st.st_size;need(total<=LIMIT and st.st_size<=64<<20,"byte_bound")
         digest=sha(p);after=p.lstat()
-        need((st.st_ino,st.st_size,st.st_mtime_ns)==(after.st_ino,after.st_size,after.st_mtime_ns))
+        need((st.st_ino,st.st_size,st.st_mtime_ns)==(after.st_ino,after.st_size,after.st_mtime_ns),"file_race")
         out[r]=(st.st_size,digest)
     return out
 def stage_world(source, target):
@@ -91,7 +95,7 @@ def stage_world(source, target):
     for r in wanted:
         p=target/r;p.parent.mkdir(parents=True,exist_ok=True)
         with (source/r).open('rb') as src,p.open('xb') as dst:shutil.copyfileobj(src,dst,1<<20)
-    need(inventory(target)==wanted and inventory(source)==before)
+    need(inventory(target)==wanted and inventory(source)==before,"copy_hash_mismatch")
     sable_pages(target,wanted)
     return wanted
 def archive(source,target):
@@ -102,7 +106,7 @@ def archive(source,target):
         for r,(n,d) in sorted(before.items()):
             info=tarfile.TarInfo(r);info.size=n;info.mode=0o600
             with (source/r).open('rb') as f:tar.addfile(info,f)
-    need(inventory(source)==before)
+    need(inventory(source)==before,"archive_source_drift")
     return before
 def extract_verified(path,target,expected):
     need(not target.exists());target.mkdir()
@@ -110,8 +114,8 @@ def extract_verified(path,target,expected):
         seen=set()
         for member in tar:
             r=member.name
-            need(r in expected and r not in seen and member.isreg() and member.size==expected[r][0]);seen.add(r)
+            need(r in expected and r not in seen and member.isreg() and member.size==expected[r][0],"tar_member_mismatch");seen.add(r)
             dest=target/r;dest.parent.mkdir(parents=True,exist_ok=True)
             with tar.extractfile(member) as a,dest.open('xb') as b:shutil.copyfileobj(a,b,1<<20)
-        need(seen==set(expected))
-    need(inventory(target)==expected and "session.lock" not in expected);sable_pages(target,expected)
+        need(seen==set(expected),"tar_member_missing")
+    need(inventory(target)==expected and "session.lock" not in expected,"extract_hash_mismatch");sable_pages(target,expected)

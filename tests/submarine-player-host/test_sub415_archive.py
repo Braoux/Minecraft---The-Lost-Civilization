@@ -24,6 +24,15 @@ class Archive(unittest.TestCase):
   with self.assertRaises(ValueError):a.stage_world(self.source,self.root/'clean')
  def test_occupied_destination(self):
   with self.assertRaises(ValueError):a.stage_world(self.source,self.source)
+ def test_bounded_reason_no_path(self):
+  (self.source/'data').mkdir();(self.source/'data'/'synthetic-sensitive.dat').write_bytes(b'bad')
+  with self.assertRaises(a.ArchiveRefusal) as cm:a.inventory(self.source)
+  self.assertEqual(cm.exception.reason,'data_filename')
+  self.assertNotIn('synthetic-sensitive',str(cm.exception))
+ def test_bounded_sable_empty_reason(self):
+  (self.source/'sublevels'/'r.0.0.0.slvls').write_bytes(bytes(4096))
+  with self.assertRaises(a.ArchiveRefusal) as cm:a.stage_world(self.source,self.root/'clean')
+  self.assertEqual(cm.exception.reason,'sable_storage_empty')
  def test_unknown(self):
   (self.source/'secret.txt').write_bytes(b'bad')
   with self.assertRaises(ValueError):a.inventory(self.source)

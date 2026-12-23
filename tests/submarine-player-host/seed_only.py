@@ -7,8 +7,8 @@ from parse_sub415_seed import parse,MAX_LOG,MARKS,COLD_MARKS
 import sub415_archive as archive
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-cold-export-once-20261223"
-WORKFLOW=".github/workflows/sub415-cold-export-once.yml"
+BRANCH="refs/heads/ci/415-submarine-cold-export-witness-once-20261223"
+WORKFLOW=".github/workflows/sub415-cold-export-witness-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
@@ -33,7 +33,7 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   -Dtlc.playerlab.sub415.nonce="$6" -Dtlc.playerlab.sub415.root="$5" -Dtlc.playerlab.sub415.cold="$7" \
   @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
 '''
-STAGES={"host_gate","source_pins","profile_abi","dependency_prefetch","artifact_abi","compile","library_index","root_stage","native_launch","native_poll","native_cleanup","native_log","native_parse","receipt","post_integrity","snapshot","checkpoint"}
+STAGES={"host_gate","source_pins","profile_abi","dependency_prefetch","artifact_abi","compile","library_index","root_stage","native_launch","native_poll","native_cleanup","native_log","native_parse","receipt","post_integrity","snapshot","snapshot_inventory","snapshot_required","snapshot_private_family","snapshot_drift","identity_receipt","archive_inventory","archive_copy","archive_create","cold_root","cold_extract","cold_native","cold_post_integrity","cold_inventory","source_recheck","checkpoint"}
 REASONS={"guard_or_io","native_launch","poll_error","log_limit","runtime_deadline","world_root","world_link","world_race","world_entries","world_size","world_file_size","world_depth","world_io","group_remaining","cleanup_permission","cleanup_refused","log_read","parser_refused","native_abort"}
 stage="host_gate"
 class Refusal(Exception):
@@ -213,12 +213,12 @@ def run(root,nonce,java,cold=False):
     native_diagnostic(raw,proc.returncode,abort,cold)
 def snapshot(root):
     # Private observed file index only; NOT an approved export allowlist.
-    w=root/WORLD;files=r.files(w)
-    r.need('level.dat' in files and 'session.lock' in files)
+    mark('snapshot_inventory');w=root/WORLD;files=r.files(w)
+    mark('snapshot_required');r.need('level.dat' in files and 'session.lock' in files)
     prohibited={'playerdata','advancements','stats','usercache.json','ops.json','whitelist.json','server.properties','eula.txt'}
-    r.need(not any(set(n.casefold().split('/'))&prohibited or n.casefold().endswith('.log') for n in files))
+    mark('snapshot_private_family');r.need(not any(set(n.casefold().split('/'))&prohibited or n.casefold().endswith('.log') for n in files))
     # No read of stopped lock content or migration of lock. Never mutate the source.
-    return {n:r.sha(p) for n,p in files.items() if n!='session.lock'}
+    mark('snapshot_inventory');return {n:r.sha(p) for n,p in files.items() if n!='session.lock'}
 def git(*args):
     return subprocess.run(['git',*args],cwd=c.REPO,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
         text=True,check=True,timeout=10).stdout.rstrip('\n')
@@ -254,33 +254,36 @@ def main(lab):
     for name in a.PIN:a.pinned(source/'mods'/name,name)
     r.need({p.name for p in (source/'mods').iterdir()}==set(a.PIN)|{host.name})
     r.need(r.sha(source/'mods'/host.name)==host_hash and r.index(source/'libraries',900<<20)==lib)
-    mark("snapshot");world=snapshot(source);r.need(snapshot(source)==world)
+    mark("snapshot");world=snapshot(source);again=snapshot(source);mark("snapshot_drift");r.need(again==world)
     # Closed source-only receipt. No raw UUID, log or path is published.
     # Native seed-only metadata, byte hashes and Sable allocation spans, NOT
     # complete Anvil structural validation. Canonical release gate remains required.
-    identity_path=source/'.tlc-sub415-identity'
+    mark('identity_receipt');identity_path=source/'.tlc-sub415-identity'
     r.need(identity_path.is_file() and identity_path.resolve()==identity_path and identity_path.stat().st_nlink==1 and identity_path.stat().st_size<=100)
     identity=identity_path.read_bytes()
     r.need(re.fullmatch(rb'TLC_SUB415_IDENTITY_V1\n[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\n',identity))
-    original=archive.inventory(source/WORLD)
-    staging=lab/'clean-export';wanted=archive.stage_world(source/WORLD,staging)
+    mark('archive_inventory');original=archive.inventory(source/WORLD)
+    mark('archive_copy');staging=lab/'clean-export';wanted=archive.stage_world(source/WORLD,staging)
     # Archive exists only in private job scratch until cold succeeds.
-    candidate=lab/'candidate-world.tar.gz';r.need(archive.archive(staging,candidate)==wanted)
+    mark('archive_create');candidate=lab/'candidate-world.tar.gz';r.need(archive.archive(staging,candidate)==wanted)
     candidate_hash=r.sha(candidate)
-    cold_parent=lab/'cold';cold_parent.mkdir()
+    mark('cold_root');cold_parent=lab/'cold';cold_parent.mkdir()
     cold_nonce=secrets.token_hex(16);cold_root=mkdir_root(cold_parent,cold_nonce,d,mods,host,a)
     r.need(r.index(cold_root/'libraries',900<<20)==lib)
-    archive.extract_verified(candidate,cold_root/WORLD,wanted)
+    mark('cold_extract');archive.extract_verified(candidate,cold_root/WORLD,wanted)
     r.exclusive(cold_root/'.tlc-sub415-expected-identity',identity)
-    run(cold_root,cold_nonce,java,True)
+    mark('cold_native');run(cold_root,cold_nonce,java,True)
     r.need((cold_root/'.tlc-sub415-attempt').read_bytes()==f'TLC_SUB415_STATION_ATTEMPT_V1\n{cold_nonce}\n'.encode('ascii'))
     r.need(not (cold_root/'.tlc-sub415-identity').exists())
+    mark('cold_post_integrity')
     for directory in (source,cold_root):
         for name in a.PIN:a.pinned(directory/'mods'/name,name)
         r.need({p.name for p in (directory/'mods').iterdir()}==set(a.PIN)|{host.name})
         r.need(r.sha(directory/'mods'/host.name)==host_hash and r.index(directory/'libraries',900<<20)==lib)
-    checked=archive.inventory(cold_root/WORLD,True);archive.sable_pages(cold_root/WORLD,checked)
-    r.need(archive.inventory(source/WORLD)==original and snapshot(source)==world and identity_path.read_bytes()==identity)
+    mark('cold_inventory');checked=archive.inventory(cold_root/WORLD,True);archive.sable_pages(cold_root/WORLD,checked)
+    mark('source_recheck');r.need(archive.inventory(source/WORLD)==original and identity_path.read_bytes()==identity)
+    again=snapshot(source);mark('snapshot_drift');r.need(again==world)
+    mark('source_recheck')
     r.need(archive.inventory(staging)==wanted and r.sha(candidate)==candidate_hash)
     r.need(candidate.stat().st_size<=256<<20)
     # Candidate contains only the original clean, stopped world bytes, not
@@ -296,5 +299,13 @@ if __name__=='__main__':
     try:r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Refusal as f:
         print(f"TLC_SUB415_SEED_NOT_PROVEN stage={stage} reason={f.reason}",file=sys.stderr);raise SystemExit(2)
+    except archive.ArchiveRefusal as f:
+        allowed={"archive_guard","private_payload","path_family","non_overworld_sublevel","directory_family","file_depth",
+            "data_filename","region_filename","sublevel_filename","file_family","sable_page_size","sable_header","sable_span_bounds",
+            "sable_span_overlap","sable_region_empty","sable_storage_empty","root","entry_bound_or_name","case_alias","link",
+            "entry_type_or_link","lock_size","lock_bytes_or_race","serverconfig_readme","byte_bound","file_race","copy_hash_mismatch",
+            "archive_source_drift","tar_member_missing","tar_member_mismatch","extract_hash_mismatch"}
+        reason=f.reason if f.reason in allowed else "archive_guard"
+        print(f"TLC_SUB415_SEED_NOT_PROVEN stage={stage} reason={reason}",file=sys.stderr);raise SystemExit(2)
     except Exception:
         print(f"TLC_SUB415_SEED_NOT_PROVEN stage={stage} reason=guard_or_io",file=sys.stderr);raise SystemExit(2)
