@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.2",
+  "revision": "0.1.3",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -39,11 +39,37 @@
           "level": "human-laboratory",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4",
           "summary": "Roue à eau et transmission réellement essayées localement ; pas sur la station préparée."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918",
+          "summary": "Vrai levier vanilla activé par code natif : transmission -8 RPM, arrêt à 0, reprise -8 RPM ; reset local et redémarrage vérifiés, sans joueur."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105",
+          "summary": "Serveur Docker et pack exacts : hub, signalétique, station, arrêt/reprise et reset local éprouvés. Passage réel sur les dalles, interaction client et lancement Windows non vérifiés."
         }
       ],
-      "fixture": null,
-      "release": null,
-      "reset": null,
+      "fixture": {
+        "path": "lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction",
+        "sha256": "edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960"
+      },
+      "release": {
+        "version": "0.1.0-prequalification",
+        "commit": "47f1ccef41931ca5ce7697ba2ba58a13bafc2396",
+        "artifact": "lab/playable/releases/core-0.1.0-prequalification.json",
+        "sha256": "debf3f918342a5c48bcb40114e920f2a080d5f837386f1987f0ae78d74146ed1"
+      },
+      "reset": {
+        "scope": "station-only",
+        "action": "Reset de la station ; géométrie du hub conservée et transmission active après restauration.",
+        "evidence": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105",
+        "station_id": "create-transmission-v1",
+        "profile": "core",
+        "fixture_sha256": "edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960",
+        "release_sha256": "debf3f918342a5c48bcb40114e920f2a080d5f837386f1987f0ae78d74146ed1"
+      },
       "smoke": null,
       "station_human": null,
       "protocol": {
