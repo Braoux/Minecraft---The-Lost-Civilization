@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Windows/Docker Desktop spatial lab candidate. No runtime until exact package + Docker path are independently prequalified."""
-import base64,importlib.util,argparse,contextlib,hashlib,io,json,os,re,secrets,stat,subprocess,sys,tarfile,zipfile,tempfile,time,urllib.request,uuid
+import base64,importlib.util,argparse,contextlib,hashlib,io,json,os,re,secrets,signal,stat,subprocess,sys,tarfile,zipfile,tempfile,time,urllib.request,uuid
 from pathlib import Path,PurePosixPath
 HERE=Path(__file__).resolve().parent
 PROJECT="tlc-playlab-adastra-stock-v1"
@@ -26,6 +26,8 @@ HEX=re.compile(r"[a-f0-9]{64}")
 NONCE=re.compile(r"[a-f0-9]{32}")
 STAGE="guard"
 OWNED_ACTIVE=None
+OWNED_SMOKE_NONCE=None
+OWNED_SMOKE_CID=None
 IMAGE_VALIDATED=False
 class Refused(Exception):pass
 def need(test,msg):
@@ -282,12 +284,15 @@ def owned_helper(volume,root,body,tag,staging=None,network="none",timeout=120,re
                    "--mount",f"type=bind,source={staging},target=/fixture,readonly"]
         elif readonly:args+=["--read-only"]
         args+=["--entrypoint","/bin/bash",IMAGE,"-c",body]
-        def exact(cid):
+        def identity(cid):
             need(HEX.fullmatch(cid),"helper identifiant invalide")
             rows=json.loads(run(["docker","inspect",cid]).stdout)
-            need(len(rows)==1,"helper ambigu");x=rows[0];c=x["Config"];h=x["HostConfig"]
-            need(x["Id"]==cid and x["Name"]=="/"+name and (c.get("Labels") or {}).get("com.tlc.helper")==token
-                 and c["Image"]==IMAGE and c["User"]==user and c["WorkingDir"]==work
+            need(len(rows)==1,"helper ambigu");x=rows[0]
+            need(x["Id"]==cid and x["Name"]=="/"+name and (x["Config"].get("Labels") or {}).get("com.tlc.helper")==token,"helper non identifié")
+            return x
+        def exact(cid):
+            x=identity(cid);c=x["Config"];h=x["HostConfig"]
+            need(c["Image"]==IMAGE and c["User"]==user and c["WorkingDir"]==work
                  and c["Entrypoint"]==["/bin/bash"] and c["Cmd"]==["-c",body]
                  and (c.get("Healthcheck") or {}).get("Test")==["NONE"],"helper non identifié")
             need(h.get("NetworkMode")==network and not h.get("PortBindings") and not h.get("Privileged")
@@ -318,11 +323,11 @@ def owned_helper(volume,root,body,tag,staging=None,network="none",timeout=120,re
             if cid is None or not HEX.fullmatch(cid):
                 if cidfile.exists():cid=regular(cidfile,128).decode("ascii").strip()
             if cid is not None and HEX.fullmatch(cid):
-                x=exact(cid)
+                x=identity(cid)
                 if x["State"]["Running"]:
                     run(["docker","stop","-t","10",cid],timeout=30,ok=False)
-                    x=exact(cid)
-                need(not x["State"]["Running"],"helper encore actif; arrêt refusé")
+                    x=identity(cid)
+                need(not x["State"]["Running"] and x["State"]["Pid"]==0,"helper encore actif; arrêt refusé")
                 run(["docker","rm",cid],timeout=30)
 def helper(nonce,body,staging=None,network="none",timeout=120,readonly=False):
     return owned_helper(volume_name(nonce),root_path(nonce),body,PROJECT,staging,network,timeout,readonly)
@@ -337,11 +342,14 @@ def mode_seal(mode,m):
     return ".stock-"+stem+"-seal",f"TLC_ADASTRA_STOCK_{'PLAYER' if mode=='player' else 'COLD'}_V1\n{m['nonce']}\n".encode("ascii")
 def prepare_fresh(staging,m,entries,mode):
     nonce=m["nonce"];root=root_path(nonce)
+    stage('prefetch_unpack')
     identity=unpack_seed(check_bytes(HERE/"adastra-stock-seed-not-playable.tar.gz",MAX_ARCHIVE,ARCHIVE_SHA256),m["manifest"],staging/WORLD)
     need(identity==m["uuid"],"identité native divergente");(staging/"mods").mkdir()
+    stage('prefetch_mods')
     for name,(url,digest) in CORE.items():
         path=staging/"mods"/name;fetch(url,digest,path);b=regular(path,64<<20);rec=m["runtime"]["core_artifacts"][name]
         need(len(b)==rec["bytes"] and hashlib.sha1(b).hexdigest()==rec["sha1"] and hashlib.sha512(b).hexdigest()==rec["sha512"],"empreintes complémentaires divergentes")
+    stage('prefetch_installer')
     fetch(*INSTALLER,staging/"installer.jar")
     (staging/"whitelist.json").write_bytes(json.dumps(entries).encode("ascii"));(staging/"ops.json").write_bytes(b"[]")
     (staging/"eula.txt").write_bytes(b"eula=true\n")
@@ -367,7 +375,9 @@ mkdir {root}
 cp -R {' '.join(files)} {root}/
 chown -R 1000:1000 {root}
 """
+    stage('prefetch_stage_copy')
     helper(nonce,script,staging,timeout=180)
+    stage('prefetch_install')
     helper(nonce,f"set -eu\ncd {root}\njava -jar installer.jar --installServer\ntest -f libraries/net/neoforged/neoforge/21.1.268/unix_args.txt",network="bridge",timeout=900)
 def verify_root(m,entries,mode,allow_reset=False,fresh=False):
     nonce=m["nonce"];root=root_path(nonce)
@@ -413,6 +423,7 @@ sha256sum -c - <<'CHECKS'
     dec=json.JSONDecoder();wl,i=dec.raw_decode(out.lstrip());tail=out.lstrip()[i:].lstrip();ops,j=dec.raw_decode(tail)
     need(isinstance(wl,list) and sorted((e["uuid"],e["name"].lower()) for e in wl)==sorted((e["uuid"],e["name"].lower()) for e in entries) and ops==[] and not tail[j:].strip(),"identités persistées divergentes")
 def create(m,player):
+    global OWNED_SMOKE_CID
     # Never construct an armed launch from an unsealed package.
     need(SOURCE_READY and (DOCKER_PATH_QUALIFIED or not player) and HEX.fullmatch(ARCHIVE_SHA256) and IMAGE_VALIDATED,"stock ou image non qualifié; armement refusé")
     nonce=m["nonce"];root=root_path(nonce)
@@ -426,6 +437,7 @@ def create(m,player):
     # Only the id returned by this exact docker create is ours. No broad label lookup for rollback.
     cid=run(args,timeout=120).stdout.strip()
     need(HEX.fullmatch(cid),"identifiant création ambigu")
+    if not player:OWNED_SMOKE_CID=cid
     x=inspect_owned(cid,nonce);need(not x["State"]["Running"],"création non confirmée");bindings(x,player);attached(nonce,cid)
     return cid
 def clean_stop(cid):
@@ -531,10 +543,39 @@ def project_lock(smoke):
         os.close(fd);after=path.lstat()
         need((before.st_dev,before.st_ino)==(after.st_dev,after.st_ino) and after.st_nlink==1 and not path.is_symlink(),"verrou remplacé; refus suppression")
         path.unlink()
+def cleanup_failed_smoke():
+    # Hosted and newly allocated synthetic volume only. Never look up a replacement
+    # container by label; unknown attachment/identity is a hard refusal.
+    global OWNED_SMOKE_CID,OWNED_SMOKE_NONCE
+    nonce=OWNED_SMOKE_NONCE
+    if nonce is None:
+        need(OWNED_SMOKE_CID is None,"smoke identité ambiguë")
+        return
+    need(NONCE.fullmatch(nonce) and DOCKER_ENDPOINT=="unix:///var/run/docker.sock","smoke hors périmètre")
+    cid=OWNED_SMOKE_CID
+    if cid is not None:
+        x=inspect_owned(cid,nonce)
+        need(x["Config"]["Labels"]["com.tlc.mode"]=="smoke","smoke mode divergent")
+        attached(nonce,cid)
+        if x["State"]["Running"]:
+            run(["docker","stop","-t","10",cid],timeout=30,ok=False)
+        x=inspect_owned(cid,nonce)
+        need(not x["State"]["Running"] and x["State"]["Pid"]==0,"smoke actif")
+        run(["docker","rm",cid],timeout=30)
+        OWNED_SMOKE_CID=None
+    attached(nonce)
+    need(volume(nonce),"smoke volume ambigu")
+    run(["docker","volume","rm",volume_name(nonce)],timeout=30)
+    need(not volume(nonce),"smoke nettoyage non confirmé")
+    OWNED_SMOKE_NONCE=None
+
 def main():
-    global OWNED_ACTIVE
+    global OWNED_ACTIVE,OWNED_SMOKE_NONCE,OWNED_SMOKE_CID
     parser=argparse.ArgumentParser();parser.add_argument("action",nargs="?",choices=("start","stop","status","smoke"),default="start");args=parser.parse_args()
     smoke=args.action=="smoke"
+    if smoke and os.name=='posix':
+        def interrupt(signum,frame):raise KeyboardInterrupt()
+        signal.signal(signal.SIGTERM,interrupt)
     # Public launch cannot be armed by env or command line. The hosted smoke
     # path also needs separate immutable source review and exact wrapper.
     need(SOURCE_READY and (DOCKER_PATH_QUALIFIED or smoke),"stock et chemin Docker non qualifiés")
@@ -568,6 +609,7 @@ def main():
             # Fresh cryptographic generation, no delete/overwrite/reuse.
             m["nonce"]=secrets.token_hex(16)
             create_volume(m["nonce"])
+            if smoke:OWNED_SMOKE_NONCE=m['nonce']
             with tempfile.TemporaryDirectory(prefix="tlc-adastra-stock-") as td:
                 stage("prefetch");prepare_fresh(Path(td).resolve(),m,entries,mode)
             stage("verified_root");verify_root(m,entries,mode,fresh=True)
@@ -581,8 +623,8 @@ def main():
             stage("stock_console");smoke_console(cid);stage("closed_stop");clean_stop(cid);check_closed(cid);OWNED_ACTIVE=None;verify_root(m,entries,mode)
             logs=run(["docker","logs","--tail","1200",cid]);need(not re.search(r"joined the game|logged in with entity id",logs.stdout+"\n"+logs.stderr,re.I),"joueur pendant smoke")
             stage("stock_readback");stock_readback(m)
-            run(["docker","rm",cid]);attached(m["nonce"]);need(volume(m["nonce"]),"fixture volume divergent")
-            run(["docker","volume","rm",volume_name(m["nonce"])]);need(not volume(m["nonce"]),"nettoyage smoke non confirmé")
+            run(["docker","rm",cid]);OWNED_SMOKE_CID=None;attached(m["nonce"]);need(volume(m["nonce"]),"fixture volume divergent")
+            run(["docker","volume","rm",volume_name(m["nonce"])]);need(not volume(m["nonce"]),"nettoyage smoke non confirmé");OWNED_SMOKE_NONCE=None
             print("TLC_ADASTRA_STOCK_DOCKER_CLOSED_PASS same_uuid=1 tank=1 pad=9 signs=2 players=0 published_ports=0 release=0 cleanup=1")
         else:
             OWNED_ACTIVE=None
@@ -590,10 +632,18 @@ def main():
 if __name__=="__main__":
     try:main()
     except (Refused,OSError,ValueError,TypeError,AttributeError,KeyError,tarfile.TarError,zipfile.BadZipFile,subprocess.SubprocessError,EOFError,KeyboardInterrupt):
-        try:
-            if OWNED_ACTIVE is not None:
-                x=inspect_owned(OWNED_ACTIVE)
-                if x["State"]["Running"]:run(["docker","stop","-t","60",OWNED_ACTIVE],timeout=90,ok=False)
-        except Exception:pass
-        print("Lancement spatial non confirmé, étape "+STAGE+". Volume conservé.",file=sys.stderr)
+        if len(sys.argv)==2 and sys.argv[1]=="smoke":
+            # Never signal a personal container in this branch.
+            cleanup="unconfirmed"
+            try:
+                cleanup_failed_smoke();cleanup="verified_owned_only"
+            except Exception:pass
+            print("TLC_ADASTRA_STOCK_SMOKE_FAILURE phase="+STAGE+" cleanup="+cleanup,file=sys.stderr,flush=True)
+        else:
+            try:
+                if OWNED_ACTIVE is not None:
+                    x=inspect_owned(OWNED_ACTIVE)
+                    if x["State"]["Running"]:run(["docker","stop","-t","60",OWNED_ACTIVE],timeout=90,ok=False)
+            except Exception:pass
+            print("Lancement spatial non confirmé, étape "+STAGE+". Volume conservé.",file=sys.stderr)
         raise SystemExit(2)

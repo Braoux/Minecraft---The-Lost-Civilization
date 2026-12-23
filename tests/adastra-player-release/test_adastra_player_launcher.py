@@ -1,4 +1,5 @@
 import ast,base64,hashlib,importlib.util,io,json,re,unittest,zipfile
+from unittest.mock import patch
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];B=ROOT/"lab/playable/adastra-stock"
 spec=importlib.util.spec_from_file_location("adastra_launcher",B/"adastra-launch.py");m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -31,4 +32,21 @@ class Tests(unittest.TestCase):
  def test_parser(self):
   g=m.gate();self.assertEqual(g.family("entities/r.0.0.mca",False),"entities")
   with self.assertRaises(g.Refusal):g.family("mods/qa.jar",False)
+ def test_owned_smoke_cleanup(self):
+  nonce="a"*32;cid="b"*64
+  base={"State":{"Running":False,"Pid":0},"Config":{"Labels":{"com.tlc.mode":"smoke"}}}
+  with patch.multiple(m,OWNED_SMOKE_NONCE=nonce,OWNED_SMOKE_CID=cid,DOCKER_ENDPOINT="unix:///var/run/docker.sock"), patch.object(m,"inspect_owned",return_value=base) as ins, patch.object(m,"attached") as att, patch.object(m,"volume",side_effect=[True,False]), patch.object(m,"run") as run:
+   m.cleanup_failed_smoke()
+   self.assertEqual(ins.call_count,2);self.assertEqual(att.call_args_list[0].args,(nonce,cid));self.assertEqual(att.call_args_list[1].args,(nonce,))
+   self.assertEqual([x.args[0] for x in run.call_args_list],[["docker","rm",cid],["docker","volume","rm",m.volume_name(nonce)]])
+   self.assertIsNone(m.OWNED_SMOKE_CID);self.assertIsNone(m.OWNED_SMOKE_NONCE)
+ def test_ambiguous_cleanup_refuses(self):
+  nonce="a"*32;cid="b"*64
+  for base in ({"State":{"Running":False,"Pid":0},"Config":{"Labels":{"com.tlc.mode":"player"}}},{"State":{"Running":False,"Pid":123},"Config":{"Labels":{"com.tlc.mode":"smoke"}}}):
+   with patch.multiple(m,OWNED_SMOKE_NONCE=nonce,OWNED_SMOKE_CID=cid,DOCKER_ENDPOINT="unix:///var/run/docker.sock"), patch.object(m,"inspect_owned",return_value=base), patch.object(m,"attached"), patch.object(m,"run") as run:
+    with self.assertRaises(m.Refused):m.cleanup_failed_smoke()
+    run.assert_not_called()
+  with patch.multiple(m,OWNED_SMOKE_NONCE=nonce,OWNED_SMOKE_CID=None,DOCKER_ENDPOINT="unix:///var/run/docker.sock"),patch.object(m,"attached",side_effect=m.Refused("foreign attachment")),patch.object(m,"run") as run:
+   with self.assertRaises(m.Refused):m.cleanup_failed_smoke()
+   run.assert_not_called()
 if __name__=="__main__":unittest.main()
