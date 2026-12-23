@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Expérience scientifique d'auteur et prérequis d'intégration
+
+- #402 clos à son périmètre auteur : filiation vérifiée avec #255, 37 placements inertes et trois NBT exacts, 540 gardes/14 fragments, 19 contrôles reproduits, 24 mutations binaires et trois roundtrips. Revue indépendante GO, clarification des observations discriminantes sans verdict imposé. Aucune implantation, expérience humaine ou preuve scientifique/spatiale. Préserver les données privées.
+- #279 pilote natif v3 après refus initial de revue : contrôle strict de l'autorisation et des réponses serveur, 2 837 états dont 1 289 cellules de halo et 31 contrôles hors jeu. Premier essai négatif réel s'est arrêté sur le chargement non attesté des huit chunks, avant toute préflight/pose/défaut volontaire. Zéro joueur/placement, arrêt propre/postcheck. Aucun test négatif ou positif validé ; déterminer cause sur copie fermée avant correction bornée, pas de relance inchangée.
+
 ## 2026-12-23 — Fabrication narrative et contrôle des approches
 
 - #279 : candidat d'auteur v0.3 produit et revue indépendante GO statique : 55 placements antérieurs exacts, 32 ajouts fonctionnels, trois NBT déterministes et relus, 1 548 gardes et 30 fragments de parcours. 29 contrôles antérieurs +28 nouveaux, 25 mutations NBT négatives, trois roundtrips. Aucun test natif, joueur, site ou monde modifié ; adapter le banc exact une seule fois pour les états voisins/refus/reprise.
