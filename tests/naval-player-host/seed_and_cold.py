@@ -17,7 +17,7 @@ PREFIX='TLC_NAVAL294_'
 NS='''set -euo pipefail
 ip link set lo up
 test "$(ip -o link show | wc -l)" -eq 1
-test "$(ip -o link show | awk -F": " "{print $2}")" = lo
+test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
 test -z "$(ip -o -4 route show default)"
 test -z "$(ip -o -6 route show default)"
 cd "$5"

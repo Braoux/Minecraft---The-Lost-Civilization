@@ -1,15 +1,41 @@
 #!/usr/bin/env python3
 """Synthetic marker, fixture geometry and scope checks only; no Minecraft."""
-import hashlib,io,json,sys,types
+import hashlib,io,json,os,subprocess,sys,types
 from pathlib import Path
 import seed_and_cold as m
 BASE=Path(__file__).resolve().parent
+def namespace_shell_regression():
+ # Execute only the exact existing namespace preflight with a synthetic ip
+ # function. No real network command, namespace, process launch or game.
+ prefix=m.NS.split('\ncd "$5"\n',1)[0]
+ assert prefix.startswith("set -euo pipefail\n") and "exec " not in prefix
+ fake=r'''ip() {
+  case "$*" in
+   "link set lo up") return 0 ;;
+   "-o link show") printf '%s\n' "$MOCK_LINKS" ;;
+   "-o -4 route show default") printf '%s' "$MOCK_V4" ;;
+   "-o -6 route show default") printf '%s' "$MOCK_V6" ;;
+   *) return 9 ;;
+  esac
+ }'''
+ lo="1: lo: <LOOPBACK,UP> mtu 65536"
+ extra="2: eth0: <BROADCAST,UP> mtu 1500"
+ cases=((lo,"","",1001,True),(lo,"","",1234,True),
+        (lo+"\n"+extra,"","",1001,False),(extra,"","",1001,False),
+        (lo,"default via 10.0.0.1","",1001,False),
+        (lo,"","default via fe80::1",1001,False))
+ for links,v4,v6,gid,ok in cases:
+  proc=subprocess.run(["/bin/bash","-c",fake+"\n"+prefix,"mock-namespace","1000",str(gid)],
+      env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8","MOCK_LINKS":links,"MOCK_V4":v4,"MOCK_V6":v6},
+      stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=5)
+  assert (proc.returncode==0)==ok
+ return len(cases)
 def exercise():
  nonce="0"*32;ident="12345678-1234-4234-8234-123456789abc"
  p=m.PREFIX;iso=p+"HOST_NAMESPACE_LOOPBACK_ONLY"
  seed=[iso,p+"HOST_ARMED mode=SEED tickets=16",p+"HOST_INSTALL guard=18060 solids=2319 waters=6003 hull=58",p+"HOST_ASSEMBLY hull=58 seats=3 engine=1 source_empty=58",p+"HOST_STOCK coal=8 cap=2 disabled=1",p+"SEED_PASS uuid="+ident+" hull=58 seats=3 signs=3 coal=8 cap=2 disabled=1 idle=20 players=0","Stopping server","All dimensions are saved"]
  cold=[iso,p+"HOST_ARMED mode=COLD tickets=16",p+"COLD_PASS uuid="+ident+" idle=20 players=0","Stopping server","All dimensions are saved"]
- n=0
+ n=namespace_shell_regression()
  def run(lines,mode,ok,rc=0):
   nonlocal n
   raw=("\n".join(lines)+"\n").encode()
