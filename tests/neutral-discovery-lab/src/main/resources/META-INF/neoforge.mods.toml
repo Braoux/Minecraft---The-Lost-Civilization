@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project internal QA candidate"
+[[mods]]
+modId="tlc_neutral_discovery_lab"
+version="0.1.0"
+displayName="TLC neutral discovery lab (disabled)"
+description="Separate synthetic observation, consent and public recap lab; not a campaign or player release."
+[[dependencies.tlc_neutral_discovery_lab]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_neutral_discovery_lab]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"
