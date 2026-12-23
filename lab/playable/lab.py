@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dedicated TLC Playlab control; never target another Compose project/world."""
-import argparse, ast, gzip, io, json, os, re, secrets, stat, subprocess, sys, time
+import argparse, ast, gzip, hashlib, io, json, os, re, secrets, stat, subprocess, sys, threading, time
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -12,6 +12,25 @@ STAGE='guard'
 HUB_LAYOUT_COUNT=9
 STATION_LAYOUT_COUNT=27
 SERVER_IMAGE='docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456'
+PUBLIC_INPUT_SHA256={
+ "datapack/data/minecraft/tags/function/tick.json": "46e2c370df7db1daa2a071b4138b3e4ad4aba7e26e7777bd760f7a2b8877c2bf",
+ "datapack/data/tlc_playlab/function/build_hub.mcfunction": "f914783ab9962aedf5e806ec13857215b4f49b96eb1ce8d7b804e1decc2b8991",
+ "datapack/data/tlc_playlab/function/build_station.mcfunction": "edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960",
+ "datapack/data/tlc_playlab/function/enter_station.mcfunction": "9ec7ade406889c9e44da937ac1eea4392347c23b41fac138dd28374a62cfc6d9",
+ "datapack/data/tlc_playlab/function/install.mcfunction": "6948da6c7b6b557dfafc7637bd5f2934b36f5d010e23c6521022a19816727710",
+ "datapack/data/tlc_playlab/function/private/finish_install.mcfunction": "ba5aa0cae18fe9e07247e9edf5cc0ea0502898525cd9ea001bb3eeb441c1f472",
+ "datapack/data/tlc_playlab/function/private/install.mcfunction": "50f2f6a0a4a1018ff6eb64c42f06f8ed3738c763f073b53ee97df8b0e085cade",
+ "datapack/data/tlc_playlab/function/reset_station.mcfunction": "c4808ee417e86ecb4a5ac7e4e5eaf62edc57630a1c18af456751d812211b58fd",
+ "datapack/data/tlc_playlab/function/return_hub.mcfunction": "0ffd753f4a6f9599107266ec64579c36b4967c984b77190e8fbc50ed83e18af4",
+ "datapack/data/tlc_playlab/function/smoke_layout.mcfunction": "3080b29be94d32169979d281142c4ee1d464c29668362c5a9867d0287a5eaf9e",
+ "datapack/data/tlc_playlab/function/smoke.mcfunction": "dafc2950263547ec04ba8569dcf3779a5d8f0e09e84930a19baed1224483c532",
+ "datapack/data/tlc_playlab/function/tick.mcfunction": "bd50c12b1a12e27197841f2a57e32808586ba2acbf1b7602f69fe1b044d98ba5",
+ "datapack/pack.mcmeta": "51f9578635af0c826549d6f5cf07af249c02e75721562006ba2ffd2d31b19f94",
+ "empty-whitelist.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+}
+CORE_MRPACK_SHA256='bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e'
+CORE_INDEX_SHA256='83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e'
+PACK_BUILD_SHA256='05b06450722f552d2198f1810dc10f368e76b3c93d37182c7f1ce9b72c5ca05c'
 class Refused(RuntimeError):pass
 def need(v,msg):
  if not v:raise Refused(msg)
@@ -20,6 +39,65 @@ def cmd(args,timeout=60,ok=True,env=None):
                   text=True,timeout=timeout,env=env)
  if ok:need(p.returncode==0,'Commande en échec; consulter les logs locaux.')
  return p
+def readonly_public_input(path,expected,grant=False):
+ # Only call for exact allowlisted public input files, never .env or a world.
+ need(path.resolve()==path and path.is_absolute(),'Chemin public inattendu.')
+ st=path.lstat()
+ need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=2<<20,'Entrée publique invalide.')
+ if os.name=='posix':need(st.st_uid==os.getuid(),'Propriétaire entrée publique inattendu.')
+ flags=os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)
+ fd=os.open(path,flags)
+ with os.fdopen(fd,'rb') as f:
+  current=os.fstat(f.fileno())
+  need((st.st_dev,st.st_ino)==(current.st_dev,current.st_ino),'Entrée publique remplacée.')
+  need(hashlib.sha256(f.read((2<<20)+1)).hexdigest()==expected,'Empreinte publique divergente.')
+  if grant and os.name=='posix':
+   # Owner can maintain source; server UID can read, readonly bind denies writes.
+   os.fchmod(f.fileno(),0o644)
+   need(stat.S_IMODE(os.fstat(f.fileno()).st_mode)==0o644,'Mode entrée publique divergent.')
+  f.seek(0)
+  need(hashlib.sha256(f.read((2<<20)+1)).hexdigest()==expected,'Contenu changé pendant préparation.')
+ # Re-open path only after ensuring the descriptor still names the same inode.
+ now=path.lstat()
+ need((st.st_dev,st.st_ino)==(now.st_dev,now.st_ino) and not path.is_symlink(),'Entrée publique remplacée après préparation.')
+
+def checked_datapack_dirs():
+ root=HERE/'datapack'
+ want_files={HERE/x for x in PUBLIC_INPUT_SHA256 if x.startswith('datapack/')}
+ want_dirs={root}
+ for f in want_files:
+  want_dirs.update(d for d in f.parents if d.is_relative_to(root))
+ got_dirs=set();got_files=set()
+ for p in (root,*root.rglob('*')):
+  need(p.resolve()==p and not p.is_symlink(),'Lien symbolique datapack refusé.')
+  st=p.lstat()
+  if stat.S_ISDIR(st.st_mode):got_dirs.add(p)
+  elif stat.S_ISREG(st.st_mode):got_files.add(p)
+  else:raise Refused('Entrée datapack non ordinaire.')
+ need(want_dirs==got_dirs and want_files==got_files,'Arborescence datapack divergente.')
+ return sorted(got_dirs,key=lambda p:(len(p.parts),str(p)))
+
+def prepare_public_inputs():
+ dp_dirs=checked_datapack_dirs()
+ exact={HERE/rel:h for rel,h in PUBLIC_INPUT_SHA256.items()}
+ exact[ROOT/'dist/tlc-lab-core.mrpack']=CORE_MRPACK_SHA256
+ # First verify ALL exact content without changing permissions.
+ for path,h in exact.items():readonly_public_input(path,h)
+ if os.name=='posix':
+  for directory in dp_dirs:
+   st=directory.lstat()
+   need(stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid(),'Dossier datapack invalide.')
+   fd=os.open(directory,os.O_RDONLY|getattr(os,'O_DIRECTORY',0)|getattr(os,'O_NOFOLLOW',0))
+   try:
+    ds=os.fstat(fd)
+    need((st.st_dev,st.st_ino)==(ds.st_dev,ds.st_ino),'Dossier datapack remplacé.')
+    os.fchmod(fd,0o755)
+    need(stat.S_IMODE(os.fstat(fd).st_mode)==0o755,'Mode dossier datapack divergent.')
+   finally:os.close(fd)
+ for path,h in exact.items():readonly_public_input(path,h,grant=True)
+ need(checked_datapack_dirs()==dp_dirs,'Arborescence datapack changée.')
+ print(f'PLAYLAB_PUBLIC_INPUTS_PASS files={len(exact)}',flush=True)
+
 def local_docker():
  need(not os.environ.get('DOCKER_HOST'),'DOCKER_HOST hérité : refus du moteur distant.')
  endpoint=json.loads(cmd(['docker','context','inspect','--format','{{json .Endpoints.docker.Host}}']).stdout)
@@ -144,14 +222,92 @@ def core_runtime_pins():
 def rcon(text,ok=True):
  p=compose(['exec','-T','minecraft','rcon-cli',text],timeout=30,ok=ok)
  return p.stdout.strip() if p.returncode==0 else ''
+LOG_CATEGORIES={
+ 'pack_input_unreadable':rb'(?:/pack/tlc-lab-core\.mrpack[^\r\n]*(?:permission denied|accessdenied|not readable|cannot read|denied)|(?:permission denied|accessdenied|not readable)[^\r\n]*/pack/tlc-lab-core\.mrpack)',
+ 'datapack_permission':rb'(?:datapacks?[^\r\n]*(?:permission denied|read-only file system|accessdenied)|(?:permission denied|read-only file system|accessdenied)[^\r\n]*datapacks?)',
+ 'whitelist_permission':rb'(?:whitelist\.json[^\r\n]*(?:permission denied|read-only file system|accessdenied)|(?:permission denied|read-only file system|accessdenied)[^\r\n]*whitelist\.json)',
+ 'data_chown':rb'chown:[^\r\n]*(?:permission denied|read-only file system|operation not permitted)',
+ 'permission_other':rb'permission denied|accessdeniedexception|read-only file system',
+ 'modrinth_install':rb'failed to installmodrinth modpack|failed to install.{0,30}modrinth',
+ 'installer_fetch':rb'http(?:/[0-9.]+)?[ :]*(?:429|502|503|504)|unknownhostexception|connectexception|sockettimeoutexception|sslhandshakeexception|failed to download',
+ 'eula':rb'please accept the minecraft eula',
+ 'oom':rb'outofmemoryerror|cannot allocate memory|unable to create native thread',
+ 'datapack_parse':rb'failed to load datapacks|failed to (?:parse|load) function|couldn.t load tag|error loading registry',
+ 'server_done':rb'done \([0-9.,]+s\)! for help',
+ 'rcon_started':rb'rcon running on|rcon listener started|thread rcon listener started',
+ 'server_crash':rb'encountered an unexpected exception|failed to start the minecraft server|crash report',
+}
+LAST_RCON='not_probed'
+def inspect_lab_state():
+ # Never return container names/IDs/errors/health log output to the user.
+ p=compose(['ps','-a','-q','minecraft'],timeout=10,ok=False)
+ if p.returncode!=0:return None,{'status':'inspect_unavailable','health':'unknown','exit':-1,'oom':0}
+ ids=p.stdout.split()
+ if len(ids)!=1 or not re.fullmatch('[a-f0-9]{12,64}',ids[0]):
+  return None,{'status':'absent' if not ids else 'ambiguous','health':'unknown','exit':-1,'oom':0}
+ cid=ids[0]
+ p=cmd(['docker','inspect','--format','{{json .State}}',cid],timeout=10,ok=False)
+ if p.returncode!=0 or len(p.stdout)>65536:
+  return cid,{'status':'inspect_unavailable','health':'unknown','exit':-1,'oom':0}
+ try:
+  d=json.loads(p.stdout);status=d.get('Status');h=d.get('Health',{}).get('Status','none');e=d.get('ExitCode')
+  return cid,{'status':status if status in ('created','running','paused','restarting','removing','exited','dead') else 'unknown',
+    'health':h if h in ('none','starting','healthy','unhealthy') else 'unknown',
+    'exit':e if type(e) is int and 0<=e<=255 else -1,'oom':int(d.get('OOMKilled') is True)}
+ except Exception:return cid,{'status':'inspect_unavailable','health':'unknown','exit':-1,'oom':0}
+
+def bounded_docker_logs(cid):
+ # Read at most 256 KiB from at most 120 tail lines; no raw output or artifact.
+ cap=256<<10;chunks=[]
+ proc=subprocess.Popen(['docker','logs','--tail','120',cid],cwd=ROOT,
+                       stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+ def read_tail():
+  try:chunks.append(proc.stdout.read(cap+1))
+  except OSError:pass
+ t=threading.Thread(target=read_tail,daemon=True);t.start();t.join(8)
+ truncated=t.is_alive() or not chunks or len(chunks[0])>cap
+ try:
+  if proc.poll() is None:proc.kill()
+  proc.wait(timeout=2)
+ except (OSError,subprocess.TimeoutExpired):truncated=True
+ t.join(2)
+ if proc.stdout is not None and not t.is_alive():proc.stdout.close()
+ return (chunks[0][:cap] if chunks else b''),truncated
+
+def boot_diagnostics():
+ # Diagnostic failure may never mask the original failure or reveal text.
+ try:
+  cid,s=inspect_lab_state()
+  print(f"PLAYLAB_BOOT_STATE status={s['status']} health={s['health']} exit={s['exit']} oom={s['oom']} rcon={LAST_RCON}",flush=True)
+  if cid is None:return
+  raw,truncated=bounded_docker_logs(cid)
+  labels=[k for k,pattern in LOG_CATEGORIES.items() if re.search(pattern,raw,re.I)]
+  print('PLAYLAB_BOOT_LOG_CATEGORIES categories='+(','.join(labels) if labels else 'unclassified')
+        +' truncated='+str(int(truncated)),flush=True)
+ except Exception:print('PLAYLAB_BOOT_DIAGNOSTIC_UNAVAILABLE',flush=True)
+
+def probe_rcon():
+ p=compose(['exec','-T','minecraft','rcon-cli','list'],timeout=15,ok=False)
+ raw=(p.stdout+' '+p.stderr)[:8192].lower()
+ if p.returncode==0 and re.search(r'There are \d+ of a max of \d+ players online',p.stdout):return 'ready'
+ if re.search(r'authentication|invalid password|auth failed|bad password',raw):return 'auth_failed'
+ if re.search(r'connection refused|connect:|not running|no such container|timed out',raw):return 'not_listening'
+ return 'unexpected_response' if p.returncode==0 else 'command_failed'
+
 def wait_ready():
- deadline=time.monotonic()+360
+ global LAST_RCON
+ LAST_RCON='not_probed';deadline=time.monotonic()+360
  while time.monotonic()<deadline:
   try:
-   if re.search(r'There are \d+ of a max of \d+ players online',rcon('list',False)):return
-  except (Refused,subprocess.TimeoutExpired):pass
+   _,state=inspect_lab_state()
+   if state['status'] in ('exited','dead','absent','ambiguous'):
+    break
+   LAST_RCON=probe_rcon()
+   if LAST_RCON=='ready':return
+  except (Refused,subprocess.TimeoutExpired):LAST_RCON='probe_failed'
   time.sleep(3)
- raise Refused('Serveur non prêt après 6 min; consulter les logs locaux.')
+ boot_diagnostics()
+ raise Refused('Serveur non prêt; état et catégories diagnostics disponibles.')
 def zero_players():
  need(re.search(r'There are 0 of a max of \d+ players online',rcon('list')),'Essai serveur réservé au laboratoire sans joueur.')
 def installed():
@@ -344,12 +500,14 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v4-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
   # Reference-only deterministic archive. Neither alpha nor experimental mods.
-  STAGE='pack_build';cmd([sys.executable,str(ROOT/'pack/build.py'),'--out',str(ROOT/'dist')],timeout=30)
+  STAGE='pack_build';readonly_public_input(ROOT/'pack/build.py',PACK_BUILD_SHA256);readonly_public_input(ROOT/'pack/core.index.json',CORE_INDEX_SHA256)
+  cmd([sys.executable,str(ROOT/'pack/build.py'),'--out',str(ROOT/'dist')],timeout=30)
+  STAGE='public_inputs';prepare_public_inputs()
   STAGE='compose_config';MODE='smoke';validate(data)
   if args.action=='start':
    MODE='player';validate(data);MODE='smoke'
@@ -378,6 +536,7 @@ def main():
    finished=True
   finally:
    if not finished:
+    if STAGE in ('smoke_up','player_up'):boot_diagnostics()
     try:stop_checked()
     except Exception:
      STAGE='cleanup_stop';raise
