@@ -43,6 +43,9 @@ class Tests(unittest.TestCase):
     def test_exact_refusal(self):
         raw=b"TLC_ADASTRA_NAMESPACE_LOOPBACK_ONLY\nTLC_ADASTRA_COLD_ARMED tickets=4 players=0\nTLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount\n"
         self.assertEqual(native.parse(raw,0,"COLD"),(False,"host",["TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount"]))
+    def test_nonzero_exact_refusal_is_failure_only(self):
+        raw=b"TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount\n"
+        self.assertEqual(native.parse(raw,1,"COLD"),(False,"host",["TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount"]))
     def test_unknown_refusal_no_raw(self):
         raw=b"TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=secret\n"
         self.assertEqual(native.parse(raw,0,"COLD")[2],[])
