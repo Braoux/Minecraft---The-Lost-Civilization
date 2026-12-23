@@ -45,19 +45,25 @@ public final class GroundPlayerHost {
     private long confirmUntil;
     private int idleTicks,startupTicks,smokeTicks;
     private String idleStep="scope",idleReason="unknown";
-    private int idleAttempts,maxIdleStreak,linearMm=-1,angularMilli=-1,horizontalMm=-1,verticalMm=-1,angleMilli=-1;
+    private int idleAttempts,maxIdleStreak,horizontalSpeedMm=-1,verticalSpeedMm=-1,angularMilli=-1,horizontalMm=-1,verticalMm=-1,angleMilli=-1,windowHorizontalMm=-1,windowVerticalMm=-1,windowAngleMilli=-1;
     private static int metric(double value){
         return Double.isFinite(value)&&value>=0?(int)Math.min(999999,Math.round(value*1000)):-1;
     }
     private void idleDiagnostic(){
         System.out.println("TLC_GROUND_PLAYER_IDLE_DIAG step="+idleStep+" reason="+idleReason
             +" attempts="+Math.min(idleAttempts,241)+" streak="+Math.min(idleTicks,20)+" max_streak="+Math.min(maxIdleStreak,20)
-            +" linear_mm_s="+linearMm+" angular_millirad_s="+angularMilli
-            +" horizontal_mm="+horizontalMm+" vertical_mm="+verticalMm+" angle_millirad="+angleMilli);
+            +" horizontal_speed_mm_s="+horizontalSpeedMm+" vertical_speed_mm_s="+verticalSpeedMm+" angular_millirad_s="+angularMilli
+            +" horizontal_mm="+horizontalMm+" vertical_mm="+verticalMm+" angle_millirad="+angleMilli
+            +" window_horizontal_mm="+windowHorizontalMm+" window_vertical_mm="+windowVerticalMm+" window_angle_millirad="+windowAngleMilli);
     }
     private final boolean smoke="smoke".equals(System.getProperty(P+"mode"));
     private boolean scoped,initialized;
-    private double[] priorPosition,priorOrientation;
+    private final java.util.ArrayList<double[]> positions=new java.util.ArrayList<>(),orientations=new java.util.ArrayList<>();
+    private void clearIdle(){idleTicks=0;pending=null;positions.clear();orientations.clear();}
+    private void remember(double[] pos,double[] quat){
+        if(positions.size()==20){positions.removeFirst();orientations.removeFirst();}
+        positions.add(pos);orientations.add(quat);
+    }
     private boolean ready, stopping;
     private static void need(boolean yes){if(!yes)throw new IllegalStateException("guard refused");}
     public GroundPlayerHost(){
@@ -181,9 +187,9 @@ public final class GroundPlayerHost {
         }
         return true;
     }
-    private boolean idle()throws ReflectiveOperationException{
+    private boolean idle(boolean tickSample)throws ReflectiveOperationException{
         idleAttempts=Math.min(241,idleAttempts+1);
-        linearMm=angularMilli=horizontalMm=verticalMm=angleMilli=-1;
+        horizontalSpeedMm=verticalSpeedMm=angularMilli=horizontalMm=verticalMm=angleMilli=windowHorizontalMm=windowVerticalMm=windowAngleMilli=-1;
         idleReason="abi";idleStep="body";Object b=body();BlockPos o=center(b);
         idleStep="brake";
         for(int x:new int[]{0,2})for(int z:new int[]{-2,2})
@@ -199,25 +205,29 @@ public final class GroundPlayerHost {
         need(h!=null&&Boolean.TRUE.equals(handleType.getMethod("isValid").invoke(h)));
         idleStep="linear";Class<?> vect=Class.forName("org.joml.Vector3d");
         Object v=handleType.getMethod("getLinearVelocity",vect).invoke(h,vect.getConstructor().newInstance());
-        double speed2=0;for(String axis:List.of("x","y","z")){double n=number(v,axis);if(!Double.isFinite(n)){idleReason="nonfinite";return false;}speed2+=n*n;}
-        linearMm=metric(Math.sqrt(speed2));
+        double[] velocity={number(v,"x"),number(v,"y"),number(v,"z")};
+        if(!GroundIdle.finite(velocity,3)){idleReason="nonfinite";return false;}
+        horizontalSpeedMm=metric(Math.hypot(velocity[0],velocity[2]));
+        verticalSpeedMm=metric(Math.abs(velocity[1]));
         idleStep="angular";Object w=handleType.getMethod("getAngularVelocity",vect).invoke(h,vect.getConstructor().newInstance());
         double omega2=0;for(String axis:List.of("x","y","z")){double n=number(w,axis);if(!Double.isFinite(n)){idleReason="nonfinite";return false;}omega2+=n*n;}
         angularMilli=metric(Math.sqrt(omega2));
         idleStep="pose";Object pose=call(b,"logicalPose"), p=call(pose,"position"), q=call(pose,"orientation");
         double[] pos={number(p,"x"),number(p,"y"),number(p,"z")};
         double[] quat={number(q,"x"),number(q,"y"),number(q,"z"),number(q,"w")};
-        if(GroundIdle.finite(priorPosition,3)&&GroundIdle.finite(pos,3)){
+        if(!positions.isEmpty()&&GroundIdle.finite(pos,3)){
+            double[] priorPosition=positions.getLast();
             horizontalMm=metric(Math.hypot(pos[0]-priorPosition[0],pos[2]-priorPosition[2]));
             verticalMm=metric(Math.abs(pos[1]-priorPosition[1]));
+            angleMilli=metric(GroundIdle.angle(orientations.getLast(),quat));
         }
-        angleMilli=metric(GroundIdle.angle(priorOrientation,quat));
-        idleStep="sample";idleReason=GroundIdle.reason(speed2,omega2,priorPosition,pos,priorOrientation,quat);
-        priorPosition=pos;
-        priorOrientation=GroundIdle.normalize(quat);
-        if(!idleReason.equals("stable"))return false;
+        double[] window=GroundIdle.excursion(positions,orientations,pos,quat);
+        windowHorizontalMm=metric(window[0]);windowVerticalMm=metric(window[1]);windowAngleMilli=metric(window[2]);
+        idleStep="sample";idleReason=GroundIdle.reason(velocity,omega2,positions,orientations,pos,quat);
+        if(!idleReason.equals("stable")&&!idleReason.equals("first_sample"))return false;
         idleStep="people";if(!safePeople()){idleReason="people";return false;}
-        return true;
+        if(tickSample)remember(pos,GroundIdle.normalize(quat));
+        return idleReason.equals("stable");
     }
     private void tick(ServerTickEvent.Post e){
         if(stopping||!scoped)return;
@@ -229,7 +239,7 @@ public final class GroundPlayerHost {
         }
         try{
             idleStep="scope";idleReason="abi";scope();
-            if(idle())idleTicks=Math.min(20,idleTicks+1);else{idleTicks=0;pending=null;}
+            if(idle(true))idleTicks=Math.min(20,idleTicks+1);else if(idleReason.equals("first_sample")){idleTicks=0;pending=null;}else clearIdle();
             maxIdleStreak=Math.max(maxIdleStreak,idleTicks);
             if(pending!=null&&(server.getPlayerList().getPlayer(pending)==null||System.nanoTime()>confirmUntil))pending=null;
             if(!ready){
@@ -258,7 +268,7 @@ public final class GroundPlayerHost {
             }
         }catch(Exception ex){
             if(!ready){idleDiagnostic();stopping=true;System.out.println("TLC_GROUND_PLAYER_HOST refused stage=idle");server.halt(false);}
-            idleTicks=0;pending=null;priorPosition=null;priorOrientation=null;
+            clearIdle();
         }
     }
     private void click(PlayerInteractEvent.RightClickBlock e){
@@ -268,7 +278,7 @@ public final class GroundPlayerHost {
         try{
             scope();need(auth(p)&&p.distanceToSqr(20.5,-57.5,49.5)<=16);
             exactSign(RESET,"RESET VEHICULE","Freine puis sors","Accroupi + clic","Confirme 2e clic");
-            if(idleTicks<20||!idle()){pending=null;say(p,"Reset refuse : freine et faites tous retour au panneau.");return;}
+            if(idleTicks<20||!idle(false)){clearIdle();say(p,"Reset refuse : freine et faites tous retour au panneau.");return;}
             if(!p.getUUID().equals(pending)||System.nanoTime()>confirmUntil){
                 pending=p.getUUID();confirmUntil=System.nanoTime()+10_000_000_000L;say(p,"Reset : confirme par un 2e clic accroupi sous 10 secondes.");return;
             }
