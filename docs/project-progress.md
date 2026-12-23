@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 20h39 Paris — six laboratoires, sélecteur local remis
+
+- #282 / #476 : sélecteur local séparé 0.1.0 livré, six laboratoires (atelier Create, wagonnet Vanilla, bateau, terrestre, train Create, vol civil) ; 81 fichiers issus des six ZIPs exacts vérifiés par SHA256 et CRC. ZIP du sélecteur : 11 807 octets, quatre fichiers, SHA256 `407767a542c595d4f43751b6b1a9c745ddb4b6eb78929cf095d787cd7614fef7`. [CI hors jeu](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51420809989) verte ; [descripteur](lab/playable/releases/selector-0.1.0.json). Aucun Docker démarré par les tests du sélecteur, aucun joueur ni hub en jeu ; interface Windows, clic réel et connexion restent à qualifier. Les six serveurs restent indépendants et les acquis campagne/carte préservés. #282 reste ouvert.
+- Prochaine porte : retours réels Windows / Prism sur les laboratoires livrés et poursuite des familles sous-marine, aérienne Aeronautics, spatiale et coopération à quatre. Le sélecteur ne se substitue ni au lanceur ni à une validation authentifiée.
+
 ## 2026-12-23 20h35 Paris — laboratoire train Create remis, pilotage restant
 
 - #290 : [seed/cold 51411744035](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51411744035), job 158857412855, artefact 17695709198, archive monde synthétique 287 954 B / 29 fichiers SHA `55da7dcd38f1ba719ab9073d0a7c01d8f4b92e7a9ce3d875cac944992e705413`. [Run Docker exact 51419496414](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51419496414), job 158884121196, head b2a16f8f… parent 9a658d3c… : handoff, inventaire propriété vide, train natif stationné même identité/graphe/parking/structure et deux gares, zéro joueur/ticket/module QA/port, arrêt propre et nettoyage, wrapper PASS sans nouvel artefact. Cinq marqueurs ordonnés et métadonnées revus indépendamment.

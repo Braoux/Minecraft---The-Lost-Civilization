@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "scope": "local optional Windows selector for six separately delivered prequalification laboratories; no game or world included",
+  "source": {
+    "pr": 476,
+    "commit": "ad04384296175ef1d0d84563c5e36976141fdf11",
+    "directory": "lab/playable/selector",
+    "offline_ci_run": 51420809989,
+    "offline_ci": "success"
+  },
+  "archive": {
+    "name": "tlc-selecteur-laboratoires-0.1.0.zip",
+    "bytes": 11807,
+    "sha256": "407767a542c595d4f43751b6b1a9c745ddb4b6eb78929cf095d787cd7614fef7",
+    "members": 4,
+    "crc_verified": true,
+    "distribution": "private trial, delivered"
+  },
+  "files": {
+    "Ouvrir-Selecteur.cmd": {
+      "bytes": 149,
+      "sha256": "ae8a381fb122610e7ce88546a22aec1acd1b9ddff2969266f09819063508189c"
+    },
+    "README.md": {
+      "bytes": 2437,
+      "sha256": "2b2bc185df7123ec41cf50946ccc3886ef7a14a946705aa3de4dfb6db90379f2"
+    },
+    "profiles.json": {
+      "bytes": 17840,
+      "sha256": "b142175912ff417fb53ca79838eb83959c67951877ba82aa0b9aac96ed794217"
+    },
+    "selector.py": {
+      "bytes": 12258,
+      "sha256": "b4910fc67a5b7f51d7eb6c1935e3a97c7c188dbbae8a617a21bea753c4d8fb0c"
+    }
+  },
+  "profiles": [
+    {
+      "id": "create",
+      "port": 25576
+    },
+    {
+      "id": "rail",
+      "port": 25577
+    },
+    {
+      "id": "naval",
+      "port": 25578
+    },
+    {
+      "id": "ground",
+      "port": 25579
+    },
+    {
+      "id": "train",
+      "port": 25580
+    },
+    {
+      "id": "civilair",
+      "port": 25581
+    }
+  ],
+  "offline_evidence": {
+    "input_archives": 6,
+    "exact_input_members": 81,
+    "six_zip_crc_verified": true,
+    "source_catalog_pin_verified": true
+  },
+  "not_qualified": [
+    "Windows Tkinter execution",
+    "actual click start/stop",
+    "Prism login or client gameplay",
+    "seamless in-game hub",
+    "server status"
+  ],
+  "limitations": "No downloads, no automatic Docker startup or inspection, no world mutation, no cross-profile switching. Exact existing extracted archives required only for desired profiles. #282 remains open."
+}

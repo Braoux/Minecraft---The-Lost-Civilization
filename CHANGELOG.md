@@ -1,5 +1,9 @@
 # Changelog
 
+## Sélecteur local TLC 0.1.0 — 23 décembre 2026
+
+- #282 / #476 : sélecteur local séparé 0.1.0 livré, six laboratoires (atelier Create, wagonnet Vanilla, bateau, terrestre, train Create, vol civil) ; 81 fichiers issus des six ZIPs exacts vérifiés par SHA256 et CRC. ZIP du sélecteur : 11 807 octets, quatre fichiers, SHA256 `407767a542c595d4f43751b6b1a9c745ddb4b6eb78929cf095d787cd7614fef7`. [CI hors jeu](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51420809989) verte ; [descripteur](lab/playable/releases/selector-0.1.0.json). Aucun Docker démarré par les tests du sélecteur, aucun joueur ni hub en jeu ; interface Windows, clic réel et connexion restent à qualifier. Les six serveurs restent indépendants et les acquis campagne/carte préservés. #282 reste ouvert.
+
 ## Laboratoire indépendant Train Create 0.1.0 — 23 décembre 2026, 20h35
 
 - [#290 seed/cold](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51411744035) et [Docker fermé même chemin](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51419496414) : train Create natif stationné, même identité train/graphe/structure/parking et deux gares, zéro joueur/ticket persistant/module QA/port publié, arrêt propre et nettoyage vérifiés. ZIP privé 299 215 octets SHA256 `6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e`, 10 membres, deux reconstructions identiques et CRC vérifiés. Profil Core séparé, aucun JAR tiers redistribué. Windows/Prism, connexion authentique et conduite native restent à essayer ; nouveau clone à chaque redémarrage arrêté, ancienne sauvegarde conservée ; pas de reset en jeu. #290 reste ouvert. Descripteur `lab/playable/releases/train290-0.1.0-prequalification.json`.
