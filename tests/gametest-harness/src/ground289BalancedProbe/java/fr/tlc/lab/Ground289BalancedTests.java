@@ -132,6 +132,12 @@ public final class Ground289BalancedTests {
                 Pose a = sample(helper, powered);
                 Pose b = sample(helper, control);
                 helper.assertTrue(a.horizontalFrom(b) > 16.0, "test lanes are no longer disjoint");
+                if (tick == STABLE_BEGIN || tick == FUEL || tick == FUEL + 1 || tick == 45
+                        || tick == 50 || tick == POWER || tick == 100 || tick == END) {
+                    helper.assertTrue(observePhysics(helper, tick, powered, "candidate", a)
+                            && observePhysics(helper, tick, control, "control", b),
+                            "ground physics telemetry refused");
+                }
                 Drive controlDrive = engineState(helper, control, false, tick);
                 if (tick <= FUEL) {
                     Drive idleDrive = engineState(helper, powered, false, tick);
@@ -349,6 +355,75 @@ public final class Ground289BalancedTests {
             }
         }
         return p;
+    }
+
+    // Read-only telemetry on the exact pinned fixture. No force, velocity or
+    // activation writes. Use the same candidate/control topology and engine.
+    private static boolean observePhysics(GameTestHelper helper, int tick, Rig rig, String role, Pose pose) {
+        try {
+            Class<?> handleType = Class.forName(SABLE + "api.physics.handle.RigidBodyHandle");
+            Object handle = handleType.getMethod("of", Class.forName(SABLE + "sublevel.ServerSubLevel"))
+                    .invoke(null, rig.body);
+            if (handle == null || !Boolean.TRUE.equals(handleType.getMethod("isValid").invoke(handle))) {
+                System.out.printf(Locale.ROOT,
+                        "TLC_GROUND289_BALANCED_STAGE PHYSICS_REFUSED tick=%d role=%s cause=%s%n",
+                        tick, role, handle == null ? "missing_handle" : "removed_body");
+                return false;
+            }
+            Object backend = call(field(handle, "physicsSystem"), "getPipeline");
+            String backendName = switch (backend.getClass().getName()) {
+                case SABLE + "physics.impl.rapier.RapierPhysicsPipeline" -> "rapier";
+                case SABLE + "physics.impl.none.StaticPhysicsPipeline" -> "static";
+                default -> "other";
+            };
+            Class<?> vectorType = Class.forName("org.joml.Vector3d");
+            Object velocity = handleType.getMethod("getLinearVelocity", vectorType)
+                    .invoke(handle, vectorType.getConstructor().newInstance());
+            double[] v = vector(velocity);
+            for (int i = 0; i < WHEELS.length; i++) {
+                int[] w = WHEELS[i];
+                BlockEntity wheel = exact(helper, helper.getLevel().getBlockEntity(rig.center.offset(w[0], 0, w[1])), WHEEL_CLASS);
+                double extension = scalar(wheel, "extension");
+                double friction = scalar(wheel, "touchingFriction");
+                double yaw = scalar(wheel, "chasingYaw");
+                Object batched = field(wheel, "forceTotal");
+                double[] queued = vector(field(wheel, "queuedForce"));
+                double[] applied = vector(field(batched, "lastLocalForce"));
+                System.out.printf(Locale.ROOT,
+                        "TLC_GROUND289_BALANCED_STAGE PHYSICS_WHEEL tick=%d role=%s wheel=%d extension=%.5f last_friction=%.5f yaw=%.5f last_queued_local=%.7f,%.7f,%.7f last_submitted_local_batch=%.7f,%.7f,%.7f%n",
+                        tick, role, i, extension, friction, yaw, queued[0], queued[1], queued[2],
+                        applied[0], applied[1], applied[2]);
+            }
+            System.out.printf(Locale.ROOT,
+                    "TLC_GROUND289_BALANCED_STAGE PHYSICS_BODY tick=%d role=%s handle=valid backend=%s pose=%.6f,%.6f,%.6f linear=%.7f,%.7f,%.7f%n",
+                    tick, role, backendName, pose.x, pose.y, pose.z, v[0], v[1], v[2]);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            System.out.printf(Locale.ROOT,
+                    "TLC_GROUND289_BALANCED_STAGE PHYSICS_REFUSED tick=%d role=%s cause=abi_or_value%n",
+                    tick, role);
+            return false;
+        }
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        var field = owner.getClass().getDeclaredField(name);
+        if (!field.trySetAccessible()) throw new IllegalStateException("Pinned field not readable");
+        return field.get(owner);
+    }
+
+    private static double scalar(Object owner, String name) throws ReflectiveOperationException {
+        double value = ((Number) field(owner, name)).doubleValue();
+        if (!Double.isFinite(value)) throw new IllegalStateException("Nonfinite telemetry");
+        return value;
+    }
+
+    private static double[] vector(Object owner) {
+        double[] value = {number(owner, "x"), number(owner, "y"), number(owner, "z")};
+        for (double coordinate : value) {
+            if (!Double.isFinite(coordinate)) throw new IllegalStateException("Nonfinite telemetry");
+        }
+        return value;
     }
 
     private static double cogSpeed(GameTestHelper helper, BlockPos pos){
