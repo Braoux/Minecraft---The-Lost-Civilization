@@ -1,0 +1,637 @@
+{
+  "schema": 1,
+  "revision": "0.1.0",
+  "as_of": "2026-12-23",
+  "scope": "laboratoire-public-synthetique",
+  "profiles": {
+    "core": {
+      "manifest": "pack/core.index.json",
+      "minecraft": "1.21.1",
+      "neoforge": "21.1.268",
+      "status": "laboratory"
+    },
+    "deep-seas": {
+      "manifest": null,
+      "minecraft": "1.21.1",
+      "neoforge": "21.1.268",
+      "status": "experimental"
+    },
+    "space": {
+      "manifest": "pack/space.index.json",
+      "minecraft": "1.21.1",
+      "neoforge": "21.1.268",
+      "status": "experimental"
+    }
+  },
+  "stations": [
+    {
+      "id": "create-transmission-v1",
+      "title": "Transmission Create",
+      "category": "engineering",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        4,
+        284
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "human-laboratory",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4",
+          "summary": "Roue à eau et transmission réellement essayées localement ; pas sur la station préparée."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Activer la source d'énergie prévue.",
+          "Observer la transmission en marche.",
+          "Arrêter puis réactiver le mécanisme.",
+          "Revenir au hub et demander le reset."
+        ],
+        "expected": "Rotation visible, arrêt et retour sûrs."
+      }
+    },
+    {
+      "id": "ground-single",
+      "title": "Véhicule terrestre individuel",
+      "category": "ground",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        38,
+        284
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/49",
+          "summary": "Combustion d'un moteur sur fixture, pas traction."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/66",
+          "summary": "Rétention de pneus assemblés, pas conduite."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Entrer dans le véhicule préparé.",
+          "Tester marche avant et arrière.",
+          "Tester direction, arrêt et obstacle.",
+          "Revenir et réinitialiser."
+        ],
+        "expected": "Propulsion, contrôle et freinage observables ; trajet réel requis."
+      }
+    },
+    {
+      "id": "ground-crew",
+      "title": "Véhicule terrestre collectif",
+      "category": "ground",
+      "profile": "core",
+      "status": "not-available",
+      "blocked_by": [
+        38,
+        120
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120",
+          "summary": "Conception d'équipage ; pas de conduite collective vérifiée."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir les postes.",
+          "Coordonner le départ.",
+          "Tester une panne récupérable.",
+          "Revenir et réinitialiser."
+        ],
+        "expected": "Quatre responsabilités actives, aucune réussite créditée artificiellement."
+      }
+    },
+    {
+      "id": "rail",
+      "title": "Train et voie",
+      "category": "rail",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        123,
+        120
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/199",
+          "summary": "Outil de chronométrage sans preuve de conduite."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Monter dans le train préparé.",
+          "Franchir les aiguillages.",
+          "Arrêter et recharger.",
+          "Revenir au point de départ."
+        ],
+        "expected": "Circulation, aiguillage et arrêt réels ; rail préinstallé."
+      }
+    },
+    {
+      "id": "boat",
+      "title": "Véhicule naval",
+      "category": "naval",
+      "profile": "deep-seas",
+      "status": "experimental",
+      "blocked_by": [
+        120,
+        38
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120",
+          "summary": "Contrat d'équipage, profils et limites de qualification."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Embarquer.",
+          "Manœuvrer hors du quai.",
+          "Suivre un parcours et s'arrêter.",
+          "Revenir au quai."
+        ],
+        "expected": "Le véhicule se déplace par sa mécanique, pas par téléportation."
+      }
+    },
+    {
+      "id": "submarine",
+      "title": "Sous-marin",
+      "category": "underwater",
+      "profile": "deep-seas",
+      "status": "not-available",
+      "blocked_by": [
+        4,
+        120
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "documentary",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4",
+          "summary": "Deep Seas à qualifier ; configuration distincte."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Embarquer sur le véhicule préparé.",
+          "Tester descente et remontée.",
+          "Observer commandes et réserve d'air si implémentée.",
+          "Tester retour d'urgence."
+        ],
+        "expected": "Plongée, remontée et retour réels, systèmes uniquement s'ils existent."
+      }
+    },
+    {
+      "id": "aircraft",
+      "title": "Véhicule aérien",
+      "category": "air",
+      "profile": "core",
+      "status": "not-available",
+      "blocked_by": [
+        120,
+        4
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "documentary",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4",
+          "summary": "Présence des composants et construction initiale du véhicule Core ; vol non prouvé."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Embarquer au hangar.",
+          "Décoller.",
+          "Manœuvrer sur le parcours.",
+          "Atterrir et réinitialiser."
+        ],
+        "expected": "Vol et atterrissage réels, contrôle reproductible."
+      }
+    },
+    {
+      "id": "space",
+      "title": "Voyage et environnement spatial",
+      "category": "space",
+      "profile": "space",
+      "status": "not-available",
+      "blocked_by": [
+        264,
+        120
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/264",
+          "summary": "Manifeste, 5 précontrôles et compilation ; démarrage non démontré."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir les postes disponibles.",
+          "Préparer le départ.",
+          "Observer le déplacement et transition réelle si qualifiée.",
+          "Tester arrivée, retour et reset."
+        ],
+        "expected": "Distinguer accès de laboratoire et voyage dimensionnel réellement joué."
+      }
+    },
+    {
+      "id": "crew",
+      "title": "Coopération à quatre postes",
+      "category": "crew",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        120,
+        244
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120",
+          "summary": "Contrats et exercice abstrait ; aucun équipage authentifié complet."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir chacun son poste.",
+          "Coordonner les actions distinctes.",
+          "Tester interruption et remplacement volontaire.",
+          "Reprendre ou abandonner en sécurité."
+        ],
+        "expected": "Consentement, absence et activité des quatre joueurs."
+      }
+    },
+    {
+      "id": "engineering-logistics",
+      "title": "Atelier, assemblage et logistique",
+      "category": "engineering",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        4,
+        38
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "human-laboratory",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/4",
+          "summary": "Transmission mécanique et construction initiale ; assemblage propulsé non validé."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Activer la machine préparée.",
+          "Observer son résultat.",
+          "Essayer la commande de maintenance.",
+          "Retour et reset."
+        ],
+        "expected": "Comportement réel, consommables et maintenance observables."
+      }
+    },
+    {
+      "id": "infrastructure",
+      "title": "Infrastructure et reconstruction",
+      "category": "infrastructure",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        123
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/123",
+          "summary": "Terrain, reconstruction et états de monde testés au laboratoire ; pas de trajet humain."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Inspecter le tronçon préparé.",
+          "Consulter le devis.",
+          "Contribuer puis observer le résultat si implémenté.",
+          "Revenir et vérifier le reset."
+        ],
+        "expected": "Coût/placement réel sans mutation hors station."
+      }
+    },
+    {
+      "id": "interactions",
+      "title": "Interactions et observations",
+      "category": "narrative-system",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        279,
+        56
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/258",
+          "summary": "Interaction matérielle de laboratoire ; aucune perception joueur qualifiée."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Observer les deux dispositifs fictifs.",
+          "Interagir avec le contrôle autorisé.",
+          "Comparer les résultats.",
+          "Revenir sans révélation de campagne."
+        ],
+        "expected": "Réponse observable, aucun spoiler, retour libre."
+      }
+    },
+    {
+      "id": "progression-events",
+      "title": "Progression et événements conditionnels",
+      "category": "narrative-system",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        56,
+        244
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/259",
+          "summary": "Effet conditionnel et reprise nominale sur fixture."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/268",
+          "summary": "Trois reprises après interruption volontaire, pas de session authentifiée."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Activer une condition synthétique.",
+          "Observer le résultat autorisé.",
+          "Tenter un rejeu.",
+          "Revenir et réinitialiser."
+        ],
+        "expected": "Effet unique, refus explicite, aucun déblocage canonique."
+      }
+    },
+    {
+      "id": "companions",
+      "title": "Compagnons",
+      "category": "companions",
+      "profile": "core",
+      "status": "not-available",
+      "blocked_by": [
+        4,
+        3
+      ],
+      "mechanic_evidence": [],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir la station lorsqu'elle existe.",
+          "Interagir avec le compagnon préparé.",
+          "Observer les commandes autorisées.",
+          "Vérifier suivi et retour."
+        ],
+        "expected": "Aucune capacité de compagnon additionnel promise avant qualification."
+      }
+    },
+    {
+      "id": "archetypes",
+      "title": "Archétypes narratifs volontaires",
+      "category": "narrative-system",
+      "profile": "core",
+      "status": "not-available",
+      "blocked_by": [
+        121,
+        277
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/277",
+          "summary": "Moteur pur et tests, aucun hôte ou interaction en jeu."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir de participer ou rester neutre.",
+          "Essayer des décisions synthétiques.",
+          "Consulter uniquement son résultat.",
+          "Retirer sa participation et réinitialiser."
+        ],
+        "expected": "Neutralité, opt-out sans pénalité, aucune projection publique."
+      }
+    },
+    {
+      "id": "director",
+      "title": "Director adaptatif",
+      "category": "narrative-system",
+      "profile": "core",
+      "status": "not-available",
+      "blocked_by": [
+        122,
+        283
+      ],
+      "mechanic_evidence": [],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Choisir une configuration neutre.",
+          "Essayer les conditions de rythme disponibles.",
+          "Observer une intervention autorisée ou absence de proposition.",
+          "Revenir et réinitialiser."
+        ],
+        "expected": "Aucun effet arbitraire, pas de punition de l'absence."
+      }
+    },
+    {
+      "id": "persistence",
+      "title": "Persistance et restauration",
+      "category": "qa",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        32,
+        282
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/268",
+          "summary": "Reprise de fixture conditionnelle sans réapplication, pas de sauvegarde joueur."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Modifier un état de test autorisé.",
+          "Sauvegarder et redémarrer par le dispositif du laboratoire.",
+          "Revenir et constater l'état.",
+          "Réinitialiser sans toucher les autres stations."
+        ],
+        "expected": "Persistance de l'état attendu et restauration isolée."
+      }
+    },
+    {
+      "id": "navigation",
+      "title": "Cartographie et navigation",
+      "category": "infrastructure",
+      "profile": "core",
+      "status": "experimental",
+      "blocked_by": [
+        123,
+        199
+      ],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/199",
+          "summary": "Chronomètre déclaratif, pas de temps de trajet réel."
+        }
+      ],
+      "fixture": null,
+      "release": null,
+      "reset": null,
+      "smoke": null,
+      "station_human": null,
+      "protocol": {
+        "status": "draft",
+        "duration_minutes": 5,
+        "steps": [
+          "Prendre une carte de laboratoire.",
+          "Choisir une voie de test.",
+          "Rejoindre le repère.",
+          "Revenir en empruntant une autre voie."
+        ],
+        "expected": "Trajet lisible, retour libre ; aucune localisation canonique."
+      }
+    }
+  ]
+}

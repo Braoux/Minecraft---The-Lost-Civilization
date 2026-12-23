@@ -34,7 +34,7 @@ Un test hors jeu, un succès côté serveur sans joueur et une partie réellemen
 
 ## Jouer ou contribuer
 
-**Joueurs :** la version complète n'est pas encore distribuée. Le laboratoire ne contient pas la campagne finale et ne doit pas servir de monde officiel. Le projet prévoit un pack reproductible et un serveur dédié ; les contenus, cartes et sauvegardes de campagne seront distribués par une voie contrôlée.
+**Joueurs :** la version complète n'est pas encore distribuée. Un laboratoire sans spoilers à stations préconfigurées est en cours de construction : [catalogue](lab/playable/CATALOG.md) ([#282](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/282)). Le laboratoire ne contient pas la campagne finale et ne doit pas servir de monde officiel. Le projet prévoit un pack reproductible et un serveur dédié ; les contenus, cartes et sauvegardes de campagne seront distribués par une voie contrôlée.
 
 **Développement :**
 
