@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Stations terrestres et ferroviaires candidats
+
+- #289 : [référence terrestre, PR #291](../lab/playable/candidates/ground289/GROUND-289.md), NBT réel de fixture 47×4×21, 3 948 cellules, 882 solides, zéro entité, SHA-256 vérifié. Châssis préassemblable et variante équipée documentés, test 81 échantillons de RPM candidat non compilé/exécuté. Traction, contrôle, joueur et reset restent ouverts.
+- #290 : [préfab diagnostic, PR #292](../lab/playable/candidates/rail290/RAIL-290.md), wagonnet Vanilla, rail, 525 gardes air, no hook et aucune activation/reset. Contrat de vérification hôte avant disponibilité ; pas de train Create ni circulation native.
+- Catalogue 0.1.1 indexe ces artefacts expérimentaux et #283 (modèle pur Director). Aucune station n'est promue prête.
+
 ## 2026-12-23 — Director : premier modèle pur
 
 - #283 : [contrat](../runtime/expedition-core/DIRECTOR-RHYTHM.md), lissage, hystérésis, 4 phases, incertitude/absence/pause/protection, budgets et refroidissements de propositions, invalidation sur contexte contradictoire à révision égale ou supérieure. 135 assertions Java locales, deuxième revue sans P1. Aucun effet, entité, commande, collecte, LLM, sauvegarde ou interaction en jeu ; priorité d'implantation #282/#284.

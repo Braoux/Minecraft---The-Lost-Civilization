@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.0",
+  "revision": "0.1.1",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -66,7 +66,8 @@
       "status": "experimental",
       "blocked_by": [
         38,
-        284
+        284,
+        289
       ],
       "mechanic_evidence": [
         {
@@ -78,9 +79,17 @@
           "level": "server-no-player",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/66",
           "summary": "Rétention de pneus assemblés, pas conduite."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/289",
+          "summary": "Châssis de référence et variante de contrôle préparés, NBT de dalle décodé ; test de traction et contrôle non exécutés."
         }
       ],
-      "fixture": null,
+      "fixture": {
+        "path": "lab/playable/candidates/ground289/ground-289-v0.1.json",
+        "sha256": "58a243e76ce69e94c385eb1add4b1ac2d7a001431f99020ea36b4a8e0fd9eee3"
+      },
       "release": null,
       "reset": null,
       "smoke": null,
@@ -139,16 +148,25 @@
       "status": "experimental",
       "blocked_by": [
         123,
-        120
+        120,
+        290
       ],
       "mechanic_evidence": [
         {
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/199",
           "summary": "Outil de chronométrage sans preuve de conduite."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/290",
+          "summary": "Prototype Vanilla de rails et wagon avec 525 gardes air ; reset/activation non implémentés, pas de train Create."
         }
       ],
-      "fixture": null,
+      "fixture": {
+        "path": "lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction",
+        "sha256": "2f4b889b9e72c65ba7ed071fcfeea6cfd1655944133c209f7785083823c79a86"
+      },
       "release": null,
       "reset": null,
       "smoke": null,
@@ -547,7 +565,13 @@
         122,
         283
       ],
-      "mechanic_evidence": [],
+      "mechanic_evidence": [
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/283",
+          "summary": "Modèle pur de rythme/propositions bornées, 135 assertions ; aucun effet en jeu."
+        }
+      ],
       "fixture": null,
       "release": null,
       "reset": null,
