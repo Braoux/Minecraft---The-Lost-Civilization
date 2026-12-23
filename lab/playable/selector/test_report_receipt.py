@@ -18,6 +18,21 @@ class Tests(unittest.TestCase):
     def test_exact_profiles(self):
         for p in PINS:
             r=ended(p);self.assertEqual(load_receipt(wire(r)),r);self.assertIn("non preuve de jeu",render_summary(r))
+    def test_space_exact_pin_and_profile_stage(self):
+        r=ended("adastra-stock");self.assertEqual(load_receipt(wire(r)),r)
+        self.assertIn("Espace",render_summary(r));self.assertIn("non preuve de jeu",render_summary(r))
+        self.assertEqual(r["package_sha256"],"17cb7d192e719b8a0b0a113262fa3267c3c9d41c1f3d2a48c6676c61ca5ee09b")
+        self.assertEqual(r["launcher_sha256"],"a2781dcd09e6d8cd77911b4493c99e3a8c0b8adfb59a01783d58e49b2dce7324")
+        q=base("adastra-stock","incomplete",[obs(action="stop",exit_code=2,markers=["refused_closed_stop_fifo"])])
+        self.assertEqual(load_receipt(wire(q)),q)
+        self.bad(lambda x:x["observations"][0].update(markers=["refused_stock_exercise"]),deepcopy(q))
+        self.bad(lambda x:x["observations"][0].update(markers=["refused_stock_readback_typed_witness"]),deepcopy(q))
+        self.bad(lambda x:x["observations"][0].update(markers=["refused_closed_stop_fifo"]),base("ground","incomplete",[obs(exit_code=2)]))
+        self.bad(lambda x:x.update(launcher_sha256="b"*64),deepcopy(q))
+        m=dict(schema=1,profile="adastra-stock",session_id=r["session_id"],observations={"pilotage":"NT","rendu":"KO"})
+        self.assertEqual(load_manual(wire(m),r),m)
+        m["observations"]["pilotage"]="raw personal note"
+        with self.assertRaises(Refused):load_manual(wire(m),r)
     def test_start_ready(self):self.assertIn("Démarrage : message",render_summary(base()))
     def test_start_ordinary_exit_no_ready(self):
         r=base(state="incomplete",observations=[obs()]);self.assertEqual(validate_receipt(r)["state"],"incomplete");self.assertIn("NT",render_summary(r))

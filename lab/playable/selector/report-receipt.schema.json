@@ -27,7 +27,8 @@
         "ground",
         "train",
         "crew120",
-        "sub415"
+        "sub415",
+        "adastra-stock"
       ]
     },
     "version": {
@@ -193,6 +194,22 @@
           "const": "a51803bc27ed21175149700e04b00efa0c20b89cfc1e4aa435bde3ab5dd42d33"
         }
       }
+    },
+    {
+      "properties": {
+        "profile": {
+          "const": "adastra-stock"
+        },
+        "version": {
+          "const": "0.1.0"
+        },
+        "package_sha256": {
+          "const": "17cb7d192e719b8a0b0a113262fa3267c3c9d41c1f3d2a48c6676c61ca5ee09b"
+        },
+        "launcher_sha256": {
+          "const": "a2781dcd09e6d8cd77911b4493c99e3a8c0b8adfb59a01783d58e49b2dce7324"
+        }
+      }
     }
   ],
   "$defs": {
@@ -280,7 +297,26 @@
               "refused_install",
               "refused_closed_stop",
               "refused_stock_exercise",
-              "refused_unknown"
+              "refused_unknown",
+              "refused_guard",
+              "refused_prefetch_unpack",
+              "refused_prefetch_mods",
+              "refused_prefetch_installer",
+              "refused_prefetch_stage_copy",
+              "refused_prefetch_install",
+              "refused_closed_stop_fifo",
+              "refused_closed_stop_inspect",
+              "refused_closed_stop_java_exit",
+              "refused_closed_stop_deadline",
+              "refused_closed_state_inspect",
+              "refused_closed_state_running",
+              "refused_closed_state_oom",
+              "refused_closed_state_pid",
+              "refused_closed_state_exit",
+              "refused_closed_log_read",
+              "refused_closed_log_stop",
+              "refused_closed_log_save",
+              "refused_closed_attachment"
             ]
           }
         }
@@ -356,5 +392,112 @@
       ]
     }
   },
-  "$comment": "Strict duplicate-key UTF-8/16KiB parsing, state derivation, order, marker action, and replay checks are implemented separately by load_receipt/validate_receipt. Schema validity alone does not establish evidence."
+  "$comment": "Strict duplicate-key UTF-8/16KiB parsing, state derivation, order, marker action, and replay checks are implemented separately by load_receipt/validate_receipt. Schema validity alone does not establish evidence.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "profile": {
+            "const": "adastra-stock"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "items": {
+              "properties": {
+                "markers": {
+                  "items": {
+                    "enum": [
+                      "launcher_ready_message",
+                      "launcher_stop_message",
+                      "refused_guard",
+                      "refused_local_engine",
+                      "refused_sealed_artifacts",
+                      "refused_image_guard",
+                      "refused_prefetch",
+                      "refused_prefetch_unpack",
+                      "refused_prefetch_mods",
+                      "refused_prefetch_installer",
+                      "refused_prefetch_stage_copy",
+                      "refused_prefetch_install",
+                      "refused_verified_root",
+                      "refused_create",
+                      "refused_boot",
+                      "refused_stop",
+                      "refused_closed_stop_fifo",
+                      "refused_closed_stop_inspect",
+                      "refused_closed_stop_java_exit",
+                      "refused_closed_stop_deadline",
+                      "refused_closed_state_inspect",
+                      "refused_closed_state_running",
+                      "refused_closed_state_oom",
+                      "refused_closed_state_pid",
+                      "refused_closed_state_exit",
+                      "refused_closed_log_read",
+                      "refused_closed_log_stop",
+                      "refused_closed_log_save",
+                      "refused_closed_attachment",
+                      "refused_unknown"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "observations": {
+            "items": {
+              "properties": {
+                "markers": {
+                  "items": {
+                    "enum": [
+                      "launcher_ready_message",
+                      "launcher_stop_message",
+                      "config_pass",
+                      "player_up",
+                      "player_ready",
+                      "player_access",
+                      "stop_pass",
+                      "refused_local_config",
+                      "refused_local_engine",
+                      "refused_sealed_artifacts",
+                      "refused_image_guard",
+                      "refused_volume_guard",
+                      "refused_prefetch",
+                      "refused_verified_root",
+                      "refused_create",
+                      "refused_boot",
+                      "refused_stop",
+                      "refused_closed_create",
+                      "refused_closed_boot",
+                      "refused_closed_clean_stop",
+                      "refused_closed_recheck",
+                      "refused_player_create",
+                      "refused_player_boot",
+                      "refused_player_up",
+                      "refused_player_ready",
+                      "refused_player_access",
+                      "refused_player_reset",
+                      "refused_smoke_up",
+                      "refused_smoke_ready",
+                      "refused_smoke_access",
+                      "refused_install",
+                      "refused_closed_stop",
+                      "refused_stock_exercise",
+                      "refused_unknown"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

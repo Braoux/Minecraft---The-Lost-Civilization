@@ -46,15 +46,21 @@ PINS={
     "version": "0.1.0",
     "package_sha256": "9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48",
     "launcher_sha256": "a51803bc27ed21175149700e04b00efa0c20b89cfc1e4aa435bde3ab5dd42d33"
+  },
+  "adastra-stock": {
+    "version": "0.1.0",
+    "package_sha256": "17cb7d192e719b8a0b0a113262fa3267c3c9d41c1f3d2a48c6676c61ca5ee09b",
+    "launcher_sha256": "a2781dcd09e6d8cd77911b4493c99e3a8c0b8adfb59a01783d58e49b2dce7324"
   }
 }
-LABELS={"create":"Atelier Create","rail":"Wagonnet Vanilla","civilair":"Vol civil","naval":"Bateau","ground":"Véhicule terrestre","train":"Train Create","crew120":"Train d'équipage","sub415":"Sous-marin"}
+LABELS={"create":"Atelier Create","rail":"Wagonnet Vanilla","civilair":"Vol civil","naval":"Bateau","ground":"Véhicule terrestre","train":"Train Create","crew120":"Train d'équipage","sub415":"Sous-marin","adastra-stock":"Espace — Ad Astra stock"}
 TOP={"schema","profile","version","package_sha256","launcher_sha256","session_id","state","observations"}
 OBS={"action","result","exit_code","elapsed_seconds","package_verified","markers"}
 HEX32=re.compile(r"[0-9a-f]{32}")
 STAGES=set("local_config local_engine sealed_artifacts image_guard volume_guard prefetch verified_root create boot stop closed_create closed_boot closed_clean_stop closed_recheck player_create player_boot player_up player_ready player_access player_reset smoke_up smoke_ready smoke_access install closed_stop stock_exercise unknown".split())
+SPACE_STAGES=set("guard local_engine sealed_artifacts image_guard prefetch prefetch_unpack prefetch_mods prefetch_installer prefetch_stage_copy prefetch_install verified_root create boot stop closed_stop_fifo closed_stop_inspect closed_stop_java_exit closed_stop_deadline closed_state_inspect closed_state_running closed_state_oom closed_state_pid closed_state_exit closed_log_read closed_log_stop closed_log_save closed_attachment unknown".split())
 POS={"launcher_ready_message","launcher_stop_message","config_pass","player_up","player_ready","player_access","stop_pass"}
-MARKERS=POS|{"refused_"+s for s in STAGES}
+MARKERS=POS|{"refused_"+s for s in STAGES|SPACE_STAGES}
 READY={"launcher_ready_message","player_ready","player_access"}
 STOP={"launcher_stop_message","stop_pass"}
 RESULTS={"running","exit","launch_refused","interrupted"}
@@ -103,6 +109,7 @@ def check_obs(o,profile):
     if o["result"] in ("running","launch_refused"):need(o["elapsed_seconds"] is None,"ELAPSED_UNEXPECTED")
     marks=o["markers"]
     need(type(marks) is list and len(marks)<=20 and all(type(m) is str and m in MARKERS for m in marks) and len(set(marks))==len(marks),"MARKERS")
+    need(all(not m.startswith("refused_") or m[8:] in (SPACE_STAGES if profile=="adastra-stock" else STAGES) for m in marks),"PROFILE_REFUSAL_STAGE")
     need(o["package_verified"] or not marks,"UNVERIFIED_MARKER")
     if profile!="create":need(not any(m in ("config_pass","player_up","player_ready","player_access","stop_pass") for m in marks),"PROFILE_MARKER")
     if o["result"] in ("running","launch_refused"):need(not marks,"NON_SPAWN_MARKERS")
@@ -174,6 +181,7 @@ MANUAL_ALLOWED={
     "train":{"connexion","pilotage","arrêt","rendu"},
     "crew120":{"connexion","pilotage","arrêt","rendu"},
     "sub415":{"connexion","pilotage","arrêt","rendu"},
+    "adastra-stock":{"connexion","pilotage","arrêt","rendu"},
 }
 def load_manual(raw,receipt):
     r=validate_receipt(receipt);data=parse(raw)
