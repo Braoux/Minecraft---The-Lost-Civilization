@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Chaîne locale de préparation de copie (#376)
+
+- V4 : reçu #372, TAR #359, référence level.dat de release #375, inventaire opaque exact du TAR et de la copie restaurée, seconde comparaison complète au seuil de publication du reçu #364. Neuf tests locaux, revue indépendante GO après ajout du contrôle final ; dépendances exactes épinglées. Exclusivité de la copie arrêtée requise, pas de CAS atomique. [Contrat](../server/prepare-stopped-copy.md).
+- Répétition privée v4 : 58 fichiers de l'archive initiale + un témoin opaque fictif restaurés (59), verrou fictif exclu, source et TAR inchangés. Sur la nouvelle copie, préflight #364 retrouve 16 slots absents dans les 3 index avec le reçu préparé ; aucune autorité de pose. Observation de fermeture mock, aucune sauvegarde réelle de joueur, aucun démarrage ni déploiement. La vraie porte C #346 reste ouverte.
+- #377 : schéma 2 générique PR #379 fusionnée, [CI 51359907580](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51359907580) verte. Premier test natif sur clone arrêté avant armement (témoin immédiat de chargement absent), zéro écriture tentée ; relecture indépendante gardes/ancien lieu/route conservés. Une correction ciblée d'observation est en cours, aucune relaxation de garde.
+
 ## 2026-12-23 — Structure additive bornée et interopérabilité de la restauration
 
 - #375 clos : PR #378 fusionnée `ee55260…`, [CI 51359459330](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51359459330) verte Linux/Windows ; huit tests synthétiques, preuve privée de cinq propriétés égales. Fermeture précondition, origine/promotion non prouvées.
