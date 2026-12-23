@@ -134,6 +134,10 @@ public final class Aircraft407ReferenceTests {
             case "fixture tipped beyond diagnostic bound" -> "PITCH";
             case "lift-only stable dwell refused" -> "PRE_FORWARD_PITCH";
             case "native COM or force-line balance refused" -> "MASS_BALANCE";
+            case "native mass values refused" -> "BALANCE_MASS";
+            case "native local thrust unit refused" -> "BALANCE_LOCAL_UNIT";
+            case "native world thrust direction refused" -> "BALANCE_WORLD_DIRECTION";
+            case "native force-weighted world line refused" -> "BALANCE_WORLD_OFFSET";
             case "unexpected external entity" -> "ENTITY";
             case "native control state differs from requested channel" -> "CONTROL";
             case "actual clutch state differs from control" -> "CLUTCH";
@@ -410,7 +414,7 @@ public final class Aircraft407ReferenceTests {
     }
     // Exact pinned Sable point-force origin = atCenterOf(prop.getBlockPos()).
     // MassTracker.build uses native plot voxel positions + custom block COM; no pose mutation.
-    private record Balance(double mass,double dx,double dz,double offset,double minUp,double cy){}
+    private record Balance(double mass,double dx,double dz,double offset,double minUp,double cy,double worldOffset,double maxSide){}
     private static double axis(Object v,String n)throws Throwable{
         Class<?> c=Class.forName("org.joml.Vector3dc");
         return (double)MethodHandles.publicLookup().findVirtual(c,n,MethodType.methodType(double.class)).invoke(v);
@@ -426,24 +430,32 @@ public final class Aircraft407ReferenceTests {
             Object c=lookup.findVirtual(massType,"getCenterOfMass",MethodType.methodType(vectorType)).invoke(tracker);
             double cx=axis(c,"x")-r.center.getX(),cy=axis(c,"y")-r.center.getY(),cz=axis(c,"z")-r.center.getZ();
             must(h,Double.isFinite(mass)&&mass>0&&mass<=100000&&Double.isFinite(cx)&&Double.isFinite(cy)&&Double.isFinite(cz)
-                &&Math.abs(cx)<=4&&cy>=0&&cy<=4&&Math.abs(cz)<=3,"native COM or force-line balance refused");
-            double x=0,z=0,total=0,minUp=1;
+                &&Math.abs(cx)<=4&&cy>=0&&cy<=4&&Math.abs(cz)<=3,"native mass values refused");
+            double x=0,y=0,z=0,total=0,minUp=1,maxSide=0;
             for(int i=0;i<2;i++){
                 double w=1;
                 if(active){
                     NativeForce f=force(h,r,i,true);w=f.scaled;
-                    Object p=prop(h,r,LIFT_PROPS[i],true);
-                    Class<?> pType=Class.forName("dev.eriksonn.aeronautics.content.blocks.propeller.small.smart_propeller.SmartPropellerBlockEntity");
-                    Object d=lookup.findGetter(pType,"thrustDir",Class.forName("org.joml.Vector3d")).invoke(p);
-                    double ux=axis(d,"x"),uy=axis(d,"y"),uz=axis(d,"z");
-                    must(h,Double.isFinite(ux)&&Double.isFinite(uy)&&Double.isFinite(uz)&&Math.abs(ux)<=.02&&Math.abs(uz)<=.02&&uy>=.99&&uy<=1.01,"native COM or force-line balance refused");
+                    Vec3 world=worldLiftDirection(h,r,i);
+                    double ux=world.x,uy=world.y,uz=world.z;
+                    must(h,Math.abs(ux)<=.02&&Math.abs(uz)<=.02&&uy>=.99&&uy<=1.01,"native world thrust direction refused");
+                    maxSide=Math.max(maxSide,Math.max(Math.abs(ux),Math.abs(uz)));
                     minUp=Math.min(minUp,uy);
                 }
-                x+=(LIFT_PROPS[i].getX()+.5)*w;z+=(LIFT_PROPS[i].getZ()+.5)*w;total+=w;
+                x+=(LIFT_PROPS[i].getX()+.5)*w;y+=(LIFT_PROPS[i].getY()+.5)*w;z+=(LIFT_PROPS[i].getZ()+.5)*w;total+=w;
             }
             double dx=x/total-cx,dz=z/total-cz,offset=Math.hypot(dx,dz);
             must(h,Double.isFinite(offset),"native COM or force-line balance refused");
-            return new Balance(mass,dx,dz,offset,minUp,cy);
+            double worldOffset=offset;
+            if(active){
+                // Force-weighted block-center lever arm, transformed as a
+                // displacement into world axes. Vertical projection is the
+                // line offset for nearly world-vertical forces, not solver torque.
+                Vec3 arm=worldDisplacement(r,new Vec3(dx,y/total-cy,dz));
+                worldOffset=Math.hypot(arm.x,arm.z);
+                must(h,Double.isFinite(worldOffset),"native force-weighted world line refused");
+            }
+            return new Balance(mass,dx,dz,offset,minUp,cy,worldOffset,maxSide);
         }catch(Throwable failure){
             if(failure instanceof VirtualMachineError v)throw v;if(failure instanceof ThreadDeath d)throw d;
             if(failure instanceof RuntimeException x)throw x;
@@ -456,23 +468,24 @@ public final class Aircraft407ReferenceTests {
         if(handle==null||!Boolean.TRUE.equals(type.getMethod("isValid").invoke(handle)))throw new IllegalStateException("native angular handle refused");
         return vector(type.getMethod("getAngularVelocity",v).invoke(handle,v.getConstructor().newInstance()));
     }
-    private static double worldLiftUp(GameTestHelper h,Rig r)throws Throwable{
-        // Actual stock smart-prop local hinge direction, transformed to world.
-        // Never command a hinge angle or transform the rigid body.
+    private static Vec3 worldDisplacement(Rig r,Vec3 local)throws Throwable{
         Class<?> poseType=Class.forName(SABLE+"companion.math.Pose3dc");
         MethodHandle transform=MethodHandles.publicLookup().findVirtual(poseType,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
         Object pose=call(r.body,"logicalPose");Vec3 zero=(Vec3)transform.invoke(pose,Vec3.ZERO);
+        return ((Vec3)transform.invoke(pose,local)).subtract(zero);
+    }
+    private static Vec3 worldLiftDirection(GameTestHelper h,Rig r,int i)throws Throwable{
+        // Actual native stock hinge unit vector; never command hinge or body.
         Class<?> type=Class.forName("dev.eriksonn.aeronautics.content.blocks.propeller.small.smart_propeller.SmartPropellerBlockEntity");
         var getter=MethodHandles.publicLookup().findGetter(type,"thrustDir",Class.forName("org.joml.Vector3d"));
-        double minUp=1;
-        for(int i=0;i<2;i++){
-            Object v=getter.invoke(prop(h,r,LIFT_PROPS[i],true));
-            Vec3 local=vector(v);must(h,Double.isFinite(local.length())&&Math.abs(local.length()-1)<.01,"lift-only stable dwell refused");
-            Vec3 world=((Vec3)transform.invoke(pose,local)).subtract(zero);
-            must(h,Double.isFinite(world.y)&&Math.abs(world.length()-1)<.01,"lift-only stable dwell refused");
-            minUp=Math.min(minUp,world.y);
-        }
-        return minUp;
+        Vec3 local=vector(getter.invoke(prop(h,r,LIFT_PROPS[i],true)));
+        must(h,Double.isFinite(local.length())&&Math.abs(local.length()-1)<.01,"native local thrust unit refused");
+        Vec3 world=worldDisplacement(r,local);
+        must(h,Double.isFinite(world.length())&&Math.abs(world.length()-1)<.01,"native world thrust direction refused");
+        return world;
+    }
+    private static double worldLiftUp(GameTestHelper h,Rig r)throws Throwable{
+        return Math.min(worldLiftDirection(h,r,0).y,worldLiftDirection(h,r,1).y);
     }
     private static boolean preForwardStable(GameTestHelper h,Rig r,Sample q){
         try{
@@ -491,8 +504,9 @@ public final class Aircraft407ReferenceTests {
     private static void verifyBalance(GameTestHelper h,Rig r,boolean active){
         Balance b=nativeBalance(h,r,active);
         must(h,b.offset<=(active?.25:.20),"native COM or force-line balance refused");
+        must(h,b.worldOffset<=(active?.25:.20),"native force-weighted world line refused");
         System.out.println("TLC_AIR407_BALANCE_"+(active?"ACTIVE":"IDLE")+" mass="+bounded(b.mass)+" dx="+bounded(b.dx)
-            +" dz="+bounded(b.dz)+" offset="+bounded(b.offset)+" direction_up="+bounded(b.minUp));
+            +" dz="+bounded(b.dz)+" offset="+bounded(b.offset)+" direction_up="+bounded(b.minUp)+" world_offset="+bounded(b.worldOffset)+" world_side="+bounded(b.maxSide));
     }
     private static void printForce(GameTestHelper h,Rig r,boolean lift){
         int i=lift?0:2;NativeForce a=force(h,r,i,true),b=force(h,r,i+1,true);
@@ -536,7 +550,7 @@ public final class Aircraft407ReferenceTests {
     private static String witness(GameTestHelper h,Rig r,Sample baseline,int tick,RuntimeException f){
         String gate=f instanceof FlightGate g?g.gate:"ABI_OR_OTHER";
         String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone(),scaled=mr.clone(),airflow=mr.clone(),pressure=mr.clone();
-        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA",comY="NA",pitchY="NA",angularX="NA",angularY="NA",angularZ="NA",horizontalMoment="NA";
+        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA",comY="NA",pitchY="NA",angularX="NA",angularY="NA",angularZ="NA",horizontalMoment="NA",worldLiftUp="NA",worldLiftSide="NA",worldLineOffset="NA";
         if(sameDiagnosticBody(r)){
             try{Balance b=nativeBalance(h,r,false);mass=bounded(b.mass);comDx=bounded(b.dx);comDz=bounded(b.dz);comOffset=bounded(b.offset);comY=bounded(b.cy);}catch(RuntimeException refused){}
             try{
@@ -553,6 +567,19 @@ public final class Aircraft407ReferenceTests {
                 try{Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
                     pr[i]=bounded(abiNumber(p,"getSpeed",float.class));th[i]=bounded(abiNumber(p,"getThrust",double.class));scaled[i]=bounded(propScalar(p,"getScaledThrust"));airflow[i]=bounded(propScalar(p,"getAirflowScaling"));pressure[i]=bounded(propScalar(p,"getCurrentAirPressure"));}catch(RuntimeException ignored){}
             }
+            try{
+                Vec3 a=worldLiftDirection(h,r,0),b=worldLiftDirection(h,r,1);
+                worldLiftUp=bounded(Math.min(a.y,b.y));
+                worldLiftSide=bounded(Math.max(Math.max(Math.abs(a.x),Math.abs(a.z)),Math.max(Math.abs(b.x),Math.abs(b.z))));
+                Balance idle=nativeBalance(h,r,false);
+                double wa=propScalar(prop(h,r,LIFT_PROPS[0],true),"getScaledThrust"),wb=propScalar(prop(h,r,LIFT_PROPS[1],true),"getScaledThrust");
+                if(Double.isFinite(wa)&&Double.isFinite(wb)&&wa>0&&wb>0){
+                    double x=(wa*(LIFT_PROPS[0].getX()+.5)+wb*(LIFT_PROPS[1].getX()+.5))/(wa+wb);
+                    double nominal=(LIFT_PROPS[0].getX()+LIFT_PROPS[1].getX()+1)/2.0;
+                    Vec3 arm=worldDisplacement(r,new Vec3(x-nominal+idle.dx,3.5-idle.cy,idle.dz));
+                    worldLineOffset=bounded(Math.hypot(arm.x,arm.z));
+                }
+            }catch(Throwable x){if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;}
             try{Vec3 w=angularVelocity(r);angularX=bounded(w.x);angularY=bounded(w.y);angularZ=bounded(w.z);}catch(Throwable x){
                 if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;
             }
@@ -581,7 +608,7 @@ public final class Aircraft407ReferenceTests {
             }catch(Throwable f2){if(f2 instanceof VirtualMachineError v)throw v;if(f2 instanceof ThreadDeath d)throw d;}
         }
         return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
-            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment;
+            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment+" world_lift_up="+worldLiftUp+" world_lift_side="+worldLiftSide+" world_line_offset="+worldLineOffset;
     }
     @GameTest(template="air407_reference_pad",timeoutTicks=280)
     public static void air407NativeControls(GameTestHelper h){

@@ -64,7 +64,7 @@ jobs:
           assert hinges=={(-1,3,0),(1,3,0)}
           assert changed==20 and hashlib.sha256(variant).hexdigest()==profile['fixture_sha256']
           assert profile['stock_motor_setting']['vertical']==[32,32] and profile['stock_motor_setting']['horizontal']==[16,16]
-          assert 'refs/heads/ci/407-air-native-pitch-hinge-full-once-20261223' in runner and 'refs/heads/ci/407-air-native-pitch-hinge-full-once-20261223' in owned
+          assert 'refs/heads/ci/407-air-native-world-frame-once-20261223' in runner and 'refs/heads/ci/407-air-native-world-frame-once-20261223' in owned
           print('Pinned aircraft runner: exact 20 outboard cells moved only z-1; two stock lift hinge axes x to z; no Gradle or Minecraft.')
           PY
           python3 -B tests/gametest-harness/test_air407_result.py
