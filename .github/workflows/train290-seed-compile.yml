@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
           persist-credentials: false
+      - name: Synthetic native protocol and world gate only
+        run: python3 -B tests/train290-seed/test_train290_seed.py
       - name: Pinned official Create compile inputs
         shell: bash
         run: |
