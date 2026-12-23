@@ -34,3 +34,24 @@ recover the two synthetic UUIDs from native saved entity records without
 exposing them, bind exact new copy and private mode/nonce/recipe markers
 under a separately reviewed authorization. A later real player Survival
 mode never refills or resets existing stock; no in-place production update.
+
+## Closed profile correction from native refusal
+Actual 51439896300 reached isolated native host but refused before seed
+witness; about 240 seconds elapsed from compile to parser result, consistent
+with the prior failure-before-owned-halt gate. Exact installed Minecraft
+1.21.1 DedicatedServer.enforceSecureProfile returns configured
+enforceSecureProfile && onlineMode && Services.canValidateProfileKeys;
+Services requires a nonempty PROFILE_KEY services key set. Exact Authlib
+6.0.54 YggdrasilServicesKeyInfo.get starts an external fetch and its lazy
+supplier returns ServicesKeySet.EMPTY after failed fetch. Closed runtime
+intentionally denies that fetch. Seed/cold now require actual online mode,
+raw configured secure-profile=true, actual localhost binding port0,
+empty whitelist, zero actors, network/PID isolation; never assert actual
+effective profile-key validation in this context. An explicit aggregate
+configured=1 effective=not_tested actors=0 marker is mandatory. Player
+mode still requires actual effective enforceSecureProfile continuously.
+The actual failure guard was not visible previously; bounded host stage
+and fixture phase labels now distinguish AUTH_CONFIG/ROOT/SEAL/etc and
+PRECHECK/WRITE/SHAPE/STOCK/ANIMAL/VERIFY, never paths, coordinates, UUIDs
+or exception text. Actual login in closed mode disconnects and halts
+rather than allowing a transient connection to count as zero actors.
