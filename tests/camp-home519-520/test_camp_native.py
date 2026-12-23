@@ -32,14 +32,16 @@ class Parse(unittest.TestCase):
  def test_stage_bounded(self):
   self.assertFalse(run(good()[:1]+[p.P+"HOST_REFUSED stage=AUTH_CONFIG fixture=NONE extra"])[0])
   self.assertEqual(run(good()[:2]+[p.P+"HOST_REFUSED stage=INSTALL fixture=SHAPE"]),(False,"HOST_REFUSED_INSTALL_SHAPE",2))
+ def test_cold_entity_stage(self):
+  self.assertEqual(run(good("cold")[:2]+[p.P+"HOST_REFUSED stage=COLD_ENTITY_VERIFY fixture=ANIMAL_ID_NOT_LOADED"],mode="cold"),(False,"HOST_REFUSED_COLD_ENTITY_VERIFY_ANIMAL_ID_NOT_LOADED",2))
  def test_animal_stage_exact(self):
   for phase in ("ANIMAL_COUNT_LOW","ANIMAL_ID_NOT_LOADED","ANIMAL_ID_NOT_ALIVE","ANIMAL_OUTSIDE_REGION","ANIMAL_QUERY_MISMATCH","ANIMAL_COUNT_HIGH","ANIMAL_PEN_EMPTY","ANIMAL_PEN_MULTIPLE","ANIMAL_KIND","ANIMAL_ALIVE","ANIMAL_TYPE","ANIMAL_TAME","ANIMAL_OWNER","ANIMAL_PERSISTENCE","ANIMAL_AGE","ANIMAL_POSITION","ANIMAL_UUID"):
    self.assertEqual(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture="+phase]),(False,"HOST_REFUSED_SETTLE_VERIFY_"+phase,2))
   self.assertFalse(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture=ANIMAL_UUID private"])[0])
 class Build(unittest.TestCase):
  def test_exact_fresh_trigger(self):
-  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-animal-presence-once-20261223')
-  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-animal-presence-once.yml')
+  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-cold-loaded-once-20261223')
+  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-cold-loaded-once.yml')
 
  def test_exact_activation(self):
   raw=(n.SRC/'CampHomeHost.java').read_bytes();active=n.activate(raw)

@@ -38,7 +38,8 @@ public final class CampHomeHost {
     private static Path root;
     private static String nonce;
     private static long settle=-1;
-    private enum Stage { AUTH_CONFIG, ROOT, SEAL, SERVER_SCOPE, LEVEL_SCOPE, RECIPE, SEED_PREFLIGHT, JOURNAL, RULES, INSTALL, COLD_VERIFY, PLAYER_OPEN, TICK_SCOPE, ACTOR_INTERFERENCE, SETTLE_VERIFY, READY_MARKER, SHUTDOWN }
+    private static boolean coldInitialPending=false;
+    private enum Stage { AUTH_CONFIG, ROOT, SEAL, SERVER_SCOPE, LEVEL_SCOPE, RECIPE, SEED_PREFLIGHT, JOURNAL, RULES, INSTALL, COLD_VERIFY, COLD_ENTITY_VERIFY, PLAYER_OPEN, TICK_SCOPE, ACTOR_INTERFERENCE, SETTLE_VERIFY, READY_MARKER, SHUTDOWN }
     private static Stage stage=Stage.AUTH_CONFIG;
     private static void refusal(){
         System.out.println("TLC_CAMP_HOST_REFUSED stage="+stage+" fixture="+(fixture==null?"NONE":fixture.phase()));
@@ -118,7 +119,11 @@ public final class CampHomeHost {
                 stage=Stage.JOURNAL;need(read(root.resolve(".camp-pending"),160).equals("TLC_CAMP_PENDING "+nonce+" "+CampFixture.RECIPE+"\n"));
                 identities=ready();
                 if(MODE.equals("cold")){
-                    stage=Stage.COLD_VERIFY;need(absent(root.resolve(".camp-player-entered")));fixture.verify(l,identities);settle=l.getGameTime()+40;
+                    stage=Stage.COLD_VERIFY;need(absent(root.resolve(".camp-player-entered")));fixture.verifyStatic(l,identities);
+                    // Entity sections can become visible after ServerStartedEvent.
+                    // No repair or spawn is allowed: two full exact witnesses
+                    // at bounded 40/80 ticks must identify the original animals.
+                    coldInitialPending=true;settle=l.getGameTime()+40;
                 }else{
                     // First opening is a copy backed by independently sealed seed/cold proof.
                     // Later player saves are NEVER refilled, restored or rewritten by this mod.
@@ -174,6 +179,10 @@ public final class CampHomeHost {
             }
             stage=Stage.ACTOR_INTERFERENCE;need(s.getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
             if(settle<0||l.getGameTime()<settle)return;
+            if(MODE.equals("cold")&&coldInitialPending){
+                stage=Stage.COLD_ENTITY_VERIFY;fixture.verify(l,identities);
+                coldInitialPending=false;settle=l.getGameTime()+40;return;
+            }
             settle=-1;stage=Stage.SETTLE_VERIFY;fixture.verify(l,identities);
             if(MODE.equals("seed")){
                 stage=Stage.READY_MARKER;

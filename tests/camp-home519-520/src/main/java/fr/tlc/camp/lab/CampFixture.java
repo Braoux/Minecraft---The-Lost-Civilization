@@ -147,9 +147,12 @@ final class CampFixture {
         need(l.getSharedSpawnPos().equals(xyz(4,1,4)));
         verify(l,ids);return List.copyOf(ids);
     }
-    void verify(ServerLevel l,List<UUID> ids){
+    void verifyStatic(ServerLevel l,List<UUID> ids){
         need(l.getServer().isSameThread()&&l.getServer().getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
         phase=Phase.VERIFY_BLOCKS;need(ids.size()==2&&!ids.get(0).equals(ids.get(1))&&l.getSharedSpawnPos().equals(xyz(4,1,4)));blocks(l);phase=Phase.VERIFY_STOCK;items(l,false);
+    }
+    void verify(ServerLevel l,List<UUID> ids){
+        verifyStatic(l,ids);
         phase=Phase.ANIMAL_COUNT;List<Entity> present=entities(l,whole());
         phase=Phase.ANIMAL_COUNT_LOW;
         if(present.size()<2){

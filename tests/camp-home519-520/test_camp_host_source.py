@@ -11,9 +11,16 @@ class Guards(unittest.TestCase):
   self.assertIn('need(absent(root.resolve(".camp-pending"))&&absent(root.resolve(".camp-ready"))',H)
   self.assertNotIn('Files.delete(',H)
  def test_cold_identity(self):
-  for s in ('identities=ready();','fixture.verify(l,identities);settle=l.getGameTime()+40','fixture.verify(l,identities);','same_uuids=2','read(root.resolve(".camp-pending"),160)'):
+  for s in ('identities=ready();','fixture.verifyStatic(l,identities);','fixture.verify(l,identities);','same_uuids=2','read(root.resolve(".camp-pending"),160)'):
    self.assertIn(s,H)
   self.assertIn('need(observed.equals(ids.get(index++)))',F)
+ def test_cold_two_bounded_full_checks(self):
+  self.assertIn('coldInitialPending=true;settle=l.getGameTime()+40;',H)
+  self.assertIn('stage=Stage.COLD_ENTITY_VERIFY;fixture.verify(l,identities);',H)
+  self.assertIn('coldInitialPending=false;settle=l.getGameTime()+40;return;',H)
+  self.assertIn('settle=-1;stage=Stage.SETTLE_VERIFY;fixture.verify(l,identities);',H)
+  self.assertIn('void verifyStatic(ServerLevel l,List<UUID> ids)',F)
+  self.assertIn('verifyStatic(l,ids);',F)
  def test_scope_and_actor(self):
   for s in ('root.isAbsolute()&&root.normalize().equals(root)','p instanceof FakePlayer','p.connection.isAcceptingMessages()','ps.isWhiteListed(p.getGameProfile())','(!MODE.equals("player")||s.enforceSecureProfile())','p.serverLevel()==active','need(scoped(l));'):
    self.assertIn(s,H)
