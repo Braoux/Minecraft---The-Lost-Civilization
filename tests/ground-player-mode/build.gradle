@@ -1,0 +1,12 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.playlab'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.268'
+    mods { tlc_ground_player_host { sourceSet(sourceSets.main) } }
+}
+tasks.named('jar') { reproducibleFileOrder = true; preserveFileTimestamps = false }

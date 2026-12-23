@@ -1,0 +1,42 @@
+name: Ground289 disabled player host (compile only)
+on:
+  pull_request:
+    paths:
+      - 'tests/ground-player-mode/**'
+      - '.github/workflows/ground-player-mode-compile.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
+          module=tests/ground-player-mode
+          test "$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.specification.version = //p')" = 21
+          python3 -B "$module/test_reset_contract.py"
+          mkdir "$RUNNER_TEMP/ground-idle-classes"
+          javac --release 21 -d "$RUNNER_TEMP/ground-idle-classes" "$module/src/main/java/GroundIdle.java" "$module/src/test/java/GroundIdleTest.java"
+          java -cp "$RUNNER_TEMP/ground-idle-classes" fr.tlc.playlab.GroundIdleTest
+          grep -F 'ACTIVATION_REVIEWED=false' "$module/src/main/java/GroundPlayerHost.java"
+          grep -F 'ACTIVATION_REVIEWED=False' "$module/reset_contract.py"
+          cmp "$module/src/main/java/GroundPlan.java" tests/ground-player-host/src/prepare/java/GroundPlan.java
+          cmp "$module/src/main/java/GroundWitness.java" tests/ground-player-host/src/prepare/java/GroundWitness.java
+          zip="$RUNNER_TEMP/gradle-9.2.1-bin.zip"
+          curl -fsSL --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p "$module" --no-daemon clean jar
+          jarfile="$module/build/libs/tlc-ground-player-host-0.1.0.jar"
+          jar tf "$jarfile" > "$RUNNER_TEMP/player-mode-entries.txt"
+          test "$(grep -c '\.class$' "$RUNNER_TEMP/player-mode-entries.txt")" -eq 6
+          grep -Fx 'fr/tlc/playlab/GroundPlayerHost.class' "$RUNNER_TEMP/player-mode-entries.txt"
+          grep -Fx 'fr/tlc/playlab/GroundIdle.class' "$RUNNER_TEMP/player-mode-entries.txt"
+          ! grep -E 'GroundStationPrepare|GroundStationCold|GroundIdleTest' "$RUNNER_TEMP/player-mode-entries.txt"
+          echo 'TLC_GROUND_PLAYER_COMPILE_ONLY activation=0 minecraft=0'
