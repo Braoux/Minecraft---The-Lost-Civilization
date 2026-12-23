@@ -17,3 +17,6 @@ Deux contextes régionaux ont été comparés sur les champs d'auteur disponible
 - Pour le contenu : #390 archive d'auteur exacte retrouvée, première fabrication sèche à qualifier sur terrain fictif indépendant et second effet environnemental à vérifier séparément ; aucune installation sur monde joueur. Les essais humains et l'intérêt de la destination restent distincts.
 
 #391 clos au périmètre d'auteur seulement ; #123 et la reconnaissance native restent ouverts. Aucune génération, promotion ou modification de sauvegarde.
+
+
+**Diagnostic natif séparé #392 :** une localisation fournisseur unique depuis une ancre future hors de l'ancien monde, Core exact isolé ; résultat prospectif à environ deux kilomètres du précédent lieu (distance géométrique seulement). Arrêt propre et source intacte, aucun joueur ni chargement forcé/pose. Sur extraction exacte initiale, sélection de 49 chunks + halo (81) absents aux trois index, préflight #357 sans droit de poser. La région candidate n'est pas la projection de R1. Prochaine fenêtre réelle : observer relief/eau et approches sur clone borné, sans extrapolation de biome ni durée.

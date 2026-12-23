@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Reconnaissance native prospective
+
+- #392 clos : une seule requête fournisseur du générateur réel sur copie isolée alpha, ancre future hors des slots initiaux et résultat prospectif distant d'environ 2 km géométriques. Aucun joueur, ticket forcé ni pose, arrêt propre/postcheck, source intacte. Sélection 49+halo=81 slots contrôlée absente sur trois index de l'extraction exacte initiale. Aucun paysage, eau, trajet/durée ni accès affirmé ; préparer reconnaissance terrain distincte. [Distinction d'avec l'atlas d'auteur](design/prospective-region-selection.md).
+
 ## 2026-12-23 — Mises à jour successives et territoire futur
 
 - #386 clos : PR #389 fusionnée `04675d24…`, [CI 51366471656](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51366471656) verte Linux/Windows. Vrai chargement de trois packs sur clone isolé, deux anciens contrôleurs installés exacts et le troisième fictif désarmé, aucun joueur ni chargement forcé/armement, arrêt propre/postcheck. Relecture indépendante : anciens états byte-identiques, neuf slots fictifs libres ; nouvelle restauration de 69 fichiers exclut verrou résiduel, #375 concordant et #386 strict retourne 3 packs (2 installés / 1 désarmé). Aucun vrai export Docker, aucune promotion, aucun nouveau contenu actif.
