@@ -8,6 +8,8 @@
 
 ## Développement après alpha 0.3.5 — non distribué
 
+- #390 : montage sec sur maquette isolée et reprise native à froid vérifiés indépendamment, sans joueur ni nouvelle pose ; site réel, eau et expérience humaine distincts. #394 : fenêtre native prospective préparée, pas encore générée.
+
 - Client seul privé remis ; reproduction du manifeste Core exact. Prototype de relais LAN temporaire et correction de roster revus hors exécution ; pas de port ouvert pour les autres joueurs ([#351](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/351)).
 - Contrôle TAR hors ligne et absence de slots Anvil, erreur de comparaison Windows mesurée puis corrigée avec deux CI vertes ([#357](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/357) · [#359](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/359)).
 - Reconnaissance native d'une première extension, 60 tickets explicitement ciblés puis retirés, trajet géométrique réversible. Micro-scène de huit ajouts sur air avec 90 gardes relues à froid et 1 566 cellules du parcours préservées ([#360](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/360) · [#362](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/362)). Aucun transfert de régions ni migration d'une partie réelle ; prototype non distribué.
