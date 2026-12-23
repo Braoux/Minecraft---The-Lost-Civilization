@@ -96,7 +96,63 @@ public final class Aircraft407ReferenceTests {
             throw new IllegalStateException("Pinned handle refused",x);
         }
     }
-    private static void must(GameTestHelper h,boolean b,String message){h.assertTrue(b,message);}
+    private static final class FlightGate extends RuntimeException {
+        final String gate;
+        FlightGate(String gate,RuntimeException cause){super(cause);this.gate=gate;}
+    }
+    private static void must(GameTestHelper h,boolean b,String message){
+        try{h.assertTrue(b,message);}catch(RuntimeException f){
+            String gate=switch(message){
+            case "no real or fake players", "no players permitted" -> "PLAYERS";
+            case "fresh exact server container required", "original body must remain alone" -> "CONTAINER";
+            case "near-origin dedicated fixture required" -> "ORIGIN";
+            case "entire air lane must be near origin" -> "ORIGIN_LANE";
+            case "rotation NONE only" -> "ROTATION";
+            case "lane floor differs" -> "SETUP_FLOOR";
+            case "lane not clear" -> "SETUP_CLEAR";
+            case "source fixture exact state changed" -> "SOURCE_STATE";
+            case "exact assembly required" -> "ASSEMBLY";
+            case "identity/plot failure", "body identity changed" -> "IDENTITY";
+            case "source remained after assembly" -> "SOURCE_AIR";
+            case "exact mapped block entity required" -> "MAPPED_BE";
+            case "mapped lever lost" -> "MAPPED_LEVER";
+            case "real lever required" -> "LEVER";
+            case "real lever change not observed" -> "LEVER_CHANGE";
+            case "plot/world convention refused" -> "CONVENTION";
+            case "corner count differs" -> "CONVENTION_COUNT";
+            case "mapped exact static block state changed" -> "MAPPED_STATE";
+            case "scale differs" -> "SCALE";
+            case "fixture roll exceeded diagnostic bound" -> "ROLL";
+            case "full transformed hull crossed guarded lane" -> "HULL_LANE";
+            case "guarded floor witness changed" -> "FLOOR";
+            case "external hull-corner clearance lost" -> "HULL_CLEAR";
+            case "full hull corner sample incomplete" -> "HULL_COUNT";
+            case "nonfinite pose" -> "POSE_VALUE";
+            case "finite lab lane exceeded" -> "CENTER_LANE";
+            case "fixture tipped beyond diagnostic bound" -> "PITCH";
+            case "unexpected external entity" -> "ENTITY";
+            case "native control state differs from requested channel" -> "CONTROL";
+            case "actual clutch state differs from control" -> "CLUTCH";
+            case "nonfinite horizontal witness" -> "HORIZONTAL_VALUE";
+            case "requested horizontal channel not driven" -> "HORIZONTAL_DRIVE";
+            case "stopped horizontal channel not isolated" -> "HORIZONTAL_STOP";
+            case "stock creative motor speed differs" -> "MOTOR";
+            case "nonfinite actual prop" -> "PROP_VALUE";
+            case "driven prop positive thrust not observed" -> "PROP_DRIVE";
+            case "stopped channel not isolated" -> "PROP_STOP";
+            case "idle body or yaw drift" -> "IDLE_DRIFT";
+            case "actual takeoff not observed" -> "TAKEOFF";
+            case "airborne movement not maintained" -> "HEIGHT";
+            case "forward motion not observed" -> "FORWARD";
+            case "differential heading change not observed" -> "FIRST_TURN";
+            case "opposite heading change not observed" -> "REVERSE_TURN";
+            case "stopped body did not settle" -> "STOP_SETTLE";
+            case "low stationary center not observed" -> "LOW_CENTER";
+                default -> "OTHER_GUARD";
+            };
+            throw new FlightGate(gate,f);
+        }
+    }
     private static <T extends Comparable<T>> BlockState property(BlockState s,Property<T> p,String v){
         return s.setValue(p,p.getValue(v).orElseThrow());
     }
@@ -302,6 +358,58 @@ public final class Aircraft407ReferenceTests {
     }
     private static double dist(Vec3 a,Vec3 b){return Math.hypot(a.x-b.x,a.z-b.z);}
     private static double angle(double a,double b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
+    // One bounded, read-only failure witness; no raw exception, world coordinate, UUID or user data.
+    private static boolean sameDiagnosticBody(Rig r){
+        try{return ((List<?>)invoke(r.loaded,r.container)).equals(List.of(r.body))
+             &&((BitSet)invoke(r.occupied,r.container)).cardinality()==1
+             &&r.id.equals(call(r.body,"getUniqueId"))&&!(boolean)call(r.body,"isRemoved")
+             &&r.center.equals(call(call(r.body,"getPlot"),"getCenterBlock"));}
+        catch(RuntimeException refused){return false;}
+    }
+    private static String bounded(double n){
+        if(!Double.isFinite(n)||Math.abs(n)>100000)return "NA";
+        return String.format(Locale.ROOT,"%.4f",n);
+    }
+    private static String witness(GameTestHelper h,Rig r,Sample baseline,int tick,RuntimeException f){
+        String gate=f instanceof FlightGate g?g.gate:"ABI_OR_OTHER";
+        String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone();
+        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA";
+        if(sameDiagnosticBody(r)){
+            try{
+                int leverMask=0,clutchMask=0;
+                BlockPos[] levers={LIFT,LEFT,RIGHT},clutches={new BlockPos(-1,2,0),new BlockPos(1,2,0),new BlockPos(-3,1,1),new BlockPos(3,1,1)};
+                for(int i=0;i<3;i++)if(lever(h,r,levers[i]))leverMask|=1<<i;
+                for(int i=0;i<4;i++){BlockState b=h.getLevel().getBlockState(r.center.offset(clutches[i]));
+                    if(b.getValue(BlockStateProperties.POWERED))clutchMask|=1<<i;}
+                lm=Integer.toString(leverMask);cm=Integer.toString(clutchMask);
+            }catch(RuntimeException ignored){}
+            for(int i=0;i<4;i++){
+                try{Object b=blockEntity(h,r,MOTORS[i],"com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity");
+                    mr[i]=bounded(abiNumber(b,"getGeneratedSpeed",float.class));}catch(RuntimeException ignored){}
+                try{Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
+                    pr[i]=bounded(abiNumber(p,"getSpeed",float.class));th[i]=bounded(abiNumber(p,"getThrust",double.class));}catch(RuntimeException ignored){}
+            }
+            try{
+                Object pose=call(r.body,"logicalPose");Vec3 pos=vector(call(pose,"position"));
+                if(baseline!=null){dy=bounded(pos.y-baseline.pos.y);dxz=bounded(dist(pos,baseline.pos));}
+                Class<?> iface=Class.forName(SABLE+"companion.math.Pose3dc");
+                MethodHandle t=MethodHandles.publicLookup().findVirtual(iface,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
+                Vec3 zero=(Vec3)t.invoke(pose,Vec3.ZERO);
+                up=bounded(((Vec3)t.invoke(pose,new Vec3(0,1,0))).subtract(zero).normalize().y);
+                double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
+                for(Cell c:CELLS){
+                    BlockPos p=r.center.offset(c.x,c.y,c.z);
+                    for(int x=0;x<=1;x++)for(int y=0;y<=1;y++)for(int z=0;z<=1;z++){
+                        Vec3 w=(Vec3)t.invoke(pose,new Vec3(p.getX()+x,p.getY()+y,p.getZ()+z));
+                        double wy=w.y-r.anchor.getY();lo=Math.min(lo,wy);hi=Math.max(hi,wy);
+                    }
+                }
+                minY=bounded(lo);maxY=bounded(hi);
+            }catch(Throwable f2){if(f2 instanceof VirtualMachineError v)throw v;if(f2 instanceof ThreadDeath d)throw d;}
+        }
+        return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
+            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY;
+    }
     @GameTest(template="air407_reference_pad",timeoutTicks=280)
     public static void air407NativeControls(GameTestHelper h){
         final Rig r;
@@ -363,7 +471,8 @@ public final class Aircraft407ReferenceTests {
                 }
              }catch(RuntimeException failure){
                 // Stop exact controls on the disposable body; failure remains failure, never teleport or propel.
-                for(BlockPos p:new BlockPos[]{LIFT,LEFT,RIGHT}){
+                System.out.println(witness(h,r,baseline[0],tick,failure));
+                if(sameDiagnosticBody(r))for(BlockPos p:new BlockPos[]{LIFT,LEFT,RIGHT}){
                     try{setStopped(h,r,p,true);}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}
                 }
                 throw failure;
