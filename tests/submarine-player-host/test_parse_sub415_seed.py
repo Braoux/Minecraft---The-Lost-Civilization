@@ -49,6 +49,16 @@ class Tests(unittest.TestCase):
    self.assertFalse(parse(raw+COLD_MARKS[4].encode()+b"\n",0,True)[0])
   raw=("\n".join(COLD_MARKS[:4]+[P+"STATION_REFUSED stage=cold_observation family=none op=reset_raw_xyz completed=0"])+"\n").encode()
   self.assertFalse(parse(raw,0,True)[0])
+ def test_storage_water_protocol(self):
+  for cold,marks in ((False,MARKS),(True,COLD_MARKS)):
+   complete=("\n".join(marks+["Stopping server","All dimensions are saved"])+"\n").encode()
+   self.assertTrue(parse(complete,0,cold)[0])
+   self.assertFalse(parse(complete.replace(b" storage_water=17383",b""),0,cold)[0])
+   self.assertFalse(parse(complete.replace(b" storage_water=17383",b" storage_water=17382"),0,cold)[0])
+  for fam,op in [["water","storage_water_read"],["water","storage_water_air"],["water","storage_water_lava"],["water","storage_water_other"],["water","storage_water_projection"],["water","storage_water_sealed_identity"],["water","storage_water_count"],["none","cold_source_storage_air"]]:
+   marker=P+f"STATION_REFUSED stage=cold_observation family={fam} op={op} completed=0"
+   raw=("\n".join(COLD_MARKS[:4]+[marker])+"\n").encode()
+   self.assertEqual(parse(raw,0,True),(False,f"REFUSED_cold_observation_{fam}_{op}_n0",4))
  def test_no_missing_mapped_motor_witness(self):
   self.assertFalse(run([x for x in good() if "MAPPED_MOTORS_READY" not in x])[0])
 if __name__=="__main__":unittest.main()
