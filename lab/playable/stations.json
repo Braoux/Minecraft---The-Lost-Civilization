@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.4",
+  "revision": "0.1.5",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -197,6 +197,11 @@
           "level": "server-no-player",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51302172964",
           "summary": "GameTest Vanilla : deux directions indépendantes, un wagon par voie, départ après alimentation, déplacement signé ≥15 blocs, arrêt stable, même UUID et reset avec refus d’occupation étrangère ; sans joueur, pas une station ni train Create."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305891026",
+          "summary": "Station exacte installée (204 blocs, 3 panneaux), wagon stable 21 échantillons, levier/signal/rail actifs. Trajet refusé à phase 2, dernier déplacement 0 ; ticking et géométrie à isoler, aucun reset ou joueur prouvé."
         }
       ],
       "fixture": {
@@ -245,6 +250,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/304",
           "summary": "Diagnostic d’assemblage/pose statique compilé en CI ; NBT/RLE exacts, opt-out vérifié. Aucun résultat natif ni flottabilité prouvée."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/310",
+          "summary": "Oracle comparatif eau/sec compilé ; deux JVM/mondes séparés requis, aucune flottabilité mesurée."
         }
       ],
       "fixture": {
@@ -350,6 +360,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/264",
           "summary": "Manifeste, 5 précontrôles et compilation ; démarrage non démontré."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305869260",
+          "summary": "Préflight inerte Java 21 en jail réussi avec cinq ZIPs inertes ; aucun mod ni Minecraft exécuté. Ce n'est pas un démarrage spatial."
         }
       ],
       "fixture": null,
