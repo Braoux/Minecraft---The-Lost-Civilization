@@ -14,8 +14,8 @@ if hashlib.sha256(HELPER.read_bytes()).hexdigest()!='679c163fc6586efa371f28ecb9d
 spec=importlib.util.spec_from_file_location('rail_native_compile_helpers',HELPER)
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 WORLD='tlc-camp-home'
-BRANCH='refs/heads/ci/519-camp-animal-lookup-once-20261223'
-WORKFLOW='.github/workflows/camp519-animal-lookup-once.yml'
+BRANCH='refs/heads/ci/519-camp-animal-presence-once-20261223'
+WORKFLOW='.github/workflows/camp519-animal-presence-once.yml'
 SRC=B/'src/main/java/fr/tlc/camp/lab'
 META=B/'src/main/resources/META-INF/neoforge.mods.toml'
 ARCHIVE=B.parent/'weather-lab/weather_archive.py'
@@ -25,7 +25,7 @@ spec=importlib.util.spec_from_file_location('neutral_closed_archive',ARCHIVE)
 archive=importlib.util.module_from_spec(spec);spec.loader.exec_module(archive)
 RECIPE='b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717'
 PINS={SRC/'CampFixture.java':'cecaa3112ee2a87037b8b119d855c0bd14d129f5c39c0ace858012fcfac9cf49',
-      SRC/'CampHomeHost.java':'aaaf57b20f7c8262cc3c64ced19e63d5372b92a7417681db5296d3c8f7cf323a',
+      SRC/'CampHomeHost.java':'ce312cd6b6c8d1e460bbf107937eaa2cf41b90b60d500992ff0e25451cf23dfb',
       B/'camp_fixture.py':'900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72',
       META:'edbcb0633957d1ac0556ffa8693cc1d7659ec45457bc1f1e4121895ca5dbcf94'}
 STAGES={'host_gate','source_pins','prefetch','compile','seed_root','native_launch','native_poll','native_cleanup','native_log','native_parse','seed_inventory','clean_copy','cold_root','cold_extract','post_integrity','source_recheck','checkpoint'}
@@ -178,7 +178,7 @@ def prefetch(lab,java):
         r.exclusive(mods/name,raw);r.need(r.sha(mods/name)==h)
     return d,mods
 
-ACTIVATED='8a48a813bf69c50962eb9ceb4033e0eda51c283a6a773a0b6e1ae9728507f473'
+ACTIVATED='ee38b1a1eb780847a8e0eaf09af0b474bf30643a6255fcbabccb9483ca5f44f0'
 def git(*args):
     return subprocess.run(['git',*args],cwd=REPO,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
         text=True,check=True,timeout=10).stdout.rstrip('\n')
@@ -235,7 +235,7 @@ def properties(nonce):
     return {'level-name':WORLD+'-'+nonce,'level-seed':'5195202026','level-type':'minecraft:flat','generate-structures':'false',
       'generator-settings':json.dumps({'biome':'minecraft:plains','layers':[{'block':'minecraft:bedrock','height':1},{'block':'minecraft:dirt','height':2},{'block':'minecraft:grass_block','height':1}],'structure_overrides':[]},separators=(',',':')),
       'server-ip':'127.0.0.1','server-port':'0','online-mode':'true','enforce-secure-profile':'true','white-list':'true','enforce-whitelist':'true','enable-rcon':'false','enable-query':'false','enable-status':'false',
-      'enable-jmx-monitoring':'false','difficulty':'peaceful','spawn-monsters':'false','spawn-animals':'false','spawn-npcs':'false','view-distance':'4','simulation-distance':'4','max-players':'1',
+      'enable-jmx-monitoring':'false','difficulty':'peaceful','spawn-monsters':'false','spawn-animals':'true','spawn-npcs':'false','view-distance':'4','simulation-distance':'4','max-players':'1',
       'gamemode':'survival','pvp':'false','force-gamemode':'true','spawn-protection':'0'}
 def mkdir_root(parent,nonce,d,mods,host,mode):
     r.need(mode in MARKS)

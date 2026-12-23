@@ -38,8 +38,8 @@ class Parse(unittest.TestCase):
   self.assertFalse(run(good()[:2]+[p.P+"HOST_REFUSED stage=SETTLE_VERIFY fixture=ANIMAL_UUID private"])[0])
 class Build(unittest.TestCase):
  def test_exact_fresh_trigger(self):
-  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-animal-lookup-once-20261223')
-  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-animal-lookup-once.yml')
+  self.assertEqual(n.BRANCH,'refs/heads/ci/519-camp-animal-presence-once-20261223')
+  self.assertEqual(n.WORKFLOW,'.github/workflows/camp519-animal-presence-once.yml')
 
  def test_exact_activation(self):
   raw=(n.SRC/'CampHomeHost.java').read_bytes();active=n.activate(raw)
@@ -51,7 +51,7 @@ class Build(unittest.TestCase):
  def test_profile(self):
   q=n.properties('a'*32);self.assertEqual(q['server-ip'],'127.0.0.1');self.assertEqual(q['server-port'],'0')
   self.assertEqual(q['enforce-whitelist'],'true');self.assertEqual(q['enforce-secure-profile'],'true')
-  self.assertEqual(q['gamemode'],'survival');self.assertEqual(q['difficulty'],'peaceful');self.assertEqual(q['pvp'],'false')
+  self.assertEqual(q['gamemode'],'survival');self.assertEqual(q['difficulty'],'peaceful');self.assertEqual(q['spawn-animals'],'true');self.assertEqual(q['spawn-monsters'],'false');self.assertEqual(q['pvp'],'false')
  def test_recipe(self):
   from camp_fixture import build,canonical
   raw=canonical(build());self.assertEqual(len(raw),108293);self.assertEqual(hashlib.sha256(raw).hexdigest(),n.RECIPE)
