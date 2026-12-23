@@ -8,7 +8,7 @@ Ce répertoire fournit une instance séparée du jeu, jetable et sans spoilers :
 
 Pré-requis : Docker Desktop/Engine local 28+, Python 3, Prism Launcher et Java 21. Le laboratoire ne publie qu'un port loopback lors de l'ouverture joueur (127.0.0.1:25576). Les données ne sont ni partagées avec le Core historique ni la campagne. Aucun JAR tiers redistribué. Ne pas lancer Compose directement : le contrôleur vérifie les protections et l'état mécanique avant toute ouverture.
 
-Premier lancement, depuis la racine du dépôt à la version indiquée dans la livraison :
+Premier lancement, dans la version indiquée par la livraison : double-cliquer sur `lab/playable/Lancer-labo.cmd` sous Windows (le pseudo Java est demandé une seule fois). Ce raccourci appelle le contrôleur sans commandes utilisateur. `Arreter-labo.cmd` arrête le laboratoire et conserve ses données. Alternative en ligne de commande :
 
 ```powershell
 python lab/playable/lab.py start --whitelist PseudoMinecraft

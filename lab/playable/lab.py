@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Dedicated TLC Playlab control; never target another Compose project/world."""
-import argparse, ast, gzip, hashlib, io, json, os, re, secrets, stat, subprocess, sys, threading, time
+import argparse, ast, gzip, hashlib, io, json, os, re, secrets, shlex, stat, subprocess, sys, threading, time
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent.parent
 ENVFILE=HERE/'.env'
-PROJECT='tlc-playlab-284'
+PROJECT='tlc-playlab-284-v5'
 PORT=25576
 STAGE='guard'
 HUB_LAYOUT_COUNT=9
@@ -158,24 +158,22 @@ def validate(data):
       and e['ONLINE_MODE']==e['ENABLE_WHITELIST']==e['ENFORCE_WHITELIST']=='TRUE'
       and e['RCON_PASSWORD']==data['PLAYLAB_RCON_PASSWORD'] and e['MAX_PLAYERS']=='4','Paramètres non conformes.')
  vols={v['target']:v for v in s['volumes']}
- expected={'/data','/pack/tlc-lab-core.mrpack','/data/tlc-playlab-284-v1/datapacks/tlc_playlab'}
- if MODE=='smoke':expected.add('/data/whitelist.json')
- need(set(vols)==expected,'Montages inattendus.')
+ need(set(vols)=={'/data','/pack/tlc-lab-core.mrpack'},'Montages inattendus.')
  need(vols['/data']['type']=='volume' and vols['/data']['source']=='playlab-data'
       and d['volumes']['playlab-data']['name']==PROJECT+'_playlab-data','Volume non dédié.')
- need(all(vols[k]['type']=='bind' and vols[k].get('read_only') is True for k in vols if k!='/data'),'Entrées non protégées.')
- need(Path(vols['/pack/tlc-lab-core.mrpack']['source']).resolve()==(ROOT/'dist/tlc-lab-core.mrpack').resolve()
-      and Path(vols['/data/tlc-playlab-284-v1/datapacks/tlc_playlab']['source']).resolve()==(HERE/'datapack').resolve(),'Sources de montage inattendues.')
- if MODE=='smoke':
-  p=HERE/'empty-whitelist.json'
-  need(p.is_file() and not p.is_symlink() and p.read_bytes()==b'[]\n'
-       and Path(vols['/data/whitelist.json']['source']).resolve()==p.resolve(),'Whitelist vide non conforme.')
+ need(vols['/pack/tlc-lab-core.mrpack']['type']=='bind' and vols['/pack/tlc-lab-core.mrpack'].get('read_only') is True
+      and Path(vols['/pack/tlc-lab-core.mrpack']['source']).resolve()==(ROOT/'dist/tlc-lab-core.mrpack').resolve(),'Entrée Core non protégée.')
+ need(e['UID']==e['GID']=='1000','Identité serveur divergente.')
  # If preexisting, require this specific Compose project's own volume label.
  v=cmd(['docker','volume','inspect',PROJECT+'_playlab-data'],ok=False)
- if v.returncode==0:
-  attrs=json.loads(v.stdout)
-  need(len(attrs)==1 and attrs[0].get('Labels',{}).get('com.docker.compose.project')==PROJECT
-       and attrs[0].get('Labels',{}).get('com.docker.compose.volume')=='playlab-data','Volume préexistant non identifié.')
+ if v.returncode==0:check_volume(v.stdout)
+
+def check_volume(raw):
+ attrs=json.loads(raw)
+ need(len(attrs)==1 and attrs[0].get('Name')==PROJECT+'_playlab-data'
+      and attrs[0].get('Labels',{}).get('com.docker.compose.project')==PROJECT
+      and attrs[0].get('Labels',{}).get('com.docker.compose.volume')=='playlab-data'
+      and attrs[0].get('Driver')=='local' and not attrs[0].get('Options'),'Volume non identifié ou externe.')
 
 def running_id():
  p=compose(['ps','--status','running','-q','minecraft'],ok=False)
@@ -183,6 +181,124 @@ def running_id():
  ids=p.stdout.split()
  need(len(ids)<=1 and all(re.fullmatch('[a-f0-9]{12,64}',i) for i in ids),'Instance dédiée ambiguë.')
  return ids[0] if ids else None
+
+def seed_fixture_commands():
+ # Only reviewed, hard-pinned public inputs; names have no shell metacharacters.
+ fixture={k.removeprefix('datapack/'):v for k,v in PUBLIC_INPUT_SHA256.items() if k.startswith('datapack/')}
+ need(len(fixture)==13 and all(re.fullmatch(r'[A-Za-z0-9._/-]+',name) and '..' not in name.split('/')
+     and re.fullmatch('[a-f0-9]{64}',h) for name,h in fixture.items()),'Fixture invalide.')
+ dirs={''}
+ for name in fixture:
+  dirs.update(str(parent) for parent in Path(name).parents if str(parent)!='.')
+ # Paths are POSIX even if the Python launcher runs on Windows.
+ dirs={d.replace('\\','/') for d in dirs}
+ sorted_dirs=sorted(dirs,key=lambda d:(d.count('/'),len(d),d))
+ checks='\n'.join(f'{h}  {name}' for name,h in sorted(fixture.items()))+'\n'
+ marker='TLC_PLAYLAB_284_V5:'+hashlib.sha256(checks.encode()).hexdigest()
+ return fixture,sorted_dirs,checks,marker
+
+def seed_volume():
+ # Create stopped dedicated Compose service first; no nested /data bind.
+ need(MODE=='smoke' and running_id() is None,'Instance active avant préseed.')
+ compose(['create','--force-recreate','minecraft'],timeout=600)
+ need(running_id() is None,'Instance créée mais active.')
+ result=compose(['ps','-a','-q','minecraft'],ok=False)
+ ids=result.stdout.split()
+ need(result.returncode==0 and len(ids)==1 and re.fullmatch('[a-f0-9]{12,64}',ids[0]),'Conteneur préparé ambigu.')
+ info=json.loads(cmd(['docker','inspect','--format','{{json .Config.Labels}}',ids[0]]).stdout)
+ need(info.get('com.docker.compose.project')==PROJECT and info.get('com.docker.compose.service')=='minecraft','Conteneur non identifié.')
+ bindings=json.loads(cmd(['docker','inspect','--format','{{json .HostConfig.PortBindings}}',ids[0]]).stdout)
+ need(not bindings,'Le conteneur préseedable expose un port.')
+ check_volume(cmd(['docker','volume','inspect',PROJECT+'_playlab-data']).stdout)
+ attached=cmd(['docker','ps','-a','--no-trunc','--filter','volume='+PROJECT+'_playlab-data','--format','{{.ID}}']).stdout.split()
+ need(attached==ids,'Volume associé à un autre conteneur.')
+ fixture,dirs,checks,marker=seed_fixture_commands()
+ dp=HERE/'datapack';empty=HERE/'empty-whitelist.json'
+ need(all(',' not in str(x) and '\n' not in str(x) for x in (dp,empty)),'Chemin Docker source ambigu.')
+ verify_inputs="cd /fixture\nsha256sum -c - <<'CHECKS'\n"+checks+"CHECKS\n"
+ verify_inputs+=f"test $(find /fixture -type f | wc -l) = {len(fixture)}\n"
+ verify_inputs+=f"test $(sha256sum /fixture-empty.json | cut -d ' ' -f1) = {PUBLIC_INPUT_SHA256['empty-whitelist.json']}\n"
+ verify_inputs+="test \"$(cat /fixture-empty.json)\" = '[]'\n"
+ verify_inputs+='test -z "$(find /fixture ! -type d ! -type f -print -quit)"\n'
+ verify_dest="cd /data/tlc-playlab-284-v1/datapacks/tlc_playlab\nsha256sum -c - <<'CHECKS'\n"+checks+"CHECKS\n"
+ verify_dest+=f"test $(find . -type f | wc -l) = {len(fixture)}\n"
+ verify_dest+=f"test $(find . -type d | wc -l) = {len(dirs)}\n"
+ verify_dest+='test -z "$(find . ! -type d ! -type f -print -quit)"; test -z "$(find . -type f -links +1 -print -quit)"\n'
+ dest='/data/tlc-playlab-284-v1/datapacks/tlc_playlab'
+ create_files='install -d -o 1000 -g 1000 -m 0755 /data/tlc-playlab-284-v1 /data/tlc-playlab-284-v1/datapacks\n'
+ for rel in dirs:create_files+='install -d -o 1000 -g 1000 -m 0755 '+shlex.quote(dest+('/'+rel if rel else ''))+'\n'
+ for rel in sorted(fixture):create_files+='install -o 1000 -g 1000 -m 0644 '+shlex.quote('/fixture/'+rel)+' '+shlex.quote(dest+'/'+rel)+'\n'
+ # Fresh only: own /data root precisely, never chown arbitrary trees. Existing
+ # world is accepted only with the version seal, exact fixture and no links.
+ root_script="""set -euo pipefail
+stage=inputs
+trap 'printf "PLAYLAB_PRESEED_REFUSED stage=%s\\n" "$stage"' ERR
+"""+verify_inputs+"""stage=volume_guard
+seal=/data/.tlc-playlab-v5-seeded
+test -z "$(find /data -mindepth 1 -maxdepth 1 -type l -print -quit)"
+if test -e "$seal"; then
+  test -f "$seal"; test ! -L "$seal"; test "$(stat -c %u:%g:%h "$seal")" = 0:0:1
+  test "$(cat "$seal")" = """+shlex.quote(marker)+"""
+  test "$(stat -c %u:%g /data)" = 1000:1000
+  for d in /data/tlc-playlab-284-v1 /data/tlc-playlab-284-v1/datapacks /data/tlc-playlab-284-v1/datapacks/tlc_playlab; do
+    test -d "$d"; test ! -L "$d"; test "$(realpath "$d")" = "$d"; test "$(stat -c %u:%g "$d")" = 1000:1000
+  done
+  test -z "$(find /data/tlc-playlab-284-v1 -type l -print -quit)"
+  stage=existing_fixture
+"""+verify_dest+"""
+  test -f /data/ops.json; test ! -L /data/ops.json; test "$(stat -c %h /data/ops.json)" = 1
+  test "$(stat -c %s /data/ops.json)" -le 1024
+  test "$(tr -d '[:space:]' </data/ops.json)" = '[]'
+  test -f /data/whitelist.json; test ! -L /data/whitelist.json; test "$(stat -c %h /data/whitelist.json)" = 1
+else
+  test -z "$(find /data -mindepth 1 -maxdepth 1 -print -quit)"
+  stage=fresh_fixture
+  chown 1000:1000 /data
+"""+create_files+"""
+  install -o 1000 -g 1000 -m 0644 /fixture-empty.json /data/ops.json
+  printf '%s\\n' """+shlex.quote(marker)+""" > "$seal"
+  chown 0:0 "$seal"; chmod 0444 "$seal"
+fi
+stage=fixture_verify
+"""+verify_dest+"""
+stage=empty_whitelist
+test ! -e /data/.tlc-whitelist-v5.tmp; test ! -L /data/.tlc-whitelist-v5.tmp
+install -o 1000 -g 1000 -m 0644 /fixture-empty.json /data/.tlc-whitelist-v5.tmp
+mv -T /data/.tlc-whitelist-v5.tmp /data/whitelist.json
+test "$(cat /data/whitelist.json)" = '[]'
+test "$(stat -c %u:%g:%h /data/whitelist.json)" = 1000:1000:1
+printf 'PLAYLAB_PRESEED_ROOT_PASS\\n'
+"""
+ # Second helper checks actual permissions as the exact unprivileged user.
+ user_script="""set -euo pipefail
+test "$(id -u)" = 1000; test "$(id -g)" = 1000
+test -w /data; test -w /data/tlc-playlab-284-v1
+test -r /data/whitelist.json; test -w /data/whitelist.json
+test "$(cat /data/whitelist.json)" = '[]'
+test "$(tr -d '[:space:]' </data/ops.json)" = '[]'
+"""+verify_dest+"""
+cd /data/tlc-playlab-284-v1
+test ! -e .tlc-write-test-v5; test ! -L .tlc-write-test-v5
+(set -o noclobber; : > .tlc-write-test-v5)
+rm -- .tlc-write-test-v5
+printf 'PLAYLAB_PRESEED_UID_PASS\\n'
+"""
+ base=['docker','run','--rm','--pull','never','--network','none','--read-only','--cap-drop','ALL',
+       '--security-opt','no-new-privileges','--mount','type=volume,source='+PROJECT+'_playlab-data,target=/data']
+ for root,script,marker_out in [(True,root_script,'PLAYLAB_PRESEED_ROOT_PASS'),(False,user_script,'PLAYLAB_PRESEED_UID_PASS')]:
+  if root:
+   mode=['--user','0:0','--cap-add','CHOWN','--cap-add','DAC_OVERRIDE','--cap-add','FOWNER',
+     '--mount','type=bind,source='+str(dp)+',target=/fixture,readonly',
+     '--mount','type=bind,source='+str(empty)+',target=/fixture-empty.json,readonly']
+  else:
+   mode=['--user','1000:1000']
+  result=cmd([*base,*mode,'--entrypoint','/usr/bin/timeout',SERVER_IMAGE,'--kill-after=5s','45s','/bin/bash','-c',script],timeout=70,ok=False)
+  if result.returncode!=0 or result.stdout.splitlines().count(marker_out)!=1:
+   labels=re.findall(r'^PLAYLAB_PRESEED_REFUSED stage=(inputs|volume_guard|existing_fixture|fresh_fixture|fixture_verify|empty_whitelist)$',result.stdout,re.M)
+   print('PLAYLAB_PRESEED_FAILURE phase='+(labels[-1] if labels else ('root_helper' if root else 'uid_helper')),flush=True)
+   raise Refused('Préseed volume non attesté.')
+  print(marker_out,flush=True)
+ need(running_id() is None,'Serveur actif avant préseed terminé.')
 
 def runtime_access(data):
  cid=running_id();need(cid is not None,'Instance non démarrée.')
@@ -195,6 +311,8 @@ def runtime_access(data):
  need(isinstance(entries,list),'Whitelist serveur invalide.')
  if MODE=='smoke':
   need(not bindings and entries==[],'Smoke non clos ou whitelist non vide.')
+  ops=json.loads(compose(['exec','-T','minecraft','cat','/data/ops.json']).stdout)
+  need(ops==[],'Opérateurs non vides dans le smoke.')
   out=rcon('whitelist list')
   need(re.search(r'There are no whitelisted players|There are 0 whitelisted players',out),'Whitelist chargée non attestée vide.')
   print('PLAYLAB_SMOKE_ACCESS_EMPTY_PASS',flush=True)
@@ -227,6 +345,9 @@ LOG_CATEGORIES={
  'datapack_permission':rb'(?:datapacks?[^\r\n]*(?:permission denied|read-only file system|accessdenied)|(?:permission denied|read-only file system|accessdenied)[^\r\n]*datapacks?)',
  'whitelist_permission':rb'(?:whitelist\.json[^\r\n]*(?:permission denied|read-only file system|accessdenied)|(?:permission denied|read-only file system|accessdenied)[^\r\n]*whitelist\.json)',
  'data_chown':rb'chown:[^\r\n]*(?:permission denied|read-only file system|operation not permitted)',
+ 'world_lock_permission':rb'(?:accessdeniedexception|permission denied|read-only file system)[^\r\n]*session\.lock|session\.lock[^\r\n]*(?:permission denied|accessdenied|read-only file system)',
+ 'world_path_permission':rb'(?:accessdeniedexception|permission denied|read-only file system)[^\r\n]*tlc-playlab-284-v1',
+ 'world_save_permission':rb'(?:accessdeniedexception|permission denied|read-only file system)[^\r\n]*(?:level\.dat|level\.dat_old)',
  'permission_other':rb'permission denied|accessdeniedexception|read-only file system',
  'modrinth_install':rb'failed to installmodrinth modpack|failed to install.{0,30}modrinth',
  'installer_fetch':rb'http(?:/[0-9.]+)?[ :]*(?:429|502|503|504)|unknownhostexception|connectexception|sockettimeoutexception|sslhandshakeexception|failed to download',
@@ -500,7 +621,7 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v4-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v5-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
@@ -517,6 +638,7 @@ def main():
   finished=False
   try:
    print('Qualification du laboratoire sans port ni joueur.',flush=True)
+   STAGE='preseed';seed_volume()
    STAGE='smoke_up';compose(['up','-d','--force-recreate'],timeout=600);print('PLAYLAB_UP_PASS mode=smoke',flush=True)
    STAGE='smoke_ready';wait_ready();print('PLAYLAB_READY_PASS mode=smoke',flush=True)
    STAGE='smoke_access';runtime_access(data);zero_players();print('PLAYLAB_ACCESS_PASS mode=smoke',flush=True)

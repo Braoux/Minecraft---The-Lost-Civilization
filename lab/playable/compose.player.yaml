@@ -1,4 +1,4 @@
-name: tlc-playlab-284
+name: tlc-playlab-284-v5
 services:
   minecraft:
     image: docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456
@@ -9,6 +9,8 @@ services:
       EULA: "TRUE"
       TYPE: MODRINTH
       VERSION: "1.21.1"
+      UID: "1000"
+      GID: "1000"
       NEOFORGE_VERSION: "21.1.268"
       MODRINTH_MODPACK: /pack/tlc-lab-core.mrpack
       MODRINTH_LOADER: neoforge
@@ -35,12 +37,6 @@ services:
       - type: bind
         source: ../../dist/tlc-lab-core.mrpack
         target: /pack/tlc-lab-core.mrpack
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./datapack
-        target: /data/tlc-playlab-284-v1/datapacks/tlc_playlab
         read_only: true
         bind:
           create_host_path: false
