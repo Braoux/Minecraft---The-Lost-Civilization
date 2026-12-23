@@ -20,6 +20,14 @@ class Parse(unittest.TestCase):
  def test_no_stop(self):self.assertFalse(run(good()[:-2]+good()[-1:])[0])
  def test_duplicate_save(self):self.assertFalse(run(good()+[good()[-1]])[0])
  def test_refused(self):self.assertEqual(run(good()[:2]+[p.P+"SMOKE_REFUSED"]),(False,"SMOKE_REFUSED",2))
+ def test_lab_diag_exact(self):
+  self.assertEqual(run(good()[:1]+[p.P+'LAB_DIAG stage=PREFLIGHT_NEW detail=CHUNK_ABSENT',p.P+'LAB_REFUSED']),(False,'LAB_REFUSED_PREFLIGHT_NEW_CHUNK_ABSENT',1))
+  self.assertEqual(run(good()[:1]+[p.P+'LAB_DIAG stage=PROFILE_CONFIG detail=GUARD_OR_OTHER',p.P+'LAB_REFUSED']),(False,'LAB_REFUSED_PROFILE_CONFIG_GUARD_OR_OTHER',1))
+ def test_lab_diag_invalid(self):
+  for line in (p.P+'LAB_DIAG stage=PRIVATE detail=GROUND',p.P+'LAB_DIAG stage=AUTH detail=CHUNK_ABSENT',p.P+'LAB_DIAG stage=AUTH detail=PRIVATE'):
+   self.assertEqual(run(good()[:1]+[line,p.P+'LAB_REFUSED']),(False,'LAB_DIAG_INVALID',1))
+  self.assertFalse(run(good()+[p.P+'LAB_DIAG stage=AUTH detail=GUARD_OR_OTHER'])[0])
+  self.assertEqual(run(good()[:1]+[p.P+'LAB_REFUSED']),(False,'LAB_DIAG_MISSING',1))
  def test_bad_marker(self):self.assertFalse(run(good()+["exception TLC_WEATHER_SMOKE_PASS"])[0])
  def test_oversized(self):self.assertFalse(p.parse(b"x"*(p.MAX_LOG+1),0)[0])
 class Build(unittest.TestCase):
