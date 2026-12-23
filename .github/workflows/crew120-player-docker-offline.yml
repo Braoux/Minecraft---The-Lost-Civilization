@@ -1,0 +1,22 @@
+name: Crew120 stock player Docker launcher offline
+on:
+  pull_request:
+    paths:
+      - 'tests/crew120-train-seed/player-docker/**'
+      - '.github/workflows/crew120-player-docker-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 -B tests/crew120-train-seed/player-docker/test_crew120_launch.py
+          PYTHONPATH=tests/train290-seed python3 -B tests/crew120-train-seed/player-docker/test_crew120_identity.py
+          test "$(base64 -d tests/crew120-train-seed/player-docker/tlc-lab-core.mrpack.base64 | sha256sum | cut -d' ' -f1)" = bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e
+          test "$(sha256sum tests/crew120-train-seed/player-docker/CREW120-INPUTS.json | cut -d' ' -f1)" = f4b10450b023ff132c05b555492c1594b4179783f49acfab3dc9e250b14bf211
