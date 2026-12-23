@@ -4,6 +4,7 @@ This validates closed metadata, hashes and absence of Sable occupied allocation 
 Anvil structures or NBT. The canonical player release gate is independent."""
 import hashlib,shutil,re,stat,struct,tarfile,os
 LIMIT=256<<20;COUNT=4096;OMIT={'session.lock'}
+EMPTY_NATIVE_DIM_DIRS=frozenset({'DIM1/sublevels','DIM-1/sublevels'})
 class ArchiveRefusal(ValueError):
     def __init__(self,reason):self.reason=reason
 def need(ok,reason="archive_guard"):
@@ -25,6 +26,10 @@ def world_path(r,is_dir):
     if non_overworld:parts=parts[1:]
     need(bool(parts),"path_family")
     if is_dir:
+        # Exact Sable 2.0.6 constructor creates this directory for each
+        # ServerLevel even without any assembled body. Inventory below
+        # independently verifies it is empty; no file/child is admitted.
+        if r in EMPTY_NATIVE_DIM_DIRS:return
         need(not (non_overworld and parts[0]=='sublevels'),'non_overworld_sublevel')
         need((len(parts)==1 and parts[0] in ('data','entities','region','poi','sublevels')) or
              (len(parts)==2 and parts[0]=='sublevels' and re.fullmatch(REG+r'(?:\.[0-9]{1,6})?\.[rs]',parts[1])),'directory_family')
@@ -53,6 +58,28 @@ def strict_paths(root):
         need(here.resolve()==here and len(here.relative_to(root).parts)<=128,"traversal_root")
         for name in sorted(dirs+names):yield here/name
 
+def verify_empty_native_dim_dir(p,st):
+    # Only the caller's two exact native directory paths may reach here.
+    need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode) and p.resolve()==p,
+         "non_overworld_sublevel")
+    # Do not dereference a replacement link even if a stopped fixture
+    # unexpectedly changes during recheck.
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    def same(a,b):
+        return (a.st_dev,a.st_ino,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_mtime_ns,b.st_ctime_ns)
+    try:
+        fd=os.open(p,flags)
+        try:
+            opened=os.fstat(fd)
+            need(stat.S_ISDIR(opened.st_mode) and same(st,opened),"non_overworld_sublevel_race")
+            with os.scandir(fd) as entries:
+                need(next(entries,None) is None,"non_overworld_sublevel_nonempty")
+            after=p.lstat()
+            need(stat.S_ISDIR(after.st_mode) and p.resolve()==p and same(st,after) and same(st,os.fstat(fd)),
+                 "non_overworld_sublevel_race")
+        finally:os.close(fd)
+    except OSError:raise ArchiveRefusal("non_overworld_sublevel_io") from None
+
 def inventory(root, omit=False, world=True):
     need(root.is_dir() and root.resolve()==root and root.is_absolute(),"root")
     root_before=root.lstat()
@@ -65,7 +92,9 @@ def inventory(root, omit=False, world=True):
         st=p.lstat()
         need(not stat.S_ISLNK(st.st_mode) and not getattr(st,'st_file_attributes',0)&0x400,'link')
         need(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode) and st.st_nlink==1,"entry_type_or_link")
-        if world:world_path(r,stat.S_ISDIR(st.st_mode))
+        if world:
+            if r in EMPTY_NATIVE_DIM_DIRS:verify_empty_native_dim_dir(p,st)
+            world_path(r,stat.S_ISDIR(st.st_mode))
         if p.is_dir():continue
         if r in OMIT:
             # Minecraft DirectoryLock writes exactly the UTF-8 snowman.
