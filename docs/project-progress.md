@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Nouveau lieu préqualifié et chaîne de première extension
+
+- #377 clos : deuxième essai natif sur clone après correction ciblée d'observation du chargement, 218 gardes/29 placements et contrôleur précédent préservés, arrêt propre/postcheck et zéro joueur. Relecture indépendante après pose et sur copie froide distincte : 29 états et 189 autres gardes, 59+303 observations des trajets et anciens huit blocs, deux contrôleurs installés exacts. Zéro variation sémantique supplémentaire dans cinq chunks observés entre pose et froid ; 75 variations antérieures hors écritures non transférées. Source et donneur inchangés ; aucune partie réelle ni promotion. #373 second lieu HOLD de pertinence, nouveau contenu indépendant à préparer.
+- #376 clos : PR #380 fusionnée, [CI 51360595909](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51360595909) verte Linux/Windows, neuf tests et revue indépendante, répétition de restauration privée synthétique et préflight (#364).
+- #381 : ajout exclusif d'un premier datapack généré exact, plan et capsule épinglés, absence de pack/stockage du namespace existants, réinventaire complet avec seul ZIP (et répertoire absent) ajouté. Huit tests Linux, revue indépendante GO. Répétition v2 sur nouvelle copie synthétique préparée de 59 fichiers, source et témoin opaque inchangés, résultat unarmed, aucune autorité de pose. [Contrat](../server/add-candidate-pack.md). La copie ne sera pas démarrée (témoin fictif), vrai test de fermeture/installation/démarrage local séparé. Aucun déploiement joueur.
+
 ## 2026-12-23 — Chaîne locale de préparation de copie (#376)
 
 - V4 : reçu #372, TAR #359, référence level.dat de release #375, inventaire opaque exact du TAR et de la copie restaurée, seconde comparaison complète au seuil de publication du reçu #364. Neuf tests locaux, revue indépendante GO après ajout du contrôle final ; dépendances exactes épinglées. Exclusivité de la copie arrêtée requise, pas de CAS atomique. [Contrat](../server/prepare-stopped-copy.md).
