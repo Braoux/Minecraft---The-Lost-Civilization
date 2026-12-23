@@ -6,6 +6,8 @@ on:
       - 'lab/playable/stations.json'
       - 'tools/validate-playable-lab.py'
       - 'tests/test_playable_lab_catalog.py'
+      - 'tests/test_playable_lab_candidate_assets.py'
+      - 'lab/playable/candidates/**'
       - '.github/workflows/playable-lab-catalog.yml'
 
 permissions:
@@ -22,3 +24,4 @@ jobs:
       - run: |
           python3 -B tools/validate-playable-lab.py
           python3 -B tests/test_playable_lab_catalog.py
+          python3 -B tests/test_playable_lab_candidate_assets.py
