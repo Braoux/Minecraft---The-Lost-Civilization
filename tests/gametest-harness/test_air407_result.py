@@ -6,6 +6,8 @@ def pulse(mark):
  if mark in ("TLC_AIR407_BALANCE_IDLE","TLC_AIR407_BALANCE_ACTIVE"):return mark+" mass=30.0000 dx=0.0100 dz=0.0100 offset=0.0141 direction_up=1.0000 world_offset=0.0141 world_side=0.0000"
  if mark=="TLC_AIR407_LEVITITE_BALANCE":return mark+" cells=4 com_y=1.5000 centroid_y=2.5000 above_com=1.0000 offset=0.0100"
  if mark=="TLC_AIR407_PREFORWARD_DWELL":return mark+" samples=3 com_y=1.0000 horizontal_arm_y=0.5000"
+ if mark=="TLC_AIR407_FORWARD_PROGRESS":return mark+" tick=110 along=0.1000"
+ if mark=="TLC_AIR407_FORWARD":return mark+" tick=130 along=0.6000"
  if mark=="TLC_AIR407_LIFT_PULSES":return mark+" count=4"
  if mark in ("TLC_AIR407_FORCE_UP","TLC_AIR407_FORCE_NORTH"):
   return mark+" rpm=32.0000,32.0000 raw=-32.0000,-32.0000 scaled=16.0000,16.0000 airflow=0.5000,0.5000 pressure=1.0000,1.0000"
@@ -31,7 +33,7 @@ class Tests(unittest.TestCase):
  def test_wrong_order_stop(self):self.assertFalse(run(good()[-2:]+good()[:-2])[0])
  def test_bad_encoding(self):self.assertEqual(result(b"\xff",0)[1],"LOG_ENCODING")
  def test_bound(self):self.assertEqual(result(b"x"*(MAX_LOG+1),0)[1],"LOG_LIMIT")
-ROW="TLC_AIR407_FAILURE tick=60 gate=PROP_DRIVE lever=6 clutch=12 motor=16.0000,16.0000,16.0000,16.0000 prop=0.0000,0.0000,0.0000,0.0000 thrust=0.0000,0.0000,0.0000,0.0000 scaled=0.0000,0.0000,0.0000,0.0000 airflow=1.0000,1.0000,1.0000,1.0000 pressure=1.0000,1.0000,1.0000,1.0000 dy=0.0000 dxz=0.0000 up=1.0000 min_y=0.0000 max_y=4.0000 mass=30.0000 com_dx=0.0100 com_dz=0.0100 com_offset=0.0141 com_y=1.0000 pitch_y=0.1000 angular_x=0.0500 angular_y=0.0000 angular_z=0.0000 horizontal_moment_x=0.0000 world_lift_up=1.0000 world_lift_side=0.0000 world_line_offset=0.0141"
+ROW="TLC_AIR407_FAILURE tick=60 gate=PROP_DRIVE lever=6 clutch=12 motor=16.0000,16.0000,16.0000,16.0000 prop=0.0000,0.0000,0.0000,0.0000 thrust=0.0000,0.0000,0.0000,0.0000 scaled=0.0000,0.0000,0.0000,0.0000 airflow=1.0000,1.0000,1.0000,1.0000 pressure=1.0000,1.0000,1.0000,1.0000 dy=0.0000 dxz=0.0000 up=1.0000 min_y=0.0000 max_y=4.0000 mass=30.0000 com_dx=0.0100 com_dz=0.0100 com_offset=0.0141 com_y=1.0000 pitch_y=0.1000 angular_x=0.0500 angular_y=0.0000 angular_z=0.0000 horizontal_moment_x=0.0000 world_lift_up=1.0000 world_lift_side=0.0000 world_line_offset=0.0141 phase_forward=NA"
 def failed(row=ROW):
  return ("\n".join([ISOLATION,*map(native,MARKS[:4]),native(row),native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1")])+"\n").encode()
 class DiagnosticTests(unittest.TestCase):
@@ -47,7 +49,7 @@ class DiagnosticTests(unittest.TestCase):
  def test_na(self):self.assertIsNotNone(diagnostic(failed(ROW.replace("16.0000","NA"))))
 class Lift32Tests(unittest.TestCase):
  def test_expected_pulse_count(self):self.assertEqual(actual_pulses(("\n".join(good())+"\n").encode()),4)
- def test_pulse_oversized(self):self.assertFalse(run([x.replace("count=4","count=65") for x in good()])[0])
+ def test_pulse_oversized(self):self.assertFalse(run([x.replace("count=4","count=75") for x in good()])[0])
  def test_pulse_missing(self):self.assertFalse(run([x for x in good() if "LIFT_PULSES" not in x])[0])
  def test_pulse_fake(self):self.assertFalse(run([x.replace("count=4","count=04") for x in good()])[0])
  def test_setting_missing(self):self.assertFalse(run([x for x in good() if "LIFT_SETTING_32" not in x])[0])
@@ -71,6 +73,15 @@ class DwellTests(unittest.TestCase):
  def test_missing_dwell(self):self.assertFalse(run([x for x in good() if "PREFORWARD_DWELL" not in x])[0])
  def test_short_dwell(self):self.assertFalse(run([x.replace("samples=3","samples=2") for x in good()])[0])
  def test_bad_arm(self):self.assertFalse(run([x.replace("horizontal_arm_y=0.5000","horizontal_arm_y=0.8000") for x in good()])[0])
+class ForwardProgressTests(unittest.TestCase):
+ def test_wrong_progress_tick(self):self.assertFalse(run([x.replace("tick=110 along","tick=112 along") for x in good()])[0])
+ def test_wrong_forward_tick(self):self.assertFalse(run([x.replace("tick=130 along","tick=128 along") for x in good()])[0])
+ def test_forward_threshold(self):self.assertFalse(run([x.replace("along=0.6000","along=0.4900") for x in good()])[0])
+ def test_bare_forward(self):self.assertFalse(run([x.replace(" tick=130 along=0.6000","") for x in good()])[0])
+
+ def test_missing_signed_progress(self):self.assertFalse(run([x for x in good() if "FORWARD_PROGRESS" not in x])[0])
+ def test_negative_signed_progress(self):self.assertFalse(run([x.replace("along=0.1000","along=-0.1000") for x in good()])[0])
+ def test_noise_progress(self):self.assertFalse(run([x.replace("along=0.1000","along=0.0100") for x in good()])[0])
 class BalanceTests(unittest.TestCase):
  def test_missing_levitite(self):self.assertFalse(run([x for x in good() if "LEVITITE_BALANCE" not in x])[0])
  def test_bad_levitite_gap(self):self.assertFalse(run([x.replace("above_com=1.0000","above_com=0.2000") for x in good()])[0])
