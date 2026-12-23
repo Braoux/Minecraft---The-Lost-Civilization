@@ -29,3 +29,17 @@ Contrôle CI intermédiaire 51311763049 : pin FML Loader 4.0.45 exact passé, se
 [Run 51313391922](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51313391922), job 158518072573, source `169c634c7627e26e293c9ec1373599fbe40cda4b`, arm `dfa9e8494abe37f644f53380642349a68d788668`. CI de compilation #51312777181 passée avec les pins résolus. Sur le serveur réel, les cinq artefacts exacts, la séquence de preuve jusqu'au registre des dimensions et le contrôle Rapier après arrêt sont observés. Résultat interne : `TLC_264 PASS started=1 mods=5 static_dimensions=3 loaded_dimensions=6 players=0`. Cependant le superviseur externe refuse `verify_after_jail` (exit 2) ; absence de `TLC_264 COMPLETE`. **Qualification globale non acquise**, même si démarrage et registre ont réellement été observés. Aucune connexion client, trajectoire ni voyage spatial.
 
 Hypothèse ciblée : Minecraft utilise `Files.createTempFile` sans attribut POSIX pour sauver level.dat (Java 21 : 0600) ; l'UID du serveur diffère du lecteur externe. Bytecode de sauvegarde 1.21.1 exact examiné ; le fichier précis qui a provoqué le refus reste inconnu. Ne pas ignorer les erreurs de lecture. Prochain essai séparé avec diagnostic granularisé et transfert de lecture limité aux sorties du monde synthétique après arrêt complet, sans modifier la politique du serveur actif.
+
+## Validation complète du smoke serveur #264
+
+[Run 51315694860](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51315694860), job 158525912301, parent source `cae1cb022f9a1a9f5c6591758f9e26f418b6c8c4`, arm `994282e8d89223403efb5f4cc2cab44717588b4f`. #336 : vérification bornée après arrêt complet ; 24+17 tests hors jeu passés et compilation CI verte. Résultat réel :
+
+```text
+TLC_264_PROOF_STEP dimension_registry
+TLC_264_RAPIER_POSTCHECK_PASS
+TLC_264_WORLD_HANDOFF_PASS entries=58 bytes=3937708 restricted_before=22
+TLC_264 PASS started=1 mods=5 static_dimensions=3 loaded_dimensions=6 players=0
+TLC_264 COMPLETE clean_exit=1 addon_static_dimensions=3
+```
+
+La relecture après arrêt et les gardes d'intégrité passent ; 22 entrées initialement restreintes rendent plausible la cause précédemment identifiée. Aucun redémarrage de cette sauvegarde, joueur, vol ou cockpit testé. Ticket #264 clos pour le seul smoke serveur expérimental ; #339 trajet et récupération distincts. Aucune modification du pack par défaut.
