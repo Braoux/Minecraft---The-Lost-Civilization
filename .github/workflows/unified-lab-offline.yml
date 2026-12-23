@@ -1,0 +1,35 @@
+name: Unified lab source (offline only)
+on:
+  push:
+    paths:
+      - 'lab/playable/unified/**'
+      - 'lab/playable/selector/profiles.json'
+      - 'lab/playable/stations.json'
+      - 'lab/playable/**/*mrpack.base64'
+      - 'lab/playable/civilair/CIVILAIR-INPUTS.json'
+      - 'tests/civilair-player-release/modrinth.index.json'
+      - 'tests/train290-seed/player-docker/tlc-lab-core.mrpack.base64'
+      - '.github/workflows/unified-lab-offline.yml'
+  pull_request:
+    paths:
+      - 'lab/playable/unified/**'
+      - 'lab/playable/selector/profiles.json'
+      - 'lab/playable/stations.json'
+      - 'lab/playable/**/*mrpack.base64'
+      - 'lab/playable/civilair/CIVILAIR-INPUTS.json'
+      - 'tests/civilair-player-release/modrinth.index.json'
+      - 'tests/train290-seed/player-docker/tlc-lab-core.mrpack.base64'
+      - '.github/workflows/unified-lab-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B lab/playable/unified/test_unified.py
+      - run: python3 -B lab/playable/unified/audit.py > /tmp/tlc-unified-inventory.json
+      - run: python3 -B lab/playable/unified/hub.py --out /tmp/tlc-unified-hub.zip
