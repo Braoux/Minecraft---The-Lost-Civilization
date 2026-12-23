@@ -1,5 +1,10 @@
 # Changelog
 
+## Laboratoire indépendant Create 0.1.1 — correctif Windows, 23 décembre 2026, 17h11
+
+- #406/#409 : diagnostic séparé Docker / configuration locale, vérification native Windows des identités de fichiers, guide FR. 16 tests Windows hors jeu, CI Linux et reproduction ZIP verte. ZIP unique privé 42 516 octets, SHA256 `eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439` ; délivré. Pas de nouveau contenu, joueur réel ou test Docker de ce lanceur affirmé.
+- Rail #318 : source/export Stage A atteint pour la première fois après correction des pages Sable vides ; refus B_HOST_BUILD, aucune release rail à ce point.
+
 ## Priorité laboratoire jouable — 23 décembre 2026, 17h02
 
 - #282 devient la priorité absolue ; #406 correction du lanceur v0.1.0 après le refus réel Windows `PLAYLAB_REFUSED stage=local_config`. #407 station aérienne ouverte ; reprise des chantiers terrestre/naval/rail/spatial/coop. Aucune nouvelle version du laboratoire distribuée à ce point.
