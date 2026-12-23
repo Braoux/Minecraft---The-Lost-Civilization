@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -61,7 +62,7 @@ public final class Aircraft407ReferenceTests {
         new Cell(3, 0, 0, "minecraft:spruce_planks"),
         new Cell(3, 0, 1, "minecraft:spruce_planks"),
         new Cell(3, 0, 2, "minecraft:spruce_planks"),
-        new Cell(-3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=false]"),
+        new Cell(-3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=true]"),
         new Cell(-3, 1, 1, "create:clutch[axis=z,powered=true]"),
         new Cell(-3, 1, 2, "create:creative_motor[facing=north]"),
         new Cell(-2, 1, 1, "minecraft:lever[face=floor,facing=north,powered=true]"),
@@ -70,14 +71,14 @@ public final class Aircraft407ReferenceTests {
         new Cell(0, 1, 1, "create:white_seat"),
         new Cell(1, 1, 0, "create:creative_motor[facing=up]"),
         new Cell(2, 1, 1, "minecraft:lever[face=floor,facing=north,powered=true]"),
-        new Cell(3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=false]"),
+        new Cell(3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=true]"),
         new Cell(3, 1, 1, "create:clutch[axis=z,powered=true]"),
         new Cell(3, 1, 2, "create:creative_motor[facing=north]"),
         new Cell(-1, 2, 0, "create:clutch[axis=y,powered=true]"),
         new Cell(0, 2, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
         new Cell(1, 2, 0, "create:clutch[axis=y,powered=true]"),
-        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=false]"),
-        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=false]")
+        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]"),
+        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]")
     };
     private static final BlockPos LIFT=new BlockPos(0,2,0), LEFT=new BlockPos(-2,1,1), RIGHT=new BlockPos(2,1,1);
     private static final BlockPos[] LIFT_PROPS={new BlockPos(-1,3,0),new BlockPos(1,3,0)};
@@ -140,9 +141,11 @@ public final class Aircraft407ReferenceTests {
             case "stock creative motor speed differs", "configured lab motor speed differs" -> "MOTOR";
             case "fresh motor knob differs", "native motor setting refused", "native motor field differs" -> "MOTOR_SETTING";
             case "lift before setting not mechanically isolated" -> "MOTOR_ISOLATION";
+            case "native propeller direction differs" -> "PROP_DIRECTION";
+            case "native scaled thrust or airflow witness refused" -> "SCALED_THRUST";
             case "early lift overshoot", "lift pulse ceiling exceeded" -> "LIFT_OVERSHOOT";
             case "nonfinite actual prop" -> "PROP_VALUE";
-            case "driven prop positive thrust not observed" -> "PROP_DRIVE";
+            case "driven prop negative raw thrust not observed" -> "PROP_DRIVE";
             case "stopped channel not isolated" -> "PROP_STOP";
             case "idle body or yaw drift" -> "IDLE_DRIFT";
             case "actual takeoff not observed" -> "TAKEOFF";
@@ -380,16 +383,39 @@ public final class Aircraft407ReferenceTests {
                 &&b.getValue(BlockStateProperties.POWERED)==!driven,"actual clutch state differs from control");
         }
     }
+    private record NativeForce(double rpm,double raw,double scaled,double airflow,double pressure) {}
+    private static double propScalar(Object b,String method){
+        try{
+            Class<?> iface=Class.forName(SABLE+"api.block.propeller.BlockEntityPropeller");
+            if(!iface.isInstance(b))throw new IllegalStateException("prop interface refused");
+            return (double)MethodHandles.publicLookup().findVirtual(iface,method,MethodType.methodType(double.class)).invoke(b);
+        }catch(Throwable x){if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;throw new IllegalStateException("native scaled prop ABI refused",x);}
+    }
+    private static NativeForce force(GameTestHelper h,Rig r,int i,boolean requested){
+        Object b=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
+        // Sable 2.0.6 getScaledThrust = -getThrust * airflow scaling * air pressure.
+        // Confirm module direction and signed native scalar; raw positive is NOT upward.
+        must(h,call(b,"getBlockDirection")== (i<2?Direction.UP:Direction.NORTH),"native propeller direction differs");
+        double rpm=abiNumber(b,"getSpeed",float.class),raw=abiNumber(b,"getThrust",double.class);
+        double scaled=propScalar(b,"getScaledThrust"),flow=propScalar(b,"getAirflowScaling"),pressure=propScalar(b,"getCurrentAirPressure");
+        must(h,Double.isFinite(rpm)&&Double.isFinite(raw)&&Double.isFinite(scaled)&&Double.isFinite(flow)&&Double.isFinite(pressure)&&flow>=0&&flow<=1&&pressure>=0,
+             "native scaled thrust or airflow witness refused");
+        if(requested){
+            must(h,Math.abs(rpm)>.1&&raw<-.01,"driven prop negative raw thrust not observed");
+            must(h,scaled>.01&&flow>0&&pressure>0,"native scaled thrust or airflow witness refused");
+        }else must(h,Math.abs(rpm)<.1&&Math.abs(raw)<.05&&Math.abs(scaled)<.05,"stopped channel not isolated");
+        return new NativeForce(rpm,raw,scaled,flow,pressure);
+    }
+    private static void printForce(GameTestHelper h,Rig r,boolean lift){
+        int i=lift?0:2;NativeForce a=force(h,r,i,true),b=force(h,r,i+1,true);
+        System.out.println("TLC_AIR407_FORCE_"+(lift?"UP":"NORTH")+" rpm="+bounded(a.rpm)+","+bounded(b.rpm)
+           +" raw="+bounded(a.raw)+","+bounded(b.raw)+" scaled="+bounded(a.scaled)+","+bounded(b.scaled)
+           +" airflow="+bounded(a.airflow)+","+bounded(b.airflow)+" pressure="+bounded(a.pressure)+","+bounded(b.pressure));
+    }
     private static void horizontalState(GameTestHelper h,Rig r,boolean left,boolean right){
         channelControl(h,r,LEFT,left,new BlockPos(-3,1,1));
         channelControl(h,r,RIGHT,right,new BlockPos(3,1,1));
-        for(int i=0;i<2;i++){
-            Object p=prop(h,r,HORIZ_PROPS[i],false);boolean request=i==0?left:right;
-            double rpm=Math.abs(abiNumber(p,"getSpeed",float.class)),thrust=abiNumber(p,"getThrust",double.class);
-            must(h,Double.isFinite(rpm)&&Double.isFinite(thrust),"nonfinite horizontal witness");
-            if(request)must(h,rpm>0.1&&thrust>0.01,"requested horizontal channel not driven");
-            else must(h,rpm<0.1&&Math.abs(thrust)<0.05,"stopped horizontal channel not isolated");
-        }
+        force(h,r,2,left);force(h,r,3,right);
     }
     private static void assertDrive(GameTestHelper h,Rig r,boolean lift,boolean left,boolean right){
         channelControl(h,r,LIFT,lift,new BlockPos(-1,2,0),new BlockPos(1,2,0));
@@ -402,14 +428,8 @@ public final class Aircraft407ReferenceTests {
             try{must(h,knobValue(motorKnob(h,b))==rpm,"configured lab motor speed differs");}
             catch(Throwable x){if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;if(x instanceof RuntimeException rx)throw rx;throw new IllegalStateException("motor value ABI refused",x);}
         }
-        for(int i=0;i<4;i++){
-            boolean requested=i<2?lift:i==2?left:right;
-            Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
-            double rpm=Math.abs(abiNumber(p,"getSpeed",float.class)), thrust=abiNumber(p,"getThrust",double.class);
-            must(h,Double.isFinite(rpm)&&Double.isFinite(thrust),"nonfinite actual prop");
-            if(requested)must(h,rpm>0.1&&thrust>0.01,"driven prop positive thrust not observed");
-            else must(h,rpm<0.1&&Math.abs(thrust)<0.05,"stopped channel not isolated");
-        }
+
+        for(int i=0;i<4;i++)force(h,r,i,i<2?lift:i==2?left:right);
     }
     private static double dist(Vec3 a,Vec3 b){return Math.hypot(a.x-b.x,a.z-b.z);}
     private static double angle(double a,double b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
@@ -427,7 +447,7 @@ public final class Aircraft407ReferenceTests {
     }
     private static String witness(GameTestHelper h,Rig r,Sample baseline,int tick,RuntimeException f){
         String gate=f instanceof FlightGate g?g.gate:"ABI_OR_OTHER";
-        String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone();
+        String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone(),scaled=mr.clone(),airflow=mr.clone(),pressure=mr.clone();
         String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA";
         if(sameDiagnosticBody(r)){
             try{
@@ -442,7 +462,7 @@ public final class Aircraft407ReferenceTests {
                 try{Object b=blockEntity(h,r,MOTORS[i],"com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity");
                     mr[i]=bounded(abiNumber(b,"getGeneratedSpeed",float.class));}catch(RuntimeException ignored){}
                 try{Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
-                    pr[i]=bounded(abiNumber(p,"getSpeed",float.class));th[i]=bounded(abiNumber(p,"getThrust",double.class));}catch(RuntimeException ignored){}
+                    pr[i]=bounded(abiNumber(p,"getSpeed",float.class));th[i]=bounded(abiNumber(p,"getThrust",double.class));scaled[i]=bounded(propScalar(p,"getScaledThrust"));airflow[i]=bounded(propScalar(p,"getAirflowScaling"));pressure[i]=bounded(propScalar(p,"getCurrentAirPressure"));}catch(RuntimeException ignored){}
             }
             try{
                 Object pose=call(r.body,"logicalPose");Vec3 pos=vector(call(pose,"position"));
@@ -463,7 +483,7 @@ public final class Aircraft407ReferenceTests {
             }catch(Throwable f2){if(f2 instanceof VirtualMachineError v)throw v;if(f2 instanceof ThreadDeath d)throw d;}
         }
         return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
-            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY;
+            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY;
     }
     @GameTest(template="air407_reference_pad",timeoutTicks=280)
     public static void air407NativeControls(GameTestHelper h){
@@ -489,7 +509,7 @@ public final class Aircraft407ReferenceTests {
                 // Before the positive t60 drive witness, overshoot refuses the run
                 // and all controls are stopped by the failure cleanup.
                 if(tick>40&&tick<=60)must(h,q.pos.y-baseline[0].pos.y<=3,"early lift overshoot");
-                if(tick==60)assertDrive(h,r,true,false,false);
+                if(tick==60){assertDrive(h,r,true,false,false);printForce(h,r,true);}
                 if(tick==80){
                     must(h,q.pos.y-baseline[0].pos.y>=0.5,"actual takeoff not observed");
                     forwardStart[0]=q;setStopped(h,r,LEFT,false);setStopped(h,r,RIGHT,false);
@@ -505,7 +525,7 @@ public final class Aircraft407ReferenceTests {
                     if(height<1&&lever(h,r,LIFT)){setStopped(h,r,LIFT,false);liftPulses[0]++;}
                     if(tick>80)must(h,height>0.25,"airborne movement not maintained");
                 }
-                if(tick==100)horizontalState(h,r,true,true);
+                if(tick==100){horizontalState(h,r,true,true);printForce(h,r,false);}
                 if(tick==110){
                     Vec3 d=q.pos.subtract(forwardStart[0].pos);Vec3 nose=forwardStart[0].forward;
                     must(h,d.x*nose.x+d.z*nose.z>=0.5,"forward motion not observed");
