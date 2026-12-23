@@ -76,9 +76,23 @@ public final class Naval294ReferenceTests {
         place(h,water); check(h,water);
         place(h,hull); check(h,expected);
         System.out.println("TLC_NAVAL294_INSTALL_PASS guard=18060 solids=2319 waters=6003 hull=58");
+        // GameTestInfo iterates its Object2LongOpenHashMap while running a
+        // callback. Register every tick now, not recursively inside BUILD.
+        AssemblyFrame[] ready={null};
+        boolean[] buildEntered={false};
+        int[] lastTick={BUILD};
+        Pose[] steady={null};
+        int[] samples={0};
         h.runAtTickTime(BUILD, () -> {
+            String[] buildStage={"BUILD_LIFECYCLE"};
             try {
-                noActors(h,origin); check(h,expected);
+                if(buildEntered[0] || h.getTick()!=BUILD) {
+                    System.out.println("TLC_NAVAL294_BUILD_LIFECYCLE_REFUSED");
+                    h.assertTrue(false,"duplicate or mistimed BUILD callback");
+                }
+                buildEntered[0]=true;
+                buildStage[0]="NO_ACTORS"; noActors(h,origin); buildStage[0]="SOURCE_GUARD"; check(h,expected);
+                buildStage[0]="CAPTURE";
                 BlockPos anchor=origin.offset(-9,3,-3);
                 for (int x=-9;x<=-5;x++) for (int y=3;y<=4;y++) for (int z=-3;z<=4;z++) {
                     var p=origin.offset(x,y,z);
@@ -86,6 +100,7 @@ public final class Naval294ReferenceTests {
                         && (hull.containsKey(p) ? level.getBlockState(p).equals(hull.get(p)) : level.getBlockState(p).isAir()),
                         "dry capture volume changed");
                 }
+                buildStage[0]="ASSEMBLE";
                 Class<?> b3ic=Class.forName(S+"companion.math.BoundingBox3ic");
                 Object box=Class.forName(S+"companion.math.BoundingBox3i")
                         .getConstructor(int.class,int.class,int.class,int.class,int.class,int.class)
@@ -96,55 +111,71 @@ public final class Naval294ReferenceTests {
                         .invoke(null,level,anchor,new ArrayList<>(hull.keySet()),box);
                 h.assertTrue(rig!=null && rig.getClass().getName().equals(S+"sublevel.ServerSubLevel"),
                         "unexpected assembly type");
+                buildStage[0]="IDENTITY";
                 UUID id=(UUID)call(rig,"getUniqueId");
                 BlockPos center=(BlockPos)call(call(rig,"getPlot"),"getCenterBlock");
                 h.assertTrue(id!=null && !center.equals(anchor) && call(rig,"getLevel")==level,"bad native identity");
                 var after=new LinkedHashMap<>(expected);
                 for (var p:hull.keySet()) after.put(p,Blocks.AIR.defaultBlockState());
-                check(h,after);
-                checkRig(h,container,rig,id,anchor,center,hull,new String[]{"ASSEMBLY"});
+                buildStage[0]="SOURCE_AFTER"; check(h,after);
+                checkRig(h,container,rig,id,anchor,center,hull,buildStage);
                 System.out.println("TLC_NAVAL294_ASSEMBLY_PASS hull=58 seats=3 engine=1 source_empty=58");
-                Pose initial=pose(rig);
+                buildStage[0]="POSE_READ"; Pose initial=pose(rig);
+                ready[0]=new AssemblyFrame(rig,id,anchor,center,java.util.Collections.unmodifiableMap(new LinkedHashMap<>(after)),initial);
                 System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_INITIAL relative_y=%.4f%n",initial.y-origin.getY());
-                Pose[] steady={null};
-                int[] samples={0};
-                for(int at=BUILD+1;at<=END;at++){
-                    final int tick=at;
-                    h.runAtTickTime(tick,()->{
-                        String[] stage={"NO_ACTORS"};
-                        try {
-                        noActors(h,origin);checkRig(h,container,rig,id,anchor,center,hull,stage);
-                        stage[0]="POSE_READ"; Pose p=pose(rig);
-                        stage[0]="BOUNDS";
-                        h.assertTrue(Math.abs(p.x-initial.x)<=2 && Math.abs(p.z-initial.z)<=2
-                                && p.y>origin.getY()-4 && p.y<origin.getY()+6,
-                                "body escaped conservative diagnostic bounds");
-                        if(tick==START)steady[0]=p;
-                        if(tick>=START){
-                            samples[0]++; stage[0]="SETTLE";
-                            h.assertTrue(p.horizontal(steady[0])<=0.5 && Math.abs(p.y-steady[0].y)<=0.25,
-                                    "no-input pose did not settle");
-                        }
-                        if(tick==END){
-                            stage[0]="FINAL_GUARD"; checkEnd(h,after,hull,water,solid,p,initial,steady[0],origin,samples[0]);
-                            stage[0]="FINAL_BAND"; h.assertTrue(samples[0]==END-START+1 && initial.y-p.y>=1.5
-                                            && p.y>=origin.getY()-1 && p.y<=origin.getY()+1.5,
-                                    "inconclusive: no settled surface-band descent observed");
-                            System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_SETTLED_POSE_DIAGNOSTIC_PASS samples=%d relative_y=%.4f drop=%.4f%n",
-                                    samples[0],p.y-origin.getY(),initial.y-p.y);
-                            h.succeed();
-                        }
-                        } catch (RuntimeException | LinkageError failure) {
-                            System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_TICK_FAILURE tick=%d samples=%d stage=%s%n",tick,samples[0],stage[0]);
-                            throw failure;
-                        }
-                    });
-                }
             } catch (ReflectiveOperationException e) {
+                System.out.println("TLC_NAVAL294_BUILD_FAILURE stage="+buildStage[0]);
                 throw new IllegalStateException("Pinned Sable public API failed",e);
+            } catch (RuntimeException | LinkageError failure) {
+                System.out.println("TLC_NAVAL294_BUILD_FAILURE stage="+buildStage[0]);
+                throw failure;
             }
         });
+        for(int at=BUILD+1;at<=END;at++){
+            final int tick=at;
+            h.runAtTickTime(tick,()->{
+                String[] stage={"SCHEDULE"};
+                try {
+                    h.assertTrue(h.getTick()==tick && buildEntered[0] && ready[0]!=null && lastTick[0]==tick-1,
+                            "mistimed, duplicated or missing scheduled tick");
+                    lastTick[0]=tick;
+                    AssemblyFrame frame=ready[0];
+                    Object rig=frame.rig(); UUID id=frame.id();
+                    BlockPos anchor=frame.anchor(),center=frame.center();
+                    Map<BlockPos,BlockState> after=frame.after(); Pose initial=frame.initial();
+                    if(tick==BUILD+1)System.out.println("TLC_NAVAL294_FIRST_TICK tick=21");
+                    stage[0]="NO_ACTORS";
+                    noActors(h,origin);checkRig(h,container,rig,id,anchor,center,hull,stage);
+                    stage[0]="POSE_READ"; Pose p=pose(rig);
+                    stage[0]="BOUNDS";
+                    h.assertTrue(Math.abs(p.x-initial.x)<=2 && Math.abs(p.z-initial.z)<=2
+                            && p.y>origin.getY()-4 && p.y<origin.getY()+6,
+                            "body escaped conservative diagnostic bounds");
+                    if(tick==START)steady[0]=p;
+                    if(tick>=START){
+                        samples[0]++; stage[0]="SETTLE";
+                        h.assertTrue(p.horizontal(steady[0])<=0.5 && Math.abs(p.y-steady[0].y)<=0.25,
+                                "no-input pose did not settle");
+                    }
+                    if(tick==END){
+                        stage[0]="FINAL_GUARD"; checkEnd(h,after,hull,water,solid,p,initial,steady[0],origin,samples[0]);
+                        stage[0]="FINAL_BAND"; h.assertTrue(samples[0]==END-START+1 && initial.y-p.y>=1.5
+                                        && p.y>=origin.getY()-1 && p.y<=origin.getY()+1.5,
+                                "inconclusive: no settled surface-band descent observed");
+                        System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_SETTLED_POSE_DIAGNOSTIC_PASS samples=%d relative_y=%.4f drop=%.4f%n",
+                                samples[0],p.y-origin.getY(),initial.y-p.y);
+                        h.succeed();
+                    }
+                } catch (RuntimeException | LinkageError failure) {
+                    System.out.printf(java.util.Locale.ROOT,"TLC_NAVAL294_TICK_FAILURE tick=%d samples=%d stage=%s%n",tick,samples[0],stage[0]);
+                    throw failure;
+                }
+            });
+        }
+        System.out.println("TLC_NAVAL294_SCHEDULE_ARMED callbacks=181");
     }
+    private record AssemblyFrame(Object rig,UUID id,BlockPos anchor,BlockPos center,
+                                 Map<BlockPos,BlockState> after,Pose initial) {}
     private static Map<BlockPos,BlockState> expand(GameTestHelper h,JsonObject root,String key,BlockPos origin,int count) {
         var out=new LinkedHashMap<BlockPos,BlockState>();
         JsonArray rows=root.getAsJsonArray(key);
