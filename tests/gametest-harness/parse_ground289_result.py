@@ -8,12 +8,15 @@ ROW=re.compile(r"TLC_GROUND289 tick=(40|60|140) role=(candidate|control) uuid="+
 POWER=re.compile(r"TLC_GROUND289_POWER_ORACLE tick=(\d+) uuid="+UID+r" burn=(\d+) engine_rpm="+NUM+r" driven_rpm="+NUM)
 EXT=re.compile(r"TLC_GROUND289_EXTENSION tick=(60|140) uuid="+UID+r" wheel=([0-3]) value="+NUM)
 FINAL=re.compile(r"TLC_GROUND289_DIAGNOSTIC from=60 to=140 horizontal="+NUM)
-STAGE=re.compile(r"TLC_GROUND289_STAGE (?:PRECONTAINER|BUILD_PAIR|PAIR_IDENTIFIED|SAMPLE tick=(?:20|40|60|140))")
+STAGE=re.compile(r"TLC_GROUND289_STAGE (?:PRECONTAINER|CONTAINER_LOOKUP_OK|CONTAINER_COUNTS loaded=[0-9]{1,3} occupied=[0-9]{1,3}|ORIGIN_CONTROLLER_OK|BUILD_PAIR|PAIR_IDENTIFIED|SAMPLE tick=(?:20|40|60|140))")
 LANE=re.compile(r"TLC_GROUND289_INCONCLUSIVE lane uuid="+UID+r" x="+NUM+r" y="+NUM+r" z="+NUM)
 FLOOR=re.compile(r"TLC_GROUND289_INCONCLUSIVE floor uuid="+UID+r" pos=BlockPos\{x=-?\d+, y=-?\d+, z=-?\d+\}")
 PASS="TLC_GROUND289_PASS pair=2 powered_window=60-140 rpm_samples=81 endpoint_positive=1 control_bounded=1"
 ISOLATION="TLC_GROUND289_NETPID_LOOPBACK_ONLY"
-ALLOW=(ROW,POWER,EXT,FINAL,STAGE,LANE,FLOOR)
+SETUP_REFUSED=re.compile(r"TLC_GROUND289_SETUP_REFUSED step=(?:CONTAINER_LOOKUP|NULL_CONTAINER|CONTAINER_LOADS|CONTAINER_OCCUPANCY|FRESHNESS|ORIGIN_CONTROLLER) cause=(?:NO_METHOD|ACCESS|INVOCATION|CLASS_MISSING|LINKAGE|TYPE|NULL_VALUE|GUARD_OR_OTHER)")
+ALLOW=(ROW,POWER,EXT,FINAL,STAGE,LANE,FLOOR,SETUP_REFUSED)
+SETUP_OK=["TLC_GROUND289_STAGE PRECONTAINER","TLC_GROUND289_STAGE CONTAINER_LOOKUP_OK",
+          "TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=0 occupied=0","TLC_GROUND289_STAGE ORIGIN_CONTROLLER_OK"]
 MAX_LOG=16<<20
 class Refused(Exception):pass
 def need(test,reason):
@@ -30,7 +33,7 @@ def main(path,rc):
   need(not re.search(r"joined the game|logged in with entity id",raw.decode('utf-8','replace'),re.I),"PLAYER_INTERFERENCE")
   verdict=[l for l in lines if re.search(r"\bAll \d+ required tests passed\b",l)]
   need(len(verdict)==1 and "All 2 required tests passed" in verdict[0] and not any(re.search(r"required tests? failed|optional tests? failed|gametest.*(?:exception|crash)",l,re.I) for l in lines),"REQUIRED_TEST_VERDICT_INVALID")
-  need(marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)]==["TLC_GROUND289_STAGE PRECONTAINER","TLC_GROUND289_STAGE BUILD_PAIR","TLC_GROUND289_STAGE PAIR_IDENTIFIED",*[f"TLC_GROUND289_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]],"STAGE_MARKERS_INVALID")
+  need(marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)]==[*SETUP_OK,"TLC_GROUND289_STAGE BUILD_PAIR","TLC_GROUND289_STAGE PAIR_IDENTIFIED",*[f"TLC_GROUND289_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]],"STAGE_MARKERS_INVALID")
   obs={};ids={};power=[];extensions={};final=[]
   for mark in marks:
    if mark in (ISOLATION,PASS) or STAGE.fullmatch(mark):continue
@@ -81,7 +84,7 @@ def main(path,rc):
   print("TLC_GROUND289_CATEGORIES="+",".join(categories or ["unknown"]))
   safe=[m for m in marks if any(p.fullmatch(m) for p in ALLOW)]
   stages=[m for m in safe if STAGE.fullmatch(m)]
-  for m in stages[:7]+[m for m in safe if not STAGE.fullmatch(m)][-24:]:print("TLC_GROUND289_DIAGNOSTIC_ONLY "+m)
+  for m in stages[:10]+[m for m in safe if not STAGE.fullmatch(m)][-24:]:print("TLC_GROUND289_DIAGNOSTIC_ONLY "+m)
   raise SystemExit(3)
 if __name__=="__main__":
  if len(sys.argv)!=3:raise SystemExit(2)
