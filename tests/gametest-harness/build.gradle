@@ -41,7 +41,7 @@ neoForge {
                 if (!(mode in ['wet','dry'])) throw new GradleException('Explicit wet or dry clearance mode required')
                 systemProperty 'tlc.naval294.mode', mode
             }
-            if (providers.gradleProperty('tlcGround289Probe').orNull == 'true' || providers.gradleProperty('tlcGround289ContactProbe').orNull == 'true') jvmArguments.addAll(['-Xms1G','-Xmx3G'])
+            if (providers.gradleProperty('tlcGround289Probe').orNull == 'true' || providers.gradleProperty('tlcGround289ContactProbe').orNull == 'true' || providers.gradleProperty('tlcGround289BalancedProbe').orNull == 'true') jvmArguments.addAll(['-Xms1G','-Xmx3G'])
         }
     }
 }
@@ -49,7 +49,7 @@ neoForge {
 def ground289Probe = providers.gradleProperty('tlcGround289Probe').orNull == 'true'
 if (ground289Probe) {
     // Diagnostic source reviewed in #291; no copy or inclusion in default pack/harness.
-    def exclusive = ['tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+    def exclusive = ['tlcGround289BalancedProbe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
         'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe','tlcGround289ContactProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
@@ -59,7 +59,7 @@ if (ground289Probe) {
 
 def rail290Probe = providers.gradleProperty('tlcRail290Probe').orNull == 'true'
 if (rail290Probe) {
-    def exclusive = ['tlcGround289Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+    def exclusive = ['tlcGround289BalancedProbe','tlcGround289Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
         'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294Probe','tlcNaval294ClearanceProbe','tlcGround289ContactProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
@@ -69,7 +69,7 @@ if (rail290Probe) {
 
 def naval294Probe = providers.gradleProperty('tlcNaval294Probe').orNull == 'true'
 if (naval294Probe) {
-    def exclusive = ['tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+    def exclusive = ['tlcGround289BalancedProbe','tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
         'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcNaval294ClearanceProbe','tlcGround289ContactProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
@@ -78,7 +78,7 @@ if (naval294Probe) {
 }
 def naval294ClearanceProbe = providers.gradleProperty('tlcNaval294ClearanceProbe').orNull == 'true'
 if (naval294ClearanceProbe) {
-    def exclusive = ['tlcNaval294Probe','tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+    def exclusive = ['tlcGround289BalancedProbe','tlcNaval294Probe','tlcGround289Probe','tlcRail290Probe','tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
         'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
         'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe','tlcGround289ContactProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
@@ -87,7 +87,7 @@ if (naval294ClearanceProbe) {
 }
 def ground289ContactProbe = providers.gradleProperty('tlcGround289ContactProbe').orNull == 'true'
 if (ground289ContactProbe) {
-    def exclusive = ['tlcGround289Probe','tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe','tlcTireProbe',
+    def exclusive = ['tlcGround289BalancedProbe','tlcGround289Probe','tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe','tlcTireProbe',
         'tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice','tlcReconstructionProbe','tlcFundingCodecProbe',
         'tlcFundingTransferProbe','tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
     if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
@@ -129,6 +129,15 @@ if (fundingCodecProbe || fundingStorageRuntimeProof || fundingRecoveryRuntimePro
 }
 
 def fixture = layout.buildDirectory.dir('generated/fixture')
+def ground289BalancedProbe=providers.gradleProperty('tlcGround289BalancedProbe').orNull=='true'
+if (ground289BalancedProbe) {
+    def exclusive=['tlcGround289Probe','tlcGround289ContactProbe','tlcRail290Probe','tlcNaval294Probe','tlcNaval294ClearanceProbe',
+        'tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice','tlcReconstructionProbe',
+        'tlcFundingCodecProbe','tlcFundingTransferProbe','tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+    if(exclusive.any {providers.gradleProperty(it).orNull=='true'})throw new GradleException('Balanced ground probe cannot share a source set')
+    sourceSets.main.java.srcDir('src/ground289BalancedProbe/java')
+}
+
 def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.file('generate_fixture.py')
     inputs.property('tireProbe', tireProbe)
@@ -143,6 +152,8 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('naval294Probe', naval294Probe)
     inputs.property('naval294ClearanceProbe', naval294ClearanceProbe)
     if (naval294Probe || naval294ClearanceProbe) inputs.file('../../lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json')
+    inputs.property('ground289BalancedProbe',ground289BalancedProbe)
+    if(ground289BalancedProbe)inputs.file('../../lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt')
     if (ground289Probe || ground289ContactProbe) inputs.file('../../lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt')
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
@@ -152,6 +163,7 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     if (materialObservationProbe) args '--material-observation-probe'
     if (fourPostPractice) args '--four-post-practice'
     if (ground289Probe || ground289ContactProbe) args '--ground289-probe'
+    if (ground289BalancedProbe) args '--ground289-balanced-probe'
     if (rail290Probe) args '--rail290-probe'
     if (naval294Probe) args '--naval294-probe'
     if (naval294ClearanceProbe) args '--naval294-clearance-probe'
