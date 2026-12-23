@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-23 — Qualification ferroviaire, reproduction de release et reprise des diagnostics
+
+- #302 : ZIP de laboratoire 0.1.0 préqualifié reconstruit localement et dans [CI 51301266444](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51301266444), même SHA-256 et 40 468 octets ; sept tests. [Procédure](../lab/playable/releases/REPRODUCE.md).
+- #290 PR #301 compilée ; [run natif 51302172964](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51302172964) : deux wagonnets indépendants, déplacements signés ≥15, arrêt stable, reset mêmes UUID et refus corps étranger. Zéro joueur ; ni train Create, ni aller-retour continu, ni station exacte. [Rapport](../tests/reports/rail290-native-2026-12-23.md).
+- #289 [rapport de l'échec réel](../tests/reports/ground289-native-inconclusive-2026-12-23.md), stage PRECONTAINER ; #303 instrumentation compilée, oracle conservé ; diagnostic ciblé en cours, ne pas promouvoir. #294 #304 : harnais Java compilé, NBT/RLE déterministes, opt-out ; pas de native ni flottabilité.
+- #305 clos à la fusion #306 (21 fiches R&D, trois nouvelles non adoptées, treize tests offline). [Comparaison](design/rd/TRANSFERT-COOPERATION.md), aucun canon ni expérience humaine présumée.
+
 ## 2026-12-23 — Premier laboratoire Create préqualifié
 
 - #284 PR #288 : [rapport et mode d'emploi](../lab/playable/README.md), [descripteur exact de release](../lab/playable/releases/core-0.1.0-prequalification.json). [Vrai levier natif](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918) : -8 RPM, 0, -8 ; reset scoped, clone froid. [Smoke Docker](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105) : pack/états/hub, six panneaux, arrêt/reprise/reset, arrêt propre ; aucun joueur authentifié ni trajet par dalle. ZIP 0.1.0 de premier essai livré au commanditaire, lancement Windows non testé. #284 et #282 ouverts ; #299 README et catalogue 0.1.3 fusionnés, zéro prête selon les critères stricts.
