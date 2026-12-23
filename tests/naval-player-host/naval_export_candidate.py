@@ -22,7 +22,7 @@ def omit_defaults(s):
     return {n:s["files"][n] for n in sorted(names)}
 def omit_index(s,omitted):
     need(omitted==omit_defaults(s))
-    base=g.without_lock(s)
+    base=g.without_lock(s) if g.LOCK in s["files"] else s
     return {"files":{n:v for n,v in base["files"].items() if n not in omitted},"dirs":base["dirs"],"export_hold":[]}
 def approved_index(s,omitted,recreated):
     # recreated mapping must be obtained from a distinct actual native cold
@@ -56,7 +56,7 @@ def manifest_bytes(m):
 def check_archive(path,manifest,world,host,proof,original,omitted,recreated):
     idx=approved_index(original,omitted,recreated)
     need(manifest["world_files"]==idx and manifest["omitted_recreated_defaults"]==omitted,"EXPORT_INDEX")
-    need(g.snapshot(world,True)==original,"EXPORT_SOURCE_CHANGED")
+    need(g.snapshot(world,g.LOCK in original['files'])==original,"EXPORT_SOURCE_CHANGED")
     need(path.resolve()==path and path.is_file() and path.stat().st_nlink==1 and 0<path.stat().st_size<=MAX_ARCHIVE,"EXPORT_SIZE")
     expected={"manifest.json","host/"+HOST,"seed-proof.txt"}|{"world/"+n for n in idx}
     with ZipFile(path) as z:
@@ -69,15 +69,16 @@ def check_archive(path,manifest,world,host,proof,original,omitted,recreated):
             raw=read_member(z,"world/"+n,g.MAX_FILE);total+=len(raw);need(total<=g.CAP and metadata(raw)==meta,"EXPORT_WORLD_HASH")
             fam,active,hold=g.verify_member(n,raw)
             need(fam not in ("lock","private_toml") and hold is None,"EXPORT_WORLD_SCOPE")
-    need(g.snapshot(world,True)==original,"EXPORT_SOURCE_CHANGED")
+    need(g.snapshot(world,g.LOCK in original['files'])==original,"EXPORT_SOURCE_CHANGED")
     with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
-def build_archive(lab,world,host_path,proof,original,omitted,recreated,nonce,ident,source_pins,artifact_pins):
+def build_archive(lab,world,host_path,proof,original,omitted,recreated,nonce,ident,source_pins,artifact_pins,normalization,original_world_hash):
     idx=approved_index(original,omitted,recreated)
     need(re.fullmatch("[a-f0-9]{32}",nonce) is not None and str(uuid.UUID(ident))==ident and uuid.UUID(ident).int!=0,"EXPORT_IDENTITY")
     need(type(proof) is bytes and proof.startswith(f"TLC_NAVAL294_SEED_PROOF_V1\n{nonce}\n{ident}\n".encode("ascii")) and len(proof)<=256,"EXPORT_PROOF")
     host=g.secure_read(host_path,MAX_HOST);validate_host(host)
     manifest={"schema":1,"kind":"checked synthetic candidate, not playable","world_files":idx,"omitted_recreated_defaults":omitted,
       "host":metadata(host),"proof":metadata(proof),"seed_nonce":nonce,"native_uuid":ident,
+      "sable_canonicalization":normalization,"original_world_snapshot_sha256":original_world_hash,
       "minecraft":"1.21.1","neoforge":"21.1.268","source_pins":source_pins,"official_artifact_references":artifact_pins,
       "players":0,"cold_same_uuid":True,"source_unchanged":True,"player_release":False,"native_driving":False,
       "same_path_docker":False}
