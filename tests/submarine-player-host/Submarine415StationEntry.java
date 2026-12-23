@@ -424,19 +424,22 @@ public final class Submarine415StationEntry {
         }
     }
     private static void exactSource(boolean motors){
-        for(Cell c:HULL){if(!motors&&motor(c)){exactAir(c.pos());continue;}need(level.getBlockState(c.pos()).equals(state(c.state)));}
+        for(Cell c:HULL){family=familyOf(state(c.state));operation="source_readback";
+            if(!motors&&motor(c)){operation="motor_absent";exactAir(c.pos());continue;}
+            need(level.getBlockState(c.pos()).equals(state(c.state)));}
     }
     private static void exactFixed(boolean wet){
         for(var e:fixed.entrySet()){
             BlockState s=e.getValue();if(wet&&ladderWet.contains(e.getKey()))s=s.setValue(BlockStateProperties.WATERLOGGED,true);
-            need(level.getBlockState(e.getKey()).equals(s));
+            family=familyOf(s);operation="fixed_readback";need(level.getBlockState(e.getKey()).equals(s));
         }
+        family="sign";operation="sign_readback";
         for(Board b:BOARDS){
             need(level.getBlockEntity(b.pos()) instanceof SignBlockEntity);
             SignBlockEntity sign=(SignBlockEntity)level.getBlockEntity(b.pos());
             for(int i=0;i<4;i++)need(sign.getFrontText().getMessage(i,false).getString().equals(b.lines[i]));
         }
-        exactAir(new BlockPos(4,-31,-28)); // reset remains absent/inert
+        family="none";operation="reset_absent";exactAir(new BlockPos(4,-31,-28));
     }
     private static void installBoard(Board b){
         putFixture(b.pos(),state("minecraft:oak_sign[rotation=0,waterlogged=false]"));
@@ -463,38 +466,56 @@ public final class Submarine415StationEntry {
         Object v=MethodHandles.publicLookup().findVirtual(b.getClass(),method,MethodType.methodType(result)).invoke(b);
         need(v instanceof Number);double n=((Number)v).doubleValue();need(Double.isFinite(n));return n;
     }
+    private static void authorPanelTarget() throws Throwable{
+        family="panel";operation="panel_author_target";
+        var panel=entity(at(ANCHOR,1,2,-2),"create_submarine:command_sub[facing=south]","CommandSubBlockEntity");
+        // Exact Deep Seas 3.4.8 stock defaults target=20, speed mode=1
+        // (.66 preset), autopilot false; pump demand is distinct from preset.
+        // Set only the authored zero-target configuration via native save/read,
+        // before any tick/assembly, never invoke player apply() or fake an actor.
+        need(number(panel,"activeTarget",int.class)==20&&number(panel,"pumpCommand",int.class)==0
+             &&number(panel,"pumpRate",float.class)==(double)0.66f);
+        var tag=panel.saveWithoutMetadata(level.registryAccess());
+        need(tag.getInt("TargetDepth")==20&&tag.getInt("SpeedMode")==1&&!tag.getBoolean("Autopilot"));
+        tag.putInt("TargetDepth",0);
+        panel.loadWithComponents(tag,level.registryAccess());panel.setChanged();
+        need(number(panel,"activeTarget",int.class)==0&&number(panel,"pumpCommand",int.class)==0
+             &&number(panel,"pumpRate",float.class)==(double)0.66f);
+    }
     private static void stopped(BlockPos base,boolean motors) throws Throwable{
         for(int side:new int[]{-1,1}){
             BlockPos pump=at(base,2*side,1,-1),tank=at(base,2*side,1,1),cog=at(base,side,1,-1);
-            BlockEntity p=entity(pump,"create_submarine:pump_controller[facing=south,seized=false]","PumpControllerBlockEntity");
-            BlockEntity t=entity(tank,"create_submarine:ballast_tank[bottom=true,top=true]","BallastTankBlockEntity");
-            need(number(p,"getSpeed",float.class)==0&&number(t,"getClusterTotalAmount",int.class)==0
-                &&number(t,"getClusterTotalCapacity",int.class)>0);
-            need(level.getBlockState(cog).is(state("create:cogwheel[axis=z]").getBlock()));
+            family="pump";operation="pump_be";BlockEntity p=entity(pump,"create_submarine:pump_controller[facing=south,seized=false]","PumpControllerBlockEntity");
+            family="tank";operation="tank_be";BlockEntity t=entity(tank,"create_submarine:ballast_tank[bottom=true,top=true]","BallastTankBlockEntity");
+            family="pump";operation="pump_zero";need(number(p,"getSpeed",float.class)==0);
+            family="tank";operation="tank_zero";need(number(t,"getClusterTotalAmount",int.class)==0);
+            operation="tank_capacity";need(number(t,"getClusterTotalCapacity",int.class)>0);
+            family="cog";operation="cog_zero";need(level.getBlockState(cog).is(state("create:cogwheel[axis=z]").getBlock()));
             need(number(level.getBlockEntity(cog),"getSpeed",float.class)==0);
-            for(BlockPos cl:new BlockPos[]{at(base,side,1,0),at(base,2*side,2,1)}){
+            family="clutch";operation="clutch_powered";for(BlockPos cl:new BlockPos[]{at(base,side,1,0),at(base,2*side,2,1)}){
                 need(level.getBlockState(cl).is(state("create:clutch[axis=z,powered=true]").getBlock())
                      &&level.getBlockState(cl).getValue(BlockStateProperties.POWERED));
                 // The clutch itself may report input-side rotation; inspect, do not infer downstream motion.
                 number(level.getBlockEntity(cl),"getSpeed",float.class);
             }
-            for(BlockPos lever:new BlockPos[]{at(base,side,2,0),at(base,2*side,3,1)}){
+            family="lever";operation="lever_powered";for(BlockPos lever:new BlockPos[]{at(base,side,2,0),at(base,2*side,3,1)}){
                 need(level.getBlockState(lever).is(Blocks.LEVER)&&level.getBlockState(lever).getValue(BlockStateProperties.POWERED));
             }
-            BlockEntity prop=entity(at(base,2*side,2,4),"create_submarine:submarine_propeller[facing=south,reversed=false]","SubmarinePropellerBlockEntity");
+            family="prop";operation="prop_zero";BlockEntity prop=entity(at(base,2*side,2,4),"create_submarine:submarine_propeller[facing=south,reversed=false]","SubmarinePropellerBlockEntity");
             need(number(prop,"getThrust",double.class)==0&&call(prop,"isActive") instanceof Boolean);
-            for(BlockPos cp:new BlockPos[]{at(base,2*side,2,2),at(base,2*side,2,3)})
+            family="gearshift";operation="shaft_zero";for(BlockPos cp:new BlockPos[]{at(base,2*side,2,2),at(base,2*side,2,3)})
                 need(number(level.getBlockEntity(cp),"getSpeed",float.class)==0);
-            if(motors)for(BlockPos mp:new BlockPos[]{at(base,side,1,1),at(base,2*side,2,0)}){
+            family="motor";operation="motor_rpm";if(motors)for(BlockPos mp:new BlockPos[]{at(base,side,1,1),at(base,2*side,2,0)}){
                 need(level.getBlockState(mp).is(state("create:creative_motor[facing=north]").getBlock()));
                 need(Math.abs(number(level.getBlockEntity(mp),"getGeneratedSpeed",float.class))>0
                     &&Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0);
             }
         }
-        var panel=entity(at(base,1,2,-2),"create_submarine:command_sub[facing=south]","CommandSubBlockEntity");
+        family="panel";operation="panel_target";var panel=entity(at(base,1,2,-2),"create_submarine:command_sub[facing=south]","CommandSubBlockEntity");
         // Read only; never use apply(), forged payload, fake actor or target setter.
-        need(number(panel,"activeTarget",int.class)==0&&number(panel,"pumpCommand",int.class)==0
-             &&number(panel,"pumpRate",float.class)==0);
+        need(number(panel,"activeTarget",int.class)==0);
+        operation="panel_command";need(number(panel,"pumpCommand",int.class)==0);
+        operation="panel_rate";need(number(panel,"pumpRate",float.class)==(double)0.66f);
     }
     private static void freshContainer() throws Throwable{
         var lookup=MethodHandles.publicLookup();Class<?> base=Class.forName(SABLE+"api.sublevel.SubLevelContainer");
@@ -583,7 +604,7 @@ public final class Submarine415StationEntry {
             System.out.println("TLC_SUB415_HOST_ARMED tickets=16 players=0");
         }catch(Throwable failure){refuse(failure);}
     }
-    private static void installDry(){
+    private static void installDry() throws Throwable{
         begin("dry_preflight");dryRing();
         for(BlockPos p:fixed.keySet())exactAir(p);for(BlockPos p:water)exactAir(p);
         for(Cell c:HULL)exactAir(c.pos());for(Board b:BOARDS){exactAir(b.pos());exactAir(b.pos().above());}
@@ -593,6 +614,7 @@ public final class Submarine415StationEntry {
         begin("dry_sign_write");for(Board b:BOARDS)installBoard(b);need(completed==4);
         begin("dry_hull_write");for(Cell c:Arrays.stream(HULL).sorted(Comparator.comparingInt(Cell::y)).toList())if(!motor(c))putFixture(c.pos(),state(c.state));need(completed==199);
         begin("dry_hull_shape");verifyHullShape();need(completed==199);
+        begin("dry_panel_setup");authorPanelTarget();
         begin("dry_neighbor_notify");notifyCells(false);need(completed==199);phase=1;elapsed=0;
     }
     private static void tick(ServerTickEvent.Post event){
