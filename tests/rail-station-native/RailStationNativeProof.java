@@ -34,12 +34,14 @@ import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** Public synthetic exact station v0.2, no player, never part of production pack. */
 @Mod("tlc_rail_station_native_proof")
 public final class RailStationNativeProof {
     private static final String P="tlc.qa.railStation290.", WORLD="tlc-rail-station-290", TAG="tlc_rail_lab_cart";
     private static final long SEED=2902026L;
+    private static final int TICKET_RADIUS=2; // FULL 33 - 2 = ENTITY_TICKING 31; no forced random ticks.
     private static final ResourceLocation STORAGE=ResourceLocation.parse("tlc_rail_lab:state");
     private static final TicketType<ChunkPos> T=TicketType.create("tlc_rail_station290_proof",Comparator.comparingLong(ChunkPos::toLong));
     private static final BlockPos LEVER=new BlockPos(200,72,0), START=new BlockPos(201,71,0), OUTSIDE=new BlockPos(198,70,-5);
@@ -58,11 +60,14 @@ public final class RailStationNativeProof {
     private boolean scoped,done,midpoint;
     private long started,phaseStart,lastActiveGameTime;
     private int phase,settle,idle,travel,stable,park;
+    private int lastCartTick=-1,cartPosts,lastCartPosts;
+    private long lastCartPostGameTime=-1;
     private String lastReading;
 
     public RailStationNativeProof(){
         if(Boolean.getBoolean(P+"armed")){
             NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);
+            NeoForge.EVENT_BUS.addListener(this::cartTicked);
         }
     }
     private static void must(boolean c){if(!c)throw new IllegalStateException("rail station guard refused");}
@@ -100,7 +105,7 @@ public final class RailStationNativeProof {
             // Include full halo and one-block query margin; at most 6 exact chunks here.
             for(int x=(197>>4);x<=(227>>4);x++)for(int z=(-6>>4);z<=(6>>4);z++)held.add(new ChunkPos(x,z));
             must(held.size()==6);scoped=true;started=System.nanoTime();phaseStart=level.getGameTime();
-            for(var c:held)level.getChunkSource().addRegionTicket(T,c,1,c,false);
+            for(var c:held)level.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
         }catch(Exception failure){finish(false);}
     }
     private void command(String cmd){
@@ -198,6 +203,21 @@ public final class RailStationNativeProof {
         layout(false);
         System.out.printf("TLC_RAILSTATION290_INSTALL uuid=%s blocks=204 signs=3 halo=1914 outside=1%n",cartId);
     }
+    private void cartTicked(EntityTickEvent.Post e){
+        if(done||!scoped||cartId==null)return;
+        var entity=e.getEntity();
+        if(entity.level()!=level||!cartId.equals(entity.getUUID()))return;
+        // Observe actual completed entity work, never invoke Entity.tick() ourselves.
+        cartPosts++;lastCartPostGameTime=level.getGameTime();
+    }
+    private void observeCartTick(Minecart c){
+        int observed=c.tickCount;
+        if(lastCartTick>=0&&(observed!=lastCartTick+1||cartPosts!=lastCartPosts+1||lastCartPostGameTime!=level.getGameTime())){
+            System.out.printf("TLC_RAILSTATION290_ENTITY_TICK_GAP phase=%d prior=%d actual=%d post_prior=%d post_actual=%d same_game_tick=%d%n",phase,lastCartTick,observed,lastCartPosts,cartPosts,lastCartPostGameTime==level.getGameTime()?1:0);
+            must(false);
+        }
+        must(observed>=0&&cartPosts>=0&&cartPosts<300);lastCartTick=observed;lastCartPosts=cartPosts;
+    }
     private static boolean parked(Minecart c){
         return c.position().distanceToSqr(BERTH)<=0.0225&&c.getDeltaMovement().lengthSqr()<=MAX_IDLE_SPEED_SQUARED;
     }
@@ -259,29 +279,29 @@ public final class RailStationNativeProof {
             if(phase==1){
                 if(level.getGameTime()-phaseStart<3)return;
                 if(cartId==null)capture();
-                var c=cart();onlyCart(c);layout(false);
+                var c=cart();observeCartTick(c);onlyCart(c);layout(false);
                 must(parked(c)&&!leverPowered()&&!startPowered()&&!level.hasNeighborSignal(START));
                 if(++idle>=21){
-                    System.out.printf("TLC_RAILSTATION290_IDLE uuid=%s samples=21 span_ticks=20%n",cartId);
+                    System.out.printf("TLC_RAILSTATION290_IDLE uuid=%s samples=21 span_ticks=20 cart_tick_span=20 cart_post_span=20%n",cartId);
                     toggle(true);
                     System.out.printf("TLC_RAILSTATION290_STIMULUS lever=%d signal=%d rail=%d actor=0%n",leverPowered()?1:0,level.hasNeighborSignal(START)?1:0,startPowered()?1:0);
                     next();
                 }
                 return;
             }
-            var c=cart();onlyCart(c);
+            var c=cart();observeCartTick(c);onlyCart(c);
             if(phase==2){
                 if(travel==0){
                     must(leverPowered()&&startPowered()&&level.hasNeighborSignal(START));
                     System.out.printf("TLC_RAILSTATION290_START_POWERED uuid=%s lever=1 signal=1 rail=1%n",cartId);
                 }
                 layout(true);double d=c.getX()-BERTH.x;
-                lastReading=String.format(Locale.ROOT,"uuid=%s signed=%.5f x=%.5f speed2=%.6f stable=%d lever=%d signal=%d rail=%d",
-                    cartId,d,c.getX(),c.getDeltaMovement().lengthSqr(),stable,leverPowered()?1:0,level.hasNeighborSignal(START)?1:0,startPowered()?1:0);
+                lastReading=String.format(Locale.ROOT,"uuid=%s signed=%.5f x=%.5f speed2=%.6f stable=%d cart_ticks=%d cart_posts=%d lever=%d signal=%d rail=%d",
+                    cartId,d,c.getX(),c.getDeltaMovement().lengthSqr(),stable,c.tickCount,cartPosts,leverPowered()?1:0,level.hasNeighborSignal(START)?1:0,startPowered()?1:0);
                 if(d>=6&&d<=14)midpoint=true;
                 stable=terminal(c)&&d>=15?stable+1:0;
                 if(midpoint&&stable>=21){
-                    System.out.printf(Locale.ROOT,"TLC_RAILSTATION290_TRAVEL uuid=%s signed=%.5f terminal_x=%.5f midpoint=1 stable=21 span_ticks=20 ticks=%d%n",cartId,d,c.getX(),travel+1);
+                    System.out.printf(Locale.ROOT,"TLC_RAILSTATION290_TRAVEL uuid=%s signed=%.5f terminal_x=%.5f midpoint=1 stable=21 span_ticks=20 cart_tick_span=20 cart_post_span=20 ticks=%d%n",cartId,d,c.getX(),travel+1);
                     negativeThenReset(c);return;
                 }
                 must(++travel<180);return;
@@ -290,13 +310,13 @@ public final class RailStationNativeProof {
             layout(false);
             if(++park>=45){
                 release();must(server.saveEverything(true,true,true));IOUtilities.waitUntilIOWorkerComplete();
-                System.out.printf("TLC_RAILSTATION290_PASS uuid=%s park_ticks=45 same_uuid=1 outside=1 players=0 continuous_return=0%n",cartId);
+                System.out.printf("TLC_RAILSTATION290_PASS uuid=%s park_ticks=45 cart_tick_span=44 cart_post_span=44 same_uuid=1 outside=1 players=0 continuous_return=0%n",cartId);
                 finish(true);
             }
         }catch(Exception failure){finish(false);}
     }
     private void release(){
-        for(var c:held)level.getChunkSource().removeRegionTicket(T,c,1,c,false);
+        for(var c:held)level.getChunkSource().removeRegionTicket(T,c,TICKET_RADIUS,c,false);
         held.clear();
     }
     private void finish(boolean success){
