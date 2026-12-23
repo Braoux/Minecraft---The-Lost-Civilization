@@ -1,10 +1,18 @@
 """Offline exact log protocol fixture tests; no game run."""
 import unittest
-from parse_sub415_seed import parse,MARKS,P,MAX_LOG
+from parse_sub415_seed import parse,MARKS,COLD_MARKS,P,MAX_LOG
 def good():
  return [MARKS[0],*[f"[Server thread/INFO] [STDOUT/]: [fr.tlc.playlab.Submarine415StationEntry:1]: {m}" for m in MARKS[1:]],"Stopping server","All dimensions are saved"]
 def run(lines,rc=0):return parse(("\n".join(lines)+"\n").encode(),rc)
 class Tests(unittest.TestCase):
+ def test_cold_protocol(self):
+  raw=("\n".join(COLD_MARKS+["Stopping server","All dimensions are saved"])+"\n").encode()
+  self.assertEqual(parse(raw,0,True),(True,"PASS",5))
+  self.assertFalse(parse(raw,0)[0])
+  self.assertFalse(parse(raw.replace(b"same_uuid=1",b"same_uuid=0"),0,True)[0])
+  self.assertFalse(parse(raw.replace(b"Stopping server",b"no stop"),0,True)[0])
+  self.assertFalse(parse(raw.replace(b"network_nonzero=1",b"network_nonzero=0"),0,True)[0])
+  self.assertFalse(parse(raw+b"Test joined the game\n",0,True)[0])
  def test_good(self):self.assertEqual(run(good()),(True,"PASS",8))
  def test_raw(self):self.assertTrue(run([*MARKS,"Stopping server","All dimensions are saved"])[0])
  def test_duplicate(self):self.assertFalse(run(good()+[MARKS[-1]])[0])
