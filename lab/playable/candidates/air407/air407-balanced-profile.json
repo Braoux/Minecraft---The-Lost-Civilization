@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "ticket": 407,
-  "variant": "rotorcraft-44-balanced-polarity-lift32",
-  "fixture_sha256": "7836e2e769e5d7bce984b96c1bf6c506c2c5a279f2fdfdba7274f3d31f89d23a",
+  "variant": "rotorcraft-44-balanced-pitch-hinged-polarity-lift32",
+  "fixture_sha256": "4c36cee18636d599b473e2c06bc4b8cee74fe3334ab345288aed18bbd9802eb4",
   "prior_geometry_fixture_sha256": "9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52",
   "geometry_blocks": 44,
   "stock_motor_setting": {
@@ -56,5 +56,21 @@
     },
     "source": "Sable 2.0.6 MassData.getCenterOfMass; BlockEntitySubLevelPropellerActor.applyForces uses exact propeller block center. Native input, no pose or force modifications."
   },
-  "previous_runtime": "51413730236: positive lift 0.8733 blocks observed; actual pitch guard failed, no flight qualification."
+  "previous_runtime": "51418577765: no terminal pass, t82 PITCH after t80 deliberate horizontal drive; offset .0307; angular state prior to engagement not observed.",
+  "stock_pitch_hinge": {
+    "axis": "z",
+    "both_vertical_props": true,
+    "native_world_up_min": 0.99,
+    "pre_forward_ticks": [
+      70,
+      80,
+      2
+    ],
+    "consecutive_samples": 3,
+    "max_abs_forward_y": 0.1,
+    "max_angular_speed": 0.2,
+    "horizontal_props_stopped": true,
+    "horizontal_prop_application_height": 1.5,
+    "no_com_y_claim": true
+  }
 }

@@ -51,15 +51,21 @@ jobs:
           assert hashlib.sha256(base).hexdigest()=='9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52'
           old=json.loads(base)['blocks'];new=json.loads(variant)['blocks']
           assert len(old)==len(new)==44
-          changed=0
+          changed=0;hinges=set()
           for a,b in zip(old,new):
            expected=dict(a)
            if abs(a['x'])>=2:
             expected['z']-=1;changed+=1
+           if (a['x'],a['y'],a['z']) in ((-1,3,0),(1,3,0)):
+            assert a['state']=='aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]'
+            expected['state']='aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]'
+            hinges.add((a['x'],a['y'],a['z']))
            assert b==expected
+          assert hinges=={(-1,3,0),(1,3,0)}
           assert changed==20 and hashlib.sha256(variant).hexdigest()==profile['fixture_sha256']
           assert profile['stock_motor_setting']['vertical']==[32,32] and profile['stock_motor_setting']['horizontal']==[16,16]
-          print('Pinned aircraft runner and exact 20 outboard cells moved only z-1; no Gradle or Minecraft.')
+          assert 'refs/heads/ci/407-air-native-pitch-hinge-once-20261223' in runner and 'refs/heads/ci/407-air-native-pitch-hinge-once-20261223' in owned
+          print('Pinned aircraft runner: exact 20 outboard cells moved only z-1; two stock lift hinge axes x to z; no Gradle or Minecraft.')
           PY
           python3 -B tests/gametest-harness/test_air407_result.py
           python3 -B tests/gametest-harness/test_air407_owned.py

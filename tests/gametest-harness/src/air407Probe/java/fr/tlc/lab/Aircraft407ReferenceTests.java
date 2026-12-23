@@ -77,8 +77,8 @@ public final class Aircraft407ReferenceTests {
         new Cell(-1, 2, 0, "create:clutch[axis=y,powered=true]"),
         new Cell(0, 2, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
         new Cell(1, 2, 0, "create:clutch[axis=y,powered=true]"),
-        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]"),
-        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]")
+        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]"),
+        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]")
     };
     private static final BlockPos LIFT=new BlockPos(0,2,0), LEFT=new BlockPos(-2,1,0), RIGHT=new BlockPos(2,1,0);
     private static final BlockPos[] LIFT_PROPS={new BlockPos(-1,3,0),new BlockPos(1,3,0)};
@@ -132,6 +132,7 @@ public final class Aircraft407ReferenceTests {
             case "nonfinite pose" -> "POSE_VALUE";
             case "finite lab lane exceeded" -> "CENTER_LANE";
             case "fixture tipped beyond diagnostic bound" -> "PITCH";
+            case "lift-only stable dwell refused" -> "PRE_FORWARD_PITCH";
             case "native COM or force-line balance refused" -> "MASS_BALANCE";
             case "unexpected external entity" -> "ENTITY";
             case "native control state differs from requested channel" -> "CONTROL";
@@ -409,7 +410,7 @@ public final class Aircraft407ReferenceTests {
     }
     // Exact pinned Sable point-force origin = atCenterOf(prop.getBlockPos()).
     // MassTracker.build uses native plot voxel positions + custom block COM; no pose mutation.
-    private record Balance(double mass,double dx,double dz,double offset,double minUp){}
+    private record Balance(double mass,double dx,double dz,double offset,double minUp,double cy){}
     private static double axis(Object v,String n)throws Throwable{
         Class<?> c=Class.forName("org.joml.Vector3dc");
         return (double)MethodHandles.publicLookup().findVirtual(c,n,MethodType.methodType(double.class)).invoke(v);
@@ -442,11 +443,49 @@ public final class Aircraft407ReferenceTests {
             }
             double dx=x/total-cx,dz=z/total-cz,offset=Math.hypot(dx,dz);
             must(h,Double.isFinite(offset),"native COM or force-line balance refused");
-            return new Balance(mass,dx,dz,offset,minUp);
+            return new Balance(mass,dx,dz,offset,minUp,cy);
         }catch(Throwable failure){
             if(failure instanceof VirtualMachineError v)throw v;if(failure instanceof ThreadDeath d)throw d;
             if(failure instanceof RuntimeException x)throw x;
             throw new IllegalStateException("Pinned COM ABI refused",failure);
+        }
+    }
+    private static Vec3 angularVelocity(Rig r)throws Throwable{
+        Class<?> type=Class.forName(SABLE+"api.physics.handle.RigidBodyHandle"),v=Class.forName("org.joml.Vector3d");
+        Object handle=type.getMethod("of",Class.forName(SABLE+"sublevel.ServerSubLevel")).invoke(null,r.body);
+        if(handle==null||!Boolean.TRUE.equals(type.getMethod("isValid").invoke(handle)))throw new IllegalStateException("native angular handle refused");
+        return vector(type.getMethod("getAngularVelocity",v).invoke(handle,v.getConstructor().newInstance()));
+    }
+    private static double worldLiftUp(GameTestHelper h,Rig r)throws Throwable{
+        // Actual stock smart-prop local hinge direction, transformed to world.
+        // Never command a hinge angle or transform the rigid body.
+        Class<?> poseType=Class.forName(SABLE+"companion.math.Pose3dc");
+        MethodHandle transform=MethodHandles.publicLookup().findVirtual(poseType,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
+        Object pose=call(r.body,"logicalPose");Vec3 zero=(Vec3)transform.invoke(pose,Vec3.ZERO);
+        Class<?> type=Class.forName("dev.eriksonn.aeronautics.content.blocks.propeller.small.smart_propeller.SmartPropellerBlockEntity");
+        var getter=MethodHandles.publicLookup().findGetter(type,"thrustDir",Class.forName("org.joml.Vector3d"));
+        double minUp=1;
+        for(int i=0;i<2;i++){
+            Object v=getter.invoke(prop(h,r,LIFT_PROPS[i],true));
+            Vec3 local=vector(v);must(h,Double.isFinite(local.length())&&Math.abs(local.length()-1)<.01,"lift-only stable dwell refused");
+            Vec3 world=((Vec3)transform.invoke(pose,local)).subtract(zero);
+            must(h,Double.isFinite(world.y)&&Math.abs(world.length()-1)<.01,"lift-only stable dwell refused");
+            minUp=Math.min(minUp,world.y);
+        }
+        return minUp;
+    }
+    private static boolean preForwardStable(GameTestHelper h,Rig r,Sample q){
+        try{
+            horizontalState(h,r,false,false);
+            if(lever(h,r,LIFT))return false;
+            force(h,r,0,true);force(h,r,1,true);
+            Vec3 w=angularVelocity(r);
+            double liftUp=worldLiftUp(h,r);
+            return Double.isFinite(w.length())&&Math.abs(q.forward.y)<=.10&&w.length()<=.20&&liftUp>=.99;
+        }catch(Throwable failure){
+            if(failure instanceof VirtualMachineError v)throw v;if(failure instanceof ThreadDeath d)throw d;
+            if(failure instanceof RuntimeException x)throw x;
+            throw new IllegalStateException("native dwell witness refused",failure);
         }
     }
     private static void verifyBalance(GameTestHelper h,Rig r,boolean active){
@@ -497,9 +536,9 @@ public final class Aircraft407ReferenceTests {
     private static String witness(GameTestHelper h,Rig r,Sample baseline,int tick,RuntimeException f){
         String gate=f instanceof FlightGate g?g.gate:"ABI_OR_OTHER";
         String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone(),scaled=mr.clone(),airflow=mr.clone(),pressure=mr.clone();
-        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA";
+        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA",comY="NA",pitchY="NA",angularX="NA",angularY="NA",angularZ="NA",horizontalMoment="NA";
         if(sameDiagnosticBody(r)){
-            try{Balance b=nativeBalance(h,r,false);mass=bounded(b.mass);comDx=bounded(b.dx);comDz=bounded(b.dz);comOffset=bounded(b.offset);}catch(RuntimeException refused){}
+            try{Balance b=nativeBalance(h,r,false);mass=bounded(b.mass);comDx=bounded(b.dx);comDz=bounded(b.dz);comOffset=bounded(b.offset);comY=bounded(b.cy);}catch(RuntimeException refused){}
             try{
                 int leverMask=0,clutchMask=0;
                 BlockPos[] levers={LIFT,LEFT,RIGHT},clutches={new BlockPos(-1,2,0),new BlockPos(1,2,0),new BlockPos(-3,1,0),new BlockPos(3,1,0)};
@@ -514,6 +553,9 @@ public final class Aircraft407ReferenceTests {
                 try{Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
                     pr[i]=bounded(abiNumber(p,"getSpeed",float.class));th[i]=bounded(abiNumber(p,"getThrust",double.class));scaled[i]=bounded(propScalar(p,"getScaledThrust"));airflow[i]=bounded(propScalar(p,"getAirflowScaling"));pressure[i]=bounded(propScalar(p,"getCurrentAirPressure"));}catch(RuntimeException ignored){}
             }
+            try{Vec3 w=angularVelocity(r);angularX=bounded(w.x);angularY=bounded(w.y);angularZ=bounded(w.z);}catch(Throwable x){
+                if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;
+            }
             try{
                 Object pose=call(r.body,"logicalPose");Vec3 pos=vector(call(pose,"position"));
                 if(baseline!=null){dy=bounded(pos.y-baseline.pos.y);dxz=bounded(dist(pos,baseline.pos));}
@@ -521,6 +563,12 @@ public final class Aircraft407ReferenceTests {
                 MethodHandle t=MethodHandles.publicLookup().findVirtual(iface,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
                 Vec3 zero=(Vec3)t.invoke(pose,Vec3.ZERO);
                 up=bounded(((Vec3)t.invoke(pose,new Vec3(0,1,0))).subtract(zero).normalize().y);
+                pitchY=bounded(((Vec3)t.invoke(pose,new Vec3(0,0,-1))).subtract(zero).normalize().y);
+                if(!comY.equals("NA")&&!scaled[2].equals("NA")&&!scaled[3].equals("NA")){
+                    Balance b=nativeBalance(h,r,false);
+                    // North force Fz=-scaled, signed local X moment = (y-cy)*Fz.
+                    horizontalMoment=bounded(-(1.5-b.cy)*(Double.parseDouble(scaled[2])+Double.parseDouble(scaled[3])));
+                }
                 double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
                 for(Cell c:CELLS){
                     BlockPos p=r.center.offset(c.x,c.y,c.z);
@@ -533,7 +581,7 @@ public final class Aircraft407ReferenceTests {
             }catch(Throwable f2){if(f2 instanceof VirtualMachineError v)throw v;if(f2 instanceof ThreadDeath d)throw d;}
         }
         return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
-            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset;
+            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment;
     }
     @GameTest(template="air407_reference_pad",timeoutTicks=280)
     public static void air407NativeControls(GameTestHelper h){
@@ -545,7 +593,7 @@ public final class Aircraft407ReferenceTests {
         }
         final Sample[] baseline={null}, forwardStart={null}, turnStart={null}, reverseStart={null}, stopStart={null};
         final double[] turn={0};
-        final int[] liftPulses={0};
+        final int[] liftPulses={0}, stableDwell={0};
         for(int t=20;t<=260;t+=2){
             final int tick=t;
             h.runAtTickTime(tick,()->{
@@ -560,8 +608,18 @@ public final class Aircraft407ReferenceTests {
                 // and all controls are stopped by the failure cleanup.
                 if(tick>40&&tick<=60)must(h,q.pos.y-baseline[0].pos.y<=3,"early lift overshoot");
                 if(tick==60){assertDrive(h,r,true,false,false);verifyBalance(h,r,true);printForce(h,r,true);}
+                // Six lift-only observations t70..80. Horizontal controls stay
+                // stopped; require the LAST three consecutive two-tick samples
+                // genuinely stable before engaging either stock horizontal clutch.
+                if(tick>=70&&tick<=80){
+                    boolean stable=preForwardStable(h,r,q)&&q.pos.y-baseline[0].pos.y>=.5;
+                    stableDwell[0]=stable?stableDwell[0]+1:0;
+                }
                 if(tick==80){
                     must(h,q.pos.y-baseline[0].pos.y>=0.5,"actual takeoff not observed");
+                    must(h,stableDwell[0]>=3,"lift-only stable dwell refused");
+                    Balance b=nativeBalance(h,r,false);
+                    System.out.println("TLC_AIR407_PREFORWARD_DWELL samples="+stableDwell[0]+" com_y="+bounded(b.cy)+" horizontal_arm_y="+bounded(1.5-b.cy));
                     forwardStart[0]=q;setStopped(h,r,LEFT,false);setStopped(h,r,RIGHT,false);
                     System.out.println("TLC_AIR407_TAKEOFF");
                 }

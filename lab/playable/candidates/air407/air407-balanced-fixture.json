@@ -304,14 +304,14 @@
       "x": -1,
       "y": 3,
       "z": 0,
-      "state": "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]",
+      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
       "role": "vertical lift candidate"
     },
     {
       "x": 1,
       "y": 3,
       "z": 0,
-      "state": "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]",
+      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
       "role": "vertical lift candidate"
     }
   ],
