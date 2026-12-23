@@ -1,0 +1,161 @@
+name: 289 exact ground station seed and cold one-shot
+on:
+  push:
+    branches: ['ci/289-ground-delivery-once-20261223']
+    paths: ['.github/workflows/ground289-delivery-oneshot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tlc-289-ground-delivery-20261223
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SEALED: 'yes'
+      DEADLINE_UTC: '2026-12-23T19:00:00+00:00'
+      PIN: ac35eb66c51c6ebf98d3a781d085cdf60d202a67
+      RUNNER_SHA256: 4170616ba8365fe2cfaed5e42de81b18963c33d3223ae1bcac108638dc284da0
+      WRAPPER: .github/workflows/ground289-delivery-oneshot.yml
+      RUNNER: tests/ground-player-host/seed_archive.py
+      INPUT: tests/ground-player-host/prepare_native_input.py
+      INPUT_SHA256: c8ab5aa2678a7c345d11c6de0c746e581545392713e58bd1349a9efb5fafdfcb
+      TEST: tests/ground-player-host/test_seed_archive.py
+      TEST_SHA256: ef499add90078d16f03220788a5b4de284cad0d178b98403a07a003e2d4774ca
+      INPUT_TEST: tests/ground-player-host/test_prepare_native_input.py
+      INPUT_TEST_SHA256: 50422f8cfb49b770a06d6284f1d3f2425dfc9ab811b345553429092495373155
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timezone
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/289-ground-delivery-once-20261223','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(e.get('SEALED')=='yes')
+          deadline=datetime.fromisoformat(e['DEADLINE_UTC'])
+          from datetime import timedelta
+          need(deadline.utcoffset()==timedelta(0) and timedelta(0)<deadline-datetime.now(timezone.utc)<=timedelta(hours=1))
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN'])
+               and all(re.fullmatch('[a-f0-9]{64}',e[k]) for k in ('RUNNER_SHA256','INPUT_SHA256','TEST_SHA256','INPUT_TEST_SHA256')))
+          sha=e.get('GITHUB_SHA','')
+          need(re.fullmatch('[a-f0-9]{40}',sha) and sha!=e['PIN'])
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f:raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==sha
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('repository',{}).get('id')==1505696439
+               and p.get('sender',{}).get('login')=='Braoux' and p.get('sender',{}).get('id')==41698399
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          commits=p.get('commits')
+          need(isinstance(commits,list) and len(commits)==1)
+          expected=(sha,'ci(#289): arm exact ground station seed and cold once')
+          need(all((c.get('id'),c.get('message'))==expected for c in (p.get('head_commit',{}),commits[0])))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove exact source and prepare pinned native inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git log -1 --format=%B HEAD)" = 'ci(#289): arm exact ground station seed and cold once'
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' "$RUNNER_SHA256" "$RUNNER" | sha256sum --strict -c
+          printf '%s  %s\n' "$INPUT_SHA256" "$INPUT" "$TEST_SHA256" "$TEST" "$INPUT_TEST_SHA256" "$INPUT_TEST" | sha256sum --strict -c
+          python3 -B "$TEST"
+          python3 -B "$INPUT_TEST"
+          test -n "$JAVA_HOME_21_X64"
+          python3 -B -c 'from datetime import datetime, timezone; import os,sys; sys.exit(not (os.environ["SEALED"]=="yes" and datetime.now(timezone.utc)<datetime.fromisoformat(os.environ["DEADLINE_UTC"])))'
+          TLC_GROUND_NATIVE_INPUT_ARMED=yes python3 -B "$INPUT"
+      - name: Execute reviewed isolated seed and cold import
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B - <<'PY'
+          import hashlib,json,os,re,subprocess,sys
+          from pathlib import Path
+          from datetime import datetime,timezone
+          e=dict(os.environ)
+          def need(v):
+              if not v:sys.exit('REFUSED: delivery input handoff')
+          need(e.get('SEALED')=='yes' and datetime.now(timezone.utc)<datetime.fromisoformat(e['DEADLINE_UTC']))
+          runner=Path(e['RUNNER']);need(runner.is_file() and hashlib.sha256(runner.read_bytes()).hexdigest()==e['RUNNER_SHA256'])
+          src=Path(e['RUNNER_TEMP']).resolve()/'tlc-ground-delivery-input'
+          p=src/'native-input-pins.json'
+          need(p.is_file() and p.resolve()==p and p.stat().st_size<=1024)
+          pins=json.loads(p.read_bytes())
+          names={'TLC_GROUND_LIBRARIES_SHA256':'libraries-pin.json','TLC_GROUND_PREPARE_SHA256':'tlc-ground-prepare.jar','TLC_GROUND_COLD_SHA256':'tlc-ground-cold.jar'}
+          need(set(pins)==set(names))
+          for k,n in names.items():
+              h=pins[k];f=src/n
+              need(isinstance(h,str) and re.fullmatch('[a-f0-9]{64}',h) and f.is_file() and f.resolve()==f and f.stat().st_size<=64<<20)
+              need(hashlib.sha256(f.read_bytes()).hexdigest()==h)
+          e.update(pins,TLC_GROUND_DELIVERY_ARMED='yes')
+          rc=subprocess.run([sys.executable,'-B',str(runner)],env=e,stdin=subprocess.DEVNULL).returncode
+          need(rc==0)
+          PY
+      - name: Check candidate archive only after true cold receipt
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,importlib.util,json,os,re,sys,tarfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP']).resolve()/'tlc-ground-delivery'
+          receipt=root/'cold-qualified.json';archive=root/'candidate-world.tar.gz'
+          def need(v):
+              if not v:sys.exit('REFUSED: no publishable candidate')
+          need(receipt.is_file() and receipt.resolve()==receipt and receipt.stat().st_size<2048)
+          d=json.loads(receipt.read_bytes())
+          need(set(d)=={'artifact_sha256','world_files','native_body','same_uuid','players','author_in_archive','playable'})
+          need(d['same_uuid'] is True and d['author_in_archive'] is False and d['playable'] is False and d['native_body']==1 and d['players']==0)
+          need(type(d['world_files']) is int and 0<d['world_files']<=10000)
+          need(archive.is_file() and archive.resolve()==archive and 0<archive.stat().st_size<=2<<30 and re.fullmatch('[a-f0-9]{64}',d['artifact_sha256']))
+          with archive.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          need(actual==d['artifact_sha256'])
+          runner=Path(os.environ['RUNNER'])
+          need(hashlib.sha256(runner.read_bytes()).hexdigest()==os.environ['RUNNER_SHA256'])
+          spec=importlib.util.spec_from_file_location('checked',runner)
+          mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+          seen=set();total=0
+          with tarfile.open(archive,'r:gz') as tar:
+              for m in tar:
+                  need(m.isreg() and m.name.casefold() not in seen and len(seen)<10000)
+                  need(len(m.name)<=300 and re.fullmatch(r'[A-Za-z0-9_./+!\-]+',m.name) and not any(x in ('.','..','') for x in m.name.split('/')))
+                  need(m.name not in mod.OMIT)
+                  mod.world_path(m.name,False)
+                  seen.add(m.name.casefold());total+=m.size
+                  need(0<=m.size<=2<<30 and total<=2<<30)
+          need(len(seen)==d['world_files'] and 'level.dat' in seen)
+          with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as output:output.write('approved=yes\n')
+          print('TLC_GROUND_CHECKED_ARCHIVE sha256='+actual+' player=0 playable=0')
+          PY
+      - name: Preserve only checked synthetic world and aggregate receipt
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ground289-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/tlc-ground-delivery/candidate-world.tar.gz
+            ${{ runner.temp }}/tlc-ground-delivery/cold-qualified.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
