@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Laboratoire jouable sans spoilers
+
+- #282 : directive de laboratoire préconfiguré, #284 premier hub et station Create, #285 [catalogue](../lab/playable/CATALOG.md) machine-readable 18 stations (11 expérimentales, 7 indisponibles, 0 prêtes). Preuves de mécanique séparées des preuves du banc ; identités exactes station/profil/fixture/release et commit+SHA-256 liés au smoke/reset et essai réel. 28 tests locaux, revue indépendante GO au périmètre déclaration. Aucune station ni session humaine promotionnée. Protocole groupé préparé, commande technique répétitive non demandée au joueur.
+
 ## 2026-12-23 — Catalogue et préparation matérielle
 
 - #276 : [catalogue](design/campaign-author-index-v01.md) privé épinglé, 87 éléments, 13 lots et 75 exigences non vérifiées ; revue indépendante et archive contrôlée. #279 : [préparation v0.2](design/campaign-material-assets-v02.md), 3 structures NBT exactes hors ligne, 55 blocs et 1 548 gardes, 29 cas de recette et 24 mutations NBT refusées, deux compilations/relecture indépendante. Aucun actif accepté intégralement, pose, monde, trajet ou joueur. Reste adaptateur privé borné et preuve native.
