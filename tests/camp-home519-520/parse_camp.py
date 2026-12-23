@@ -3,11 +3,14 @@ import re
 MAX_LOG=8<<20
 P="TLC_CAMP_"
 MARKS={
- "seed":[P+"NAMESPACE_LOOPBACK_ONLY",P+"SEED_CHECKED blocks=307 guards=3136 containers=4 untamed_animals=2 players=0"],
- "cold":[P+"NAMESPACE_LOOPBACK_ONLY",P+"COLD_CHECKED same_uuids=2 untamed_animals=2 players=0"]}
+ "seed":[P+"NAMESPACE_LOOPBACK_ONLY",P+"CLOSED_PROFILE mode=seed configured=1 effective=not_tested actors=0",P+"SEED_CHECKED blocks=307 guards=3136 containers=4 untamed_animals=2 players=0"],
+ "cold":[P+"NAMESPACE_LOOPBACK_ONLY",P+"CLOSED_PROFILE mode=cold configured=1 effective=not_tested actors=0",P+"COLD_CHECKED same_uuids=2 untamed_animals=2 players=0"]}
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_CAMP_[A-Za-z0-9_= -]+)$")
 PLAYER=re.compile(r"joined the game|logged in with entity id",re.I)
 STOP=re.compile(r"\bStopping server\b");SAVE=re.compile(r"\bAll dimensions are saved\b")
+STAGES={"AUTH_CONFIG","ROOT","SEAL","SERVER_SCOPE","LEVEL_SCOPE","RECIPE","SEED_PREFLIGHT","JOURNAL","RULES","INSTALL","COLD_VERIFY","PLAYER_OPEN","TICK_SCOPE","ACTOR_INTERFERENCE","SETTLE_VERIFY","READY_MARKER","SHUTDOWN"}
+FIXTURE={"NONE","PRECHECK_ENTITY","PRECHECK_BLOCK","WRITE","SHAPE","BLOCKS","STOCK","SPAWN","ANIMAL","VERIFY_BLOCKS","VERIFY_STOCK","VERIFY_ANIMALS"}
+REFUSAL=re.compile(r"TLC_CAMP_HOST_REFUSED stage=([A-Z_]+) fixture=([A-Z_]+)")
 def parse(raw,rc,mode):
     if mode not in MARKS:return False,"MODE",0
     expected=MARKS[mode]
@@ -26,7 +29,9 @@ def parse(raw,rc,mode):
     for a,b in zip(seen,expected):
         if a!=b:break
         count+=1
-    if len(seen)==count+1 and seen[-1]==P+"HOST_REFUSED":return False,"HOST_REFUSED",count
+    if len(seen)==count+1:
+        m=REFUSAL.fullmatch(seen[-1])
+        if m and m[1] in STAGES and m[2] in FIXTURE:return False,"HOST_REFUSED_"+m[1]+"_"+m[2],count
     if rc!=0:return False,"NATIVE_EXIT",count
     if seen!=expected:return False,"STAGE_SEQUENCE",count
     stop=[i for i in range(indices[-1]+1,len(lines)) if STOP.search(lines[i])]

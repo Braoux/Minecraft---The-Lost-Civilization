@@ -15,12 +15,17 @@ class Guards(unittest.TestCase):
    self.assertIn(s,H)
   self.assertIn('validateAnimal((TamableAnimal)inside.get(0),e.getValue(),pen).equals(ids.get(index++))',F)
  def test_scope_and_actor(self):
-  for s in ('root.isAbsolute()&&root.normalize().equals(root)','p instanceof FakePlayer','p.connection.isAcceptingMessages()','ps.isWhiteListed(p.getGameProfile())','!s.enforceSecureProfile()','p.serverLevel()==active','need(scoped(l));'):
+  for s in ('root.isAbsolute()&&root.normalize().equals(root)','p instanceof FakePlayer','p.connection.isAcceptingMessages()','ps.isWhiteListed(p.getGameProfile())','(!MODE.equals("player")||s.enforceSecureProfile())','p.serverLevel()==active','need(scoped(l));'):
    self.assertIn(s,H)
   self.assertEqual(H.count('"unix:nlink"'),2)
  def test_native_animals_stock(self):
   for s in ('EntityType.WOLF','EntityType.CAT','a.setPersistenceRequired()','l.noCollision(a)&&l.addFreshEntity(a)','!a.isTame()&&a.getOwnerUUID()==null','a.isPersistenceRequired()','!a.isBaby()','ItemStack.matches(box.getItem(i),expected)'):
    self.assertIn(s,F)
+ def test_closed_config_and_no_actor(self):
+  self.assertIn('p.onlineMode&&p.enforceSecureProfile&&(!MODE.equals("player")||s.enforceSecureProfile())',H)
+  self.assertIn('"127.0.0.1".equals(s.getLocalIp())',H)
+  self.assertIn('effective=not_tested actors=0',H)
+  self.assertIn('stage=Stage.ACTOR_INTERFERENCE;refusal();active=null;l.getServer().halt(false);',H)
  def test_terminal(self):
   self.assertIn('active=null;s.halt(false);',H)
   self.assertIn('l.getSharedSpawnPos().equals(xyz(4,1,4))',F)

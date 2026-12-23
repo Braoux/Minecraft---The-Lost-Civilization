@@ -23,6 +23,9 @@ import net.minecraft.world.phys.AABB;
 final class CampFixture {
     static final int Y=-60;
     static final String RECIPE="b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717";
+    enum Phase { NONE, PRECHECK_ENTITY, PRECHECK_BLOCK, WRITE, SHAPE, BLOCKS, STOCK, SPAWN, ANIMAL, VERIFY_BLOCKS, VERIFY_STOCK, VERIFY_ANIMALS }
+    private Phase phase=Phase.NONE;
+    Phase phase(){return phase;}
     private final Map<BlockPos,BlockState> before=new LinkedHashMap<>(), writes=new LinkedHashMap<>();
     private final Map<BlockPos,Map<Integer,ItemStack>> stock=new LinkedHashMap<>();
     private final Map<BlockPos,Integer> stockSize=new LinkedHashMap<>();
@@ -82,7 +85,8 @@ final class CampFixture {
     }
     void preflight(ServerLevel l){
         need(l.getServer().isSameThread()&&l.getServer().getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
-        need(entities(l,whole()).isEmpty());
+        phase=Phase.PRECHECK_ENTITY;need(entities(l,whole()).isEmpty());
+        phase=Phase.PRECHECK_BLOCK;
         for(var e:before.entrySet()){
             BlockPos p=e.getKey();need(current(l,p).equals(e.getValue())&&l.getBlockEntity(p)==null);
         }
@@ -120,26 +124,27 @@ final class CampFixture {
         preflight(l);
         // Place exact two-part beds/walls as a whole; after all cells exist, prove
         // neighbor shape compatibility and notify the vanilla neighborhood.
-        for(var e:writes.entrySet())need(l.setBlock(e.getKey(),e.getValue(),Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));
-        for(var e:writes.entrySet()){
+        phase=Phase.WRITE;for(var e:writes.entrySet())need(l.setBlock(e.getKey(),e.getValue(),Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));
+        phase=Phase.SHAPE;for(var e:writes.entrySet()){
             need(Block.updateFromNeighbourShapes(e.getValue(),l,e.getKey()).equals(e.getValue()));
             l.updateNeighborsAt(e.getKey(),e.getValue().getBlock());
         }
-        blocks(l);items(l,true);List<UUID> ids=new ArrayList<>();
+        phase=Phase.BLOCKS;blocks(l);phase=Phase.STOCK;items(l,true);List<UUID> ids=new ArrayList<>();
+        phase=Phase.ANIMAL;
         for(var e:animals.entrySet()){
             BlockPos p=e.getKey();TamableAnimal a=e.getValue().create(l);need(a!=null);
             a.moveTo(p.getX()+0.5,p.getY(),p.getZ()+0.5,0,0);
             a.setPersistenceRequired();need(l.noCollision(a)&&l.addFreshEntity(a));
             ids.add(validateAnimal(a,e.getValue(),pen(p)));
         }
-        l.setDefaultSpawnPos(xyz(4,1,4),0);
+        phase=Phase.SPAWN;l.setDefaultSpawnPos(xyz(4,1,4),0);
         need(l.getSharedSpawnPos().equals(xyz(4,1,4)));
         verify(l,ids);return List.copyOf(ids);
     }
     void verify(ServerLevel l,List<UUID> ids){
         need(l.getServer().isSameThread()&&l.getServer().getPlayerList().getPlayers().isEmpty()&&l.players().isEmpty()&&l.getForcedChunks().isEmpty());
-        need(ids.size()==2&&!ids.get(0).equals(ids.get(1))&&l.getSharedSpawnPos().equals(xyz(4,1,4)));blocks(l);items(l,false);
-        List<Entity> present=entities(l,whole());need(present.size()==2);
+        phase=Phase.VERIFY_BLOCKS;need(ids.size()==2&&!ids.get(0).equals(ids.get(1))&&l.getSharedSpawnPos().equals(xyz(4,1,4)));blocks(l);phase=Phase.VERIFY_STOCK;items(l,false);
+        phase=Phase.VERIFY_ANIMALS;List<Entity> present=entities(l,whole());need(present.size()==2);
         int index=0;
         for(var e:animals.entrySet()){
             AABB pen=pen(e.getKey());List<Entity> inside=entities(l,pen);
