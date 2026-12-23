@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Synthetic #264 one-shot runner. Never invoke outside the approved hosted wrapper."""
+import hashlib, json, os, re, resource, secrets, shutil, signal, stat, tomllib, subprocess, sys, time
+from pathlib import Path
+from urllib.parse import urlparse
+import urllib.request
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+B=Path(__file__).resolve().parent
+S=B.parent.parent
+J=B/'SpaceRuntimeProof.java'
+PINS=[["create-1.21.1-6.0.10.jar","create","6.0.10",19123767,"0e97e49837bed766e6f28a4c95b04885d6acc353","11cc8fc049d2f67f6548c7abfada6b82a3adb5c7ca410a742de04bbca76e03862c518721b88d806f6e6d768a4d68531fdb903a85859b25d1484d550cc7bafd4b","https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar"],["sable-neoforge-1.21.1-2.0.6.jar","sable","2.0.6",12986135,"cf46f7e8c1511f170abcdbee739944f0540549bf","76d293ce751a01cb9c095a3659b0a41e03e005480bc9d76dfdc73ec7c2eabf7923740c7b077921d42616673c496cd5143569f2085ddcebe174fd91d81e2a04b8","https://cdn.modrinth.com/data/T9PomCSv/versions/fg9dTRz9/sable-neoforge-1.21.1-2.0.6.jar"],["create-aeronautics-bundled-1.21.1-1.3.3.jar","aeronautics_bundled","1.3.3",33133981,"fc2757dad6ac888fc7624865d8ad2d2e02fad8f3","e28026fd6447b997f2c9b81c1d939094cf26c5c8572c6194b65282106f17257729efaecec670d0f2c84c6d7b2160102b08abb4e5822cf0fc01a4f4c74e5640a8","https://cdn.modrinth.com/data/oWaK0Q19/versions/demX2roU/create-aeronautics-bundled-1.21.1-1.3.3.jar"],["create_aeronauten-0.2.0-alpha6c.jar","create_aeronauten","0.2.0-alpha6c",1747448,"8e952a68148ca9cfeb3d8baf0fd8e7742af1dada","49a0828e5c1fb95940f8e2f71ebe8f3927c37dae306388c91d2973c464b973c7b9c7cb8f05a9588f257a31ae41bc0e8a0d2be9a67b3dfd1fc1703c7347a303fa","https://cdn.modrinth.com/data/CUxOFv8t/versions/PJMYWmPj/create_aeronauten-0.2.0-alpha6c.jar"],["dimensional_sable-1.1.0.jar","dimensional_sable","1.1.0",32240,"81024809175b3745d8c0dea5cb95c7b78b0a6a9e","3d9fa7e5eda317bcc42c51235dcdde3b58451bba117d1169cafedf69ee6a65f32f1e0b9ec65f8dbbe4f2a6a7eefb6d803b5098fdc170eb55f6c978a977067657","https://cdn.modrinth.com/data/Iq9c4mLa/versions/qU6WVBqC/dimensional_sable-1.1.0.jar"]]
+INSTALLER='https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-installer.jar'
+INSTALLER_HASH='6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff'
+WORLD='tlc-space-264-fixture'
+ARGS=Path('libraries/net/neoforged/neoforge/21.1.268/unix_args.txt')
+NS=r'''set -euo pipefail
+mount --make-rprivate /
+# Parent workspace remains mode 0700; only new jail mountpoint paths need traversal.
+umask 022
+ip link set lo up
+test "$(ip -o link show | wc -l)" -eq 1
+test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
+test -z "$(ip -o -4 route show default)"
+test -z "$(ip -o -6 route show default)"
+# $1/$2 are a dedicated unused host numeric UID/GID, not runner identity.
+uid="$1"; gid="$2"; jail="$3"; java="$4"; source="$5"; nonce="$6"; dims="$7"; immutable="$8"
+test "$uid" = 61064; test "$gid" = 61064; test "$(id -u)" = 0
+test "$(realpath "$jail")" = "$jail"; test -d "$jail"; test -z "$(ls -A "$jail")"
+test "$(realpath "$source")" = "$source"; test "$(realpath "$immutable")" = "$immutable"
+test "$(basename "$source")" = "tlc-space-264-fixture-$nonce"
+test "$(basename "$immutable")" = "immutable-$nonce"
+test -z "$(find "$source" ! -type d ! -type f -print -quit)"
+target="/lab/$(basename "$source")"
+mount -t tmpfs -o size=32m,mode=755,nosuid,nodev,noexec tmpfs "$jail"
+mkdir -p "$jail"/{lab,java,etc,dev,proc,tmp,bin,usr/bin}
+mkdir "$jail$target"
+# Only the disposable fixture is writable; its input mounts are overlaid read-only.
+chown -hR "$uid:$gid" "$source"
+chmod -R u+rwX,go+rX "$source"
+mount --bind "$source" "$jail$target"
+mount -o remount,bind,rw,nosuid,nodev,noexec "$jail$target"
+# Freeze only the two exact, already indexed immutable trees. Never chmod Java or the parent.
+for input in "$immutable/libraries" "$immutable/mods"; do
+  test -d "$input"; test "$(realpath "$input")" = "$input"
+  test -z "$(find "$input" ! -type d ! -type f -print -quit)"
+  test -z "$(find "$input" -type f -links +1 -print -quit)"
+  chown -hR 0:0 "$input"
+  find "$input" -type d -exec chmod 0555 {} +
+  find "$input" -type f -exec chmod 0444 {} +
+done
+mount --bind "$immutable/libraries" "$jail$target/libraries"
+mount -o remount,bind,ro,nosuid,nodev,noexec "$jail$target/libraries"
+mount --bind "$immutable/mods" "$jail$target/mods"
+mount -o remount,bind,ro,nosuid,nodev,noexec "$jail$target/mods"
+test -z "$(find "$java" ! -type d ! -type f ! -type l -print -quit)"
+mount --bind "$java" "$jail/java"
+mount -o remount,bind,ro,nosuid,nodev "$jail/java"
+# No host /etc, /home, /run, /sys, workspace, runner config or log mounts.
+printf 'tlcqa:x:%s:%s:TLC synthetic QA:%s/home:/bin/bash\n' "$uid" "$gid" "$target" > "$jail/etc/passwd"
+printf 'tlcqa:x:%s:\n' "$gid" > "$jail/etc/group"
+printf 'passwd: files\ngroup: files\nhosts: files\n' > "$jail/etc/nsswitch.conf"
+printf '127.0.0.1 localhost\n::1 localhost\n' > "$jail/etc/hosts"
+# Mount exclusively trusted executable and shared library files, not their directories.
+filebind(){
+  local path="$1"
+  test -f "$path"
+  mkdir -p "$jail$(dirname "$path")"
+  if ! mountpoint -q "$jail$path"; then
+    touch "$jail$path"
+    mount --bind "$path" "$jail$path"
+    mount -o remount,bind,ro,nosuid,nodev "$jail$path"
+  fi
+}
+deps(){
+  local output lib
+  output=$(ldd "$1")
+  if grep -Fq 'not found' <<< "$output"; then return 1; fi
+  while IFS= read -r lib; do
+    case "$lib" in "$java"/*) ;; /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) filebind "$lib";; *) return 1;; esac
+  done < <(awk '/=> \// {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}' <<< "$output" | sort -u)
+}
+for binary in /bin/bash /usr/bin/setpriv; do filebind "$binary"; deps "$binary"; done
+deps "$java/bin/java"
+for lib in "$java/lib/server/libjvm.so" "$java/lib/libjava.so" "$java/lib/libjli.so" "$java/lib/libnet.so" "$java/lib/libnio.so" "$java/lib/libzip.so" "$java/lib/libverify.so" "$java/lib/libjimage.so" "$java/lib/libinstrument.so" "$java/lib/libmanagement.so"; do
+  test -f "$lib"; deps "$lib"
+done
+for device in null zero random urandom; do
+  touch "$jail/dev/$device"
+  mount --bind "/dev/$device" "$jail/dev/$device"
+  mount -o remount,bind,rw,nosuid,noexec "$jail/dev/$device"
+done
+mount -t proc -o ro,nosuid,nodev,noexec proc "$jail/proc"
+mount -t tmpfs -o size=256m,mode=700,uid=$uid,gid=$gid,nosuid,nodev tmpfs "$jail/tmp"
+mount -o remount,ro,nosuid,nodev,noexec "$jail"
+# Assert the mandatory isolation mounts were actually established.
+for mp in "$jail" "$jail/java" "$jail$target/libraries" "$jail$target/mods"; do
+  findmnt -rn -o OPTIONS --target "$mp" | grep -Eq '(^|,)ro(,|$)'
+done
+findmnt -rn -o OPTIONS --target "$jail$target" | grep -Eq '(^|,)rw(,|$)'
+test "$(findmnt -rn -o FSTYPE --target "$jail/proc")" = proc
+test ! -e "$jail/run"; test ! -e "$jail/home"; test ! -e "$jail/sys"
+echo TLC_264_NAMESPACE_LOOPBACK_ONLY
+echo TLC_264_JAIL_TRANSIENT_UID
+# No inherited descriptor beyond stdio; never carry host cwd into chroot.
+cd /
+for fd in /proc/self/fd/*; do
+  n="${fd##*/}"
+  case "$n" in ''|*[!0-9]*) exit 2;; esac
+  if test "$n" -gt 2; then eval "exec $n>&-"; fi
+done
+exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=UTC \
+  "$(command -v chroot)" "$jail" /usr/bin/setpriv --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs \
+  --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+  /bin/bash --noprofile --norc -c '
+    set -euo pipefail
+    umask 022
+    test "$UID" = 61064
+    uidline= gidline= caps= bound= nnp= groups=
+    while IFS=: read -r field value; do
+      case "$field" in Uid) uidline="$value";; Gid) gidline="$value";; CapEff) caps="$value";; CapBnd) bound="$value";; NoNewPrivs) nnp="$value";; Groups) groups="$value";; esac
+    done < /proc/self/status
+    read -r real effective saved fs <<< "$uidline"
+    test "$real:$effective:$saved:$fs" = 61064:61064:61064:61064
+    read -r real effective saved fs <<< "$gidline"
+    test "$real:$effective:$saved:$fs" = 61064:61064:61064:61064
+    read -r cap <<< "$caps"; read -r bnd <<< "$bound"; read -r no_new_privs <<< "$nnp"
+    test "$cap:$bnd:$no_new_privs" = 0000000000000000:0000000000000000:1
+    test -z "${groups//[[:space:]]/}"
+    test ! -e /run && test ! -e /sys && test ! -e /home || exit 2
+    printf "%s\n" TLC_264_UID_DROPPED
+    # Reject an actual inherited descriptor >2. The transient glob directory FD
+    # is gone before this existence check.
+    for fd in /proc/self/fd/*; do
+      n="${fd##*/}"
+      case "$n" in ""|*[!0-9]*) exit 2;; esac
+      if test "$n" -gt 2 && test -L "$fd"; then exit 2; fi
+    done
+    cd "$1"
+    test -r /java/bin/java && test -x /java/bin/java && test ! -w /java/bin/java || exit 2
+    for lib in /java/lib/server/libjvm.so /java/lib/libjava.so /java/lib/libjli.so; do
+      test -f "$lib" && test -r "$lib" && test ! -w "$lib" || exit 2
+      : < "$lib"
+    done
+    shopt -s globstar nullglob dotglob
+    for input in libraries mods; do
+      test -d "$input" && test -r "$input" && test -x "$input" && test ! -w "$input" || exit 2
+      entries=("$input"/**/*); test "${#entries[@]}" -gt 0
+      for entry in "${entries[@]}"; do
+        test ! -L "$entry" && test ! -w "$entry" || exit 2
+        if test -d "$entry"; then
+          test -r "$entry" && test -x "$entry" || exit 2
+        else
+          test -f "$entry" && test -r "$entry" || exit 2
+          : < "$entry"
+        fi
+      done
+    done
+    test -r libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
+    jars=(mods/*.jar); test "${#jars[@]}" = 6
+    printf "%s\n" TLC_264_INPUTS_READONLY
+    exec /java/bin/java -Xms1G -Xmx3G -Djava.io.tmpdir=/tmp -Djava.awt.headless=true -Dtlc.qa.space264.nonce="$2" \
+      -Dtlc.qa.space264.dimensions="$3" -Dtlc.qa.space264.root="$1" \
+      @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
+  ' jail "$target" "$nonce" "$dims"
+'''
+
+def need(v):
+ if not v:raise RuntimeError('fixture guard refused')
+def sha(p):
+ need(p.is_file() and not p.is_symlink())
+ with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def verified(pins):
+ for f,h in pins.items():need(sha(f)==h)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self,*a,**k):raise RuntimeError('unexpected fetch redirect')
+def fetch(url,host,cap):
+ parsed=urlparse(url)
+ need(parsed.scheme=='https' and parsed.netloc==host and not parsed.query and not parsed.fragment)
+ with urllib.request.build_opener(NoRedirect).open(
+      urllib.request.Request(url,headers={'User-Agent':'TLC reviewed synthetic fixture/1.0'}),timeout=30) as f:
+  raw=f.read(cap+1);need(len(raw)<=cap);return raw
+def exclusive(p,data):
+ with p.open('xb') as f:f.write(data)
+
+def digest_bytes(raw,hash_name):return hashlib.new(hash_name,raw).hexdigest()
+def metadata(p,mid,version):
+ # No extraction or class execution. Bound central-directory and text inputs.
+ with ZipFile(p) as z:
+  entries=z.infolist();need(len(entries)<=50000)
+  names=[e.filename for e in entries];need(len(set(names))==len(names))
+  toml=z.getinfo('META-INF/neoforge.mods.toml');need(toml.file_size<=131072)
+  d=tomllib.loads(z.read(toml).decode('utf-8'));need(d.get('modLoader')=='javafml')
+  mods=d.get('mods',[])
+  def concrete(m):
+   v=m.get('version')
+   if v=='${file.jarVersion}':
+    mf=z.getinfo('META-INF/MANIFEST.MF');need(mf.file_size<=131072)
+    # Only an unambiguous main-section Implementation-Version is accepted.
+    section=z.read(mf).decode('utf-8').replace('\r\n','\n').split('\n\n',1)[0]
+    section=section.replace('\n ','')
+    values=[l.split(': ',1)[1] for l in section.splitlines() if l.startswith('Implementation-Version: ')]
+    need(len(values)==1);v=values[0]
+   return v
+  need(len([m for m in mods if m.get('modId')==mid and concrete(m)==version])==1)
+  deps=d.get('dependencies',{}).get(mid,[]);need(isinstance(deps,list))
+  for entry in deps:
+   need(isinstance(entry,dict) and bool(re.fullmatch('[a-z0-9_]{2,64}',entry.get('modId','')))
+       and entry.get('side','BOTH') in ('CLIENT','SERVER','BOTH')
+       and isinstance(entry.get('versionRange',''),str))
+  # NeoForge validates version ranges/required dependency satisfaction at server load.
+  dimensions=[]
+  for name in names:
+   m=re.fullmatch(r'data/([a-z0-9_.-]+)/dimension/([a-z0-9_./-]+)\.json',name)
+   if m:
+    need('..' not in m[2] and z.getinfo(name).file_size<=1048576)
+    need(isinstance(json.loads(z.read(name)),dict))
+    dimensions.append(m[1]+':'+m[2])
+  return dimensions,len(deps)
+
+def prefetch(lab,java):
+ d=lab/'installed';d.mkdir()
+ jar=d/'installer.jar'
+ exclusive(jar,fetch(INSTALLER,'maven.neoforged.net',32<<20));need(sha(jar)==INSTALLER_HASH)
+ with (lab/'install-private.log').open('xb') as f:
+  q=subprocess.run([str(java/'bin/java'),'-jar','installer.jar','--installServer'],cwd=d,stdin=subprocess.DEVNULL,
+      stdout=f,stderr=subprocess.STDOUT,timeout=420,
+      env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
+ need(q.returncode==0 and (d/ARGS).is_file() and sha(jar)==INSTALLER_HASH)
+ mods=lab/'core';mods.mkdir()
+ dims=set();dependency_count=0;add_on_dims=set()
+ for name,mid,version,size,h1,h512,url in PINS:
+  raw=fetch(url,'cdn.modrinth.com',64<<20)
+  need(len(raw)==size and digest_bytes(raw,'sha1')==h1 and digest_bytes(raw,'sha512')==h512)
+  p=mods/name;exclusive(p,raw)
+  try:ds,n=metadata(p,mid,version)
+  except Exception:
+   print(f'TLC_264 PREFLIGHT_REFUSED artifact={mid}',flush=True)
+   raise
+  dims.update(ds);dependency_count+=n
+  if mid in ('create_aeronauten','dimensional_sable'):add_on_dims.update(ds)
+ need(len(dims)<=128)
+ print(f'TLC_264 PREFLIGHT artifacts=5 dependency_entries={dependency_count} top_level_dimensions={len(dims)} addon_dimensions={len(add_on_dims)}',flush=True)
+ return d,mods,sorted(dims),len(add_on_dims)
+
+def files(root,limit=256<<20):
+ need(root.is_dir() and not root.is_symlink())
+ result={};ct=size=0
+ for p in sorted(root.rglob('*')):
+  ct+=1;need(ct<=4096)
+  st=p.lstat();need(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode))
+  if stat.S_ISREG(st.st_mode):
+   size+=st.st_size;need(size<=limit and st.st_size<=64<<20 and st.st_nlink==1);result[p.relative_to(root).as_posix()]=p
+ return result
+def index(root,limit=256<<20):return {n:sha(p) for n,p in files(root,limit).items()}
+
+def build(lab,java,d):
+ # Exact NeoForge #222 classpath recipe, no Gradle launch or moddev runtime remapping.
+ lines=(d/ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
+ fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar',
+ 'libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar']
+ refs=[d/x for x in fixed+(module+':'+legacy).split(':')]
+ need(all(p.is_file() and p.resolve().is_relative_to(d) for p in refs))
+ classes=lab/'classes';classes.mkdir()
+ with (lab/'compile-private.log').open('xb') as f:
+  q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(classes),str(J)],
+    stdout=f,stderr=subprocess.STDOUT,timeout=120)
+ need(q.returncode==0)
+ cs=files(classes,8<<20)
+ need('fr/tlc/proof/SpaceRuntimeProof.class' in cs and all(n.endswith('.class') and n.startswith('fr/tlc/proof/SpaceRuntimeProof') for n in cs))
+ proof=lab/'tlc-space-proof.jar'
+ with ZipFile(proof,'x',compression=ZIP_DEFLATED) as z:
+  for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
+  z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),(B/'neoforge.mods.toml').read_bytes(),compress_type=ZIP_DEFLATED)
+ return proof
+
+def mk(lab,d,mods,proof):
+ nonce=secrets.token_hex(16); root=lab/(WORLD+'-'+nonce);root.mkdir(mode=0o700)
+ shutil.copytree(d/'libraries',root/'libraries')
+ (root/'mods').mkdir();(root/'home').mkdir()
+ inputs={}
+ for name,*_ in PINS:
+  target=root/'mods'/name;shutil.copyfile(mods/name,target);inputs[target]=sha(mods/name)
+ shutil.copyfile(proof,root/'mods'/proof.name);inputs[root/'mods'/proof.name]=sha(proof)
+ verified(inputs)
+ properties={'level-name':WORLD,'level-seed':'424264','level-type':'minecraft:normal','generate-structures':'true','server-ip':'127.0.0.1',
+  'server-port':'0','online-mode':'true','white-list':'true','enforce-whitelist':'true','enable-rcon':'false','enable-query':'false','enable-status':'false',
+  'enable-jmx-monitoring':'false','difficulty':'peaceful','spawn-monsters':'false','view-distance':'3','simulation-distance':'3','max-players':'1'}
+ for n,raw in {'server.properties':''.join(f'{k}={v}\n' for k,v in properties.items()),'ops.json':'[]\n','whitelist.json':'[]\n',
+       '.tlc-264-proof':f'TLC_SPACE_264_V1\n{nonce}\n','eula.txt':'eula=true\n'}.items():exclusive(root/n,raw.encode())
+ need(not (root/WORLD).exists())
+ return root,nonce,inputs
+
+def run(root,nonce,dims,java,immutable,jail):
+ cmd=['timeout','--kill-after=10s','180s','sudo','-n','unshare','--net','--pid','--mount','--fork','--kill-child','--mount-proc',
+      '/bin/bash','-c',NS,'isolated-space','61064','61064',str(jail),str(java),str(root),nonce,','.join(dims),str(immutable)]
+ log=root.parent/'proof-private.log'; began=time.monotonic(); abort=False
+ def limit():resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20))
+ with log.open('xb') as out:
+  proc=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,close_fds=True,start_new_session=True,preexec_fn=limit)
+  try:
+   while proc.poll() is None:
+    if log.stat().st_size>8<<20 or time.monotonic()-began>195:abort=True;break
+    files(root,512<<20) # Polling threshold, not a filesystem quota.
+    time.sleep(.5)
+  finally:
+   if proc.poll() is None:
+    try:os.killpg(proc.pid,signal.SIGTERM)
+    except ProcessLookupError:pass
+    try:proc.wait(timeout=12)
+    except subprocess.TimeoutExpired:
+     try:os.killpg(proc.pid,signal.SIGKILL)
+     except ProcessLookupError:pass
+     proc.wait(timeout=10)
+ with log.open('rb') as f:raw=f.read((8<<20)+1)
+ marks=[line.strip()[line.index(b'TLC_264 '):] for line in raw.splitlines() if b'TLC_264 ' in line]
+ need(not abort and proc.returncode==0 and len(raw)<=8<<20 and len(marks)==1
+      and re.fullmatch(rb'TLC_264 PASS started=1 mods=5 static_dimensions='+str(len(dims)).encode()+rb' loaded_dimensions=[0-9]{1,3} players=0',marks[0])
+      and raw.splitlines().count(b'TLC_264_NAMESPACE_LOOPBACK_ONLY')==1 and raw.splitlines().count(b'TLC_264_JAIL_TRANSIENT_UID')==1 and raw.splitlines().count(b'TLC_264_UID_DROPPED')==1 and raw.splitlines().count(b'TLC_264_INPUTS_READONLY')==1 and b'joined the game' not in raw)
+ print(marks[0].decode(),flush=True)
+
+def main():
+ need(os.environ.get('TLC_264_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.getuid()!=0 and len(sys.argv)==2)
+ os.umask(0o077)
+ lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
+ java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
+ (lab/'home').mkdir()
+ d,mods,dims,addon_count=prefetch(lab,java); proof=build(lab,java,d)
+ lib=index(d/'libraries',900<<20)
+ root,nonce,inputs=mk(lab,d,mods,proof)
+ need(index(root/'libraries',900<<20)==lib)
+ # Reserve a distinct numeric identity only on this dedicated hosted VM.
+ need(61064 not in (os.getuid(),os.getgid()))
+ for db in ('passwd','group'):
+  need(subprocess.run(['getent',db,'61064'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==2)
+ need('61064' not in subprocess.check_output(['ps','-eo','uid='],text=True).split())
+ immutable=lab/('immutable-'+nonce);immutable.mkdir()
+ for directory in ('libraries','mods'):
+  (root/directory).rename(immutable/directory);(root/directory).mkdir()
+ immutable_pins={immutable/'mods'/p.name:h for p,h in inputs.items()}
+ verified(immutable_pins);need(index(immutable/'libraries',900<<20)==lib)
+ jail=lab/('jail-'+nonce);jail.mkdir()
+ run(root,nonce,dims,java,immutable,jail);verified(immutable_pins)
+ need(index(immutable/'libraries',900<<20)==lib and not list(jail.iterdir()))
+ world=index(root/WORLD)
+ need('level.dat' in world and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in world))
+ print(f'TLC_264 COMPLETE clean_exit=1 addon_static_dimensions={addon_count}',flush=True)
+
+if __name__=='__main__':
+ try:main()
+ except Exception:
+  print('TLC_264 NOT_PROVEN (guard, static metadata, build, fetch or native stage)',file=sys.stderr)
+  raise SystemExit(2)

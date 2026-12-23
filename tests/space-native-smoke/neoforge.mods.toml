@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_space_proof"
+version="0.1.0"
+displayName="TLC synthetic space proof"
+description='''One bounded synthetic dedicated-startup proof. Never part of the production pack.'''
+[[dependencies.tlc_space_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_space_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
