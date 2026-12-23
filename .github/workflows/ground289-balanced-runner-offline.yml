@@ -29,7 +29,7 @@ jobs:
           runner=(root/'tests/gametest-harness/run-ground289-balanced-oneshot.sh').read_text()
           pins=re.findall(r'^([0-9a-f]{64})  ([^\r\n]+)$',runner,re.M)
           # Only the heredoc exact archive pins are unquoted lines.
-          assert len(pins)==14 and len(set(p for _,p in pins))==14
+          assert len(pins)==15 and len(set(p for _,p in pins))==15
           for h,p in pins:
            f=root/p
            assert f.is_file() and not f.is_symlink() and hashlib.sha256(f.read_bytes()).hexdigest()==h
