@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Station ferroviaire exacte positive, moteur terrestre et diagnostic spatial
+
+- #317 : [run station rail exact 51307288555](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51307288555) réussite. Vrai levier, 18,521 blocs, arrêt et reset administratif même UUID, refus corps étranger, vrais ticks et événements Post, sauvegarde propre ; sans joueur. #318 prochain incrément accès hub/reset joueur. [Rapport](../tests/reports/rail290-station-native-2026-12-23.md).
+- #313 : [run terrestre 51306636498](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51306636498) liaison conteneur serveur et assemblage réussis, 32 RPM moteur/moyeu, pneus conservés, horizontal 0, seuil non atteint. Pas de traction ou conduite. [Rapport](../tests/reports/ground289-native-inconclusive-2026-12-23.md).
+- #316 : [run réel spatial 51307118557](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51307118557) cinq artefacts, 3 déclarations addon, isolation jusqu'à dedicated_exec ; démarrage non prouvé. Diagnostic du processus à préciser, aucun voyage. #264 reste ouvert. [Rapport](../tests/reports/space-inert-jail-success-2026-12-23.md).
+
 ## 2026-12-23 — Installation ferroviaire exacte, infrastructure spatiale et production de campagne
 
 - #311 exact install et diagnostic compile-only, [CI 51304773396](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51304773396) : 12 tests parseur et JAR. Les deux premières enveloppes ont refusé avant runtime (événement Actions omet champs diff ; collision scratch `lab/`). [Run 51305891026](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305891026) : garde 525/1 914 halo, install 204 blocs/3 panneaux, même wagon immobile 21 mesures, vrai levier/signal/rail actifs. Phase trajet refusée, dernier témoin déplacement 0/vitesse²0 ; ni mouvement de cette station ni reset validés. Isoler ticking entité et géométrie ; ne pas relancer à l'aveugle.
