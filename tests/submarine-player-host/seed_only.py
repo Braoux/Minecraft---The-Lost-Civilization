@@ -7,8 +7,8 @@ from parse_sub415_seed import parse,MAX_LOG,MARKS,COLD_MARKS
 import sub415_archive as archive
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-cold-scope-diagnostic-once-20261223"
-WORKFLOW=".github/workflows/sub415-cold-scope-diagnostic-once.yml"
+BRANCH="refs/heads/ci/415-submarine-cold-storage-water-once-20261223"
+WORKFLOW=".github/workflows/sub415-cold-storage-water-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
@@ -292,7 +292,7 @@ def main(lab):
     receipt={'schema':1,'kind':'synthetic closed submarine seed, NOT release',
       'archive_sha256':candidate_hash,'archive_bytes':candidate.stat().st_size,'files':len(wanted),
       'same_uuid':True,'cold_verified':True,'clean_saved':True,'source_unchanged':True,
-      'archive_host_absent':True,'cold_runtime_probe_present':True,'players':0,'dive':False,'player_release':False}
+      'storage_water':17383,'archive_host_absent':True,'cold_runtime_probe_present':True,'players':0,'dive':False,'player_release':False}
     r.exclusive(lab/'cold-qualified.json',(json.dumps(receipt,sort_keys=True,indent=2)+'\n').encode())
     print(f"TLC_SUB415_COLD_ARCHIVE_PASS files={len(wanted)} players=0 cold=1 archive=1 release=0",flush=True)
 if __name__=='__main__':
