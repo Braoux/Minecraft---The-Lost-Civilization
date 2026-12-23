@@ -10,6 +10,7 @@ on:
       - "tests/test_alpha_backup_receipt*.py"
       - "tests/test_compare_level_identity.py"
       - "tests/test_prepare_stopped_copy.py"
+      - "tests/test_add_candidate_pack.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -42,3 +43,4 @@ jobs:
       - run: python tests/test_alpha_backup_receipt_disk.py -v
       - run: python tests/test_compare_level_identity.py -v
       - run: python tests/test_prepare_stopped_copy.py -v
+      - run: python tests/test_add_candidate_pack.py -v
