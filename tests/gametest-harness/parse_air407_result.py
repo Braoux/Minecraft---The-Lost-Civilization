@@ -8,7 +8,34 @@ MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","CONVENTION_352","LIFT_REQUESTED","TAKEO
 ISOLATION=PREFIX+"NETPID_LOOPBACK_ONLY"
 # Log messages may be bare stdout or Minecraft's STDOUT logger. No substring
 # matches in arbitrary exception text. Exact source markers contain no user data.
-LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_= -]+)$")
+LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_=,. -]+)$")
+GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","OTHER_GUARD","ABI_OR_OTHER"])
+VALUE=r"(?:NA|-?\d{1,6}\.\d{4})"
+QUAD=VALUE+r"(?:,"+VALUE+r"){3}"
+FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r")")
+FAIL_VERDICT=PREFIX+"NATIVE_VERDICT passed=0 failed=1"
+
+def diagnostic(raw):
+    if len(raw)>MAX_LOG:return None
+    try:lines=raw.decode("utf-8",errors="strict").splitlines()
+    except UnicodeError:return None
+    seen=[]
+    for line in lines:
+        if line.startswith(PREFIX):mark=line
+        elif m:=LOGGER.fullmatch(line):mark=m.group(1)
+        elif PREFIX in line:return None
+        else:continue
+        seen.append(mark)
+    rows=[(i,FAILURE.fullmatch(m),m) for i,m in enumerate(seen) if m.startswith(PREFIX+"FAILURE ")]
+    if len(rows)!=1:return None
+    i,m,mark=rows[0]
+    if m is None or not 1<=i<len([ISOLATION,*MARKS]) or seen[:i]!=[ISOLATION,*MARKS][:i] or seen[i+1:] not in ([],[FAIL_VERDICT]):return None
+    tick=int(m[1])
+    if not 20<=tick<=260 or tick%2 or m[2] not in GATES:return None
+    vals=[v for part in m.groups()[4:] for v in part.split(",") if v!="NA"]
+    if any(abs(float(v))>100000 for v in vals):return None
+    return mark
+
 PLAYER=re.compile(r"joined the game|logged in with entity id",re.I)
 STOP=re.compile(r"\bStopping server\b")
 SAVE=re.compile(r"\bAll dimensions are saved\b")
@@ -45,6 +72,8 @@ def main(path,rc):
         print("TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
         return 0
     print(f"TLC_AIR407_NATIVE_NOT_PROVEN reason={reason} ordered_markers={n} game_exit={rc if -255<=rc<=255 else 'other'}")
+    row=diagnostic(raw) if "raw" in locals() else None
+    if row is not None:print(row)
     return 2
 if __name__=="__main__":
     if len(sys.argv)!=3:raise SystemExit(2)
