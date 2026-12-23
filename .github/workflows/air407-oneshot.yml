@@ -1,0 +1,102 @@
+name: Air407 exact native polarity one shot
+'on':
+  push:
+    branches: [ci/407-air-native-polarity-once-20261223]
+    paths: [.github/workflows/air407-oneshot.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-air407-native-polarity-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '9d19a29adb1d9669b2ab61639ade5e75b29deffd' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: '9d19a29adb1d9669b2ab61639ade5e75b29deffd'
+      DEADLINE_UTC: '2026-12-23T19:45:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/407-air-native-polarity-once-20261223
+      WORKFLOW: .github/workflows/air407-oneshot.yml
+      MESSAGE: 'qa(#407): arm exact native polarity aircraft'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_AIR407_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          512c9c93179a9bdc3c88523414820fcf4e22fd0c071e0763641dff1fb6ca9006  tests/gametest-harness/run-air407-oneshot.sh
+          260a4daba7f194ea6918450317c0e086aa3c83a8c0e48a9262332acc5009a3e2  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
+          60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
+          26505eaaf8843f48d7b74a4c7da7bc51be44b7b572b48649642138025b083490  tests/gametest-harness/parse_air407_result.py
+          ac86b338da07c9c5b830ffef410e12f6ef57c8488ac365712fb039b2aeece428  tests/gametest-harness/test_air407_result.py
+          83937f03fc8d1a1f18e875e4f7e6095e2d115cf7b73d4d55de5caa194a482c78  tests/gametest-harness/run_air407_owned.py
+          b93dca03f04f6ad63b18eae4acb01f3b320e0350ea892dbed0cc18472c0e16f2  tests/gametest-harness/test_air407_owned.py
+          2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
+          46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
+          cd6e64857e79027c8c110363c68fba89266c0ed4985798c5007655d972dee029  tests/gametest-harness/test_air407_prefetch.py
+          6e10678009b5d3c22790b8965c79a72568fc2565932b2e3ec8baa34b40bc9c8e  tests/gametest-harness/build.gradle
+          b1dc4da649cba9e572cdff3f4d6e02dcf8b461c13136b1bde4cae19373bc8059  tests/gametest-harness/generate_fixture.py
+          b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest-harness/settings.gradle
+          9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java
+          cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
+          98da5294b700944d70489cd307cd91a306f42d4275c87e9de4211e7ae9418598  lab/playable/candidates/air407/air407_reference_pad.nbt.base64
+          9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52  lab/playable/candidates/air407/air407-polarity-fixture.json
+          a5f971a759c3264874a2c8935b78a2bdb59d7256041189b3109809584ca18145  lab/playable/candidates/air407/air407-polarity-profile.json
+          83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
+          PINS
+      - name: Run exact closed ordinary dedicated near-origin case
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_AIR407_WRAPPER_REFUSED stage=deadline")
+          PY
+          # Runner independently checks parent/ref/sole addition; no secrets or token are passed.
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_AIR407_ARMED=yes TLC_AIR407_SOURCE="$PIN"
+          bash tests/gametest-harness/run-air407-oneshot.sh
