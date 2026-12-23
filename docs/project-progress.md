@@ -2,7 +2,7 @@
 
 ## 2026-12-23 — Qualification sèche d'un segment futur
 
-- #390 : montage natif sur maquette sèche isolée, 4 104 états contrôlés avant/après, 321 poses attendues et 3 783 états non modifiés. Relecture indépendante après arrêt puis vrai redémarrage d'une copie distincte : 4 104 états/biomes exacts, 195 témoins de sol/pieds/tête sur 65 points ; donneur intact, contrôleur installé jamais réinvoqué, zéro joueur/ticket/fluide dans le périmètre. Aucun contrôle négatif natif, eau, collision humaine, transfert ou site réel démontré. #390 reste ouvert.
+- #390 : montage natif sur maquette sèche isolée, 4 104 états contrôlés avant/après, 321 poses attendues et 3 783 états non modifiés. Relecture indépendante après arrêt puis vrai redémarrage d'une copie distincte : 4 104 états/biomes exacts, 195 témoins de sol/pieds/tête sur 65 points ; donneur intact, contrôleur installé jamais réinvoqué, aucun joueur ni fluide dans le périmètre ; listes de tickets forcés persistées contrôlées vides. Aucun contrôle négatif natif, eau, collision humaine, transfert ou site réel démontré. #390 reste ouvert.
 - #394 : fenêtre prospective native distincte, protocole préparé pour 49 chunks par lots de sept, lecture après arrêt de 12 544 colonnes, relief/eau observée et chemins géométriques candidats, aucune pose. Génération non exécutée à ce point ; ni carte joueur ni atlas d'auteur modifiés.
 
 ## 2026-12-23 — Reconnaissance native prospective
