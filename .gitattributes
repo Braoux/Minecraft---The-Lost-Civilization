@@ -15,7 +15,7 @@
 # Exact bytes for portable selector and report-aware omnibus roots.
 /lab/playable/selector/selector.py text eol=lf
 /lab/playable/selector/profiles.json text eol=lf
-/lab/playable/selector/Ouvrir-Selecteur.cmd text eol=lf
+/lab/playable/selector/Ouvrir-Selecteur.cmd -text
 /lab/playable/selector/README.md text eol=lf
 /lab/playable/selector/session_report.py text eol=lf
 /lab/playable/selector/report_receipt.py text eol=lf
