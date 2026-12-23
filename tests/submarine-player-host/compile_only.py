@@ -19,7 +19,7 @@ PINS={SRC:'34799c458b44d4082827baa9e21980501c12e43e0471e1f3441aba36961ebdbd',
       META:'4c8cddc33d75795af971bf71046f57efc54be4c2420d1d51699356d1ab354fa9',
       FIXTURE:'cf2cc88ecfe2386d1225b23a0282a5bd9ddaa1f217d57413429abd9b0ebd0e63',
       PLAN:'852b45ec5bf46066167bfcef14d19f5f426c5c3dd3c25d1a3d95b3ffee6a9fba',
-      TEST:'34c2595a48c4f02891023a8d12d99b8e4a4f59553c727b31197d76d6bf6e5964'}
+      TEST:'b8ef34c6e0a5d02848bce63b65eb40b42ff42901da6d8653e48b82a821f2b138'}
 def build(root,java,install):
     r.verified(PINS);r.need(FIXTURE.stat().st_size<65536)
     lines=(install/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))

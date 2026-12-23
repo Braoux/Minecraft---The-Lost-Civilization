@@ -23,7 +23,7 @@ def verify(source,plan):
     assert "root.getFileName().toString().equals(WORLD+\"-\"+nonce)" in source
     assert "root.toRealPath().equals(root)" in source and "Path.of(\".\").toRealPath().equals(root)" in source
     assert "p.serverPort==0" in source and "players.getWhiteListNames().length==0" in source
-    assert "p.enableRcon" in source and "!p.enableQuery" in source and "!p.enableStatus" in source
+    assert "!p.enableRcon" in source and "!p.enableQuery" in source and "!p.enableStatus" in source
     assert "level.getSeed()==SEED" in source and "instanceof FlatLevelSource" in source
     assert "mod(\"create_submarine\",\"3.4.8\")" in source and "!ModList.get().isLoaded(\"tlc_gametest\")" in source
     assert source.index("stopped(ANCHOR,false)")<source.index("for(Cell c:HULL)if(motor(c))put")
@@ -66,4 +66,6 @@ class Tests(unittest.TestCase):
   with self.assertRaises(AssertionError):verify(self.source.replace("players.getWhiteListNames().length==0","true"),self.plan)
  def test_force_ticket(self):
   with self.assertRaises(AssertionError):verify(self.source.replace("addRegionTicket(T,c,2,c,false)","addRegionTicket(T,c,2,c,true)"),self.plan)
+ def test_enabled_rcon(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("!p.enableRcon","p.enableRcon"),self.plan)
 if __name__=="__main__":unittest.main()
