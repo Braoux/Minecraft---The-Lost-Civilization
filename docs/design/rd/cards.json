@@ -907,6 +907,49 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Banc papier 10–15 min ; essai humain sur deux sorties, durée réelle inconnue."
+    },
+    {
+      "id": "contre-epreuve-choisie",
+      "version": 1,
+      "title": "La contre-épreuve choisie par les explorateurs",
+      "family": "mystere",
+      "tags": [
+        "campagne",
+        "mystere",
+        "cooperation",
+        "experimentation"
+      ],
+      "ticket": 398,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-23",
+      "problem": "Deux formes semblables ou deux lectures concordantes peuvent produire une fausse certitude ; un verdict immédiat invite à multiplier les réponses plutôt qu'à comprendre.",
+      "intention": "Donner aux joueurs une expérience accessible dont les résultats matériels divergent entre deux interprétations, sans demander de soumettre la bonne théorie au jeu.",
+      "context": "Solo : observer et choisir une contre-épreuve, avec retour libre. 2–4 : exposer les prédictions avant de réaliser l'expérience, sans rôle obligatoire. Plus de quatre : comparer plusieurs observations indépendantes sans quota. Absent : reprendre volontairement une observation puis refaire un geste au besoin.",
+      "loop": "Observer deux objets fictifs, formuler deux explications possibles, choisir un geste ordinaire et prédire ce qui changerait selon chaque hypothèse ; regarder le résultat physique, corriger ou conserver sa théorie. Le monde ne confirme pas une réponse et ne transforme pas le carnet en obligation.",
+      "risk": "Une différence décorative sans conséquence ne distingue pas les théories ; imposer une manipulation ou retarder artificiellement le verdict peut engendrer du temps mort. Une lumière verte au bon choix devient un oracle de brute force. Si aucune expérience naturelle accessible ne départage les explications, conserver l'incertitude plutôt que tricher.",
+      "variants": "A : une comparaison de forme seulement et une action facultative qui produit un contraste observable, prédictions différentes. B : même contenu et même accès, comparaison sans contraste causal. C : bouton de validation fictif comme témoin négatif de réponse à l'aveugle, jamais en production.",
+      "tech": "Banc de papier ou objets Vanilla simples, aucune exigence de mod ou d'interface de validation. Décrire le contraste, les limites et le repli avant l'implantation. #279 peut évaluer la transférabilité, pas l'adoption.",
+      "effort": "faible",
+      "fallback": "Laisser découvrir les objets, tout observer ou ignorer le dispositif ; aucun progrès ordinaire bloqué et aucune construction détruite.",
+      "hypothesis": "À difficulté et temps disponibles comparables, davantage de groupes A que B expliquent quelle observation distingue les hypothèses, sans demander un verdict ni multiplier les essais aveugles. Vérifier également l'absence de confusion sur le retour libre ; un petit essai est un diagnostic qualitatif.",
+      "test": "Deux variantes fictives contrebalancées, solo puis binôme et reprise tardive. Avant le geste, noter librement prédiction et raison, sans corriger. Après, demander ce qui s'est réellement produit, quelle autre explication reste et ce qu'ils feraient ensuite. Compter essais sans prédiction, explications causales, choix de ne pas participer, temps de comparaison et retour. Ne jamais montrer la solution ni créditer un participant absent.",
+      "failure": "Réviser si les joueurs cherchent un message succès, testent tous les gestes sans interpréter, confondent ressemblance avec cause, ne savent pas où revenir ou si A crée du remplissage. Aucun résultat statique ou natif ne prouve l'intérêt humain.",
+      "source": {
+        "name": "Lucas Pope, journal de développement, août 2017",
+        "url": "https://dukope.com/devlogs/obra-dinn/tig-30/",
+        "observation": "Le développeur explique qu'un retour individuel immédiat rendait possible la résolution par essais combinatoires et décrit son compromis de feedback. Ce constat est celui de son jeu, pas une preuve de l'efficacité de cette proposition TLC.",
+        "date": "2026-12-23"
+      },
+      "transfer": "Transposition originale : remplacer le verdict de réponse par une expérience matérielle dont le joueur choisit et interprète l'issue. Ne reproduit ni l'interface ni la règle de confirmation groupée du jeu source.",
+      "evidence": [],
+      "related": [
+        "preuves-concurrentes",
+        "carte-revisable",
+        "recap-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Banc court 15–25 minutes envisagé, aucune durée mesurée ni adoption."
     }
   ]
 }
