@@ -13,3 +13,21 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B tests/native-session-report/test_native_aggregate_receipt.py
+      - name: Compile and run pure Java adapter, no Minecraft
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d)"
+          test -x "$JAVA_HOME_21_X64/bin/javac"
+          "$JAVA_HOME_21_X64/bin/javac" --release 21 -d "$out" tests/native-session-report/weather-adapter/WeatherAggregateTelemetry.java tests/native-session-report/weather-adapter/WeatherAggregateTelemetryTest.java
+          "$JAVA_HOME_21_X64/bin/java" -cp "$out" fr.tlc.weather.lab.WeatherAggregateTelemetryTest
+          "$JAVA_HOME_21_X64/bin/java" -cp "$out" fr.tlc.weather.lab.WeatherAggregateTelemetryTest fixture-json > "$out/fixture.txt"
+          python3 -B - "$out/fixture.txt" <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'tests/native-session-report')
+          from native_aggregate_receipt import load_receipt,interpretation
+          raw=Path(sys.argv[1]).read_bytes().split(b'\n',1)[1]
+          expected={'profile':'weather','release_version':'0.2.0-prequalification','release_sha256':'a'*64,'seed_sha256':'b'*64,'host_sha256':'c'*64,'session_id':'d'*32,'generation':'e'*32,'source':'simulated','mode':'fixture'}
+          assert interpretation(load_receipt(raw,expected),expected)=='simulation_only'
+          PY
