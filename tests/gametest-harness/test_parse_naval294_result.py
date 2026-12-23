@@ -57,7 +57,14 @@ def exercise(ns,abi,core,optional,javasrc):
  for badmark in [mark.replace('role=WATER','role=RAW_PRIVATE_SENTINEL'),mark.replace('observed=WATER_FLOW','observed=RAW_PRIVATE_SENTINEL'),mark+' RAW_PRIVATE_SENTINEL=1,2,3',mark.replace('relative_y=0.1000','relative_y=NaN'),mark.replace('tick=200','tick=199'),mark.replace('samples=81','samples=80')]:
   out=run(rows[:-2]+[badmark],False,'GAME_OR_LAUNCH_FAILED',rc=1)
   assert 'DIAGNOSTIC_ONLY '+badmark not in out and 'RAW_PRIVATE_SENTINEL' not in out
- assert hashlib.sha256(javasrc).hexdigest()=="fdf9943d766af86afc1557d4ab14a4e1f3eec6bb60fa8c00ba176d90636d613f"
+ for stage in ("NO_ACTORS","RIG_IDENTITY","RIG_HULL","ENGINE_BE","ENGINE_INPUT","RIG_COUNTS","POSE_READ","BOUNDS","SETTLE","FINAL_GUARD","FINAL_BAND"):
+  mark=ns["PREFIX"]+"TICK_FAILURE tick=200 samples=81 stage="+stage
+  out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark in out and "REAL_RESULT=" not in out
+  out=run(rows[:-1]+[mark,rows[-1]],False,"MARKER_COUNT");assert "REAL_RESULT=" not in out
+ for suffix in ("tick=20 samples=81 stage=BOUNDS","tick=201 samples=81 stage=BOUNDS","tick=200 samples=82 stage=BOUNDS","tick=200 samples=81 stage=RAW_PRIVATE_SENTINEL","tick=200 samples=81 stage=BOUNDS RAW_PRIVATE_SENTINEL"):
+  mark=ns["PREFIX"]+"TICK_FAILURE "+suffix
+  out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark not in out and "RAW_PRIVATE_SENTINEL" not in out
+ assert hashlib.sha256(javasrc).hexdigest()=="896812d34727e35622e31a37c8d67b359ad1d7efb12eb470fe0f013d01eadf90"
  # No-argument exact engine ABI accepted; float-only aliases refused.
  checks=abi["CHECKS"]["com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"]
  expected=["public net.minecraft.world.SimpleContainer getFuelSlot();","public boolean hasDriver();","public boolean hasFuel();","public float getThrottle();","public float getSteer();"]
@@ -77,5 +84,7 @@ if __name__=='__main__':
  from pathlib import Path
  import parse_naval294_result as parser
  import check_naval294_abi as abi
+ import check_naval294_348_abi as abi348
  root=Path(__file__).resolve().parents[2]
  exercise(vars(parser),vars(abi),(root/'pack/core.index.json').read_bytes(),(root/'pack/optional.index.json').read_bytes(),(root/'tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java').read_bytes())
+ exercise(vars(parser),vars(abi348),(root/'pack/core.index.json').read_bytes(),(root/'lab/playable/candidates/naval294/naval-deep-seas-3.4.8-profile.json').read_bytes(),(root/'tests/gametest-harness/src/naval294Probe/java/fr/tlc/lab/Naval294ReferenceTests.java').read_bytes())
