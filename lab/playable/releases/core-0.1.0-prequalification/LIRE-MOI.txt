@@ -1,0 +1,30 @@
+THE LOST CIVILIZATION — LABORATOIRE 0.1.0, première station Create
+Préqualification serveur réussie le 23 décembre 2026. Candidat d'essai joueur,
+pas la campagne, pas un modpack de production. Aucun autre véhicule prêt.
+
+1. Décompresser ce ZIP dans un dossier distinct du monde de campagne.
+2. Docker Desktop doit être démarré ; Python 3 et Prism Launcher (Java 21) nécessaires.
+3. Double-cliquer Lancer-le-labo.cmd. Au premier lancement uniquement,
+   saisir ton pseudo Minecraft Java (pas de mot de passe). Le script prépare,
+   vérifie et ouvre le laboratoire local uniquement après succès. Si échec,
+   il arrête le labo et ne supprime pas le volume. Ne pas modifier le monde.
+4. Dans Prism Launcher, ajouter une instance par import du fichier
+   dist/tlc-lab-core.mrpack (références officielles, pas de JAR inclus).
+   Java 21, Minecraft 1.21.1 / NeoForge 21.1.268. Connexion 127.0.0.1:25576.
+5. Dans le hub, marcher sur la dalle d'or. Observer la roue et la transmission,
+   actionner le levier pour arrêter puis relancer la sortie. La roue continue.
+   Dalle rouge : reset de la station ; dalle dorée : retour au hub.
+6. Pour arrêter, quitter le jeu puis double-cliquer Arreter-le-labo.cmd.
+
+Déjà vérifié sur serveur : Docker fermé, aucun joueur ni port publié lors du smoke,
+Core exact, six panneaux, hub/spawn, zone de test, reset sélectionné, rotation et
+arrêt/reprise. Le levier réel a été éprouvé séparément en Core natif, avec réouverture.
+Non vérifié : ouverture locale Windows en mode joueur, connexion authentifiée,
+dalle/lever réellement actionnés par un joueur, sensations, FPS, coopération.
+Un premier essai court est le prochain contrôle, pas une validation déjà obtenue.
+Si quelque chose ne fonctionne pas, indique la première étape KO ; ne reconstruis
+pas le mécanisme et ne corrige pas les fichiers toi-même.
+
+Preuves :
+https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51298417105
+https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51295920918

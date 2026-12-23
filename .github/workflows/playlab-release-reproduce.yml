@@ -1,0 +1,29 @@
+name: Playlab 0.1.0 release payload (offline)
+on:
+  pull_request:
+    paths:
+      - "tools/reproduce-playlab-010.py"
+      - "lab/playable/releases/core-0.1.0-prequalification*"
+      - "lab/playable/releases/core-0.1.0-prequalification/**"
+      - "lab/playable/releases/REPRODUCE.md"
+      - "tests/test_reproduce_playlab_010.py"
+      - ".github/workflows/playlab-release-reproduce.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: 47f1ccef41931ca5ce7697ba2ba58a13bafc2396
+          path: release-source
+          persist-credentials: false
+      - run: |
+          test "$(git -C release-source rev-parse HEAD)" = '47f1ccef41931ca5ce7697ba2ba58a13bafc2396'
+          python3 -B tools/reproduce-playlab-010.py --source release-source --check-content
+          python3 -B tests/test_reproduce_playlab_010.py release-source
