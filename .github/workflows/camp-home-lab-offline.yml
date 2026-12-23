@@ -1,9 +1,9 @@
 name: Camp and home lab candidate (offline only)
 'on':
   push:
-    paths: ['tests/camp-home519-520/**', '.github/workflows/camp-home-lab-offline.yml']
+    paths: ['tests/camp-home519-520/**', 'tests/weather-lab/weather_archive.py', 'tests/rail-station-native/run.py', '.github/workflows/camp-home-lab-offline.yml']
   pull_request:
-    paths: ['tests/camp-home519-520/**', '.github/workflows/camp-home-lab-offline.yml']
+    paths: ['tests/camp-home519-520/**', 'tests/weather-lab/weather_archive.py', 'tests/rail-station-native/run.py', '.github/workflows/camp-home-lab-offline.yml']
 permissions:
   contents: read
 jobs:

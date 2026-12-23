@@ -9,9 +9,9 @@ REPO=B.parent.parent
 WEATHER=B.parent/"weather-lab"
 # Only the separately reviewed owned installer helper is reused; never its game/host entry point.
 HELPER_PINS={
-  "native_weather.py": "49a59584d4fa9691deec89354e3f14e8bdfe3a206c795e58d75fe49c6337fcc5",
+  "native_weather.py": "aff463937812a25fd7e7dbd86882a3d081d3832b9c2c19546184739ba0a11ec1",
   "parse_weather.py": "b120d3a5113d0921da4648c2f1a56f0d92160d51df5dd28bea742792b2437d17",
-  "weather_archive.py": "559eae51da92ad3e64dfab30b30b5da0c84901576e83bbd7f934dcddd365a77b"
+  "weather_archive.py": "b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487"
 }
 SOURCE_PINS={
   "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/TrialClock.java": "7244e753017002d6029dd23a8a3b0e4c101f291900c7688c092d925d36e22391",
@@ -89,8 +89,8 @@ CLASS_SET=set([
 BOOTSTRAP="tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryLabMod.java"
 ACTIVATED="ce6c03908289f5aed63d02350c4863046b71119d4e86655c485f52d49de19422"
 WORLD_PREFIX="tlc-neutral-discovery-"
-BRANCH="refs/heads/ci/282-neutral-discovery-javac-auth-once-20261223"
-WORKFLOW=".github/workflows/neutral-discovery-javac-auth-once.yml"
+BRANCH="refs/heads/ci/282-neutral-discovery-archive-recheck-once-20261223"
+WORKFLOW=".github/workflows/neutral-discovery-archive-recheck-once.yml"
 PHASES={"gate","pins","prefetch","compile","seed","source_inventory","cold","source_recheck","archive"}
 stage="gate"
 COMPILE_GATES={"pins","source_copy","classpath","javac","class_roster","jar_write","jar_verify","final_pins"}
@@ -285,6 +285,14 @@ def run(w,root,nonce,java):
 def marker(root,name,text):
     p=root/name;need(p.stat().st_size<=128);need(sha(p)==hashlib.sha256(text).hexdigest() and p.read_bytes()==text)
     return text
+def source_inventory(w,root):
+    # Exact stopped, owned, zero-actor source, after clean native proof.
+    # A bounded helper reason/family only describes an already-refused path.
+    try:return w.archive.inventory(root)
+    except w.archive.ArchiveRefusal as f:
+        print("TLC_NEUTRAL_DISCOVERY_ARCHIVE_DIAG reason="+w.archive_reason(f)+" family="+w.rejected_archive_path_family(root,f.reason),file=sys.stderr,flush=True)
+        raise
+
 def main(lab):
     mark("gate");host_gate(lab);os.umask(0o077)
     mark("pins");w=load_helper();a=w.archive
@@ -299,7 +307,7 @@ def main(lab):
     attempt=marker(source,".neutral-discovery-installing",f"TLC_NEUTRAL_DISCOVERY_INSTALL smoke {nonce}\n".encode())
     ready=marker(source,".neutral-discovery-installed",f"TLC_NEUTRAL_DISCOVERY_READY smoke {nonce}\n".encode())
     seal=marker(source,".tlc-neutral-discovery-seal",f"TLC_NEUTRAL_DISCOVERY smoke {nonce}\n".encode())
-    mark("source_inventory");original=a.inventory(source/source.name);need("level.dat" in original and "session.lock" in original)
+    mark("source_inventory");original=source_inventory(w,source/source.name);need("level.dat" in original and "session.lock" in original)
     # Strict reused world allowlist refuses command_storage payload of any kind.
     # No public recap fact can be asserted by this server-only test.
     clean=lab/"clean-export";wanted=a.stage_world(source/source.name,clean)
