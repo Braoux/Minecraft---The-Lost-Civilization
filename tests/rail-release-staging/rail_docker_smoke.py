@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Closed Docker transport smoke for a sealed Stage A/B rail archive. No native run by import."""
-import hashlib,importlib.util,io,json,os,re,stat,subprocess,sys,tempfile,time,zipfile
+import hashlib,importlib.util,io,json,os,re,stat,subprocess,sys,tempfile,time,urllib.error,zipfile
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parent.parent
@@ -10,8 +10,8 @@ LAUNCHER_SHA="46903d3a30537b48efdb583c49f90d9d4248d7529a211f8c1b18ed0f2c075753"
 GATE_SHA="5b619e9e9bf59199952fea2ad56b0afac42c06dc33f9ae0ac69589c55afd43f7"
 HOST_SOURCE=REPO/"tests/rail-player-host/RailStationPlayerHost.java"
 HOST_SOURCE_SHA="5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3"
-BRANCH="refs/heads/ci/318-rail-docker-smoke-once"
-WORKFLOW=".github/workflows/rail-docker-smoke-once.yml"
+BRANCH="refs/heads/ci/318-rail-docker-smoke-prefetch-once"
+WORKFLOW=".github/workflows/rail-docker-smoke-prefetch-once.yml"
 MAX_LOG=8<<20
 HEX=re.compile(r"[a-f0-9]{64}")
 RUN=re.compile(r"[1-9]\d{0,13}")
@@ -90,12 +90,21 @@ def props(world):
       "level-name="+world+"\nlevel-type=minecraft:flat\ngenerate-structures=false\ngamemode=adventure\nforce-gamemode=true\n"
       "difficulty=peaceful\nspawn-protection=0\nview-distance=8\nsimulation-distance=6\n").encode()
 def engine(launcher):
+    stage("PREFETCH_ENGINE_CONTEXT")
     need(not os.environ.get("DOCKER_HOST"),"REMOTE_ENGINE")
     endpoint=json.loads(run(["docker","context","inspect","--format","{{json .Endpoints.docker.Host}}"]).stdout)
     need(isinstance(endpoint,str) and endpoint.startswith("unix://"),"REMOTE_ENGINE")
+    stage("PREFETCH_ENGINE_VERSION")
     v=run(["docker","version","--format","{{.Server.Version}}"]).stdout.strip();m=re.match(r"^(\d+)\.(\d+)\.(\d+)",v)
     need(m and tuple(map(int,m.groups()))>=(28,0,0) and run(["docker","info","--format","{{.OSType}}"]).stdout.strip()=="linux","DOCKER_ENGINE")
-    launcher.image_guard()
+    launcher.IMAGE_VALIDATED=False
+    stage("PREFETCH_IMAGE_PULL")
+    launcher.run(["docker","pull",launcher.IMAGE],timeout=600)
+    stage("PREFETCH_IMAGE_INSPECT")
+    image=json.loads(launcher.run(["docker","image","inspect",launcher.IMAGE]).stdout)
+    stage("PREFETCH_IMAGE_METADATA")
+    launcher.validate_image_config(image)
+    launcher.IMAGE_VALIDATED=True
 def inspect_volume(name,run_id,nonce):
     rows=json.loads(run(["docker","volume","inspect",name]).stdout)
     need(len(rows)==1,"VOLUME_IDENTITY");v=rows[0];labels=v.get("Labels") or {}
@@ -109,13 +118,21 @@ def helper(image,volume,root,body,staging=None,network="none",timeout=120,readon
     # Same captured-CID helper lifecycle as local launcher; only this unique run-owned volume.
     return LAUNCHER_MODULE.owned_helper(volume,root,body,volume,staging,network,timeout,readonly)
 def stage_fixture(staging,manifest,files,launcher):
+    stage("PREFETCH_FIXTURE_COPY")
     for name,data in files.items():write_exact(staging,name,data)
     (staging/"mods").mkdir()
+    labels={"create-1.21.1-6.0.10.jar":"CREATE","sable-neoforge-1.21.1-2.0.6.jar":"SABLE",
+            "create-aeronautics-bundled-1.21.1-1.3.3.jar":"AERO"}
+    need(set(launcher.CORE)==set(labels),"CORE_ARTIFACT")
     for name,(url,digest) in launcher.CORE.items():
+        stage("PREFETCH_FETCH_"+labels[name])
         p=staging/"mods"/name;launcher.fetch(url,digest,p)
+        stage("PREFETCH_VERIFY_"+labels[name])
         b=launcher.regular(p,64<<20);rec=manifest["runtime"]["core_artifacts"][name]
         need(len(b)==rec["bytes"] and hashlib.sha1(b).hexdigest()==rec["sha1"] and hashlib.sha512(b).hexdigest()==rec["sha512"],"CORE_ARTIFACT")
+    stage("PREFETCH_FETCH_INSTALLER")
     launcher.fetch(*launcher.INSTALLER,staging/"installer.jar")
+    stage("PREFETCH_FIXTURE_SEAL")
     write_exact(staging,"mods/"+launcher.HOST,files[launcher.HOST])
     write_exact(staging,"whitelist.json",b"[]");write_exact(staging,"ops.json",b"[]")
     write_exact(staging,"eula.txt",b"eula=true\n");write_exact(staging,"server.properties",props(launcher.WORLD))
@@ -303,8 +320,33 @@ def cleanup():
         volume,run_id,nonce=OWNED_VOLUME
         try:inspect_volume(volume,run_id,nonce);attached(volume);run(["docker","volume","rm",volume])
         except Exception:pass
+def failure_category(exc):
+    if isinstance(exc,urllib.error.HTTPError):
+        return ("redirect_refused" if 300<=exc.code<=399 else "http_4xx" if 400<=exc.code<=499
+                else "http_5xx" if 500<=exc.code<=599 else "http_other")
+    if isinstance(exc,urllib.error.URLError):return "timeout" if isinstance(exc.reason,TimeoutError) else "url_transport"
+    if isinstance(exc,(TimeoutError,subprocess.TimeoutExpired)):return "timeout"
+    if type(exc) is Refused:
+        if exc.args==("CORE_ARTIFACT",):return "core_integrity"
+        if exc.args==("DOCKER_ENGINE",):return "engine_version_or_platform"
+        if exc.args==("REMOTE_ENGINE",):return "engine_context"
+        return "guard"
+    if LAUNCHER_MODULE is not None and type(exc) is LAUNCHER_MODULE.Refused:
+        if exc.args==("artefact officiel divergent",):return "artifact_integrity"
+        if exc.args==("digest image divergent",):return "image_digest"
+        if exc.args==("volumes déclarés image divergents",):return "image_volume_metadata"
+        if exc.args==("commande Docker refusée",):return "docker_command"
+        return "guard"
+    if isinstance(exc,PermissionError):return "permission"
+    if isinstance(exc,FileNotFoundError):return "tool_or_file_missing"
+    if isinstance(exc,OSError):return "io"
+    if isinstance(exc,(ValueError,TypeError,KeyError)):return "format"
+    return "unclassified"
 if __name__=="__main__":
     try:main()
-    except Exception:
-        print("TLC_RAIL_DOCKER_SMOKE_REFUSED stage="+STAGE,flush=True);raise SystemExit(2)
+    except Exception as exc:
+        print("TLC_RAIL_DOCKER_SMOKE_REFUSED stage="+STAGE,flush=True)
+        if STAGE=="PREFETCH" or STAGE.startswith("PREFETCH_"):
+            print("TLC_RAIL_DOCKER_PREFETCH_REASON category="+failure_category(exc),flush=True)
+        raise SystemExit(2) from None
     finally:cleanup()
