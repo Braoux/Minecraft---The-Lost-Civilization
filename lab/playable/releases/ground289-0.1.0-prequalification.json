@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "version": "0.1.0-prequalification",
+  "station": "ground289",
+  "profile": "standalone Core exact Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21 / Create 6.0.10 / Sable 2.0.6 / Aeronautics Bundled 1.3.3; no campaign/default changes",
+  "package": {
+    "name": "tlc-playlab-ground-0.1.0-prequalification.zip",
+    "bytes": 308390,
+    "sha256": "a03e347e0e730c34b127c2458a5c8be2cf9605b2a7381413ab97bd64db5c1fc5",
+    "members": 12,
+    "rebuilds_equal": 2,
+    "scope": "private trial; delivered to commanditaire",
+    "crc_verified": true
+  },
+  "seed": {
+    "run_id": 51406178591,
+    "job_id": 158838084303,
+    "artifact_id": 17692379189,
+    "archive_bytes": 274261,
+    "archive_sha256": "7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0",
+    "world_files": 30,
+    "body_blocks": 53,
+    "native_same_uuid": 1,
+    "source_unchanged": true,
+    "players": 0,
+    "author_jar_in_archive": false
+  },
+  "smoke": {
+    "run_id": 51417439554,
+    "job_id": 158877013362,
+    "head": "012de20124ffc229e4636d1606b156033fd2301d",
+    "source_parent": "678ab0390628f66f1a0f8f978924d2900b75afa3",
+    "workflow_sha256": "03f4b3a376f0b0be6843c270ab784beeab65fc4e47877fcf07eedb15d9ed1d80",
+    "artifact_id": 17698706186,
+    "artifact_bytes": 93019,
+    "artifact_sha256": "06baba861076cff37662d7eb35b52df3840c7e56e5ab5c1b52bad75e78a84b18",
+    "same_path_docker": true,
+    "actual_ready": true,
+    "coal": 8,
+    "stable_ticks": 20,
+    "native_same_uuid": 1,
+    "saved": true,
+    "clean_exit": true,
+    "cleanup": true,
+    "players": 0,
+    "published_ports": 0
+  },
+  "host_jar_sha256": "8a9a0b0b63e9ff6f5343856a43d4e750965b1e6f5179a5d946c9c88468a73116",
+  "sealed_launcher_sha256": "676f600512f0ef2a68f2d8841a8de024e2a170cf330aa3f096e806b18b675e80",
+  "release_manifest_sha256": "bacd65ff2c0378da8f59c2f4183f3b24cd08755e80203375be782c9aac359cdb",
+  "windows_qualification": "unverified",
+  "player_qualification": "unverified",
+  "limitations": [
+    "Real seed assembly/cold and closed same-path Docker startup, stock and stationary witness; actual driving and steering/braking under player control, fuel pickup, in-game reset, authenticated player interaction and Windows/Prism not verified.",
+    "Every stopped launch creates a verified fresh seed generation, retaining old volume; no in-place resume or deletion.",
+    "Local player port 127.0.0.1:25579 only; no player or LAN test, no campaign or user identity publication.",
+    "No third-party JAR redistribution. Ticket #289 remains open pending human driving and in-game reset."
+  ]
+}
