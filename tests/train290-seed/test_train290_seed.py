@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Train290 source-stage pure tests. No Minecraft or file writes."""
-import gzip,struct,unittest,contextlib,io,tempfile,tarfile
+import gzip,struct,unittest,contextlib,io,tempfile,tarfile,json
 from pathlib import Path
 from unittest.mock import patch
 import train_world_gate as w
@@ -31,11 +31,21 @@ class Protocol(unittest.TestCase):
    buf=io.StringIO()
    with contextlib.redirect_stdout(buf):r.failure(raw(candidate))
    self.assertEqual(buf.getvalue(),expected)
+ def test_preflight_diagnostics(self):
+  for gate in ("PREFLIGHT_CHUNKS","PREFLIGHT_FLOOR","PREFLIGHT_AIR","PREFLIGHT_ENTITY"):
+   a=["TLC_TRAIN290_NAMESPACE_LOOPBACK_ONLY","TLC_TRAIN290_STAGE LOAD","TLC_TRAIN290_REFUSED stage=LOAD gate="+gate]
+   buf=io.StringIO()
+   with contextlib.redirect_stdout(buf):r.failure(raw(a))
+   self.assertEqual(buf.getvalue(),"TLC_TRAIN290_DIAGNOSTIC stage=LOAD gate="+gate+"\n")
  def test_profile(self):
   p=r.props("0"*32)
   self.assertEqual(p["server-ip"],"127.0.0.1");self.assertEqual(p["server-port"],"0")
   self.assertEqual(p["online-mode"],"true");self.assertEqual(p["enforce-whitelist"],"true")
   self.assertEqual(p["level-name"],r.TRAIN+"0"*32);self.assertEqual(p["level-seed"],"2902026")
+  layers=json.loads(p["generator-settings"])["layers"]
+  self.assertEqual(layers,[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}])
+  self.assertEqual(-64+sum(layer["height"] for layer in layers)-1,-61) # exact grass top
+  self.assertEqual(-64+sum(layer["height"] for layer in layers),-60) # intended fixture air
   self.assertTrue(all(p[k]=="false" for k in ("enable-rcon","enable-query","enable-status","enable-jmx-monitoring","generate-structures")))
 class World(unittest.TestCase):
  def test_format(self):

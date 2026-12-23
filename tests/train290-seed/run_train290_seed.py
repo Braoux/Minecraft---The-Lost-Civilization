@@ -20,11 +20,11 @@ JARJAR={
  "flywheel-neoforge-1.21.1-1.0.6.jar":(873570,"31dda15c205eb596d3b3449ef03f6af7363a6cd35b3da4bfe916b304f9e5337e"),
  "ponder-neoforge-1.0.82+mc1.21.1.jar":(820109,"0cf4611ad853042b689ac386184c5bbe02950efcffddb49e5f604e82baddb0dc")}
 PINS={
- "src/main/java/fr/tlc/train290/Train290Seed.java":"186e6652f2eb45b92030d0ae80ae2b491bd21fc3cf5121223405e6ebcee1b08d",
+ "src/main/java/fr/tlc/train290/Train290Seed.java":"07364d0db68b1a2dbe815910a1cee79f9e967743db93b1f879c4193c92eb338d",
  "src/main/resources/META-INF/neoforge.mods.toml":"dd05c0ef853f1563a26c8de90ad490aec77c7b127c862af38e43485f46043091",
  "train_world_gate.py":"e5999d5a946ed35137305ca312c570e30b5eb1edcff0489a00927041962d7f25"}
 LOG=16<<20; LIBCAP=2<<30; FILECAP=512<<20
-STAGES=("HOST","CONSUME","FRESH_WORLD","REGISTRY","TICKET_ADD","PREFLIGHT","TRACK","PLATFORM","SIGNS","GRAPH","STATION_PLACEMENT","STATION_GRAPH","STATION_NAME","CARRIAGE","GLUE","ASSEMBLY_MODE","NATIVE_ASSEMBLY","ASSEMBLY_EXIT","NATIVE_IDLE","SAVE")
+STAGES=("HOST","CONSUME","FRESH_WORLD","REGISTRY","TICKET_ADD","PREFLIGHT","PREFLIGHT_CHUNKS","PREFLIGHT_FLOOR","PREFLIGHT_AIR","PREFLIGHT_ENTITY","TRACK","PLATFORM","SIGNS","GRAPH","STATION_PLACEMENT","STATION_GRAPH","STATION_NAME","CARRIAGE","GLUE","ASSEMBLY_MODE","NATIVE_ASSEMBLY","ASSEMBLY_EXIT","NATIVE_IDLE","SAVE")
 PHASES=("INERT","LOAD","GRAPH","STATIONS","ASSEMBLY","VERIFY_IDLE","DONE","REFUSED")
 NS='''set -euo pipefail
 ip link set lo up
@@ -50,7 +50,7 @@ def exclusive(p,data):
  with p.open("xb") as f:f.write(data)
 def gate(lab):
  e=os.environ
- expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-create-train-seed-once-20261223","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAIN290_ARMED":"yes"}
+ expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-create-train-floor-once-20261223","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAIN290_ARMED":"yes"}
  need(all(e.get(k)==v for k,v in expect.items()) and os.getuid()!=0,"HOST_REFUSED")
  need(lab.is_absolute() and lab.resolve()==lab and lab.parent==Path(e["RUNNER_TEMP"]).resolve()
       and re.fullmatch(r"tlc-train290\.[A-Za-z0-9]{8}",lab.name) and lab.is_dir() and not list(lab.iterdir()),"LAB_REFUSED")
@@ -157,7 +157,7 @@ def compile_host(lab,java,installed,mods,env):
  return host
 def props(nonce):
  return {"level-name":TRAIN+nonce,"level-seed":"2902026","level-type":"minecraft:flat","generate-structures":"false",
-  "generator-settings":json.dumps({"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":1},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]},separators=(",",":")),
+  "generator-settings":json.dumps({"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]},separators=(",",":")),
   "server-ip":"127.0.0.1","server-port":"0","online-mode":"true","white-list":"true","enforce-whitelist":"true","enable-rcon":"false","enable-query":"false","enable-status":"false","enable-jmx-monitoring":"false","spawn-animals":"false","spawn-monsters":"false","spawn-npcs":"false","max-players":"1","difficulty":"peaceful","gamemode":"survival","force-gamemode":"true","spawn-protection":"0"}
 def runtime_roster(root,host,lib):
  need(inventory(root/"libraries")==lib,"STAGE_LIB")

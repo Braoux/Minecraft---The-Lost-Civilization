@@ -161,11 +161,13 @@ public final class Train290Seed {
         }
     }
     private static void preflight(){
+        gate="PREFLIGHT_CHUNKS";
+        for(ChunkPos cp:OWNED)need(level.hasChunkAt(new BlockPos((cp.x<<4)+8,Y,(cp.z<<4)+8)));
         for(int x=-32;x<=95;x++)for(int z=-8;z<=7;z++){
-            need(level.getBlockState(p(x,-1,z)).equals(Blocks.GRASS_BLOCK.defaultBlockState()));
-            for(int y=0;y<=7;y++)need(level.getBlockState(p(x,y,z)).isAir());
+            gate="PREFLIGHT_FLOOR";need(level.getBlockState(p(x,-1,z)).equals(Blocks.GRASS_BLOCK.defaultBlockState()));
+            gate="PREFLIGHT_AIR";for(int y=0;y<=7;y++)need(level.getBlockState(p(x,y,z)).isAir());
         }
-        checkNoForeign(false,false);
+        gate="PREFLIGHT_ENTITY";checkNoForeign(false,false);
     }
     private static void place(Map<BlockPos,BlockState> map){
         for(var e:map.entrySet()){
