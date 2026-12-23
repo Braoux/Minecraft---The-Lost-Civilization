@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "scope": "synthetic overworld disposable test map only",
+  "pad_relative": [
+    {
+      "dx": 1,
+      "dy": 0,
+      "dz": 1,
+      "state": "ad_astra:launch_pad[part=top_left,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": 1,
+      "dy": 0,
+      "dz": 0,
+      "state": "ad_astra:launch_pad[part=top,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": 1,
+      "dy": 0,
+      "dz": -1,
+      "state": "ad_astra:launch_pad[part=top_right,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": 0,
+      "dy": 0,
+      "dz": 1,
+      "state": "ad_astra:launch_pad[part=left,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": 0,
+      "dy": 0,
+      "dz": 0,
+      "state": "ad_astra:launch_pad[part=center,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": 0,
+      "dy": 0,
+      "dz": -1,
+      "state": "ad_astra:launch_pad[part=right,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": -1,
+      "dy": 0,
+      "dz": 1,
+      "state": "ad_astra:launch_pad[part=bottom_left,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": -1,
+      "dy": 0,
+      "dz": 0,
+      "state": "ad_astra:launch_pad[part=bottom,powered=false,waterlogged=false]"
+    },
+    {
+      "dx": -1,
+      "dy": 0,
+      "dz": -1,
+      "state": "ad_astra:launch_pad[part=bottom_right,powered=false,waterlogged=false]"
+    }
+  ],
+  "pad_origin": [
+    0,
+    65,
+    0
+  ],
+  "support": "minecraft:stone",
+  "rocket": {
+    "registry_id": "ad_astra:tier_1_rocket",
+    "native_spawn": [
+      0.5,
+      65.125,
+      0.5
+    ],
+    "yaw": 0,
+    "expected_tier": 1,
+    "minimum_air_clearance_blocks": 8,
+    "stock_fluid": "ad_astra:fuel",
+    "tank_capacity_api": "FluidAmounts.toPlatformAmount(3000)",
+    "fuel_assertion": "exact native accepted full amount, no launch/countdown/passenger"
+  },
+  "hub": {
+    "spawn": [
+      0,
+      65,
+      12
+    ],
+    "signs": [
+      {
+        "pos": [
+          -2,
+          65,
+          10
+        ],
+        "lines": [
+          "TLC | Banc espace",
+          "Fusee de serie",
+          "Depart individuel",
+          "Retour : reset local"
+        ]
+      },
+      {
+        "pos": [
+          2,
+          65,
+          10
+        ],
+        "lines": [
+          "Clic droit : bord",
+          "Espace : depart",
+          "Aucun redstone",
+          "Essai joueur requis"
+        ]
+      }
+    ]
+  },
+  "durability": "fresh generation on restart; prior volume preserved, no campaign",
+  "player_scope": "creative local authorized authenticated player, one seat/pilot; no actual flight, orbit, return, oxygen equipment or four-post claim; separate simulation",
+  "port": 25582
+}

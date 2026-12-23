@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+[[mods]]
+modId="tlc_adastra_stock_seed"
+version="0.1.0"
+displayName="TLC Ad Astra Stock Station Seed"
+description='''Synthetic closed station preparation only.'''
+displayTest="IGNORE_ALL_VERSION"
+[[dependencies.tlc_adastra_stock_seed]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_adastra_stock_seed]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_adastra_stock_seed]]
+modId="ad_astra"
+type="required"
+versionRange="[1.16.26]"
+ordering="AFTER"
+side="SERVER"
+[[dependencies.tlc_adastra_stock_seed]]
+modId="common_storage_lib"
+type="required"
+versionRange="[0.0.10]"
+ordering="AFTER"
+side="SERVER"
