@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Constructeur additif Anvil pur (#366)
+
+- Module hors jeu sans I/O, ajout de records sélectionnés absents, validateur externe impératif, préservation preuve à l'octet des anciennes données et padding, aucun NBT ou provenance inventé. Quatre familles de tests locales et revue indépendante GO. [Contrat](../server/anvil-additive-builder.md). Le donneur historique #362 n'est pas réutilisable sans ses octets exacts et sa preuve auxiliaire ; reconstruction et qualification distinctes #367. Aucun import ou changement de monde.
+
 ## 2026-12-23 — Préflight de la première mise à jour additive (#364)
 
 - Capsule privée de preuve #362 liée au reçu de base et au payload exacts, vérification des 3 index sur extraction originale Core 0.3.5. 58 fichiers relus indépendamment et 16 slots absents ; deux contrôles liés identiques. 6 tests locaux, revue indépendante GO. Aucun accès aux données joueur, aucune pose, aucune attestation complète du monde par le binder, aucune autorité de promotion. [Contrat](../server/capsule-preflight.md). Reste une vraie copie de sauvegarde joueur et migration conservatrice si nécessaire (#354).
