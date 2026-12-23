@@ -1,0 +1,26 @@
+"""Pure smoke staging/qualification tests. Never download or start a game."""
+import hashlib,json,unittest
+from pathlib import Path
+import ground_docker_smoke as s
+def sha(x):return hashlib.sha256(x).hexdigest()
+class Tests(unittest.TestCase):
+ def test_source_stage(self):
+  raw=s.LAUNCHER.read_bytes();self.assertEqual(sha(raw),s.LAUNCHER_SHA)
+  staged=s.stage_launcher(raw,"a"*64)
+  expected=raw.replace(b"SOURCE_READY=False",b"SOURCE_READY=True").replace(b"HOST_SOURCE='UNSEALED'",b"HOST_SOURCE='"+s.ACTIVATED_SHA.encode()+b"'").replace(b"HOST_JAR_SHA256='UNSEALED'",b"HOST_JAR_SHA256='"+b"a"*64+b"'")
+  self.assertEqual(staged,expected)
+  self.assertIn(b"DOCKER_PATH_QUALIFIED=False",staged);self.assertIn(b"QUALIFICATION_SHA256='UNSEALED'",staged)
+ def test_source_drift(self):
+  with self.assertRaises(ValueError):s.stage_launcher(s.LAUNCHER.read_bytes()+b"\n","a"*64)
+  with self.assertRaises(ValueError):s.stage_launcher(s.LAUNCHER.read_bytes(),"bad")
+ def test_host_receipt(self):
+  j=b'synthetic fixture bytes';r={"source_sha256":s.SOURCE_SHA,"activated_source_sha256":s.ACTIVATED_SHA,"host_jar_sha256":sha(j),"minecraft":"1.21.1","neoforge":"21.1.268","classes":6}
+  self.assertEqual(s.host_receipt(json.dumps(r).encode(),j),sha(j))
+  for k,v in (("classes",7),("activated_source_sha256","0"*64),("host_jar_sha256","0"*64)):
+   with self.assertRaises(ValueError):s.host_receipt(json.dumps(dict(r,**{k:v})).encode(),j)
+ def test_cold_receipt_pin(self):
+  with self.assertRaises(ValueError):s.validate_cold_receipt(b'{}')
+ def test_index_pin(self):
+  raw=s.INDEX.read_bytes();self.assertEqual(sha(raw),s.INDEX_SHA)
+  doc=json.loads(raw);self.assertEqual(len(doc["world"]),30);self.assertEqual(len(doc["runtime"]["libraries_sha256"]),102)
+if __name__=="__main__":unittest.main()
