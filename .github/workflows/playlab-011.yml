@@ -1,0 +1,41 @@
+name: Playlab 0.1.1 local configuration and offline payload
+on:
+  pull_request:
+    paths:
+      - "lab/playable/lab.py"
+      - "lab/playable/releases/core-0.1.1-prequalification/**"
+      - "tools/reproduce-playlab-011.py"
+      - "tests/test_playlab_406.py"
+      - ".github/workflows/playlab-011.yml"
+permissions:
+  contents: read
+jobs:
+  config:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: python -B tests/test_playlab_406.py
+  payload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: 47f1ccef41931ca5ce7697ba2ba58a13bafc2396
+          path: release-source
+          persist-credentials: false
+      - run: |
+          test "$(git -C release-source rev-parse HEAD)" = '47f1ccef41931ca5ce7697ba2ba58a13bafc2396'
+          python3 -B tools/reproduce-playlab-010.py --source release-source --check-content
+          python3 -B tools/reproduce-playlab-011.py --source release-source --out /tmp/playlab-011-a.zip
+          python3 -B tools/reproduce-playlab-011.py --source release-source --out /tmp/playlab-011-b.zip
+          cmp /tmp/playlab-011-a.zip /tmp/playlab-011-b.zip
