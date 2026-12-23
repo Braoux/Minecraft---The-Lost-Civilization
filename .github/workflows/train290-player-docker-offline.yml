@@ -1,0 +1,21 @@
+name: Create train player Docker launcher offline
+on:
+  pull_request:
+    paths:
+      - 'tests/train290-seed/player-docker/**'
+      - '.github/workflows/train290-player-docker-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 -B tests/train290-seed/player-docker/test_train_launch.py
+          test "$(base64 -d tests/train290-seed/player-docker/tlc-lab-core.mrpack.base64 | sha256sum | cut -d' ' -f1)" = bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e
+          test "$(sha256sum tests/train290-seed/player-docker/TRAIN290-INPUTS.json | cut -d' ' -f1)" = 9050a259231d9ff8acfc3b96d5281d8738a9eb223e6fd14f59a4fab88171a70f
