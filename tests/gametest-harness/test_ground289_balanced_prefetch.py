@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 SOURCE=Path(__file__).with_name("run_ground289_balanced_prefetch.py")
-PIN="f74d245e9c69da81689f8d46452c9f321448a7acdaf7dd7d5d1935e96302d147"
+PIN="7f80514bd0a5d595c6881949e155f0bc4b0407bb2640796da825cd5ffa245e87"
 raw=SOURCE.read_bytes()
 if hashlib.sha256(raw).hexdigest()!=PIN:raise RuntimeError("helper pin mismatch")
 H={"__name__":"prefetch_test_subject","__file__":str(SOURCE)}
@@ -36,11 +36,12 @@ class PrefetchTests(unittest.TestCase):
     def test_exact_online_and_offline_env(self):
         inp=tuple(Path("/reviewed/"+s) for s in ("gradle","init","module","java","home","cache","tmp"))
         a,env=H["command"]("online",inp);b,env2=H["command"]("offline",inp)
-        self.assertEqual(a[-4:],["clean","jar","prepareGameTestServerRun","tlcPrefetchRuntimeClasspath"])
-        self.assertEqual(b[-4:],["--offline","--no-daemon","prepareGameTestServerRun","tlcPrefetchRuntimeClasspath"])
+        self.assertEqual(a[-4:],["clean","jar","prepareGround289NearOriginRun","tlcPrefetchRuntimeClasspath"])
+        self.assertEqual(b[-4:],["--offline","--no-daemon","prepareGround289NearOriginRun","tlcPrefetchRuntimeClasspath"])
         self.assertEqual(env,env2)
         self.assertEqual(set(env),{"HOME","GRADLE_USER_HOME","JAVA_HOME","PATH","TMPDIR","LANG"})
         self.assertIn("-PtlcGround289BalancedProbe=true",a)
+        self.assertIn("-PtlcGround289NearOrigin=true",a)
     def tree(self,sizes,**limits):
         nodes=[SimpleNamespace(name=str(i),stat=lambda follow_symlinks=False,n=n:SimpleNamespace(st_mode=stat.S_IFREG,st_size=n)) for i,n in enumerate(sizes)]
         rootstat=SimpleNamespace(st_mode=stat.S_IFDIR,st_dev=1,st_ino=2)
