@@ -5,7 +5,7 @@ def good():
  return [MARKS[0],*[f"[Server thread/INFO] [STDOUT/]: [fr.tlc.playlab.Submarine415StationEntry:1]: {m}" for m in MARKS[1:]],"Stopping server","All dimensions are saved"]
 def run(lines,rc=0):return parse(("\n".join(lines)+"\n").encode(),rc)
 class Tests(unittest.TestCase):
- def test_good(self):self.assertEqual(run(good()),(True,"PASS",7))
+ def test_good(self):self.assertEqual(run(good()),(True,"PASS",8))
  def test_raw(self):self.assertTrue(run([*MARKS,"Stopping server","All dimensions are saved"])[0])
  def test_duplicate(self):self.assertFalse(run(good()+[MARKS[-1]])[0])
  def test_missing(self):self.assertFalse(run(good()[:3]+good()[4:])[0])
@@ -31,4 +31,8 @@ class Tests(unittest.TestCase):
   for fam,op in [("panel","panel_author_target"),("panel","panel_rate"),("panel","panel_command"),("tank","tank_zero"),("pipe","source_readback")]:
    stage="dry_panel_setup" if op=="panel_author_target" else "dry_no_motor"
    self.assertEqual(run(good()[:2]+[P+f"STATION_REFUSED stage={stage} family={fam} op={op} completed=0"]),(False,f"REFUSED_{stage}_{fam}_{op}_n0",2))
+ def test_motor_warm_refusal(self):
+  self.assertEqual(run(good()[:6]+[P+"STATION_REFUSED stage=wet_motor_warm family=motor op=motor_network_warm completed=0"]),(False,"REFUSED_wet_motor_warm_motor_motor_network_warm_n0",6))
+ def test_no_missing_mapped_motor_witness(self):
+  self.assertFalse(run([x for x in good() if "MAPPED_MOTORS_READY" not in x])[0])
 if __name__=="__main__":unittest.main()
