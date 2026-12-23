@@ -134,7 +134,7 @@ jobs:
             exit 1
           fi
 
-          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Ground289BalancedTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_balanced_pad\.nbt$)'; then
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/(Ground289BalancedTests|Ground289NearOriginEntry)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_balanced_pad\.nbt$)'; then
             echo 'Balanced ground probe unexpectedly present in default harness' >&2
             exit 1
           fi
@@ -198,16 +198,19 @@ jobs:
           if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/ground289_diagnostic_pad.nbt'; then exit 1; fi
 
           # Balanced drive is compile-only and isolated from all other GameTest probes.
-          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcGround289BalancedProbe=true
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar prepareGround289NearOriginRun -PtlcGround289BalancedProbe=true -PtlcGround289NearOrigin=true
+          if "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon tasks -PtlcGround289NearOrigin=true > "$RUNNER_TEMP/ground289-near-origin-flag-conflict.txt" 2>&1; then exit 1; fi
+          grep -F 'Near-origin requires the exact balanced probe' "$RUNNER_TEMP/ground289-near-origin-flag-conflict.txt"
           jarfile=tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar
           jar tf "$jarfile" > "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt"
+          grep -Fx 'fr/tlc/lab/Ground289NearOriginEntry.class' "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt"
           grep -Fx 'fr/tlc/lab/Ground289BalancedTests.class' "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt"
           grep -Fx 'data/tlc_gametest/structure/ground289_balanced_pad.nbt' "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt"
           grep -E '^fr/tlc/lab/[^/$]+Tests\.class$' "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt" | sort | diff -u <(printf '%s\n' 'fr/tlc/lab/Ground289BalancedTests.class' 'fr/tlc/lab/PadTests.class') -
           grep -E '^data/tlc_gametest/structure/[^/]+\.nbt$' "$RUNNER_TEMP/tlc-ground289-balanced-entries.txt" | sort | diff -u <(printf '%s\n' 'data/tlc_gametest/structure/ground289_balanced_pad.nbt' 'data/tlc_gametest/structure/placement_pad.nbt') -
           unzip -p "$jarfile" data/tlc_gametest/structure/ground289_balanced_pad.nbt | sha256sum | grep -Fx 'f8cb41f205a07a04b13804cb89e7ff703c00f24c42beba97c0fe492d7e01ad78  -'
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcGround289BalancedProbe=false
-          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/Ground289BalancedTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_balanced_pad\.nbt$)'; then
+          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/(Ground289BalancedTests|Ground289NearOriginEntry)(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_balanced_pad\.nbt$)'; then
             echo 'Balanced ground probe leaked after non-clean opt-out' >&2
             exit 1
           fi
