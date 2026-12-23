@@ -186,7 +186,24 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
         fi
       done
     done
-    test -r libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
+    printf "%s\n" TLC_264_JAIL_STEP_args_access
+    args=libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
+    test -f "$args" && test -r "$args" && test ! -L "$args" && test ! -w "$args" || exit 2
+    modules= legacy= seen_modules=0 seen_legacy=0
+    while IFS= read -r line || test -n "$line"; do
+      case "$line" in
+        "-p "*) modules="${line#-p }"; seen_modules=$((seen_modules+1));;
+        "-DlegacyClassPath="*) legacy="${line#-DlegacyClassPath=}"; seen_legacy=$((seen_legacy+1));;
+      esac
+    done < "$args"
+    test "$seen_modules:$seen_legacy" = 1:1 && test -n "$modules" && test -n "$legacy" || exit 2
+    IFS=: read -r -a launch_refs <<< "$modules:$legacy"
+    test "${#launch_refs[@]}" -ge 2 && test "${#launch_refs[@]}" -le 1024 || exit 2
+    for ref in "${launch_refs[@]}"; do
+      [[ "$ref" =~ ^libraries/[A-Za-z0-9_./+-]+\.jar$ ]] || exit 2
+      case "/$ref/" in *"/../"*|*"/./"*|*"//"*) exit 2;; esac
+      test -f "$ref" && test -r "$ref" && test ! -L "$ref" && test ! -w "$ref" || exit 2
+    done
     jars=(mods/*.jar); test "${#jars[@]}" = 6
     printf "%s\n" TLC_264_INPUTS_READONLY
     printf "%s\n" TLC_264_JAIL_STEP_dedicated_exec
@@ -374,7 +391,10 @@ JAIL_MARKS=(
  *(f'TLC_264_ELF_TARGET {target}' for target in ELF_TARGETS),'TLC_264_JAIL_STEP proc',
  'TLC_264_NAMESPACE_LOOPBACK_ONLY','TLC_264_JAIL_TRANSIENT_UID','TLC_264_JAIL_STEP identity',
  'TLC_264_UID_DROPPED','TLC_264_JAIL_STEP_fd','TLC_264_JAIL_STEP_readonly',
- 'TLC_264_INPUTS_READONLY','TLC_264_JAIL_STEP_dedicated_exec')
+ 'TLC_264_JAIL_STEP_args_access','TLC_264_INPUTS_READONLY','TLC_264_JAIL_STEP_dedicated_exec')
+PROOF_STEPS=tuple('TLC_264_PROOF_STEP '+step for step in
+ ('constructed','server_event','exact_mods','dedicated_policy','world_scope','dimension_registry'))
+
 def validate_dedicated(raw,rc,aborted,dimensions):
  lines=raw.decode('utf-8','replace').splitlines()
  marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_ELF_TARGET','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS')))
@@ -390,15 +410,31 @@ def validate_dedicated(raw,rc,aborted,dimensions):
   label=re.fullmatch(r'TLC_264_ELF_REFUSED target=([A-Z]+) reason=([A-Z_]+)',refusals[0])
   if label and label[1] in ELF_TARGETS and label[2] in ELF_REASONS:
    print(f'TLC_264_ELF_REFUSED target={label[1]} reason={label[2]}',flush=True)
+ proof=tuple(line[line.index('TLC_264_PROOF_STEP '):].strip() for line in lines if 'TLC_264_PROOF_STEP ' in line)
+ proof_idx=[i for i,line in enumerate(lines) if 'TLC_264_PROOF_STEP ' in line]
+ proof_prefix=0
+ for a,b in zip(proof,PROOF_STEPS):
+  if a!=b:break
+  proof_prefix+=1
+ if proof_prefix:print(PROOF_STEPS[proof_prefix-1],flush=True)
  result=[line[line.index('TLC_264 '):].strip() for line in lines if 'TLC_264 ' in line]
  match=re.fullmatch(r'TLC_264 PASS started=1 mods=5 static_dimensions=([0-9]{1,3}) loaded_dimensions=([0-9]{1,3}) players=0',result[0]) if len(result)==1 else None
  ok=(not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
-     and match is not None and int(match[1])==len(dimensions)
+     and proof==PROOF_STEPS and match is not None and int(match[1])==len(dimensions)
      and max(3,len(dimensions))<=int(match[2])<=128
      and not re.search(rb'joined the game|logged in with entity id',raw,re.I)
-     and lines.index(JAIL_MARKS[-1])<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line))
+     and lines.index(JAIL_MARKS[-1])<proof_idx[0]<=proof_idx[-1]<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line))
  if not ok:
+  child=str(rc) if type(rc) is int and -127<=rc<=255 else 'unknown'
+  print(f'TLC_264_DEDICATED_CHILD exit={child} bounded_abort={int(bool(aborted))} log_oversize={int(len(raw)>8<<20)}',flush=True)
   categories=(
+   ('argfile_open',bool(re.search(rb'(?:could not open|no such file).*unix_args[.]txt',raw,re.I))),
+   ('jni',b'UnsatisfiedLinkError' in raw),
+   ('class_definition',bool(re.search(rb'NoClassDefFoundError|ClassNotFoundException',raw))),
+   ('module_access',bool(re.search(rb'InaccessibleObjectException|IllegalAccessError',raw))),
+   ('filesystem_access',bool(re.search(rb'AccessDeniedException|Permission denied|Read-only file system',raw))),
+   ('fatal_signal',bool(re.search(rb'SIGILL|SIGSEGV|SIGBUS',raw))),
+   ('proof_sequence',proof!=PROOF_STEPS),
    ('namespace_or_jail',prefix<len(JAIL_MARKS)),
    ('jvm_boot',bool(re.search(rb'Error occurred during initialization of (?:VM|boot layer)|Could not create the Java Virtual Machine',raw))),
    ('mod_loader',bool(re.search(rb'ModLoadingException|Mod loading error|Missing or unsupported mandatory dependencies',raw,re.I))),
@@ -417,7 +453,7 @@ STAGE='entry'
 def main():
  global STAGE
  need(os.environ.get('TLC_264_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
-   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-dedicated-reviewed-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-dedicated-diagnostic-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
  os.umask(0o077)
  lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
  java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())

@@ -9,7 +9,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
         with:
@@ -26,3 +26,5 @@ jobs:
           for shell in (outer,inner):subprocess.run(['bash','-n'],input=shell,text=True,check=True)
           print("Syntax only; no installer, mod or server.")
           PY
+
+      - run: python3 -B tests/space-native-smoke/compile_only.py
