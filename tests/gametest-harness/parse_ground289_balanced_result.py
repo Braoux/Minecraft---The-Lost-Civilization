@@ -9,6 +9,16 @@ DRIVE=re.compile(r"TLC_GROUND289_BALANCED_DRIVE tick=(\d+) role=(candidate|contr
 EXT=re.compile(r"TLC_GROUND289_BALANCED_EXTENSION tick=(60|140) uuid="+UID+r" wheel=([0-3]) value="+NUM)
 FINAL=re.compile(r"TLC_GROUND289_BALANCED_DIAGNOSTIC from=60 to=140 horizontal="+NUM)
 STAGE=re.compile(r"TLC_GROUND289_BALANCED_STAGE (?:PRECONTAINER|CONTAINER_CLASS_LOAD_OK|CONTAINER_HANDLE_RESOLVE_OK|CONTAINER_INVOKE_OK|CONTAINER_LOOKUP_OK|CONTAINER_COUNTS loaded=[0-9]{1,3} occupied=[0-9]{1,3}|ORIGIN_CONTROLLER_OK|BUILD_PAIR|PAIR_IDENTIFIED|SAMPLE tick=(?:20|40|60|140))")
+PHYS_PREFIX="TLC_GROUND289_BALANCED_STAGE PHYSICS_"
+PHYS_TICKS=(20,40,41,45,50,60,100,140)
+PTICK=r"(20|40|41|45|50|60|100|140)"
+ROLE=r"(candidate|control)"
+PDEC=r"-?\d{1,15}\.\d{5,7}"
+PVEC=PDEC+r","+PDEC+r","+PDEC
+BODY=re.compile(PHYS_PREFIX+r"BODY tick="+PTICK+r" role="+ROLE+r" handle=valid backend=(?:rapier|static|other) pose="+PVEC+r" linear="+PVEC)
+WHEEL=re.compile(PHYS_PREFIX+r"WHEEL tick="+PTICK+r" role="+ROLE+r" wheel=([0-3]) extension="+PDEC+r" last_friction="+PDEC+r" yaw="+PDEC+r" last_queued_local="+PVEC+r" last_submitted_local_batch="+PVEC)
+PHYS_REFUSED=re.compile(PHYS_PREFIX+r"REFUSED tick="+PTICK+r" role="+ROLE+r" cause=(?:missing_handle|removed_body|abi_or_value)")
+PHYS_ORDER=[(str(tick),role,index) for tick in PHYS_TICKS for role in ("candidate","control") for index in ("0","1","2","3",None)]
 LANE=re.compile(r"TLC_GROUND289_BALANCED_INCONCLUSIVE lane uuid="+UID+r" x="+NUM+r" y="+NUM+r" z="+NUM)
 FLOOR=re.compile(r"TLC_GROUND289_BALANCED_INCONCLUSIVE floor uuid="+UID+r" pos=BlockPos\{x=-?\d+, y=-?\d+, z=-?\d+\}")
 PASS="TLC_GROUND289_BALANCED_PASS pair=2 powered_window=60-140 rpm_samples=81 rear_pair_signed=1 neutral_signals=1 endpoint_positive=1 control_bounded=1"
@@ -24,12 +34,33 @@ def need(test,reason):
  if not test:raise Refused(reason)
 def markers(lines):
  return [line[line.index("TLC_GROUND289_BALANCED_"):] if "TLC_GROUND289_BALANCED_" in line else line[line.index("TLC_GROUND289_BALANCED "):] for line in lines if "TLC_GROUND289_BALANCED_" in line or "TLC_GROUND289_BALANCED " in line]
+def physics_prefix(marks):
+ rows=[]
+ terminal=False
+ for mark in marks:
+  if not mark.startswith(PHYS_PREFIX):continue
+  if terminal:return rows,"invalid"
+  if len(rows)>=len(PHYS_ORDER): return rows,"invalid"
+  t,role,index=PHYS_ORDER[len(rows)]
+  if refused:=PHYS_REFUSED.fullmatch(mark):
+   if refused.groups()==(t,role):
+    rows.append(mark);terminal=True;continue
+   return rows,"invalid"
+  if index is None:
+   m=BODY.fullmatch(mark);expected=(t,role)
+  else:
+   m=WHEEL.fullmatch(mark);expected=(t,role,index)
+  if not m or m.groups()!=expected:return rows,"invalid"
+  rows.append(mark)
+ return rows,"refused" if terminal else "complete" if len(rows)==len(PHYS_ORDER) else "missing"
 def main(path,rc):
  with path.open('rb') as f:raw=f.read(MAX_LOG+1)
  lines=raw.decode('utf-8','replace').splitlines();marks=markers(lines)
+ physics,physics_status=physics_prefix(marks) if len(raw)<=MAX_LOG else ([],"invalid")
  try:
   need(len(raw)<=MAX_LOG,"LOG_LIMIT")
   need(rc==0,"GAME_OR_LAUNCH_FAILED")
+  need(physics_status=="complete","PHYSICS_SEQUENCE_"+physics_status.upper())
   need(lines.count(ISOLATION)==1,"ISOLATION_MARKER_INVALID")
   need(not re.search(r"joined the game|logged in with entity id",raw.decode('utf-8','replace'),re.I),"PLAYER_INTERFERENCE")
   verdict=[l for l in lines if re.search(r"\bAll \d+ required tests passed\b",l)]
@@ -37,7 +68,7 @@ def main(path,rc):
   need(marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)]==[*SETUP_OK,"TLC_GROUND289_BALANCED_STAGE BUILD_PAIR","TLC_GROUND289_BALANCED_STAGE PAIR_IDENTIFIED",*[f"TLC_GROUND289_BALANCED_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]],"STAGE_MARKERS_INVALID")
   obs={};ids={};drive=[];extensions={};final=[]
   for mark in marks:
-   if mark in (ISOLATION,PASS) or STAGE.fullmatch(mark):continue
+   if mark in (ISOLATION,PASS) or STAGE.fullmatch(mark) or BODY.fullmatch(mark) or WHEEL.fullmatch(mark):continue
    if m:=ROW.fullmatch(mark):
     t,role,identity,*raw=m.groups();k=(int(t),role);v=tuple(map(float,raw))
     need(k not in obs and uuid.UUID(identity).int!=0 and ids.setdefault(role,identity)==identity and all(map(math.isfinite,v)),"ROW_IDENTITY")
@@ -88,8 +119,9 @@ def main(path,rc):
   print(f"TLC_GROUND289_BALANCED_METRICS candidate_horizontal={target:.5f} control_horizontal={horizontal(obs[140,'control'],obs[60,'control']):.5f} extension_samples={len(extensions)} contact_proof=0 player_vehicle_proof=0")
   for mark in marks:
    if ROW.fullmatch(mark) or FINAL.fullmatch(mark):print(mark)
+  for mark in physics:print(mark)
  except Refused as e:
-  print(f"TLC_GROUND289_BALANCED_NOT_PROVEN reason={e} game_exit={rc}")
+  print(f"TLC_GROUND289_BALANCED_NOT_PROVEN reason={e} game_exit={rc} physics={physics_status}")
   text="\n".join(lines)
   categories=[name for name,needle in [
    ("lane","exited finite lane"),("balance","both rigs must settle"),("clearance","sampled floor or clearance changed"),
@@ -100,6 +132,7 @@ def main(path,rc):
   safe=[m for m in marks if any(p.fullmatch(m) for p in ALLOW)]
   stages=[m for m in safe if STAGE.fullmatch(m)]
   for m in stages[:16]+[m for m in safe if not STAGE.fullmatch(m)][-24:]:print("TLC_GROUND289_BALANCED_DIAGNOSTIC_ONLY "+m)
+  for m in physics:print("TLC_GROUND289_BALANCED_DIAGNOSTIC_ONLY "+m)
   raise SystemExit(3)
 if __name__=="__main__":
  if len(sys.argv)!=3:raise SystemExit(2)
