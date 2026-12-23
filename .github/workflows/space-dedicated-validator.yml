@@ -16,6 +16,7 @@ jobs:
           persist-credentials: false
       - run: |
           python3 -B tests/space-native-smoke/test_dedicated_validator.py
+          python3 -B tests/space-native-smoke/test_space_world_handoff.py
           python3 -B - <<'PY'
           import ast, pathlib, subprocess
           source=pathlib.Path('tests/space-native-smoke/run.py').read_text(encoding='utf-8')

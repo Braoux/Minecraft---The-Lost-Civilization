@@ -272,6 +272,45 @@ if test "${#native_files[@]}" -ne 1 || test "${native_files[0]:-}" != "$expected
   exit 2
 fi
 echo TLC_264_RAPIER_POSTCHECK_PASS
+# A successfully stopped child can create POSIX 0600/0700 save entries
+# (vanilla saveLevelData uses Files.createTempFile). Runtime UID is distinct
+# from the outside verifier. Only after no descendants and all jail/Rapier
+# checks pass, hand off read/traverse permission on the exact synthetic
+# world output. Never change parent, source root, immutable inputs or JDK.
+if test "$child_rc" -ne 0; then exit "$child_rc"; fi
+handoff_refuse(){ printf 'TLC_264_WORLD_HANDOFF_REFUSED reason=%s\n' "$1"; exit 2; }
+world="$jail$target/tlc-space-264-fixture"
+test -d "$world" && test ! -L "$world" && test "$(realpath -e "$world")" = "$world" || handoff_refuse PATH
+test "$(findmnt -rn -o ID --target "$world")" = "$world_id" || handoff_refuse MOUNT
+# Child had no mount capability; this known writable fixture mount has no
+# subscope mounts in the world output. Reject all non-regular entries,
+# unexpected owner/group and linked files BEFORE any permission changes.
+bad=$(find -P "$world" -xdev ! -type d ! -type f -print -quit) || handoff_refuse TYPE
+test -z "$bad" || handoff_refuse TYPE
+bad=$(find -P "$world" -xdev \( ! -uid "$uid" -o ! -gid "$gid" \) -print -quit) || handoff_refuse OWNER
+test -z "$bad" || handoff_refuse OWNER
+bad=$(find -P "$world" -xdev -type f -links +1 -print -quit) || handoff_refuse LINK
+test -z "$bad" || handoff_refuse LINK
+# Same limits as outer files(root): 4096 descendants, 256MiB aggregate,
+# 64MiB per regular file. Report only fixed enum, never untrusted path names.
+if ! bounds=$(find -P "$world" -xdev -printf '%y %s %n\n' | awk '
+  { n++; if ($1=="f") { if ($3!=1 || $2>67108864) bad=1; total+=$2 }
+    else if ($1!="d") bad=1 }
+  END { if (bad || n<1 || n-1>4096 || total>268435456) exit 2;
+    printf "%d %d",n-1,total }'); then handoff_refuse BOUNDS; fi
+# Count restricted entries before handoff; bounded numeric diagnostic only.
+restricted=$(find -P "$world" -xdev \( -type f ! -perm -004 -o -type d ! -perm -005 \) -printf '.' | wc -c) || handoff_refuse MODE
+[[ "$restricted" =~ ^[0-9]+$ ]] && test "$restricted" -le 4097 || handoff_refuse MODE
+# There are no living child processes and the host scratch remains 0700,
+# so these exact read/traverse changes expose no output outside the runner.
+find -P "$world" -xdev -type d -exec chmod o+rx -- {} + || handoff_refuse MODE
+find -P "$world" -xdev -type f -exec chmod o+r -- {} + || handoff_refuse MODE
+bad=$(find -P "$world" -xdev \( -type f ! -perm -004 -o -type d ! -perm -005 \) -print -quit) || handoff_refuse READBACK
+test -z "$bad" || handoff_refuse READBACK
+bad=$(find -P "$world" -xdev \( ! -uid "$uid" -o ! -gid "$gid" \) -print -quit) || handoff_refuse READBACK
+test -z "$bad" || handoff_refuse READBACK
+read -r entries bytes <<< "$bounds"
+printf 'TLC_264_WORLD_HANDOFF_PASS entries=%s bytes=%s restricted_before=%s\n' "$entries" "$bytes" "$restricted"
 exit "$child_rc"
 '''
 
@@ -415,6 +454,38 @@ def files(root,limit=256<<20):
  return result
 def index(root,limit=256<<20):return {n:sha(p) for n,p in files(root,limit).items()}
 
+class WorldAuditRefused(RuntimeError):
+ def __init__(self,reason):
+  self.reason=reason
+  super().__init__('world audit refused')
+def world_need(value,reason):
+ if not value:raise WorldAuditRefused(reason)
+def world_index_checked(root):
+ # Independent outside verifier: same old file limits, plus exact dedicated
+ # ownership/readback and handoff aggregate consistency. No raw filenames.
+ result={};ct=size=0
+ try:
+  st=root.lstat()
+  world_need(root.resolve()==root and stat.S_ISDIR(st.st_mode),'world_path')
+  world_need((st.st_uid,st.st_gid)==(61064,61064),'world_owner')
+  world_need((st.st_mode&0o005)==0o005,'world_mode')
+  for p in sorted(root.rglob('*')):
+   ct+=1;world_need(ct<=4096,'world_entry_bound')
+   st=p.lstat()
+   world_need(stat.S_ISDIR(st.st_mode) or stat.S_ISREG(st.st_mode),'world_entry_type')
+   world_need((st.st_uid,st.st_gid)==(61064,61064),'world_owner')
+   if stat.S_ISDIR(st.st_mode):
+    world_need((st.st_mode&0o005)==0o005,'world_mode')
+   else:
+    world_need((st.st_mode&0o004)==0o004,'world_mode')
+    world_need(st.st_nlink==1,'world_hardlink')
+    size+=st.st_size
+    world_need(size<=256<<20 and st.st_size<=64<<20,'world_size_bound')
+    result[p.relative_to(root).as_posix()]=sha(p)
+ except PermissionError:raise WorldAuditRefused('world_read_access') from None
+ except OSError:raise WorldAuditRefused('world_io') from None
+ return result,ct,size
+
 def build(lab,java,d):
  # Exact NeoForge #222 classpath recipe, no Gradle launch or moddev runtime remapping.
  lines=(d/ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
@@ -474,7 +545,7 @@ def run(root,nonce,dims,java,immutable,jail):
      except ProcessLookupError:pass
      proc.wait(timeout=10)
  with log.open('rb') as f:raw=f.read((8<<20)+1)
- validate_dedicated(raw,proc.returncode,abort,dims)
+ return validate_dedicated(raw,proc.returncode,abort,dims)
 
 ELF_TARGETS=('BASH','SETPRIV','JAVABIN','JVM','LIBJAVA','LIBJLI','LIBNET','LIBNIO','LIBZIP',
  'LIBVERIFY','LIBJIMAGE','LIBINSTRUMENT','LIBMANAGEMENT')
@@ -514,11 +585,19 @@ def validate_dedicated(raw,rc,aborted,dimensions):
  match=re.fullmatch(r'TLC_264 PASS started=1 mods=5 static_dimensions=([0-9]{1,3}) loaded_dimensions=([0-9]{1,3}) players=0',result[0]) if len(result)==1 else None
  rapier_post=[i for i,line in enumerate(lines) if line=='TLC_264_RAPIER_POSTCHECK_PASS']
  rapier_refusal=lines.count('TLC_264_RAPIER_POSTCHECK_REFUSED')
- ok=(len(rapier_post)==1 and not rapier_refusal and not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
+ handoffs=[(i,line) for i,line in enumerate(lines) if line.startswith('TLC_264_WORLD_HANDOFF_PASS')]
+ handoff_refusals=[line for line in lines if line.startswith('TLC_264_WORLD_HANDOFF_REFUSED')]
+ handoff=re.fullmatch(r'TLC_264_WORLD_HANDOFF_PASS entries=([0-9]{1,4}) bytes=([0-9]{1,9}) restricted_before=([0-9]{1,4})',handoffs[0][1]) if len(handoffs)==1 else None
+ handoff_values=tuple(map(int,handoff.groups())) if handoff else ()
+ handoff_ok=bool(handoff_values and 0<handoff_values[0]<=4096 and 0<handoff_values[1]<=256<<20 and 0<=handoff_values[2]<=handoff_values[0]+1)
+ if len(handoff_refusals)==1:
+  label=re.fullmatch(r'TLC_264_WORLD_HANDOFF_REFUSED reason=(PATH|MOUNT|TYPE|OWNER|LINK|BOUNDS|MODE|READBACK)',handoff_refusals[0])
+  if label:print(f'TLC_264_WORLD_HANDOFF_REFUSED reason={label[1]}',flush=True)
+ ok=(handoff_ok and not handoff_refusals and len(rapier_post)==1 and not rapier_refusal and not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
      and proof==PROOF_STEPS and match is not None and int(match[1])==len(dimensions)
      and max(3,len(dimensions))<=int(match[2])<=128
      and not re.search(rb'joined the game|logged in with entity id',raw,re.I)
-     and lines.index(JAIL_MARKS[-1])<proof_idx[0]<=proof_idx[-1]<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line)<rapier_post[0])
+     and lines.index(JAIL_MARKS[-1])<proof_idx[0]<=proof_idx[-1]<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line)<rapier_post[0]<handoffs[0][0])
  if not ok:
   child=str(rc) if type(rc) is int and -127<=rc<=255 else 'unknown'
   print(f'TLC_264_DEDICATED_CHILD exit={child} bounded_abort={int(bool(aborted))} log_oversize={int(len(raw)>8<<20)}',flush=True)
@@ -530,6 +609,7 @@ def validate_dedicated(raw,rc,aborted,dimensions):
    ('filesystem_access',bool(re.search(rb'AccessDeniedException|Permission denied|Read-only file system',raw))),
    ('fatal_signal',bool(re.search(rb'SIGILL|SIGSEGV|SIGBUS',raw))),
    ('rapier_postcheck',len(rapier_post)!=1 or bool(rapier_refusal)),
+   ('world_handoff',not handoff_ok or bool(handoff_refusals)),
    ('proof_sequence',proof!=PROOF_STEPS),
    ('namespace_or_jail',prefix<len(JAIL_MARKS)),
    ('jvm_boot',bool(re.search(rb'Error occurred during initialization of (?:VM|boot layer)|Could not create the Java Virtual Machine',raw))),
@@ -543,14 +623,16 @@ def validate_dedicated(raw,rc,aborted,dimensions):
   print(f'TLC_264_DEDICATED_NOT_PROVEN categories={names}',flush=True)
  need(ok)
  print('TLC_264_RAPIER_POSTCHECK_PASS',flush=True)
+ print(f'TLC_264_WORLD_HANDOFF_PASS entries={handoff_values[0]} bytes={handoff_values[1]} restricted_before={handoff_values[2]}',flush=True)
  print(f'TLC_264 PASS started=1 mods=5 static_dimensions={int(match[1])} loaded_dimensions={int(match[2])} players=0',flush=True)
+ return handoff_values
 
 STAGE='entry'
 
 def main():
  global STAGE
  need(os.environ.get('TLC_264_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
-   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-rapier-tmpfs-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-world-handoff-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
  os.umask(0o077)
  lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
  java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
@@ -577,11 +659,22 @@ def main():
  verified(immutable_pins);need(index(immutable/'libraries',900<<20)==lib)
  jail=lab/('jail-'+nonce);jail.mkdir()
  print('TLC_264_IMMUTABLE_HASH_PASS',flush=True)
- STAGE='dedicated';run(root,nonce,dims,java,immutable,jail)
- STAGE='verify_after_jail';verified(immutable_pins)
- need(index(immutable/'libraries',900<<20)==lib and not list(jail.iterdir()))
- world=index(root/WORLD)
- need('level.dat' in world and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in world))
+ STAGE='dedicated';handoff=run(root,nonce,dims,java,immutable,jail)
+ STAGE='verify_after_jail_mods';verified(immutable_pins)
+ print('TLC_264_AFTER_JAIL_MODS_PASS',flush=True)
+ STAGE='verify_after_jail_libraries';need(index(immutable/'libraries',900<<20)==lib)
+ print('TLC_264_AFTER_JAIL_LIBRARIES_PASS',flush=True)
+ STAGE='verify_after_jail_mount';need(not list(jail.iterdir()))
+ print('TLC_264_AFTER_JAIL_MOUNT_PASS',flush=True)
+ STAGE='verify_after_jail_world_index'
+ try:world,entries,size=world_index_checked(root/WORLD)
+ except WorldAuditRefused as refusal:
+  print(f'TLC_264_AFTER_JAIL_WORLD_REFUSED reason={refusal.reason}',flush=True)
+  raise
+ STAGE='verify_after_jail_world_handoff';need((entries,size)==handoff[:2])
+ STAGE='verify_after_jail_level_dat';need('level.dat' in world)
+ STAGE='verify_after_jail_player_files';need(not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in world))
+ print(f'TLC_264_AFTER_JAIL_WORLD_PASS entries={entries} bytes={size} files={len(world)}',flush=True)
  print(f'TLC_264 COMPLETE clean_exit=1 addon_static_dimensions={addon_count}',flush=True)
 
 if __name__=='__main__':
