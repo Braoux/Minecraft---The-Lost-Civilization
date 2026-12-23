@@ -1,0 +1,87 @@
+{
+  "docker_path_qualified": true,
+  "docker_smoke": {
+    "clean_exit": true,
+    "cleanup": true,
+    "closed_ready": true,
+    "commit": "8c5fd0e464e7d934073380bd9a6e788f8a2432ff",
+    "gate_sha256": "5b619e9e9bf59199952fea2ad56b0afac42c06dc33f9ae0ac69589c55afd43f7",
+    "interactive": 0,
+    "job_id": 158810494731,
+    "job_log_sha256": "489a1448e39687841a5f0a0c4321c42711d8a96e8918ead2a9adeb7c24f3428e",
+    "players": 0,
+    "published_ports": 0,
+    "receipt_sha256": "4db49d3f795add771ae3637570dac6734ffee21f31bbea447fb045ebdf548020",
+    "run_id": 51398261922,
+    "same_uuid": true,
+    "saved": true,
+    "smoke_sha256": "15a8f5026332eca9eb3146d29ea6ee774f1569af81525edc325f021006574c0f",
+    "workflow_sha256": "0df88893611a2253aa564bd7fb4180c9dd64a6b682dccc92e28ad2eb6c9b52ff"
+  },
+  "files": {
+    "Arreter-labo-rail.cmd": {
+      "bytes": 245,
+      "sha256": "464fbc0d9419d8d6f074c4cb50c877e495f6ff665cbdd1fa3baf99a2d5c85756"
+    },
+    "LIRE-MOI.txt": {
+      "bytes": 785,
+      "sha256": "b5ec4cba732f8935cbd0470ca3844d5b375af94dc7da136f23f7cb8231db4ace"
+    },
+    "Lancer-labo-rail.cmd": {
+      "bytes": 247,
+      "sha256": "2ff4956457f5888f2d07bf66b5017157aa04287c3cca5a3c274145740e6f64dd"
+    },
+    "README.md": {
+      "bytes": 785,
+      "sha256": "b5ec4cba732f8935cbd0470ca3844d5b375af94dc7da136f23f7cb8231db4ace"
+    },
+    "rail-launch.py": {
+      "bytes": 35245,
+      "sha256": "171024e60e1a19ea99a22221de62b399c1f8724db6d457279cacec3d6834fa0c"
+    },
+    "rail290-source-host.zip": {
+      "bytes": 416790,
+      "sha256": "f579cbeae29e57ef19e8989ba7d0ccfdf17eece5cf1777a065b409a935f879ce"
+    },
+    "test_rail_launch.py": {
+      "bytes": 13423,
+      "sha256": "403bbe4ef803a27bc9b5c9f60e4855758d6a80c722d3e6879bfe88847fa41218"
+    },
+    "tlc-lab-core.mrpack": {
+      "bytes": 2070,
+      "sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e"
+    }
+  },
+  "historical_native_proof": "51307288555",
+  "host_jar_sha256": "746d9eccfa9352bda2676db0a2b0535b198a2587f7bfd439faa8b118df87c1b0",
+  "launcher_archive_sha256": "f579cbeae29e57ef19e8989ba7d0ccfdf17eece5cf1777a065b409a935f879ce",
+  "limitations": [
+    "Wagonnet Vanilla, pas train Create.",
+    "Docker fermé, zéro joueur ; Windows, accès, conduite et reset joueur à qualifier.",
+    "Aucun JAR tiers redistribué. Le seed d’essai ne contient pas la campagne."
+  ],
+  "native_seed_run": "51381324416",
+  "package": {
+    "bytes": 473190,
+    "distribution": "commanditaire, archive privée",
+    "name": "TLC-Labo-Rail-0.1.0.zip",
+    "rebuilds_equal": 2,
+    "sha256": "479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2"
+  },
+  "player_qualification": "unverified",
+  "provenance_sha256": "358411dcee4bd3fb0a86679def120df17334ae3c276a47c81b30991473a88eac",
+  "schema": 1,
+  "scope": "local-player-trial-pending",
+  "seed_bytes": 416790,
+  "seed_sha256": "f579cbeae29e57ef19e8989ba7d0ccfdf17eece5cf1777a065b409a935f879ce",
+  "source_artifact": {
+    "artifact_id": 17682338517,
+    "expiry": "2026-12-24T16:26:45Z",
+    "outer_zip_bytes": 416950,
+    "outer_zip_sha256": "fde566479c252c1678ad4d9db2eb1910b808af35baa5c11745b705b48dcd6654",
+    "run_id": 51381324416
+  },
+  "station": "rail318",
+  "version": "0.1.0-prequalification",
+  "windows_qualification": "unverified"
+}
