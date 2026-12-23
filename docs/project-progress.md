@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Réorientation laboratoire jouable (17h02)
+
+- Directive commanditaire : #282 P0-00, correction Windows #406 immédiate (retour réel `PLAYLAB_REFUSED stage=local_config`). Traiter familles terrestre #289, aérienne #407, navale #294, rail #290/#318, spatial #339, quatre postes #120. Paralléliser et livrer la première station réellement pilotable dès preuve, ZIP unique versionné/SHA en bibliothèque, pas de construction/admin/config manuelle. Le lanceur v0.1.0 utilise une étape commune Docker/config : cause exacte du poste non établie, correction de diagnostic et compatibilité en préparation.
+- Préserver #346 alpha 0.3.5, #123 atlas et #75 ouverture figée, #56 auteur confidentiel ; suspendre toute nouvelle fabrication narrative. #279 clos au périmètre matériel isolé après négatif, positif et reprise froide indépendants (87 poses/3 NBT, 2 837 états et 294 témoins, huit tickets temporaires retirés, donneur exact); aucun site ni joueur. #403 fabrication modulaire d'auteur close, #405 checkpoint privé non installé suspendu, aucune diffusion.
+- Reprise rail : #318 refus de format Sable après preuves natives de mouvement : analyse de pages vides et correctif étroit candidat, pas de release encore. Terrestre #289 transmission équilibrée observée sans translation ; source/impulsions/contact à diagnostiquer. Naval #294 garde de stabilisation non expliquée, source amont et profil isolé à comparer. #407 dédié créé. Aucun véhicule supplémentaire déclaré utilisable.
+
 ## 2026-12-23 — Expérience scientifique d'auteur et prérequis d'intégration
 
 - #402 clos à son périmètre auteur : filiation vérifiée avec #255, 37 placements inertes et trois NBT exacts, 540 gardes/14 fragments, 19 contrôles reproduits, 24 mutations binaires et trois roundtrips. Revue indépendante GO, clarification des observations discriminantes sans verdict imposé. Aucune implantation, expérience humaine ou preuve scientifique/spatiale. Préserver les données privées.
