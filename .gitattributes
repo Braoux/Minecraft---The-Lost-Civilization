@@ -10,3 +10,4 @@
 /server/check_capsule_preflight.py text eol=lf
 /server/add_candidate_pack.py text eol=lf
 /server/validate_prior_packs.py text eol=lf
+/server/add_candidate_pack_multi.py text eol=lf
