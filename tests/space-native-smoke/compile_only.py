@@ -19,6 +19,7 @@ def main():
                   stdout=f,stderr=subprocess.STDOUT,timeout=420,
                   env={"HOME":str(root/"home"),"JAVA_HOME":str(java),"PATH":f"{java}/bin:/usr/bin:/bin","LANG":"C.UTF-8"})
         r.need(q.returncode==0 and (install/r.ARGS).is_file() and r.sha(jar)==r.INSTALLER_HASH)
+        subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('check_fml_gamedir.py')),str(install),str(java/'bin/java')],check=True,timeout=60)
         proof=r.build(root,java,install)
         r.need(proof.is_file() and not (root/r.WORLD).exists())
         print("TLC_264_DEDICATED_COMPILE_ONLY_PASS mods_downloaded=0 minecraft=0")
