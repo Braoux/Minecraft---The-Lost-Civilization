@@ -33,6 +33,97 @@ def identity(st):
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
+
+# Avoid comparing CPython Windows st_ctime across pathname and descriptor APIs:
+# pathname can mean creation time while descriptor reports native ChangeTime.
+# Keep the existing pathname snapshots within pathname API, and compare exact
+# object identity and metadata from two handles using a single Windows API.
+_WIN=None
+
+class WindowsReadIdentity:
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes
+        import msvcrt
+        self.ctypes,self.wintypes,self.msvcrt=ctypes,wintypes,msvcrt
+        class Id(ctypes.Structure):
+            _fields_=[("volume",ctypes.c_uint64),("file",ctypes.c_ubyte*16)]
+        class Basic(ctypes.Structure):
+            _fields_=[("created",ctypes.c_int64),("access",ctypes.c_int64),("write",ctypes.c_int64),
+                      ("changed",ctypes.c_int64),("attributes",ctypes.c_uint32)]
+        class Standard(ctypes.Structure):
+            _fields_=[("allocation",ctypes.c_int64),("size",ctypes.c_int64),("links",ctypes.c_uint32),
+                      ("delete_pending",ctypes.c_ubyte),("directory",ctypes.c_ubyte)]
+        self.Id,self.Basic,self.Standard=Id,Basic,Standard
+        need(tuple(ctypes.sizeof(t) for t in (Id,Basic,Standard))==(24,40,24),"ABI Windows divergente")
+        dll=ctypes.WinDLL("Kernel32",use_last_error=True)
+        self.create=dll.CreateFileW
+        self.create.argtypes=(wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.c_void_p,
+                              wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE)
+        self.create.restype=wintypes.HANDLE
+        self.close=dll.CloseHandle
+        self.close.argtypes=(wintypes.HANDLE,);self.close.restype=wintypes.BOOL
+        self.kind=dll.GetFileType
+        self.kind.argtypes=(wintypes.HANDLE,);self.kind.restype=wintypes.DWORD
+        self.info=dll.GetFileInformationByHandleEx
+        self.info.argtypes=(wintypes.HANDLE,ctypes.c_int,ctypes.c_void_p,wintypes.DWORD)
+        self.info.restype=wintypes.BOOL
+        self.drive=dll.GetDriveTypeW
+        self.drive.argtypes=(wintypes.LPCWSTR,);self.drive.restype=wintypes.UINT
+
+    def open(self,path):
+        path=safe_path(path)
+        # Drive types 2/3 are local removable/fixed. Never accept unknown, remote, or device paths.
+        plain_drive=re.fullmatch(r"[A-Za-z]:\\",path.anchor)
+        need(plain_drive and self.drive(path.anchor) in (2,3),"Source Windows locale requise")
+        invalid=self.ctypes.c_void_p(-1).value
+        # GENERIC_READ, share READ only, OPEN_EXISTING, open leaf reparse point itself.
+        handle=self.create(str(path),0x80000000,1,None,3,0x00200000,None)
+        need(handle not in (None,invalid),"Ouverture de source Windows refusée")
+        try:
+            fd=self.msvcrt.open_osfhandle(handle,os.O_RDONLY|os.O_BINARY)
+        except (OSError,ValueError,OverflowError):
+            self.close(handle)
+            raise
+        # The descriptor owns the handle now, even if building the Python stream fails.
+        try:
+            return os.fdopen(fd,"rb")
+        except (OSError,ValueError,TypeError):
+            os.close(fd)
+            raise
+
+    def snapshot(self,fp):
+        h=self.wintypes.HANDLE(self.msvcrt.get_osfhandle(fp.fileno()))
+        need(self.kind(h)==1,"Source Windows non disque")
+        i,b,s=self.Id(),self.Basic(),self.Standard()
+        for kind,spec in ((18,i),(0,b),(1,s)):
+            need(self.info(h,kind,self.ctypes.byref(spec),self.ctypes.sizeof(spec)),
+                 "Identité Windows non disponible")
+        fid=bytes(i.file)
+        need(any(fid) and s.size>=0 and s.links==1 and not s.delete_pending and not s.directory
+             and not b.attributes&(0x400|0x10),"Source Windows non ordinaire")
+        return (int(i.volume),fid,int(s.size),int(s.links),int(b.created),
+                int(b.write),int(b.changed),int(b.attributes))
+
+def windows_api():
+    global _WIN
+    if _WIN is None:_WIN=WindowsReadIdentity()
+    return _WIN
+
+def windows_unchanged(path,before,fp,token):
+    current_path,current_stat=regular(path)
+    need(identity(current_stat)==identity(before),"Chemin source remplacé")
+    api=windows_api()
+    need(api.snapshot(fp)==token,"Objet source changé")
+    with api.open(current_path) as check:
+        need(api.snapshot(check)==token,"Objet source remplacé")
+    need(identity(path.lstat())==identity(before) and api.snapshot(fp)==token,
+         "Source changée pendant vérification")
+
+def open_source(path):
+    return windows_api().open(path) if os.name=="nt" else path.open("rb")
+
+
 def hash_file(fp):
     fp.seek(0)
     size, digest = measure(fp)
@@ -42,10 +133,16 @@ def hash_file(fp):
 def read_sidecar(archive):
     path, before = regular(archive.with_suffix(archive.suffix + ".sha256"))
     need(0 < before.st_size <= 4096, "Empreinte absente ou trop volumineuse")
-    with path.open("rb") as fp:
-        need(identity(os.fstat(fp.fileno())) == identity(before), "Empreinte modifiée")
+    with open_source(path) as fp:
+        if os.name=="nt":
+            token=windows_api().snapshot(fp)
+            need(token[2]==before.st_size,"Taille empreinte divergente")
+            windows_unchanged(path,before,fp,token)
+        else:
+            need(identity(os.fstat(fp.fileno())) == identity(before), "Empreinte modifiée")
         raw = fp.read(4097)
-        need(identity(os.fstat(fp.fileno())) == identity(before), "Empreinte modifiée")
+        if os.name=="nt":windows_unchanged(path,before,fp,token)
+        else:need(identity(os.fstat(fp.fileno())) == identity(before), "Empreinte modifiée")
     need(identity(path.lstat()) == identity(before), "Empreinte remplacée")
     # Launcher writes two spaces, exact basename and one newline (Windows CRLF accepted).
     match = re.fullmatch(rb"([a-f0-9]{64})  ([^\r\n]+)\r?\n", raw)
@@ -156,8 +253,13 @@ def verify_or_restore(source, destination=None, expected=None):
         destination = safe_path(destination)
         need(destination.parent.is_dir() and not destination.exists() and not destination.is_symlink(),
              "Destination déjà présente ou parent absent")
-    with source.open("rb") as fp:
-        need(identity(os.fstat(fp.fileno())) == identity(before), "Source remplacée")
+    with open_source(source) as fp:
+        if os.name=="nt":
+            token=windows_api().snapshot(fp)
+            need(token[2]==before.st_size,"Taille source divergente")
+            windows_unchanged(source,before,fp,token)
+        else:
+            need(identity(os.fstat(fp.fileno())) == identity(before), "Source remplacée")
         need(hash_file(fp) == (before.st_size, digest), "Empreinte TAR divergente")
         raw_preflight(fp,before.st_size)
         with tarfile.open(fileobj=fp, mode="r:") as tf:
@@ -190,9 +292,10 @@ def verify_or_restore(source, destination=None, expected=None):
                 need(size == member.size, "Membre tronqué")
                 files += 1
                 total += size
-        need(hash_file(fp) == (before.st_size,digest) and
-             identity(os.fstat(fp.fileno())) == identity(before) and
-             identity(source.lstat()) == identity(before), "Source changée pendant l'opération")
+        need(hash_file(fp) == (before.st_size,digest), "Contenu source changé pendant l'opération")
+        if os.name=="nt":windows_unchanged(source,before,fp,token)
+        else:need(identity(os.fstat(fp.fileno())) == identity(before) and
+                  identity(source.lstat()) == identity(before), "Source changée pendant l'opération")
         need(read_sidecar(source) == digest, "Empreinte changée pendant l'opération")
     return {"files":files, "bytes":total, "session_lock_omitted": "world/session.lock" in entries}
 

@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Garde des sauvegardes Windows et reconnaissance native
+
+- #359 : refus intermittent du TAR sur Windows isolé, source préservée. [Diagnostic natif Windows](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51344819823) : 118/120 différences lstat/fstat sur ctime uniquement, identité FileIdInfo concordante sur six fixtures, même contenu d'objets distincts distingué. Correction comparaison Win32 mêmes API/handles, partage lecture seule, garde reparse/metadata et SHA maintenus. [Première CI corrigée Linux/Windows](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51345879544) : 35 tests TAR dont 2 spécifiques Windows, 7 tests garde Anvil et rapports synthétiques verts ; répétition de vérification avant intégration.
+- #357 : outil lecture seule sur trois index racine du monde, borne halo, refuse sidecars/jonctions/chevauchements et contexte modifié. Une première fenêtre privée refusée à cause d'un fichier POI vide ; aucune dérogation. Une autre fenêtre de 4 slots plus halo (16) est confirmée absente au périmètre de la source initiale privée.
+- #360 : clone exact distinct, isolation réelle et préparation contrôlée ; 24 tickets de reconnaissance, chargement observé, tous retirés, sauvegardes et arrêt Java zéro joueur constatés. Contrôle extérieur survivor refusé, pas de promotion ni phase2. Lecture à froid : 24/24 statut FULL, trajet sec géométrique réversible sur les témoins ; changements ambiants mesurés séparément. La source initiale demeure identique ; aucune implantation. Le diagnostic inerte identifie une entrée procfs transitoire, nouvelle garde exige deux scans entièrement propres consécutifs (inerte réussi). Le redémarrage natif contrôlé du clone reste à vérifier.
+
 ## 2026-12-23 — Accès coopératif et prochaine expédition de l’alpha
 
 - #351 : paquet client seul remis au commanditaire, manifeste Core reconstruit octet pour octet par le build public. Choix candidat : conserver Docker loopback, relais éphémère explicite plutôt que recréer le conteneur pour le premier essai LAN.
