@@ -17,7 +17,7 @@ def verify(source,plan):
     assert "dive=0 player_ready=0 reset=0" in source
     assert "FakePlayer" not in source and ".teleport" not in source and 'getMethod("apply"' not in source
     assert "addRegionTicket(T,c,2,c,false)" in source
-    assert source.index("journal(attempt")<source.index("addRegionTicket(T,c,2,c,false)")<source.index("stage=\"dry_install\"")
+    assert source.index("journal(attempt")<source.index("addRegionTicket(T,c,2,c,false)")<source.index("begin(\"dry_static_write\")")
     assert "removeRegionTicket(T,c,2,c,false)" in source
     assert "isPositionTicking(c.toLong())" in source and "now-waitStart<=200" in source
     assert "root.getFileName().toString().equals(WORLD+\"-\"+nonce)" in source
@@ -28,7 +28,12 @@ def verify(source,plan):
     assert "mod(\"create_submarine\",\"3.4.8\")" in source and "!ModList.get().isLoaded(\"tlc_gametest\")" in source
     assert source.index("stopped(ANCHOR,false)")<source.index("for(Cell c:HULL)if(motor(c))put")
     assert "stopped(ANCHOR,true);" in source
-    assert source.index("stopped(ANCHOR,true);")<source.index("stage=\"assembly\";assemble()")<source.index("stage=\"wet_install\";fill()")
+    assert source.index("stopped(ANCHOR,true);")<source.index("begin(\"assembly\");assemble()")<source.index("begin(\"wet_install\");fill()")
+    assert "Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE" in source and "Block.updateFromNeighbourShapes(initial,level,p)" in source
+    assert "walls.size()==127" in source and "level.getBlockState(p).equals(resolved)" in source
+    assert "Block.updateFromNeighbourShapes(planned,level,c.pos()).equals(planned)" in source
+    assert "begin(\"dry_hull_shape\");verifyHullShape();need(completed==199)" in source
+    assert "level.setBlock(p,wanted,Block.UPDATE_CLIENTS)" in source  # wet and motor not suppressed
     assert source.index("mappedCorners(true);stopped(center,true);")<source.index("private static void fill()")
     assert "now==lastTick+1" in source
     assert "need(count==1624)" in source and "exactAir(new BlockPos(4,-31,-28))" in source
@@ -68,4 +73,11 @@ class Tests(unittest.TestCase):
   with self.assertRaises(AssertionError):verify(self.source.replace("addRegionTicket(T,c,2,c,false)","addRegionTicket(T,c,2,c,true)"),self.plan)
  def test_enabled_rcon(self):
   with self.assertRaises(AssertionError):verify(self.source.replace("!p.enableRcon","p.enableRcon"),self.plan)
+ def test_no_wall_readback_learning(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("Block.updateFromNeighbourShapes(initial,level,p)","level.getBlockState(p)"),self.plan)
+ def test_no_hull_shape_weakening(self):
+  with self.assertRaises(AssertionError):verify(self.source.replace("Block.updateFromNeighbourShapes(planned,level,c.pos()).equals(planned)","true"),self.plan)
+ def test_water_unsuppressed(self):
+  altered=self.source.replace("level.setBlock(p,wanted,Block.UPDATE_CLIENTS)","level.setBlock(p,wanted,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE)")
+  with self.assertRaises(AssertionError):verify(altered,self.plan)
 if __name__=="__main__":unittest.main()
