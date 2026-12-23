@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "scope": "static compatible artifact references only; no install, no audio/client/network proof, no redistributable third-party bytes",
+  "core": {
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.268",
+    "create": "6.0.10",
+    "sable": "2.0.6",
+    "aeronautics": "1.3.3"
+  },
+  "candidates": [
+    {
+      "slug": "simple-voice-chat",
+      "id": "1xbK8gcD",
+      "version": "neoforge-1.21.1-2.6.28",
+      "release_type": "beta",
+      "license": "LicenseRef-All-Rights-Reserved",
+      "status": "server and client for proximity, optional client gameplay; UDP locked",
+      "required_dependencies": [],
+      "file": {
+        "name": "voicechat-neoforge-1.21.1-2.6.28.jar",
+        "url": "https://cdn.modrinth.com/data/9eGKb6K1/versions/1xbK8gcD/voicechat-neoforge-1.21.1-2.6.28.jar",
+        "bytes": 4936883,
+        "sha1": "b2c7af178ff79546e4f4eb6aab2883189c4c99be",
+        "sha512": "65d9f51d263928a670d8dda07b0240d4463a57bb40acc9758921f7adbaa3b32c2963d9dd6fabbee13307a887bdba691f0b52761395f31d664fc5680fedc3ef2f",
+        "sha256": "319791595a51cc2d2b228cf7990532e563b364aae6536d8252399538924057ba"
+      }
+    },
+    {
+      "slug": "sound-physics-remastered",
+      "id": "FzWntP3D",
+      "version": "neoforge-1.21.1-1.5.5",
+      "release_type": "beta",
+      "license": "GPL-3.0-only",
+      "status": "client reference A/B only",
+      "required_dependencies": [],
+      "file": {
+        "name": "sound-physics-remastered-neoforge-1.21.1-1.5.5.jar",
+        "url": "https://cdn.modrinth.com/data/qyVF9oeo/versions/FzWntP3D/sound-physics-remastered-neoforge-1.21.1-1.5.5.jar",
+        "bytes": 207659,
+        "sha1": "e6e44dad18ace04a0fe7579a54af65a983a9b7bb",
+        "sha512": "970410d5b9eeaf2f821c5656a7ccd546c3bc8f84b914e8f502e7e71d4ee1ab4f527c12e13398508b75cdd78cf4ce457ff751651330c330e344d74c947bdf9567",
+        "sha256": "b3c3e6b55b0783eb3f7adeabdc87c44454bf86b849fb9c0e2062952702c86b14"
+      }
+    },
+    {
+      "slug": "simple-radio",
+      "id": "L8SiUelt",
+      "version": "1.21.1-4.6.7.10",
+      "release_type": "release",
+      "license": "GPL-3.0-only",
+      "status": "HOLD player deployment due owner consent/PTT/drop/dimension routing audit",
+      "required_dependencies": [
+        "9eGKb6K1",
+        "D157Rgyf"
+      ],
+      "file": {
+        "name": "simpleradio-neoforge-1.21.1-4.6.7.10.jar",
+        "url": "https://cdn.modrinth.com/data/S7b8mMXS/versions/L8SiUelt/simpleradio-neoforge-1.21.1-4.6.7.10.jar",
+        "bytes": 1055815,
+        "sha1": "05696145b97187c23ba42f3b403ab7f242f17fbc",
+        "sha512": "9fb856067a56edc9f4198d60f00a68ce0542b35ea7ddb3749c262ded4c4ae430f3eb96eab862993d90fe356e84b4e48f2ea458754b307adc4fa690da60f9ed2f",
+        "sha256": "67ff8db0863bec51d40e560a20506b27f8a106b4d97a66164018d24de07a7116"
+      }
+    },
+    {
+      "slug": "lexiconfig",
+      "id": "gwSEA3qm",
+      "version": "1.4.22-novel",
+      "release_type": "release",
+      "license": "GPL-3.0-only",
+      "status": "required only for radio candidate HOLD",
+      "required_dependencies": [],
+      "file": {
+        "name": "lexiconfig-neoforge-1.4.22-novel.jar",
+        "url": "https://cdn.modrinth.com/data/D157Rgyf/versions/gwSEA3qm/lexiconfig-neoforge-1.4.22-novel.jar",
+        "bytes": 65318,
+        "sha1": "d47f6cee9957e17b3e13977cf9e535643ec34a0e",
+        "sha512": "808ed8fc87fb43a91edfc328d8de9edb6228aa06ca7499d9d72e2ddf6b67130f029cf0003b399cbfd603a520471bf93767d53b3ce542c59272f129bec23b0062",
+        "sha256": "ddd7faf4cf9de2cff58afa5d80762d7db7fbc93951518e4cd714074620b8f54f"
+      }
+    }
+  ],
+  "radio_source": {
+    "name": "simpleradio-neoforge-1.21.1-4.6.7.10-sources.jar",
+    "url": "https://cdn.modrinth.com/data/S7b8mMXS/versions/L8SiUelt/simpleradio-neoforge-1.21.1-4.6.7.10-sources.jar",
+    "bytes": 747175,
+    "sha1": "568010a12cda81507036e942a0de09b68ab47a2e",
+    "sha512": "97de3f7a1f27ba95cd57bdf5087f23600172c76fe2627ff4104c41c9ae07c3e9952e16d7424b4087c84d9bd928d9b5c2804b7dba1ca01cf77b19fc04cd7929e0",
+    "sha256": "9c5c0411179869bc6c0ce610182afad91b7d2e41f614de01847d75bef03f2bf2",
+    "static_only": true
+  }
+}
