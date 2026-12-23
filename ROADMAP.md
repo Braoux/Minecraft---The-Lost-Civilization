@@ -13,7 +13,13 @@
 
 Aucune version de campagne durable publiée publiquement. Alpha privée Core 0.3.5 remise au commanditaire ; qualification sur le poste et expérience joueur à vérifier. Chaque jalon exige des preuves de validation.
 
-## Directive active — laboratoire jouable de véhicules (23 décembre, 17h02)
+## Directive active — laboratoire transversal et réduction des tickets (23 décembre, 21h42–56)
+
+23 décembre 22h04 Paris — **laboratoire transversal #282** : dossier unique privé 0.2.0 contenant huit profils séparés, remis au commanditaire (2 380 957 B, 111 membres, SHA256 `d6b52f3857c0053bbcbbe468a691b91845d0ccc8a5ccd30acc3417680d329d18`). #526 fusionnée, CI [Windows/Linux 51437376714](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51437376714), [préflight 51437376462](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51437376462), 84 tests hors jeu indépendants, double construction byte-identique et CRC. Rapport local JSON/texte automatique via sélecteur au démarrage/arrêt/refus, strictement marqueurs lanceur, aucun log brut/PII/voix/IP/canon/envoi automatique ; pas une preuve de gameplay. Original ZIPs inchangés ; aucune exécution utilisateur nouvelle. #523 couvre les 44 tickets ouverts à 21h49 ; #525 a intégré deux prototypes verrouillés hors véhicules (découverte/partage et territoire, compile réelle NeoForge mais ni runtime ni joueur). #407 refus LOW_CENTER après arrêt propulsif ; #339 stock Ad Astra [run 51437292074](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51437292074) fermé green (même UUID, réservoir stock, arrêt/sauvegarde, zéro joueur) : prochaine étape package séparé, aucun trajet. Priorité utilisateur 21h42–56 : diminuer les tickets sur preuves, rendre tout élément testable/isolable jouable, y compris météo, audio, environnement, foyer, secours, événements, persistance ; ajouter mesures natives sans exposer de secrets. #405 fermé après revue indépendante ; dix nouveaux tickets #512–521 ajoutés. Pas de changement de campagne.
+
+[Couverture par ticket](lab/playable/qualification/BACKLOG.md) · [Guide des huit bancs](lab/playable/qualification/QUALIFICATION.md). Prochain incrément : banc météo réel et foyer/campement en monde fictif, validation native puis client distincte ; report gameplay incrémental. Préserver les acquis privés de campagne.
+
+## Historique — laboratoire jouable de véhicules (23 décembre, 17h02)
 
 **Priorité absolue : #282 et ses dépendances.** Le commanditaire veut rejoindre un laboratoire et sélectionner/piloter immédiatement chaque véhicule préassemblé, sans construction, recherche de composants, configuration, commandes admin ni déblocage. Les acquis de la campagne, l'alpha privée et la carte sont préservés intégralement, temporairement au second plan. La progression se mesure d'abord par ce que le joueur peut réellement faire en jeu, pas par le nombre de diagnostics verts.
 
