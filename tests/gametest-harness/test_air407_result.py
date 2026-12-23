@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """Air407 exact marker protocol: offline synthetic tests only."""
 import unittest
-from parse_air407_result import result,diagnostic,MAX_LOG,MARKS,ISOLATION
-def native(mark):return "[Server thread/INFO] [STDOUT/]: [fr.tlc.lab.Aircraft407ReferenceTests:123]: "+mark
+from parse_air407_result import result,diagnostic,actual_pulses,MAX_LOG,MARKS,ISOLATION
+def pulse(mark):return mark+" count=4" if mark=="TLC_AIR407_LIFT_PULSES" else mark
+def native(mark):return "[Server thread/INFO] [STDOUT/]: [fr.tlc.lab.Aircraft407ReferenceTests:123]: "+pulse(mark)
 def good():return [ISOLATION,*map(native,MARKS),"[Server thread/INFO] [minecraft/MinecraftServer]: Stopping server","[Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved"]
 def run(lines,rc=0):return result(("\n".join(lines)+"\n").encode(),rc)
 class Tests(unittest.TestCase):
- def test_good(self):self.assertEqual(run(good()),(True,"PASS",10))
- def test_raw(self):self.assertTrue(run([ISOLATION,*MARKS,"Stopping server","All dimensions are saved"])[0])
+ def test_good(self):self.assertEqual(run(good()),(True,"PASS",len(MARKS)+1))
+ def test_raw(self):self.assertTrue(run([ISOLATION,*map(pulse,MARKS),"Stopping server","All dimensions are saved"])[0])
  def test_missing(self):self.assertFalse(run(good()[:3]+good()[4:])[0])
  def test_duplicate(self):self.assertFalse(run(good()[:3]+[good()[2]]+good()[3:])[0])
  def test_reorder(self):
   a=good();a[2],a[3]=a[3],a[2];self.assertFalse(run(a)[0])
  def test_unknown(self):self.assertFalse(run(good()[:3]+["TLC_AIR407_FAKE"]+good()[3:])[0])
  def test_failure_verdict(self):
-  a=good();a[9]=native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1");self.assertFalse(run(a)[0])
+  a=good();a[len(MARKS)]=native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1");self.assertFalse(run(a)[0])
  def test_nonzero(self):self.assertFalse(run(good(),1)[0])
  def test_malformed(self):self.assertFalse(run(good()+["exception TLC_AIR407_TAKEOFF"])[0])
  def test_player(self):self.assertFalse(run(good()+["Test joined the game"])[0])
@@ -25,10 +26,10 @@ class Tests(unittest.TestCase):
  def test_bound(self):self.assertEqual(result(b"x"*(MAX_LOG+1),0)[1],"LOG_LIMIT")
 ROW="TLC_AIR407_FAILURE tick=60 gate=PROP_DRIVE lever=6 clutch=12 motor=16.0000,16.0000,16.0000,16.0000 prop=0.0000,0.0000,0.0000,0.0000 thrust=0.0000,0.0000,0.0000,0.0000 dy=0.0000 dxz=0.0000 up=1.0000 min_y=0.0000 max_y=4.0000"
 def failed(row=ROW):
- return ("\n".join([ISOLATION,*map(native,MARKS[:3]),native(row),native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1")])+"\n").encode()
+ return ("\n".join([ISOLATION,*map(native,MARKS[:4]),native(row),native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1")])+"\n").encode()
 class DiagnosticTests(unittest.TestCase):
  def test_exact_failure(self):
-  raw=failed();self.assertEqual(diagnostic(raw),ROW);self.assertEqual(result(raw,0),(False,"STAGE_SEQUENCE",4))
+  raw=failed();self.assertEqual(diagnostic(raw),ROW);self.assertEqual(result(raw,0),(False,"STAGE_SEQUENCE",5))
  def test_unknown_gate(self):self.assertIsNone(diagnostic(failed(ROW.replace("PROP_DRIVE","UNKNOWN"))))
  def test_odd_tick(self):self.assertIsNone(diagnostic(failed(ROW.replace("tick=60","tick=61"))))
  def test_unbounded(self):self.assertIsNone(diagnostic(failed(ROW.replace("16.0000","100001.0000",1))))
@@ -37,4 +38,20 @@ class DiagnosticTests(unittest.TestCase):
  def test_duplicate(self):self.assertIsNone(diagnostic(failed()+native(ROW).encode()))
  def test_fail_without_terminal(self):self.assertEqual(diagnostic(failed().split(native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1").encode())[0]),ROW)
  def test_na(self):self.assertIsNotNone(diagnostic(failed(ROW.replace("16.0000","NA"))))
+class Lift32Tests(unittest.TestCase):
+ def test_expected_pulse_count(self):self.assertEqual(actual_pulses(("\n".join(good())+"\n").encode()),4)
+ def test_pulse_oversized(self):self.assertFalse(run([x.replace("count=4","count=65") for x in good()])[0])
+ def test_pulse_missing(self):self.assertFalse(run([x for x in good() if "LIFT_PULSES" not in x])[0])
+ def test_pulse_fake(self):self.assertFalse(run([x.replace("count=4","count=04") for x in good()])[0])
+ def test_setting_missing(self):self.assertFalse(run([x for x in good() if "LIFT_SETTING_32" not in x])[0])
+ def test_setup_witness(self):
+  raw=("\n".join([ISOLATION,native(MARKS[0]),native("TLC_AIR407_SETUP_REFUSED gate=MOTOR_SETTING"),native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1")])+"\n").encode()
+  self.assertFalse(result(raw,0)[0]);self.assertEqual(diagnostic(raw),"TLC_AIR407_SETUP_REFUSED gate=MOTOR_SETTING")
+class OrderedStopTests(unittest.TestCase):
+ def test_save_before_stop_only(self):
+  a=good();a[-1],a[-2]=a[-2],a[-1];self.assertEqual(run(a)[1],"SAVE_MISSING")
+ def test_earlier_save_allowed(self):
+  a=good();a.insert(-2,"Earlier All dimensions are saved");self.assertTrue(run(a)[0])
+ def test_duplicate_after_stop(self):self.assertEqual(run(good()+[good()[-1]])[1],"SAVE_MISSING")
+ def test_duplicate_stop(self):self.assertEqual(run(good()[:-1]+[good()[-2],good()[-1]])[1],"STOP_MISSING")
 if __name__=="__main__":unittest.main()
