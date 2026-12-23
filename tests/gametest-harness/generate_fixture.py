@@ -1,4 +1,5 @@
 """Write a tiny, original Minecraft structure template with a deterministic gzip header."""
+import base64
 import gzip
 import hashlib
 from pathlib import Path
@@ -217,3 +218,17 @@ if __name__ == "__main__":
         ground289_balanced_path.write_bytes(raw)
     else:
         ground289_balanced_path.unlink(missing_ok=True)
+
+ 
+    # #407: own original floor-only diagnostic structure, no world or mod assets.
+    air407 = path.with_name("air407_reference_pad.nbt")
+    if "--air407-probe" in sys.argv[2:]:
+        reviewed = Path(__file__).resolve().parents[2] / "lab/playable/candidates/air407/air407_reference_pad.nbt.base64"
+        if not reviewed.is_file() or reviewed.is_symlink() or reviewed.stat().st_size != 4389:
+            raise ValueError("air407 fixture missing or unexpected size")
+        raw = base64.b64decode(reviewed.read_text(encoding="ascii").strip(), validate=True)
+        if len(raw) != 3290 or hashlib.sha256(raw).hexdigest() != "ac1565fe2af946d1af897143b991d152fb39b0b15260a0a2c11f1373aacf2c21":
+            raise ValueError("air407 fixture hash mismatch")
+        air407.write_bytes(raw)
+    else:
+        air407.unlink(missing_ok=True)

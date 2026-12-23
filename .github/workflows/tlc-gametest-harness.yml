@@ -6,6 +6,7 @@ on:
       # Java/NBT/RLE copied into this module from these external source trees.
       - "lab/playable/candidates/ground289/**"
       - "lab/playable/candidates/naval294/**"
+      - "lab/playable/candidates/air407/**"
       - "runtime/expedition-core/src/**"
       - ".github/workflows/tlc-gametest-harness.yml"
       - "tests/test_harness_ci_filters.py"
@@ -210,3 +211,17 @@ jobs:
             echo 'Balanced ground probe leaked after non-clean opt-out' >&2
             exit 1
           fi
+
+          # Air407 opt-in: compile/packaging only, no game runtime or client.
+          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/Aircraft407ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcAir407Probe=true
+          jar tf "$jarfile" > "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -Fx 'fr/tlc/lab/Aircraft407ReferenceTests.class' "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -Fx 'data/tlc_gametest/structure/air407_reference_pad.nbt' "$RUNNER_TEMP/tlc-air407-entries.txt"
+          grep -E '^fr/tlc/lab/[^/$]+Tests\.class$' "$RUNNER_TEMP/tlc-air407-entries.txt" | sort | diff -u <(printf '%s\n' 'fr/tlc/lab/Aircraft407ReferenceTests.class' 'fr/tlc/lab/PadTests.class') -
+          grep -E '^data/tlc_gametest/structure/[^/]+\.nbt$' "$RUNNER_TEMP/tlc-air407-entries.txt" | sort | diff -u <(printf '%s\n' 'data/tlc_gametest/structure/air407_reference_pad.nbt' 'data/tlc_gametest/structure/placement_pad.nbt') -
+          unzip -p "$jarfile" data/tlc_gametest/structure/air407_reference_pad.nbt | sha256sum | grep -Fx 'ac1565fe2af946d1af897143b991d152fb39b0b15260a0a2c11f1373aacf2c21  -'
+          if "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon tasks -PtlcAir407Probe=true -PtlcGround289BalancedProbe=true > "$RUNNER_TEMP/air407-flag-conflict.txt" 2>&1; then exit 1; fi
+          grep -F 'Air407 GameTest cannot share a probe source set' "$RUNNER_TEMP/air407-flag-conflict.txt"
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcAir407Probe=false
+          if jar tf "$jarfile" | grep -Eq '(^fr/tlc/lab/Aircraft407ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/air407_reference_pad\.nbt$)'; then exit 1; fi

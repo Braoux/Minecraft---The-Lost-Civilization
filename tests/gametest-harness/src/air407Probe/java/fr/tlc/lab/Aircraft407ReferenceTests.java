@@ -1,0 +1,362 @@
+package fr.tlc.lab;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Candidate, no player: actual stock game block controls and pose, never an operational flight qualification. */
+@GameTestHolder("tlc_gametest")
+@PrefixGameTestTemplate(false)
+public final class Aircraft407ReferenceTests {
+    private static final String SABLE="dev.ryanhcode.sable.";
+    private record Cell(int x,int y,int z,String state) {}
+    private static final Cell[] CELLS={
+        new Cell(-3, 0, 0, "minecraft:spruce_planks"),
+        new Cell(-3, 0, 1, "minecraft:spruce_planks"),
+        new Cell(-3, 0, 2, "minecraft:spruce_planks"),
+        new Cell(-2, 0, 0, "minecraft:spruce_planks"),
+        new Cell(-2, 0, 1, "minecraft:spruce_planks"),
+        new Cell(-2, 0, 2, "minecraft:spruce_planks"),
+        new Cell(-1, 0, -2, "minecraft:spruce_planks"),
+        new Cell(-1, 0, -1, "aeronautics:levitite"),
+        new Cell(-1, 0, 0, "minecraft:spruce_planks"),
+        new Cell(-1, 0, 1, "aeronautics:levitite"),
+        new Cell(-1, 0, 2, "minecraft:spruce_planks"),
+        new Cell(0, 0, -2, "minecraft:spruce_planks"),
+        new Cell(0, 0, -1, "minecraft:spruce_planks"),
+        new Cell(0, 0, 0, "minecraft:spruce_planks"),
+        new Cell(0, 0, 1, "minecraft:spruce_planks"),
+        new Cell(0, 0, 2, "minecraft:spruce_planks"),
+        new Cell(1, 0, -2, "minecraft:spruce_planks"),
+        new Cell(1, 0, -1, "aeronautics:levitite"),
+        new Cell(1, 0, 0, "minecraft:spruce_planks"),
+        new Cell(1, 0, 1, "aeronautics:levitite"),
+        new Cell(1, 0, 2, "minecraft:spruce_planks"),
+        new Cell(2, 0, 0, "minecraft:spruce_planks"),
+        new Cell(2, 0, 1, "minecraft:spruce_planks"),
+        new Cell(2, 0, 2, "minecraft:spruce_planks"),
+        new Cell(3, 0, 0, "minecraft:spruce_planks"),
+        new Cell(3, 0, 1, "minecraft:spruce_planks"),
+        new Cell(3, 0, 2, "minecraft:spruce_planks"),
+        new Cell(-3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=false]"),
+        new Cell(-3, 1, 1, "create:clutch[axis=z,powered=true]"),
+        new Cell(-3, 1, 2, "create:creative_motor[facing=north]"),
+        new Cell(-2, 1, 1, "minecraft:lever[face=floor,facing=north,powered=true]"),
+        new Cell(-1, 1, 0, "create:creative_motor[facing=up]"),
+        new Cell(0, 1, 0, "minecraft:spruce_planks"),
+        new Cell(0, 1, 1, "create:white_seat"),
+        new Cell(1, 1, 0, "create:creative_motor[facing=up]"),
+        new Cell(2, 1, 1, "minecraft:lever[face=floor,facing=north,powered=true]"),
+        new Cell(3, 1, 0, "aeronautics:wooden_propeller[facing=north,reversed=false]"),
+        new Cell(3, 1, 1, "create:clutch[axis=z,powered=true]"),
+        new Cell(3, 1, 2, "create:creative_motor[facing=north]"),
+        new Cell(-1, 2, 0, "create:clutch[axis=y,powered=true]"),
+        new Cell(0, 2, 0, "minecraft:lever[face=floor,facing=north,powered=true]"),
+        new Cell(1, 2, 0, "create:clutch[axis=y,powered=true]"),
+        new Cell(-1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=false]"),
+        new Cell(1, 3, 0, "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=false]")
+    };
+    private static final BlockPos LIFT=new BlockPos(0,2,0), LEFT=new BlockPos(-2,1,1), RIGHT=new BlockPos(2,1,1);
+    private static final BlockPos[] LIFT_PROPS={new BlockPos(-1,3,0),new BlockPos(1,3,0)};
+    private static final BlockPos[] HORIZ_PROPS={new BlockPos(-3,1,0),new BlockPos(3,1,0)};
+    private static final BlockPos[] MOTORS={new BlockPos(-1,1,0),new BlockPos(1,1,0),new BlockPos(-3,1,2),new BlockPos(3,1,2)};
+    private record Rig(Object body, UUID id, BlockPos anchor, BlockPos center, Object container, MethodHandle loaded, MethodHandle occupied) {}
+    private record Sample(Vec3 pos, Vec3 forward, double yaw) {}
+    private static Object call(Object o,String name) {
+        try { return o.getClass().getMethod(name).invoke(o); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Pinned method refused: "+name,e); }
+    }
+    private static double number(Object o,String name) {return ((Number)call(o,name)).doubleValue();}
+    private static Object invoke(MethodHandle h,Object receiver) {
+        try{return h.invoke(receiver);}catch(Throwable x){
+            if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;
+            throw new IllegalStateException("Pinned handle refused",x);
+        }
+    }
+    private static void must(GameTestHelper h,boolean b,String message){h.assertTrue(b,message);}
+    private static <T extends Comparable<T>> BlockState property(BlockState s,Property<T> p,String v){
+        return s.setValue(p,p.getValue(v).orElseThrow());
+    }
+    private static BlockState expected(String name){
+        int i=name.indexOf('[');String id=i<0?name:name.substring(0,i);
+        ResourceLocation key=ResourceLocation.parse(id);Block b=BuiltInRegistries.BLOCK.get(key);
+        if(!BuiltInRegistries.BLOCK.getKey(b).equals(key))throw new IllegalStateException("missing exact registry ID");
+        BlockState s=b.defaultBlockState();
+        if(i>=0){
+            String[] args=name.substring(i+1,name.length()-1).split(",");
+            for(String a:args){String[] p=a.split("=");Property<?> prop=b.getStateDefinition().getProperty(p[0]);if(prop==null)throw new IllegalStateException("missing property");s=property(s,prop,p[1]);}
+        }
+        return s;
+    }
+    private static boolean stateMatches(Cell c,BlockState actual,boolean allowPowerChange){
+        BlockState wanted=expected(c.state);
+        if(!actual.is(wanted.getBlock()))return false;
+        boolean mutable=allowPowerChange&&(wanted.getBlock() instanceof LeverBlock||c.state.startsWith("create:clutch["));
+        for(Property<?> p:wanted.getProperties()){
+            if(mutable&&p==BlockStateProperties.POWERED)continue;
+            if(!actual.hasProperty(p)||!actual.getValue(p).equals(wanted.getValue(p)))return false;
+        }
+        return true;
+    }
+    private static Rig assemble(GameTestHelper h) throws Throwable {
+        ServerLevel level=h.getLevel();must(h,level.players().isEmpty(),"no real or fake players");
+        Class<?> base=Class.forName(SABLE+"api.sublevel.SubLevelContainer");
+        Class<?> server=Class.forName(SABLE+"api.sublevel.ServerSubLevelContainer");
+        MethodHandles.Lookup lookup=MethodHandles.publicLookup();
+        MethodHandle get=lookup.findStatic(base,"getContainer",MethodType.methodType(server,ServerLevel.class));
+        MethodHandle loads=lookup.findVirtual(base,"getAllSubLevels",MethodType.methodType(List.class));
+        MethodHandle occ=lookup.findVirtual(base,"getOccupancy",MethodType.methodType(BitSet.class));
+        MethodHandle lev=lookup.findVirtual(server,"getLevel",MethodType.methodType(ServerLevel.class));
+        Object container=get.invoke(level);
+        must(h,container!=null&&lev.invoke(container)==level&&((List<?>)invoke(loads,container)).isEmpty()
+            &&((BitSet)invoke(occ,container)).cardinality()==0,"fresh exact server container required");
+        BlockPos first=PadTests.templateOrigin(h).offset(17,1,17), anchor=h.absolutePos(first);
+        must(h,h.absolutePos(first.east()).equals(anchor.east())&&h.absolutePos(first.south()).equals(anchor.south()),"rotation NONE only");
+        // Entire finite lane must be dry clear air over the known stone pad before building.
+        for(int x=-15;x<=15;x++)for(int z=-15;z<=15;z++){
+            must(h,level.getBlockState(anchor.offset(x,-1,z)).is(Blocks.STONE),"lane floor differs");
+            for(int y=0;y<16;y++)must(h,level.getBlockState(anchor.offset(x,y,z)).isAir(),"lane not clear");
+        }
+        List<BlockPos> blocks=new ArrayList<>();
+        for(Cell cell:CELLS){
+            BlockPos rel=first.offset(cell.x,cell.y,cell.z);h.assertBlockPresent(Blocks.AIR,rel);
+            if(cell.y==0)h.assertBlockPresent(Blocks.STONE,rel.below());
+            h.setBlock(rel,expected(cell.state));blocks.add(h.absolutePos(rel));
+        }
+        for(Cell cell:CELLS)must(h,stateMatches(cell,level.getBlockState(anchor.offset(cell.x,cell.y,cell.z)),false),"source fixture exact state changed");
+        Class<?> bci=Class.forName(SABLE+"companion.math.BoundingBox3ic");
+        Object area=Class.forName(SABLE+"companion.math.BoundingBox3i")
+            .getConstructor(int.class,int.class,int.class,int.class,int.class,int.class)
+            .newInstance(anchor.getX()-3,anchor.getY(),anchor.getZ()-2,anchor.getX()+3,anchor.getY()+3,anchor.getZ()+2);
+        Object body=Class.forName(SABLE+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci)
+            .invoke(null,level,anchor,blocks,area);
+        must(h,body!=null&&body.getClass().getName().equals(SABLE+"sublevel.ServerSubLevel"),"exact assembly required");
+        UUID id=(UUID)call(body,"getUniqueId");BlockPos center=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");
+        must(h,id!=null&&!center.equals(anchor)&&call(body,"getLevel")==level,"identity/plot failure");
+        for(BlockPos b:blocks)must(h,level.getBlockState(b).isAir(),"source remained after assembly");
+        Rig rig=new Rig(body,id,anchor,center,container,loads,occ);
+        verifyConvention(h,rig);
+        return rig;
+    }
+    private static Object blockEntity(GameTestHelper h,Rig r,BlockPos p,String exact){
+        BlockEntity b=h.getLevel().getBlockEntity(r.center.offset(p));
+        must(h,b!=null&&b.getClass().getName().equals(exact),"exact mapped block entity required");
+        return b;
+    }
+    private static boolean lever(GameTestHelper h,Rig r,BlockPos p){
+        BlockState s=h.getLevel().getBlockState(r.center.offset(p));
+        must(h,s.getBlock() instanceof LeverBlock,"mapped lever lost");
+        return s.getValue(BlockStateProperties.POWERED);
+    }
+    private static void setStopped(GameTestHelper h,Rig r,BlockPos p,boolean stopped){
+        ServerLevel level=h.getLevel();BlockPos world=r.center.offset(p);BlockState s=level.getBlockState(world);
+        must(h,s.getBlock() instanceof LeverBlock,"real lever required");
+        if(s.getValue(BlockStateProperties.POWERED)!=stopped)
+            ((LeverBlock)s.getBlock()).pull(s,level,world,null); // Public native game interaction, no synthetic player.
+        must(h,lever(h,r,p)==stopped,"real lever change not observed");
+    }
+    private static Vec3 vector(Object o){return new Vec3(number(o,"x"),number(o,"y"),number(o,"z"));}
+    private static void verifyConvention(GameTestHelper h,Rig r)throws Throwable{
+        Object pose=call(r.body,"logicalPose");Class<?> iface=Class.forName(SABLE+"companion.math.Pose3dc");MethodHandles.Lookup lookup=MethodHandles.publicLookup();
+        MethodHandle f=lookup.findVirtual(iface,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
+        MethodHandle inv=lookup.findVirtual(iface,"transformPositionInverse",MethodType.methodType(Vec3.class,Vec3.class));
+        int checked=0;for(Cell c:CELLS){
+            BlockPos local=r.center.offset(c.x,c.y,c.z), source=r.anchor.offset(c.x,c.y,c.z);
+            for(int x=0;x<=1;x++)for(int y=0;y<=1;y++)for(int z=0;z<=1;z++){
+                Vec3 l=new Vec3(local.getX()+x,local.getY()+y,local.getZ()+z), w=(Vec3)f.invoke(pose,l);
+                Vec3 expected=new Vec3(source.getX()+x,source.getY()+y,source.getZ()+z);
+                must(h,w.distanceTo(expected)<=0.005&&((Vec3)inv.invoke(pose,w)).distanceTo(l)<=0.005,"plot/world convention refused");checked++;
+            }
+        }
+        must(h,checked==352,"corner count differs");System.out.println("TLC_AIR407_CONVENTION_352");
+    }
+    private static Sample sample(GameTestHelper h,Rig r){
+        ServerLevel l=h.getLevel();
+        must(h,l.players().isEmpty()&&l.getServer().getPlayerList().getPlayers().isEmpty(),"no players permitted");
+        must(h,((List<?>)invoke(r.loaded,r.container)).size()==1&&((List<?>)invoke(r.loaded,r.container)).get(0)==r.body&&((BitSet)invoke(r.occupied,r.container)).cardinality()==1,
+            "original body must remain alone");
+        must(h,r.id.equals(call(r.body,"getUniqueId"))&&!(boolean)call(r.body,"isRemoved")&&r.center.equals(call(call(r.body,"getPlot"),"getCenterBlock")),"body identity changed");
+        for(Cell c:CELLS)must(h,stateMatches(c,l.getBlockState(r.center.offset(c.x,c.y,c.z)),true),"mapped exact static block state changed");
+        Object pose=call(r.body,"logicalPose");Vec3 pos=vector(call(pose,"position"));
+        Vec3 scale=vector(call(pose,"scale"));must(h,Math.abs(scale.x-1)<0.001&&Math.abs(scale.y-1)<0.001&&Math.abs(scale.z-1)<0.001,"scale differs");
+        Vec3 forward;
+        try{
+            Class<?> iface=Class.forName(SABLE+"companion.math.Pose3dc");
+            MethodHandle t=MethodHandles.publicLookup().findVirtual(iface,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
+            Vec3 zero=(Vec3)t.invoke(pose,Vec3.ZERO);
+            forward=((Vec3)t.invoke(pose,new Vec3(0,0,-1))).subtract(zero).normalize();
+            Vec3 up=((Vec3)t.invoke(pose,new Vec3(0,1,0))).subtract(zero).normalize();
+            must(h,Double.isFinite(up.y)&&up.y>0.6,"fixture roll exceeded diagnostic bound");
+            // Actual full unit-block hull, not just its center. One-block horizontal/top
+            // margin inside the prechecked stone/air lane. Floor is not a contact claim.
+            int corners=0;
+            for(Cell c:CELLS){
+                BlockPos b=r.center.offset(c.x,c.y,c.z);
+                for(int x=0;x<=1;x++)for(int y=0;y<=1;y++)for(int z=0;z<=1;z++){
+                    Vec3 w=(Vec3)t.invoke(pose,new Vec3(b.getX()+x,b.getY()+y,b.getZ()+z));
+                    double wx=w.x-r.anchor.getX(),wy=w.y-r.anchor.getY(),wz=w.z-r.anchor.getZ();
+                    must(h,Double.isFinite(wx)&&Double.isFinite(wy)&&Double.isFinite(wz)
+                      &&wx>=-14&&wx<=15&&wz>=-14&&wz<=15&&wy>=-0.05&&wy<=15,
+                      "full transformed hull crossed guarded lane");
+                    int bx=(int)Math.floor(w.x),bz=(int)Math.floor(w.z);
+                    must(h,l.getBlockState(new BlockPos(bx,r.anchor.getY()-1,bz)).is(Blocks.STONE),
+                      "guarded floor witness changed");
+                    // At the permitted 0.05 penetration tolerance, check the clear
+                    // voxel immediately above the floor, not the solid floor itself.
+                    int by=Math.max(r.anchor.getY(),(int)Math.floor(w.y));
+                    must(h,l.getBlockState(new BlockPos(bx,by,bz)).isAir(),"external hull-corner clearance lost");
+                    corners++;
+                }
+            }
+            must(h,corners==352,"full hull corner sample incomplete");
+        }catch(Throwable failure){
+            if(failure instanceof VirtualMachineError v)throw v;if(failure instanceof ThreadDeath d)throw d;
+            if(failure instanceof RuntimeException rtf)throw rtf;
+            throw new IllegalStateException("exact native pose transform refused",failure);
+        }
+        must(h,Double.isFinite(pos.x)&&Double.isFinite(pos.y)&&Double.isFinite(pos.z)&&Double.isFinite(forward.x)&&Double.isFinite(forward.y)&&Double.isFinite(forward.z),"nonfinite pose");
+        must(h,Math.abs(pos.x-r.anchor.getX())<12&&Math.abs(pos.z-r.anchor.getZ())<12&&pos.y-r.anchor.getY()<12&&pos.y-r.anchor.getY()>-2,"finite lab lane exceeded");
+        must(h,Math.abs(forward.y)<0.6,"fixture tipped beyond diagnostic bound");
+        var lane=new AABB(r.anchor.getX()-15,r.anchor.getY()-2,r.anchor.getZ()-15,r.anchor.getX()+16,r.anchor.getY()+16,r.anchor.getZ()+16);
+        must(h,l.getEntitiesOfClass(Entity.class,lane).isEmpty(),"unexpected external entity");
+        return new Sample(pos,forward,Math.atan2(forward.x,forward.z));
+    }
+    private static Object prop(GameTestHelper h,Rig r,BlockPos p,boolean lift){
+        String name=lift?"smart_propeller.SmartPropellerBlockEntity":"wooden.WoodenPropellerBlockEntity";
+        return blockEntity(h,r,p,"dev.eriksonn.aeronautics.content.blocks.propeller.small."+name);
+    }
+    private static double abiNumber(Object b,String method,Class<?> result){
+        try{return ((Number)MethodHandles.publicLookup().findVirtual(b.getClass(),method,MethodType.methodType(result)).invoke(b)).doubleValue();}
+        catch(Throwable x){if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;throw new IllegalStateException("pinned kinetic ABI refused",x);}
+    }
+    private static void channelControl(GameTestHelper h,Rig r,BlockPos leverPos,boolean driven,BlockPos... clutches){
+        must(h,lever(h,r,leverPos)==!driven,"native control state differs from requested channel");
+        for(BlockPos cp:clutches){
+            BlockState b=h.getLevel().getBlockState(r.center.offset(cp));
+            must(h,b.is(expected("create:clutch[axis=y,powered=true]").getBlock())
+                &&b.getValue(BlockStateProperties.POWERED)==!driven,"actual clutch state differs from control");
+        }
+    }
+    private static void horizontalState(GameTestHelper h,Rig r,boolean left,boolean right){
+        channelControl(h,r,LEFT,left,new BlockPos(-3,1,1));
+        channelControl(h,r,RIGHT,right,new BlockPos(3,1,1));
+        for(int i=0;i<2;i++){
+            Object p=prop(h,r,HORIZ_PROPS[i],false);boolean request=i==0?left:right;
+            double rpm=Math.abs(abiNumber(p,"getSpeed",float.class)),thrust=abiNumber(p,"getThrust",double.class);
+            must(h,Double.isFinite(rpm)&&Double.isFinite(thrust),"nonfinite horizontal witness");
+            if(request)must(h,rpm>0.1&&thrust>0.01,"requested horizontal channel not driven");
+            else must(h,rpm<0.1&&Math.abs(thrust)<0.05,"stopped horizontal channel not isolated");
+        }
+    }
+    private static void assertDrive(GameTestHelper h,Rig r,boolean lift,boolean left,boolean right){
+        channelControl(h,r,LIFT,lift,new BlockPos(-1,2,0),new BlockPos(1,2,0));
+        channelControl(h,r,LEFT,left,new BlockPos(-3,1,1));
+        channelControl(h,r,RIGHT,right,new BlockPos(3,1,1));
+        for(BlockPos motor:MOTORS){
+            Object b=blockEntity(h,r,motor,"com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity");
+            must(h,Math.abs(Math.abs(abiNumber(b,"getGeneratedSpeed",float.class))-16)<0.1,"stock creative motor speed differs");
+        }
+        for(int i=0;i<4;i++){
+            boolean requested=i<2?lift:i==2?left:right;
+            Object p=prop(h,r,i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2],i<2);
+            double rpm=Math.abs(abiNumber(p,"getSpeed",float.class)), thrust=abiNumber(p,"getThrust",double.class);
+            must(h,Double.isFinite(rpm)&&Double.isFinite(thrust),"nonfinite actual prop");
+            if(requested)must(h,rpm>0.1&&thrust>0.01,"driven prop positive thrust not observed");
+            else must(h,rpm<0.1&&Math.abs(thrust)<0.05,"stopped channel not isolated");
+        }
+    }
+    private static double dist(Vec3 a,Vec3 b){return Math.hypot(a.x-b.x,a.z-b.z);}
+    private static double angle(double a,double b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
+    @GameTest(template="air407_reference_pad",timeoutTicks=280)
+    public static void air407NativeControls(GameTestHelper h){
+        final Rig r;
+        try{r=assemble(h);}catch(Throwable x){throw new IllegalStateException("candidate assembly refused",x);}
+        final Sample[] baseline={null}, forwardStart={null}, turnStart={null}, reverseStart={null}, stopStart={null};
+        final double[] turn={0};
+        for(int t=20;t<=260;t+=2){
+            final int tick=t;
+            h.runAtTickTime(tick,()->{
+             try{
+                Sample q=sample(h,r);
+                if(tick==20){baseline[0]=q;assertDrive(h,r,false,false,false);}
+                if(tick<=40){
+                    must(h,dist(q.pos,baseline[0].pos)<0.25&&Math.abs(q.pos.y-baseline[0].pos.y)<0.25&&Math.abs(angle(q.yaw,baseline[0].yaw))<0.05,"idle body or yaw drift");
+                    if(tick==40){setStopped(h,r,LIFT,false);System.out.println("TLC_AIR407_LIFT_REQUESTED");}
+                }
+                if(tick==60)assertDrive(h,r,true,false,false);
+                if(tick==80){
+                    must(h,q.pos.y-baseline[0].pos.y>=0.5,"actual takeoff not observed");
+                    forwardStart[0]=q;setStopped(h,r,LEFT,false);setStopped(h,r,RIGHT,false);
+                    System.out.println("TLC_AIR407_TAKEOFF");
+                }
+                // Bounded lab driver uses only the same actual lift switch; not an autopilot feature.
+                if(tick>80&&tick<190){
+                    double height=q.pos.y-baseline[0].pos.y;
+                    if(height>3&&!lever(h,r,LIFT))setStopped(h,r,LIFT,true);
+                    if(height<1&&lever(h,r,LIFT))setStopped(h,r,LIFT,false);
+                    must(h,height>0.25,"airborne movement not maintained");
+                }
+                if(tick==100)horizontalState(h,r,true,true);
+                if(tick==110){
+                    Vec3 d=q.pos.subtract(forwardStart[0].pos);Vec3 nose=forwardStart[0].forward;
+                    must(h,d.x*nose.x+d.z*nose.z>=0.5,"forward motion not observed");
+                    turnStart[0]=q;setStopped(h,r,RIGHT,true);
+                    System.out.println("TLC_AIR407_FORWARD");
+                }
+                if(tick==140)horizontalState(h,r,true,false);
+                if(tick==150){
+                    turn[0]=angle(q.yaw,turnStart[0].yaw);
+                    must(h,Math.abs(turn[0])>=0.15,"differential heading change not observed");
+                    reverseStart[0]=q;setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,false);
+                    System.out.println("TLC_AIR407_FIRST_TURN");
+                }
+                if(tick==180)horizontalState(h,r,false,true);
+                if(tick==190){
+                    double yaw=angle(q.yaw,reverseStart[0].yaw);
+                    must(h,Math.abs(yaw)>=0.15&&Math.signum(yaw)!=Math.signum(turn[0]),"opposite heading change not observed");
+                    setStopped(h,r,LIFT,true);setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,true);stopStart[0]=q;
+                    System.out.println("TLC_AIR407_REVERSE_TURN");
+                }
+                if(tick>=230){
+                    assertDrive(h,r,false,false,false);
+                    if(tick==230)stopStart[0]=q;
+                    else must(h,dist(q.pos,stopStart[0].pos)<0.5&&Math.abs(q.pos.y-stopStart[0].pos.y)<0.25&&Math.abs(angle(q.yaw,stopStart[0].yaw))<0.05,"stopped body did not settle");
+                    if(tick==260){
+                        must(h,Math.abs(q.pos.y-baseline[0].pos.y)<0.5,"low stationary center not observed");
+                        System.out.println("TLC_AIR407_STOP_AND_SETTLE");h.succeed();
+                    }
+                }
+             }catch(RuntimeException failure){
+                // Stop exact controls on the disposable body; failure remains failure, never teleport or propel.
+                for(BlockPos p:new BlockPos[]{LIFT,LEFT,RIGHT}){
+                    try{setStopped(h,r,p,true);}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}
+                }
+                throw failure;
+             }
+            });
+        }
+    }
+}
