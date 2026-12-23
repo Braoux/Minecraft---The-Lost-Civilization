@@ -1,0 +1,9 @@
+# Laboratoire spatial TLC — Ad Astra stock
+
+Candidat distinct du Core, de la campagne et du vaisseau coopératif. Minecraft 1.21.1 / NeoForge 21.1.268 / Java 21, Ad Astra 1.16.26 et ses trois bibliothèques exactes. Import Prism séparé, uniquement références officielles, aucun JAR tiers fourni. Une fusée civile d'exploration stock préassemblée, aire native (9 parties), réservoir plein dans la sauvegarde, panneaux. Même véhicule et même plein constatés lors des deux démarrages natifs fermés, sans aucun joueur ni départ. Le futur vol, l'arrivée, l'oxygène/équipement, la connexion client et quatre rôles actifs restent non vérifiés.
+
+Une fois le chemin Docker stock fermé effectivement validé, ouvrir Prism et importer `tlc-ad-astra-stock.mrpack`. Docker Desktop Linux Engine 28+ et Python 3 sont requis. Premier lancement : `Start-SPACE.bat`, fournir les 1 à 4 vrais pseudos Minecraft Java (une seule fois localement), puis se connecter à `127.0.0.1:25582`. Le serveur est local uniquement, authentification/whitelist, aucun OP, aucun accès extérieur par défaut. Ne pas placer de redstone près de l'aire : le mod peut déclencher son départ. Utiliser uniquement les commandes natives du jeu et les panneaux. Le poste stock est individuel, pas le futur vaisseau à quatre.
+
+`Stop-SPACE.bat` arrête proprement. Chaque nouveau lancement crée un banc neuf depuis la sauvegarde validée et conserve l'ancien volume, sans reprendre automatiquement la progression. Ce banc créatif est réinitialisable, jamais une sauvegarde de campagne. Ne pas réutiliser avec le monde de campagne.
+
+SOURCE_READY=False et DOCKER_PATH_QUALIFIED=False tant que le même chemin Docker fermé n'a pas été vérifié avec exactement les quatre mods (pas de JAR QA), même identité/attachement de carburant, bloc de départ 9 parties, deux blocs-panneaux, zéro joueur/port, arrêt propre et nettoyage. Cette qualification ne constitue pas un essai utilisateur ni un départ spatial.
