@@ -4,12 +4,12 @@ import contextlib,hashlib,io,unittest
 from pathlib import Path
 SOURCE=Path(__file__).with_name("parse_ground289_balanced_result.py")
 raw=SOURCE.read_bytes()
-assert hashlib.sha256(raw).hexdigest()=="9ee991c5a009069f89df906d36b34f146f7f7b4899c11d7f79c5b687470a48bc"
+assert hashlib.sha256(raw).hexdigest()=="d3363d527f71cd6885d2f12c1bb11acfeeaf4fd1fd8debe6a1a08b3774d4fd7b"
 E={"__name__":"balanced_parser","__file__":str(SOURCE)};exec(compile(raw,str(SOURCE),"exec"),E)
 A="11111111-2222-3333-4444-555555555555";B="66666666-7777-8888-9999-aaaaaaaaaaaa"
 P="TLC_GROUND289_BALANCED"
 def fixture():
- lines=[E["ISOLATION"],*E["SETUP_OK"],P+"_STAGE BUILD_PAIR",P+"_STAGE PAIR_IDENTIFIED",*[f"{P}_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]]
+ lines=[E["ISOLATION"],*E["SETUP_OK"],P+"_STAGE NEAR_ORIGIN x=0 z=0",P+"_STAGE BUILD_PAIR",P+"_STAGE PAIR_IDENTIFIED",*[f"{P}_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]]
  v="0.00000,0.00000,0.00000"
  for tick,role,index in E["PHYS_ORDER"]:
   tail=(f"BODY tick={tick} role={role} handle=valid backend=rapier pose={v} linear={v}" if index is None
@@ -26,7 +26,7 @@ def fixture():
  for t in (60,140):
   for uid in (A,B):
    for w in range(4):lines.append(f"{P}_EXTENSION tick={t} uuid={uid} wheel={w} value=0.65000")
- lines.extend([f"{P}_DIAGNOSTIC from=60 to=140 horizontal=1.20000",E["PASS"],"All 2 required tests passed"])
+ lines.extend([f"{P}_DIAGNOSTIC from=60 to=140 horizontal=1.20000",P+"_STAGE WORLD_FOOTPRINT powered_projection=1.20000 control=0.01000",E["PASS"],E["NATIVE_PASSED"]])
  return lines
 def run(lines,rc=0):
  class Fake:
@@ -77,4 +77,10 @@ class BalancedParserTests(unittest.TestCase):
   lines[i]=E["PHYS_PREFIX"]+"REFUSED tick=20 role=candidate cause=removed_body"
   ok,out=run(lines,1);self.assertFalse(ok);self.assertIn("physics=invalid",out)
   self.assertNotIn("PHYSICS_BODY tick=20",out)
+ def test_near_origin_bound(self):self.changed("NEAR_ORIGIN x=0 z=0","x=0","x=81")
+ def test_footprint_bound(self):self.changed("WORLD_FOOTPRINT","1.20000","0.99000")
+ def test_native_missing(self):self.assertFalse(run([x for x in fixture() if x!=E["NATIVE_PASSED"]])[0])
+ def test_native_conflict(self):self.assertFalse(run(fixture()+[E["NATIVE_FAILED"]])[0])
+ def test_native_out_of_order(self):
+  lines=fixture();lines[-1],lines[-2]=lines[-2],lines[-1];self.assertFalse(run(lines)[0])
 if __name__=="__main__":unittest.main()
