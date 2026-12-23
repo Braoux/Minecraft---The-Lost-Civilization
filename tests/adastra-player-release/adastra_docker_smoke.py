@@ -5,7 +5,7 @@ from pathlib import Path
 B=Path(__file__).resolve().parent
 REPO=B.parent.parent
 SOURCE=REPO/"lab/playable/adastra-stock"
-LAUNCH_SHA="279a8b5b51af501852c801b2ecc09a22fd62dbee3834ea8e7663512edecb2760"
+LAUNCH_SHA="2329922b4d9f8b21955629d833f76e82de11aba5a5ae1bc890238760cd900b80"
 INDEX_SHA="6e1eae4e5d486cb62b0a43260857d1a8d1acfa2e90c4fe2d95485f90c72b180d"
 PACK_SHA="12a4baa317f9cc9039dbf1ed2bb2bbceea14a3f63957d757cbcd2a5c055660f0"
 SEED_SHA="8d8158d51bde0309e7cde4fe872ab3cdf746a8302ceb48556b37abee4a179737"
@@ -26,14 +26,20 @@ def exclusive(path,raw):
 def activate_smoke(raw):
     need(sha(raw)==LAUNCH_SHA and raw.count(b"SOURCE_READY=False")==1 and raw.count(b"DOCKER_PATH_QUALIFIED=False")==1 and raw.count(b"QUALIFICATION_SHA256='UNSEALED'")==1)
     return raw.replace(b"SOURCE_READY=False",b"SOURCE_READY=True",1)
-def capture(path,env,seconds=1250):
+PHASES={"guard","sealed_artifacts","local_engine","image_guard","prefetch","prefetch_unpack","prefetch_mods","prefetch_installer","prefetch_stage_copy","prefetch_install","verified_root","create","boot","stock_console","closed_stop","stock_readback"}
+def capture(path,env,seconds=1100):
     p=subprocess.Popen([sys.executable,"-I","-B",str(path),"smoke"],cwd=path.parent,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,close_fds=True)
-    data=bytearray();deadline=time.monotonic()+seconds
+    data=bytearray();deadline=time.monotonic()+seconds;timed=False
     try:
         with p.stdout as f,selectors.DefaultSelector() as sel:
             fd=f.fileno();os.set_blocking(fd,False);sel.register(fd,selectors.EVENT_READ)
             while True:
-                remain=deadline-time.monotonic();need(remain>0 and bool(sel.select(remain)))
+                remain=deadline-time.monotonic()
+                if remain<=0 or not sel.select(remain):
+                    need(not timed);timed=True
+                    if p.poll() is None:p.terminate()
+                    deadline=time.monotonic()+120
+                    continue
                 try:b=os.read(fd,4096)
                 except BlockingIOError:continue
                 if not b:break
@@ -44,12 +50,14 @@ def capture(path,env,seconds=1250):
         try:p.wait(timeout=10)
         except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
     lines=bytes(data).decode("utf8","strict").splitlines()
-    if rc!=0:
-        known={"guard","sealed_artifacts","local_engine","image_guard","prefetch","verified_root","create","boot","stock_console","closed_stop","stock_readback"}
+    if rc!=0 or timed:
+        matches=[]
         for l in lines:
-            m=re.fullmatch(r"Lancement spatial non confirmé, étape ([a-z_]+)\. Volume conservé\.",l)
-            if m and m[1] in known:print("TLC_ADASTRA_DOCKER_REFUSED phase="+m[1],flush=True)
-    need(rc==0 and lines==[SUCCESS])
+            m=re.fullmatch(r"TLC_ADASTRA_STOCK_SMOKE_FAILURE phase=([a-z_]+) cleanup=(verified_owned_only|unconfirmed)",l)
+            if m and m[1] in PHASES:matches.append((m[1],m[2]))
+        phase,cleanup=matches[0] if len(matches)==1 else ("unconfirmed","unconfirmed")
+        print("TLC_ADASTRA_DOCKER_REFUSED phase="+phase+" cleanup="+cleanup+" exit="+("2" if rc==2 else "other")+" timeout="+str(int(timed)),flush=True)
+    need(not timed and rc==0 and lines==[SUCCESS])
 def main():
     e=os.environ;need(e.get("GITHUB_ACTIONS")=="true" and e.get("RUNNER_ENVIRONMENT")=="github-hosted" and e.get("RUNNER_OS")=="Linux" and e.get("GITHUB_REPOSITORY")=="Braoux/Minecraft---The-Lost-Civilization" and e.get("GITHUB_ACTOR")=="Braoux" and e.get("GITHUB_TRIGGERING_ACTOR")=="Braoux" and e.get("GITHUB_RUN_ATTEMPT")=="1" and e.get("TLC_ADASTRA_PLAYER_SMOKE_ARMED")=="yes" and os.getuid()!=0 and len(sys.argv)==3)
     temp=Path(e["RUNNER_TEMP"]).resolve();lab=Path(sys.argv[1]);seed=Path(sys.argv[2])
