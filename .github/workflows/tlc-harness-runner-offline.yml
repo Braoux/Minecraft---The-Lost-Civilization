@@ -1,0 +1,36 @@
+name: TLC harness runners and parsers (offline)
+on:
+  pull_request:
+    paths:
+      - "tests/gametest-harness/*.sh"
+      - "tests/gametest-harness/parse_*.py"
+      - "tests/gametest-harness/test_parse_*.py"
+      - "tests/gametest-harness/check_*_abi.py"
+      - "tests/gametest-harness/src/**"
+      - "lab/playable/candidates/ground289/**"
+      - "lab/playable/candidates/naval294/**"
+      - "pack/core.index.json"
+      - "pack/optional.index.json"
+      - "tests/test_harness_ci_filters.py"
+      - ".github/workflows/tlc-gametest-harness.yml"
+      - ".github/workflows/tlc-harness-runner-offline.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          for f in tests/gametest-harness/*.sh; do bash -n "$f" || exit 1; done
+          python3 -m py_compile tests/gametest-harness/*.py
+          python3 -B tests/gametest-harness/test_parse_ground289_result.py
+          python3 -B tests/gametest-harness/test_parse_ground289_contact.py
+          python3 -B tests/gametest-harness/test_parse_naval294_result.py
+          python3 -B tests/test_harness_ci_filters.py
+          echo "No installer, mods or Minecraft process started."
