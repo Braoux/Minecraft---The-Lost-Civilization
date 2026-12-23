@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Campagne complète au périmètre auteur
+
+- #270 : [rapport public](design/campaign-final-arc-author-v02.md), dernier arc et conclusion v0.2 révisés, 11 séquences/24 assets/21 exigences non vérifiées, compilation privée déterministe et deuxième revue indépendante sans P1 de conception. Archive privée contrôlée ; pas d'implantation, voyage, acteur, jeu humain ou adoption définitive du canon. Préserve #75 et les conditions du monde officiel.
+
 ## 2026-12-23 — Reprises natives après interruption
 
 - #268 : [rapport](../tests/reports/campaign-interruption-native-2026-12-23.md), run 51280696398 success. Trois JVM arrêtées volontairement après flush, trois clones froids, trois sources intactes ; absence, effet observé et ambigu distingués, aucun effet rejoué. Pas de panne électrique ni identité de joueur. #270 dernier arc candidat et conclusion écrits en privé, revue et corrections ouvertes ; #264 test alpha en révision d'isolation, aucun démarrage.
