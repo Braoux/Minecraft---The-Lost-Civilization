@@ -7,18 +7,19 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_AIR407_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_AIR407_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-failure-witness-once-20261223 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-lift32-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
 [[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-oneshot.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/air407 pack/core.index.json) ]]
 scratch=$(mktemp -d "$RUNNER_TEMP/tlc-air407.XXXXXXXX")
-trap 'rm -rf -- "$scratch"' EXIT
 [[ $(realpath "$scratch") == "$scratch" ]]
 paths=(
     tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
     tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
     tests/gametest-harness/parse_air407_result.py
     tests/gametest-harness/test_air407_result.py
+    tests/gametest-harness/run_air407_owned.py
+    tests/gametest-harness/test_air407_owned.py
     tests/gametest-harness/stage_core_mods.py
     tests/gametest-harness/run_air407_prefetch.py
     tests/gametest-harness/test_air407_prefetch.py
@@ -29,6 +30,7 @@ paths=(
     tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
     lab/playable/candidates/air407/air407_reference_pad.nbt.base64
     lab/playable/candidates/air407/air407-fixture.json
+    lab/playable/candidates/air407/air407-lift32-profile.json
     pack/core.index.json
 )
 git archive "$approved" "${paths[@]}" | tar -x -C "$scratch"
@@ -41,10 +43,12 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-a2edcdf1eec3f31cd116156ff535f9b64853b67d7c4762e3404838da95666d8b  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
+dbb1b69a6bfeef6558c535728428170a584abf6cba68dd7c3af855da32673fde  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
 60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
-ab7ff8bf851d3317d66576b2941090ea5e79bf0fbb51545bd568af20fc1cc500  tests/gametest-harness/parse_air407_result.py
-b60adff031836c5189f75a012d63819de3ca987fe200746721f5d91697d60c8b  tests/gametest-harness/test_air407_result.py
+b685bff8bfa6392df80e158bd64bbd0a0bda690eafc2c1938103ebfa07569487  tests/gametest-harness/parse_air407_result.py
+9fb23b1f6f8b0cc793f688a10008695db9afa9f84c1204e66e55552a3284a46a  tests/gametest-harness/test_air407_result.py
+b31b8bdf5763c2fd1db96285b9488fe62a0a6531a6df94718a93f2811a6c6cc2  tests/gametest-harness/run_air407_owned.py
+b93dca03f04f6ad63b18eae4acb01f3b320e0350ea892dbed0cc18472c0e16f2  tests/gametest-harness/test_air407_owned.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
 cd6e64857e79027c8c110363c68fba89266c0ed4985798c5007655d972dee029  tests/gametest-harness/test_air407_prefetch.py
@@ -55,13 +59,15 @@ b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest
 cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
 98da5294b700944d70489cd307cd91a306f42d4275c87e9de4211e7ae9418598  lab/playable/candidates/air407/air407_reference_pad.nbt.base64
 d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab  lab/playable/candidates/air407/air407-fixture.json
+dfba9e695a3b3df14be684cdc99dca7165cdaa2bf75c7cceefd900373ace7caf  lab/playable/candidates/air407/air407-lift32-profile.json
 83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
 PINS
- test "$(find . -type f | wc -l)" = 15
+ test "$(find . -type f | wc -l)" = 18
  bad=$(find . ! -type f ! -type d -print -quit);test -z "$bad"
 )
 # Synthetic parser and adapted reviewed prefetch fixtures only; no Gradle yet.
 python3 -B "$module/test_air407_result.py"
+python3 -B "$module/test_air407_owned.py"
 python3 -B "$module/test_air407_prefetch.py"
 # Same three official artifacts as #69, #259. No remote redirect or arbitrary URL.
 fetch_core(){
@@ -72,6 +78,20 @@ fetch_core(){
 fetch_core create-1.21.1-6.0.10.jar https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a
 fetch_core sable-neoforge-1.21.1-2.0.6.jar https://cdn.modrinth.com/data/T9PomCSv/versions/fg9dTRz9/sable-neoforge-1.21.1-2.0.6.jar 9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2
 fetch_core create-aeronautics-bundled-1.21.1-1.3.3.jar https://cdn.modrinth.com/data/oWaK0Q19/versions/demX2roU/create-aeronautics-bundled-1.21.1-1.3.3.jar f430c52eedc1a20f7458c9f5b07cc212fe90869bd302c69c6dedf7b75a2a5c9f
+# Exact public stock Create motor knob API: inspect the pinned classfile only.
+python3 -B - "$JAVA_HOME/bin/javap" "$source/create-1.21.1-6.0.10.jar" <<'PY_MOTOR'
+import re,subprocess,sys
+javap,jar=sys.argv[1:]
+checks={
+ "com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity":(r"public com\.simibubi\.create\.foundation\.blockEntity\.behaviour\.scrollValue\.ScrollValueBehaviour generatedSpeed;",r"public float getGeneratedSpeed\(\);"),
+ "com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour":(r"public void setValue\(int\);",r"public int getValue\(\);"),
+}
+for name,pats in checks.items():
+ q=subprocess.run([javap,"-public","-classpath",jar,name],capture_output=True,text=True,check=True,timeout=20)
+ for pat in pats:
+  if sum(bool(re.fullmatch(pat,l.strip())) for l in q.stdout.splitlines())!=1:raise SystemExit("Air407 stock motor ABI refused")
+print("TLC_AIR407_STOCK_MOTOR_ABI_OK")
+PY_MOTOR
 python3 -B "$module/stage_core_mods.py" --source "$source" --game-dir "$module/run"
 printf 'TLC_AIR407_CORE_STAGING_OK\n'
 zip="$scratch/gradle.zip"
@@ -162,20 +182,11 @@ printf 'eula=true\n' >"$module/run/eula.txt"
 printf 'level-name=tlc-air407-near-origin\nlevel-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\nenable-query=false\nenable-rcon=false\nenable-status=false\nenable-jmx-monitoring=false\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nmax-players=1\n' >"$module/run/server.properties"
 printf '[]\n' >"$module/run/ops.json"
 printf '[]\n' >"$module/run/whitelist.json"
-# Real GameTest process only after prefetch closes; PID/network namespaces and privilege drop.
-game_rc=0
-timeout --kill-after=15s 6m sudo -n unshare --net --pid --fork --kill-child --mount-proc -- /bin/bash -c '
- set -euo pipefail
- ip link set lo up
- test "$(ip -o link show | wc -l)" -eq 1
- test "$(ip -o link show | awk -F": " "{print \$2}")" = lo
- test -z "$(ip -o -4 route show default)"
- test -z "$(ip -o -6 route show default)"
- echo TLC_AIR407_NETPID_LOOPBACK_ONLY
- ulimit -f 32768
- exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
- env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" TMPDIR="$6" LANG=C.UTF-8 \
- "$7" -I "$8" -p "$9" -PtlcAir407Probe=true -PtlcAir407NearOrigin=true --offline --no-daemon runAir407NearOrigin
-' tlc-air407 "$(id -u)" "$(id -g)" "$scratch/home" "$GRADLE_USER_HOME" "$JAVA_HOME" "$scratch/tmp" "$gradle" "$scratch/prefetch.gradle" "$module" </dev/null >"$scratch/game.log" 2>&1 || game_rc=$?
-# Actual native ascent/translation/turn/low stationary center only; no player claim.
-python3 -B "$module/parse_air407_result.py" "$scratch/game.log" "$game_rc"
+# Exact pinned helper owns timeout + net/PID process group and verifies group absent
+# before reading the bounded private log. Any failure leaves scratch for hosted disposal.
+python3 -B "$module/run_air407_owned.py" "$scratch"
+# Only verified native parser exit0 and owned process group absence reach cleanup.
+test "$(realpath "$scratch")" = "$scratch"
+rm -rf -- "$scratch"
+test ! -e "$scratch"
+echo TLC_AIR407_CLEANUP_PASS
