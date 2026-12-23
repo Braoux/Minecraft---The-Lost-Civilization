@@ -7,7 +7,7 @@ REPO=HERE.parent.parent
 LAUNCHER=REPO/"lab/playable/rail318/rail-launch.py"
 GATE=HERE/"rail_release_gate.py"
 LAUNCHER_SHA="46903d3a30537b48efdb583c49f90d9d4248d7529a211f8c1b18ed0f2c075753"
-GATE_SHA="f6854f3b05d2533a18d17a34d2e3acf85dbd180d8202626c04f6a4ca92a784e4"
+GATE_SHA="c47a4f88a458e18ebda6e9d8ba8499c52e0818745b59a1e75e8f8ed8d2667e58"
 HOST_SOURCE=REPO/"tests/rail-player-host/RailStationPlayerHost.java"
 HOST_SOURCE_SHA="5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3"
 BRANCH="refs/heads/ci/318-rail-docker-smoke-once"
@@ -73,6 +73,8 @@ def parse_archive(blob,expected_hash,expected_bytes,source_run,launcher,gate):
             need(len(data)==i.file_size,"ZIP_LENGTH")
             if n!="RAIL-PROVENANCE.json":
                 need(records[n]=={"bytes":len(data),"sha256":sha(data)},"MEMBER_PIN")
+                if n.startswith(launcher.WORLD+"/"):
+                    gate.verify_world_member(n[len(launcher.WORLD)+1:],data)
             files[n]=data
     need(manifest["host_source_sha256"]==HOST_SOURCE_SHA and
          gate.validate_host_jar(files[launcher.HOST])==manifest["host_jar_sha256"],"HOST_JAR")

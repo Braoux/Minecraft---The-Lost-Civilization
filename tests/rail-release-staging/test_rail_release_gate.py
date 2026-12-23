@@ -42,7 +42,7 @@ def exercise(g,host_toml,orchestr=None):
  no("smoke real player",lambda:g.parse_smoke(raw(smoke+["joined the game"]),0,A))
  no("smoke normal ready",lambda:g.parse_smoke(raw(smoke+["TLC_RAIL_PLAYER_HOST_READY"]),0,A))
  no("smoke rc",lambda:g.parse_smoke(raw(smoke),124,A))
- for n in ("level.dat","session.lock","region/r.0.-1.mca","DIM1/poi/r.0.0.mca","data/sable.dat","serverconfig/create-server.toml",*g.PACK):
+ for n in ("level.dat","session.lock","region/r.0.-1.mca","DIM1/poi/r.0.0.mca","data/sable.dat",g.SERVERCONFIG_NOTICE,*g.PACK):
   ok("allowed world "+n,lambda n=n:g.world_allowed(n))
  for n in ("../escape","a/../../escape","C:/secret","playerdata/a.dat","foo/advancements/a.json","region/CON.mca","a/COM1.txt","world/trailing.","logs/latest.log"):
   no("unsafe name "+n,lambda n=n:g.safe_name(n))
@@ -126,6 +126,18 @@ def exercise(g,host_toml,orchestr=None):
    ok("fixed world classification",lambda:g.unknown_world_reason("sublevels/unknown.secret")=="WORLD_UNKNOWN_SUBLEVELS" and g.unknown_world_reason("private/path")=="WORLD_UNKNOWN_OTHER")
    ok("unknown family still refused",lambda:not g.world_allowed("sublevels/r.0.0.slvlr"))
   finally:g.DIAG_STAGE=old_stage
+ # Generated notice exact bytes pin: no source text redistributed in synthetic test.
+ ok("notice pin metadata",lambda:g.SERVERCONFIG_NOTICE_BYTES==469 and g.SERVERCONFIG_NOTICE_SHA=="b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186")
+ ok("unknown text still refused",lambda:not g.world_allowed("serverconfig/other.txt") and not g.world_allowed("serverconfig/readme.txt.bak") and not g.world_allowed("serverconfig/README.txt"))
+ no("wrong length notice",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"))
+ no("same length wrong notice digest",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"*469))
+ with patch.object(g,"sha",lambda _b:g.SERVERCONFIG_NOTICE_SHA):
+  ok("notice length and digest exact synthetic",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"*469))
+  no("notice length independently required",lambda:g.verify_world_member(g.SERVERCONFIG_NOTICE,b"x"*468))
+ for name in ("serverconfig/create-server.toml","serverconfig/neoforge-server.toml","serverconfig/custom.toml","DIM-1/serverconfig/create-server.toml","DIM1/serverconfig/create-server.toml"):
+  ok("per-world TOML path refused "+name,lambda name=name:not g.world_allowed(name))
+  for content in (b"",b"enabled = true",b'api_key="abc"',b'token="foo"'):
+   no("per-world TOML bytes refused "+name,lambda name=name,content=content:g.verify_world_member(name,content))
  # Same quantitative marker trace as the actual 51315068753 output, anonymous UUIDs.
  trace=[l.replace("signal=0 rail=0 actor=0","signal=1 rail=1 actor=0").replace("19.00000 terminal_x=220.50000","18.52100 terminal_x=220.02100").replace("ticks=65","ticks=81") for l in marks]
  ok("actual marker trace shape (redacted, not complete native log)",lambda:g.parse_proof(raw(trace),0)==A)

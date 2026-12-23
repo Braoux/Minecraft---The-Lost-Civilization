@@ -68,6 +68,35 @@ bad={**files,launcher.WORLD+"/playerdata/p.json":b"forbidden"};refuse(lambda:par
 bad={**files,launcher.WORLD+"/unreviewed.bin":b"forbidden"};refuse(lambda:parse(make(bad)))
 bad={**files,launcher.HOST:b"fake"};refuse(lambda:parse(make(bad)))
 bad={**files,".attempt-consumed":b"wrong"};refuse(lambda:parse(make(bad)))
+# Synthetic positive path/length only. Exact official notice was independently checked
+# from pinned NeoForge 21.1.268 universal class and upstream ServerLifecycleHooks text
+# block, SHA256 b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186.
+# Do not redistribute the upstream generated notice prose in this test file.
+from unittest.mock import patch
+synthetic_notice=b"Y"*469
+notice_archive={**files,launcher.WORLD+"/serverconfig/readme.txt":synthetic_notice}
+real_sha=gate.sha
+with patch.object(gate,"sha",lambda raw:gate.SERVERCONFIG_NOTICE_SHA if raw==synthetic_notice else real_sha(raw)):
+    notice_manifest,notice_members=parse(make(notice_archive))
+    check(notice_members[launcher.WORLD+"/serverconfig/readme.txt"]==synthetic_notice)
+# Even a fully rehashed manifest cannot admit an altered NeoForge generated notice.
+# This is a deliberately invalid 469-byte candidate, not the actual official notice.
+bad={**files,launcher.WORLD+"/serverconfig/readme.txt":b"x"*469}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/other.txt":b"x"*469}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/synthetic.toml":b'password = nonempty\n'}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/synthetic.toml":b'api_key = "nonempty"\n'}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/synthetic.toml":b'token="foo"\n'}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/synthetic.toml":b'debug = false\n'}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/serverconfig/synthetic.toml":b''}
+refuse(lambda:parse(make(bad)))
+bad={**files,launcher.WORLD+"/DIM-1/serverconfig/synthetic.toml":b'normal = true\n'}
+refuse(lambda:parse(make(bad)))
 check("server-ip=127.0.0.1" in smoke.props(launcher.WORLD).decode()
       and "server-port=0" in smoke.props(launcher.WORLD).decode() and "max-players=1" in smoke.props(launcher.WORLD).decode())
 check(smoke.java_args(launcher,nonce)==launcher.java_args(nonce)[:-2]+["-Dtlc.playerlab.rail290.smoke=true"]+launcher.java_args(nonce)[-2:])
