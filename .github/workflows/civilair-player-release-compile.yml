@@ -1,0 +1,21 @@
+name: Civilian air player host (compile only)
+on:
+  pull_request:
+    paths:
+      - "tests/civilair-player-release/**"
+      - "lab/playable/civilair/**"
+      - ".github/workflows/civilair-player-release-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/civilair-player-release/test_civilair_host.py
+          python3 -I -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("lab/playable/civilair/civilair-launch.py","tests/civilair-player-release/civilair_docker_smoke.py")]'
+          python3 -B tests/civilair-player-release/compile_only.py
