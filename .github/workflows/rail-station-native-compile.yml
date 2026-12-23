@@ -1,0 +1,21 @@
+name: Exact rail station (compile only)
+on:
+  pull_request:
+    paths:
+      - "tests/rail-station-native/**"
+      - "lab/playable/candidates/rail290/**"
+      - ".github/workflows/rail-station-native-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile tests/rail-station-native/run.py tests/rail-station-native/compile_only.py
+          python3 -B tests/rail-station-native/test_parse_rail_station_result.py
+          python3 -B tests/rail-station-native/compile_only.py
