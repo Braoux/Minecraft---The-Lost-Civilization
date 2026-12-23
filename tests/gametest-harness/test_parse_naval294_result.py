@@ -2,8 +2,8 @@
 """Synthetic parser/ABI guard regression; no network, JVM or game."""
 import io, contextlib, re, hashlib, json
 def fixture(ns,initial=3.0,final=1.0,drop=2.0):
- return [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['ASSEMBLY'],
-  f"{ns['PREFIX']}INITIAL relative_y={initial:.4f}",
+ return [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['SCHEDULE'],ns['ASSEMBLY'],
+  f"{ns['PREFIX']}INITIAL relative_y={initial:.4f}",ns['FIRST_TICK'],
   f"{ns['PREFIX']}SETTLED_POSE_DIAGNOSTIC_PASS samples=81 relative_y={final:.4f} drop={drop:.4f}",
   "All 2 required tests passed :)"]
 class P:
@@ -24,11 +24,14 @@ def exercise(ns,abi,core,optional,javasrc):
   return buf.getvalue()
  rows=fixture(ns);assert 'flotation_proof=0' in run(rows,True)
  run(fixture(ns,initial=2.5000,final=1.0000,drop=1.5000),True)
- for marker in [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['ASSEMBLY'],rows[-3],rows[-2]]:
+ for marker in [ns['ISOLATION'],*ns['STAGES'],ns['INSTALL'],ns['SCHEDULE'],ns['ASSEMBLY'],rows[-4],rows[-3],rows[-2]]:
   bad=rows.copy();bad.remove(marker);run(bad,False)
   bad=rows.copy();bad.insert(bad.index(marker),marker);run(bad,False)
  bad=rows.copy();bad[2],bad[3]=bad[3],bad[2];run(bad,False,"STAGE_MARKERS_INVALID")
  bad=rows.copy();bad[7],bad[8]=bad[8],bad[7];run(bad,False,"INSTALL_ASSEMBLY_ORDER_INVALID")
+ bad=rows.copy();bad[-3],bad[-4]=bad[-4],bad[-3];run(bad,False,"DIAGNOSTIC_MARKERS_INVALID")
+ for old,new in ((ns['SCHEDULE'],ns['SCHEDULE'].replace('181','180')),(ns['FIRST_TICK'],ns['FIRST_TICK'].replace('21','22'))):
+  bad=rows.copy();bad[bad.index(old)]=new;run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
  bad=rows.copy();bad[6]=ns['PREFIX']+'STAGE CONTAINER_COUNTS loaded=1 occupied=0';run(bad,False,"STAGE_MARKERS_INVALID")
  bad=rows.copy();bad[6]=ns['PREFIX']+'STAGE CONTAINER_COUNTS loaded=0000 occupied=0';run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
  bad=rows.copy();bad[-2]=bad[-2].replace('samples=81','samples=80');run(bad,False,"UNEXPECTED_OR_MALFORMED_MARKER")
@@ -57,14 +60,26 @@ def exercise(ns,abi,core,optional,javasrc):
  for badmark in [mark.replace('role=WATER','role=RAW_PRIVATE_SENTINEL'),mark.replace('observed=WATER_FLOW','observed=RAW_PRIVATE_SENTINEL'),mark+' RAW_PRIVATE_SENTINEL=1,2,3',mark.replace('relative_y=0.1000','relative_y=NaN'),mark.replace('tick=200','tick=199'),mark.replace('samples=81','samples=80')]:
   out=run(rows[:-2]+[badmark],False,'GAME_OR_LAUNCH_FAILED',rc=1)
   assert 'DIAGNOSTIC_ONLY '+badmark not in out and 'RAW_PRIVATE_SENTINEL' not in out
- for stage in ("NO_ACTORS","RIG_IDENTITY","RIG_HULL","ENGINE_BE","ENGINE_INPUT","RIG_COUNTS","POSE_READ","BOUNDS","SETTLE","FINAL_GUARD","FINAL_BAND"):
+ for stage in ("SCHEDULE","NO_ACTORS","RIG_IDENTITY","RIG_HULL","ENGINE_BE","ENGINE_INPUT","RIG_COUNTS","POSE_READ","BOUNDS","SETTLE","FINAL_GUARD","FINAL_BAND"):
   mark=ns["PREFIX"]+"TICK_FAILURE tick=200 samples=81 stage="+stage
   out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark in out and "REAL_RESULT=" not in out
   out=run(rows[:-1]+[mark,rows[-1]],False,"MARKER_COUNT");assert "REAL_RESULT=" not in out
  for suffix in ("tick=20 samples=81 stage=BOUNDS","tick=201 samples=81 stage=BOUNDS","tick=200 samples=82 stage=BOUNDS","tick=200 samples=81 stage=RAW_PRIVATE_SENTINEL","tick=200 samples=81 stage=BOUNDS RAW_PRIVATE_SENTINEL"):
   mark=ns["PREFIX"]+"TICK_FAILURE "+suffix
   out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark not in out and "RAW_PRIVATE_SENTINEL" not in out
- assert hashlib.sha256(javasrc).hexdigest()=="896812d34727e35622e31a37c8d67b359ad1d7efb12eb470fe0f013d01eadf90"
+ for mark in [ns["BUILD_LIFECYCLE_REFUSED"]]+[ns["PREFIX"]+"BUILD_FAILURE stage="+stage for stage in ("BUILD_LIFECYCLE","NO_ACTORS","SOURCE_GUARD","CAPTURE","ASSEMBLE","IDENTITY","SOURCE_AFTER","RIG_IDENTITY","RIG_HULL","ENGINE_BE","ENGINE_INPUT","RIG_COUNTS","POSE_READ")]:
+  out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark in out and "REAL_RESULT=" not in out
+  out=run(rows[:-1]+[mark,rows[-1]],False,"MARKER_COUNT");assert "REAL_RESULT=" not in out
+ for mark in [ns["PREFIX"]+"BUILD_FAILURE stage=RAW_PRIVATE_SENTINEL",ns["BUILD_LIFECYCLE_REFUSED"]+" RAW_PRIVATE_SENTINEL"]:
+  out=run(rows[:-2]+[mark],False,"GAME_OR_LAUNCH_FAILED",rc=1);assert mark not in out and "RAW_PRIVATE_SENTINEL" not in out
+ assert hashlib.sha256(javasrc).hexdigest()=="187561654db36421ea0bf41b6b139dce274d24e7c77ce9536733dd16257ab9ac"
+ src=javasrc.decode()
+ build=src.index("h.runAtTickTime(BUILD, () -> {"); loop=src.index("for(int at=BUILD+1;at<=END;at++){")
+ assert src.count("h.runAtTickTime(")==2 and src[build:loop].rstrip().endswith("});") and src[build:loop].count("h.runAtTickTime(")==1;cases+=1
+ assert src.index("ready[0]=new AssemblyFrame")<loop and src.index("TLC_NAVAL294_SCHEDULE_ARMED callbacks=181")>loop;cases+=1
+ assert "h.getTick()==tick && buildEntered[0] && ready[0]!=null && lastTick[0]==tick-1" in src and "buildEntered[0] || h.getTick()!=BUILD" in src;cases+=1
+ for witness in ("p.horizontal(steady[0])<=0.5","Math.abs(p.y-steady[0].y)<=0.25","initial.y-p.y>=1.5","samples[0]==END-START+1","p.y>=origin.getY()-1 && p.y<=origin.getY()+1.5"):
+  assert witness in src;cases+=1
  # No-argument exact engine ABI accepted; float-only aliases refused.
  checks=abi["CHECKS"]["com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"]
  expected=["public net.minecraft.world.SimpleContainer getFuelSlot();","public boolean hasDriver();","public boolean hasFuel();","public float getThrottle();","public float getSteer();"]
