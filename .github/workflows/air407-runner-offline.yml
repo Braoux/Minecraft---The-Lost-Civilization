@@ -85,7 +85,7 @@ jobs:
             if k in actual and k not in visited:visited.add(k);todo.append(k)
           assert len(visited)==44
           assert profile['stock_motor_setting']['vertical']==[32,32] and profile['stock_motor_setting']['horizontal']==[16,16]
-          assert 'refs/heads/ci/407-air-native-elevated-levitite-once-20261223' in runner and 'refs/heads/ci/407-air-native-elevated-levitite-once-20261223' in owned
+          assert 'refs/heads/ci/407-air-native-forward-window-once-20261223' in runner and 'refs/heads/ci/407-air-native-forward-window-once-20261223' in owned
           print('Pinned aircraft runner: exact 20 outboard cells moved only z-1; two stock lift hinge axes x to z; four stock levitite moved up and four existing deck tips replace floor; no Gradle or Minecraft.')
           PY
           python3 -B tests/gametest-harness/test_air407_result.py
