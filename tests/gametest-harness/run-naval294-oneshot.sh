@@ -65,21 +65,16 @@ gradle.projectsEvaluated {
     }
 }
 GRADLE
-# Prefetch only; no Minecraft or mod execution before closed namespaces.
-# Bounded logs retained locally until trap removes scratch, never exported raw.
-if ! timeout 8m bash -c '
- set -euo pipefail
- ulimit -f 32768
- exec env -i HOME="$1" GRADLE_USER_HOME="$2" JAVA_HOME="$3" PATH="$3/bin:/usr/bin:/bin" TMPDIR="$4" LANG=C.UTF-8 "$5" -I "$6" -p "$7" -PtlcNaval294Probe=true --no-daemon clean jar prepareGameTestServerRun tlcPrefetchRuntimeClasspath
-' tlc-prefetch "$HOME" "$GRADLE_USER_HOME" "$JAVA_HOME" "$TMPDIR" "$gradle" "$scratch/prefetch.gradle" "$module" >"$scratch/prepare.log" 2>&1; then
+# Dependency/cache files legitimately exceed the old 32MiB preflight RLIMIT_FSIZE.
+# The reviewed helper drains bounded output without exporting raw logs, budgets
+# the whole scratch tree, and preserves exact clean environment and deadlines.
+prefetch="$module/run_naval294_prefetch.py"
+(cd "$module"; echo "743e99f07ccfe3de264a7caadaf66076e7596bfa1602a8985f556642baf96bf2  run_naval294_prefetch.py" | sha256sum -c)
+if ! timeout --kill-after=20s 9m python3 -B "$prefetch" online "$scratch"; then
  echo TLC_NAVAL294_PREPARE_REFUSED; exit 2
 fi
 printf 'TLC_NAVAL294_PREFETCH_OK\n'
-if ! timeout 3m bash -c '
- set -euo pipefail
- ulimit -f 32768
- exec env -i HOME="$1" GRADLE_USER_HOME="$2" JAVA_HOME="$3" PATH="$3/bin:/usr/bin:/bin" TMPDIR="$4" LANG=C.UTF-8 "$5" -I "$6" -p "$7" -PtlcNaval294Probe=true --offline --no-daemon prepareGameTestServerRun tlcPrefetchRuntimeClasspath
-' tlc-offline "$HOME" "$GRADLE_USER_HOME" "$JAVA_HOME" "$TMPDIR" "$gradle" "$scratch/prefetch.gradle" "$module" >"$scratch/offline-deps.log" 2>&1; then
+if ! timeout --kill-after=20s 4m python3 -B "$prefetch" offline "$scratch"; then
  echo TLC_NAVAL294_OFFLINE_DEPENDENCIES_REFUSED; exit 2
 fi
 printf 'TLC_NAVAL294_OFFLINE_DEPENDENCIES_OK\n'

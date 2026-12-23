@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - "tests/gametest-harness/run-naval294-oneshot.sh"
+      - "tests/gametest-harness/run_naval294_prefetch.py"
+      - "tests/gametest-harness/test_naval294_prefetch.py"
       - "tests/gametest-harness/check_naval294_abi.py"
       - "tests/gametest-harness/parse_naval294_result.py"
       - "tests/gametest-harness/test_parse_naval294_result.py"
@@ -21,3 +23,5 @@ jobs:
           bash -n tests/gametest-harness/run-naval294-oneshot.sh
           python3 -m py_compile tests/gametest-harness/check_naval294_abi.py tests/gametest-harness/parse_naval294_result.py
           python3 -B tests/gametest-harness/test_parse_naval294_result.py
+
+          python3 -B tests/gametest-harness/test_naval294_prefetch.py
