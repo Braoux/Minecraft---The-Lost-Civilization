@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""#415 separately armed exact hosted *seed setup only*. No archive/upload/player/cold run."""
+"""#415 exact hosted setup + cold export candidate. No player or release."""
 import hashlib,importlib.util,json,os,re,resource,secrets,shutil,signal,stat,subprocess,sys,tempfile,time,zipfile
 from pathlib import Path
 import compile_only as c
-from parse_sub415_seed import parse,MAX_LOG,MARKS
+from parse_sub415_seed import parse,MAX_LOG,MARKS,COLD_MARKS
+import sub415_archive as archive
 r=c.r
 WORLD="tlc-sub415-station"
-BRANCH="refs/heads/ci/415-submarine-mapped-motor-once-20261223"
-WORKFLOW=".github/workflows/sub415-mapped-motor-once.yml"
+BRANCH="refs/heads/ci/415-submarine-cold-export-once-20261223"
+WORKFLOW=".github/workflows/sub415-cold-export-once.yml"
 ABI=c.B.parent/'gametest-harness/check_naval294_348_abi.py'
 ABI_HASH='974e93ee6b12eb99cc782b92e214c2654cbc8701d40dc8dc16211d76ef74043f'
 CORE=c.REPO/'pack/core.index.json'
@@ -29,7 +30,7 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
   env -i HOME="$3" JAVA_HOME="$4" PATH="$4/bin:/usr/bin:/bin" LANG=C.UTF-8 \
   "$4/bin/java" -Xms1G -Xmx3G -Dtlc.playerlab.sub415.armed=true \
-  -Dtlc.playerlab.sub415.nonce="$6" -Dtlc.playerlab.sub415.root="$5" \
+  -Dtlc.playerlab.sub415.nonce="$6" -Dtlc.playerlab.sub415.root="$5" -Dtlc.playerlab.sub415.cold="$7" \
   @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
 '''
 STAGES={"host_gate","source_pins","profile_abi","dependency_prefetch","artifact_abi","compile","library_index","root_stage","native_launch","native_poll","native_cleanup","native_log","native_parse","receipt","post_integrity","snapshot","checkpoint"}
@@ -84,8 +85,8 @@ def live_world_budget(root,max_total=256<<20,max_file=64<<20,max_entries=4096,sc
     except OSError:raise Refusal("world_io")
     finally:os.close(fd)
     return total,count
-def native_diagnostic(raw,rc,abort):
-    ok,reason,matched=parse(raw,rc)
+def native_diagnostic(raw,rc,abort,cold=False):
+    ok,reason,matched=parse(raw,rc,cold)
     if abort is not None:
         # Diagnostic ONLY even if raw markers happen to be complete.
         need_budget(abort in REASONS,"guard_or_io")
@@ -95,7 +96,7 @@ def native_diagnostic(raw,rc,abort):
     if not ok:
         print(f"TLC_SUB415_SEED_NOT_PROVEN reason={reason} matched={matched}",flush=True)
         raise Refusal("parser_refused")
-    for marker in MARKS:print(marker,flush=True)
+    for marker in (COLD_MARKS if cold else MARKS):print(marker,flush=True)
 def abi_module():
     r.need(r.sha(ABI)==ABI_HASH)
     spec=importlib.util.spec_from_file_location('sub415_exact_artifact_abi',ABI)
@@ -172,9 +173,9 @@ def stop_group(proc):
     until=time.monotonic()+3
     while group_exists(proc.pid) and time.monotonic()<until:time.sleep(.05)
     r.need(not group_exists(proc.pid))
-def run(root,nonce,java):
+def run(root,nonce,java,cold=False):
     cmd=['timeout','--kill-after=15s','240s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
-      '/bin/bash','-c',NS,'isolated-sub415',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce]
+      '/bin/bash','-c',NS,'isolated-sub415',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce,"true" if cold else "false"]
     log=root/'sub415-private.log';began=time.monotonic();abort=None;seen_world=False
     def limit():
         resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0))
@@ -209,7 +210,7 @@ def run(root,nonce,java):
         with log.open('rb') as f:raw=f.read(MAX_LOG+1)
     except Exception:raise Refusal("log_read")
     mark("native_parse")
-    native_diagnostic(raw,proc.returncode,abort)
+    native_diagnostic(raw,proc.returncode,abort,cold)
 def snapshot(root):
     # Private observed file index only; NOT an approved export allowlist.
     w=root/WORLD;files=r.files(w)
@@ -254,12 +255,43 @@ def main(lab):
     r.need({p.name for p in (source/'mods').iterdir()}==set(a.PIN)|{host.name})
     r.need(r.sha(source/'mods'/host.name)==host_hash and r.index(source/'libraries',900<<20)==lib)
     mark("snapshot");world=snapshot(source);r.need(snapshot(source)==world)
-    # No export: exact host source does not persist the UUID for cold validation.
-    manifest={'schema':1,'kind':'private synthetic staging checkpoint, NOT release','nonce':nonce,'source_root_name':source.name,
-      'host_jar_sha256':host_hash,'world_sha256':world,'same_uuid_during_run':True,'identity_for_cold':None,
-      'cold_verified':False,'archive_verified':False,'player_release':False}
-    mark("checkpoint");r.exclusive(lab/'sub415-seed-ready.json',(json.dumps(manifest,sort_keys=True,indent=2)+'\n').encode())
-    print(f"TLC_SUB415_SEED_SETUP_PASS files={len(world)} players=0 cold=0 archive=0 release=0",flush=True)
+    # Closed source-only receipt. No raw UUID, log or path is published.
+    # Native seed-only metadata, byte hashes and Sable allocation spans, NOT
+    # complete Anvil structural validation. Canonical release gate remains required.
+    identity_path=source/'.tlc-sub415-identity'
+    r.need(identity_path.is_file() and identity_path.resolve()==identity_path and identity_path.stat().st_nlink==1 and identity_path.stat().st_size<=100)
+    identity=identity_path.read_bytes()
+    r.need(re.fullmatch(rb'TLC_SUB415_IDENTITY_V1\n[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\n',identity))
+    original=archive.inventory(source/WORLD)
+    staging=lab/'clean-export';wanted=archive.stage_world(source/WORLD,staging)
+    # Archive exists only in private job scratch until cold succeeds.
+    candidate=lab/'candidate-world.tar.gz';r.need(archive.archive(staging,candidate)==wanted)
+    candidate_hash=r.sha(candidate)
+    cold_parent=lab/'cold';cold_parent.mkdir()
+    cold_nonce=secrets.token_hex(16);cold_root=mkdir_root(cold_parent,cold_nonce,d,mods,host,a)
+    r.need(r.index(cold_root/'libraries',900<<20)==lib)
+    archive.extract_verified(candidate,cold_root/WORLD,wanted)
+    r.exclusive(cold_root/'.tlc-sub415-expected-identity',identity)
+    run(cold_root,cold_nonce,java,True)
+    r.need((cold_root/'.tlc-sub415-attempt').read_bytes()==f'TLC_SUB415_STATION_ATTEMPT_V1\n{cold_nonce}\n'.encode('ascii'))
+    r.need(not (cold_root/'.tlc-sub415-identity').exists())
+    for directory in (source,cold_root):
+        for name in a.PIN:a.pinned(directory/'mods'/name,name)
+        r.need({p.name for p in (directory/'mods').iterdir()}==set(a.PIN)|{host.name})
+        r.need(r.sha(directory/'mods'/host.name)==host_hash and r.index(directory/'libraries',900<<20)==lib)
+    checked=archive.inventory(cold_root/WORLD,True);archive.sable_pages(cold_root/WORLD,checked)
+    r.need(archive.inventory(source/WORLD)==original and snapshot(source)==world and identity_path.read_bytes()==identity)
+    r.need(archive.inventory(staging)==wanted and r.sha(candidate)==candidate_hash)
+    r.need(candidate.stat().st_size<=256<<20)
+    # Candidate contains only the original clean, stopped world bytes, not
+    # either runtime, the verification host, the private identity or a log.
+    mark("checkpoint")
+    receipt={'schema':1,'kind':'synthetic closed submarine seed, NOT release',
+      'archive_sha256':candidate_hash,'archive_bytes':candidate.stat().st_size,'files':len(wanted),
+      'same_uuid':True,'cold_verified':True,'clean_saved':True,'source_unchanged':True,
+      'archive_host_absent':True,'cold_runtime_probe_present':True,'players':0,'dive':False,'player_release':False}
+    r.exclusive(lab/'cold-qualified.json',(json.dumps(receipt,sort_keys=True,indent=2)+'\n').encode())
+    print(f"TLC_SUB415_COLD_ARCHIVE_PASS files={len(wanted)} players=0 cold=1 archive=1 release=0",flush=True)
 if __name__=='__main__':
     try:r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Refusal as f:
