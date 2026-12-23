@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "purpose": "Inventaire de protocoles à tenter, non décision de readiness",
+  "station_status": "experimental",
+  "host": "127.0.0.1",
+  "stations": [
+    {
+      "id": "create",
+      "port": 25576,
+      "profile": "Core",
+      "package": {
+        "name": "TLC-Playlab-0.1.1-prequalification.zip",
+        "sha256": "eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439",
+        "bytes": 42516
+      },
+      "client_pack": "dist/tlc-lab-core.mrpack",
+      "start": "Lancer-le-labo.cmd",
+      "stop": "Arreter-le-labo.cmd",
+      "issues": [
+        4,
+        32,
+        284,
+        282
+      ],
+      "native_run": "51295920918",
+      "smoke_run": "51298417105",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Panneaux et entrée dalle or ; levier arrêt/reprise transmission, roue continue ; dalle rouge reset, dalle dorée retour.",
+      "negative": "Vérifier deux dalles, arrêt puis reprise ; un deuxième reset ne touche pas une autre station.",
+      "missing": "Windows/Prism, geste réel, délai cible <2 min après connexion, reset et retour.",
+      "reset": "Dalles de la station ; arrêt conserve volume."
+    },
+    {
+      "id": "rail",
+      "port": 25577,
+      "profile": "Core",
+      "package": {
+        "name": "TLC-Labo-Rail-0.1.0.zip",
+        "sha256": "479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2",
+        "bytes": 473190
+      },
+      "client_pack": "tlc-lab-core.mrpack",
+      "start": "Lancer-labo-rail.cmd",
+      "stop": "Arreter-labo-rail.cmd",
+      "issues": [
+        4,
+        32,
+        318,
+        290,
+        282
+      ],
+      "native_run": "51381324416",
+      "smoke_run": "51398261922",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Depuis hub, suivre panneaux ; vrai levier, trajet wagonnet, arrêt complet, sortir sur zone sûre, demander reset depuis pad puis retour hub.",
+      "negative": "Demander reset avec wagon occupé / acteur hors pad : doit refuser ; ne pas poser d'obstacle ou casser le banc.",
+      "missing": "Entrée réelle, trajet joueur, reset même wagon, hub, refus authentifié.",
+      "reset": "Reset natif en place proposé ; ancien volume conservé."
+    },
+    {
+      "id": "naval",
+      "port": 25578,
+      "profile": "Core+Deep Seas 3.4.8 (Sodium client)",
+      "package": {
+        "name": "tlc-naval294-player-test.zip",
+        "sha256": "e45e44b3ccfb0f05a27148ea9749b69f4b67584551a12979a3a6eb1df0b0ef2c",
+        "bytes": 296088
+      },
+      "client_pack": "tlc-naval294.mrpack",
+      "start": "Start-NAVAL.bat",
+      "stop": "Stop-NAVAL.bat",
+      "issues": [
+        4,
+        32,
+        294,
+        120,
+        282
+      ],
+      "native_run": "51411853913",
+      "smoke_run": "51415617489",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Quai, moteur initialement éteint ; suivre panneaux et essayer commandes natives une à une ; observer flottabilité, aller court, virage, arrêt, retour.",
+      "negative": "Sans commande, moteur reste désactivé ; ne pas demander reset avec personnes embarquées ou moteur allumé.",
+      "missing": "Flottabilité, propulsion, conduite, passagers, arrêt/reset ; pas d'acceptation à quatre (3 sièges).",
+      "reset": "Tous à pied au quai, moteur éteint, panneau demande arrêt ; relance Start nouvelle copie."
+    },
+    {
+      "id": "ground",
+      "port": 25579,
+      "profile": "Core",
+      "package": {
+        "name": "tlc-playlab-ground-0.1.0-prequalification.zip",
+        "sha256": "a03e347e0e730c34b127c2458a5c8be2cf9605b2a7381413ab97bd64db5c1fc5",
+        "bytes": 308390
+      },
+      "client_pack": "tlc-lab-core.mrpack",
+      "start": "Lancer-labo-sol.cmd",
+      "stop": "Arreter-labo-sol.cmd",
+      "issues": [
+        4,
+        32,
+        289,
+        282
+      ],
+      "native_run": "51406178591",
+      "smoke_run": "51417439554",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Frein serré, charbon au coffre, montée, observer direction ; avance courte puis frein, revenir au quai et descendre.",
+      "negative": "Premier clic reset seul ou demande depuis position non sûre ne redémarre rien ; pas de collision volontaire.",
+      "missing": "Pilotage, marche arrière, freinage, franchissement et reset réel ; piste variée/pannes non préparées.",
+      "reset": "Double clic accroupi authentifié, tous au quai immobiles : arrêt puis Start nouvelle copie ; surveillance auto V2 verrouillée."
+    },
+    {
+      "id": "train",
+      "port": 25580,
+      "profile": "Core",
+      "package": {
+        "name": "tlc-playlab-train-create-0.1.0-prequalification.zip",
+        "sha256": "6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e",
+        "bytes": 299215
+      },
+      "client_pack": "tlc-lab-core.mrpack",
+      "start": "Lancer-labo-train.cmd",
+      "stop": "Arreter-labo-train.cmd",
+      "issues": [
+        4,
+        32,
+        290,
+        282
+      ],
+      "native_run": "51411744035",
+      "smoke_run": "51419496414",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Train stationné ; clic droit commandes Create, rouler doucement vers seconde gare, arrêt complet, retour autre poste.",
+      "negative": "Pas de descente avant immobilité ; observer arrêt à la gare, ne pas provoquer de collision.",
+      "missing": "Conduite, commandes, aller-retour, gare ; aiguillages et chargement demandés non qualifiés sur ce banc.",
+      "reset": "Stop puis Start nouvelle copie ; pas de reset in-game."
+    },
+    {
+      "id": "civilair",
+      "port": 25581,
+      "profile": "Immersive Aircraft (séparé)",
+      "package": {
+        "name": "TLC-Labo-Vol-Civil-0.1.0.zip",
+        "sha256": "f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36",
+        "bytes": 377109
+      },
+      "client_pack": "tlc-civilair.mrpack",
+      "start": "Lancer-labo-vol.cmd",
+      "stop": "Arreter-labo-vol.cmd",
+      "issues": [
+        4,
+        32,
+        282
+      ],
+      "native_run": "51409066237",
+      "smoke_run": "51413810618",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Biplan/dirigeable au sol, lire Options > Contrôles ; montée, décollage prudent, manœuvre et atterrissage dans limite du labo.",
+      "negative": "Ne pas descendre en altitude ; refus/arrêt si commandes ou stabilité incohérentes, aucun essai de panne forcée.",
+      "missing": "Pilotage et rendu ; pas d'aéronef Core/Aeronautics qualifié.",
+      "reset": "Stop puis Start nouvelle copie."
+    },
+    {
+      "id": "submarine",
+      "port": 25583,
+      "profile": "Core+Deep Seas 3.4.8 (Sodium client)",
+      "package": {
+        "name": "tlc-playlab-submarine-0.1.0-prequalification.zip",
+        "sha256": "9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48",
+        "bytes": 317755
+      },
+      "client_pack": "tlc-sub415.mrpack",
+      "start": "Lancer-labo-sous-marin.cmd",
+      "stop": "Arreter-labo-sous-marin.cmd",
+      "issues": [
+        4,
+        32,
+        415,
+        282
+      ],
+      "native_run": "51426704579",
+      "smoke_run": "51428861093",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Bassin, suivre panneaux, repérer poste et interverrouillages ; commencer chaque commande séparément et progressivement ; vérifier réponse avant essai prudent de retour.",
+      "negative": "Si fuite, mouvement incontrôlé ou impossibilité de retour : arrêter; ne pas provoquer panne ou immersion hors bassin.",
+      "missing": "Ballast, propulsion, plongée/remontée, navigation/retour, passagers, reset ; air/pression d'urgence non qualifiés.",
+      "reset": "Stop puis Start nouvelle copie ; pas de reset in-game."
+    },
+    {
+      "id": "crew",
+      "port": 25584,
+      "profile": "Core",
+      "package": {
+        "name": "tlc-playlab-train-coop-0.1.0-prequalification.zip",
+        "sha256": "9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77",
+        "bytes": 297678
+      },
+      "client_pack": "tlc-lab-core.mrpack",
+      "start": "Lancer-labo-equipage.cmd",
+      "stop": "Arreter-labo-equipage.cmd",
+      "issues": [
+        4,
+        32,
+        120,
+        290,
+        282
+      ],
+      "native_run": "51425399800",
+      "smoke_run": "51427216159",
+      "scope": "local-prequalification",
+      "human_result": "not-run",
+      "action": "Solo successif : conducteur vers B/C et retour ; ingénieur charbon du quai au tonneau, observer consommation optionnelle ; navigateur choix de gare ; fret un lingot déposé à l'arrêt, 2 conservés.",
+      "negative": "Sans charbon le train peut rouler : ne pas considérer absence de fuel comme panne ; ne pas décharger en mouvement.",
+      "missing": "4 acteurs authentifiés simultanés, coordination/rôles/absence, vraie conduite ; solo ne valide pas 4.",
+      "reset": "Stop puis Start nouvelle copie ; pas de reset in-game."
+    }
+  ],
+  "gaps": [
+    {
+      "issues": [
+        4,
+        32
+      ],
+      "id": "multi",
+      "remaining": "Deux/quatre clients authentifiés, passager, transition chunks, reconnexion, endurance, sauvegarde jouée ; GTX1660Ti/rendu Deep Seas.",
+      "candidate": "Rejouer les labs exacts à plusieurs seulement après LAN laboratoire isolé ; ajouter rail long / terrain varié et retour chauffé à froid d'un monde de test distinct, jamais celui de campagne.",
+      "state": "blocked-no-qualified-multiPC"
+    },
+    {
+      "issues": [
+        32
+      ],
+      "id": "progression",
+      "remaining": "Progression partagée avec absence/retour et reprise, sans verrou de recettes, client authentifié.",
+      "candidate": "Station progression synthétique autonome sans histoire ; état opt-in de 2–4 personnes, interruption et reprise ; aucun unlock campagne.",
+      "state": "missing-station"
+    },
+    {
+      "issues": [
+        351,
+        356
+      ],
+      "id": "lan",
+      "remaining": "Interface physique privée, pare-feu, pairs exacts, vraie observation Docker et deadline 2.5s, relay stop/refus et reconnexion.",
+      "candidate": "Un mode laboratoire distinct sur un clone Core (sans campagne), read-only Windows d'abord; test négatif de configuration et mock du relais, puis deux clients authentifiés sur réseau autorisé, retour loopback. Aucun port ouvert aujourd'hui.",
+      "state": "locked-source-only"
+    },
+    {
+      "issues": [
+        120,
+        282
+      ],
+      "id": "crew-each-family",
+      "remaining": "4 postes actifs et complets pour chaque véhicule, critères collectifs, panne/retour, trajet significatif et espace.",
+      "candidate": "Train d'équipage solo comme diagnostic immédiat ; poste quatre fonctions indépendant avant essai à quatre et véhicule spatial. Aucun équivalent train solo ne vaut coopération.",
+      "state": "partial-local-diagnostic"
+    },
+    {
+      "issues": [
+        282,
+        289,
+        290,
+        294,
+        415
+      ],
+      "id": "hub-reset",
+      "remaining": "Hub Minecraft commun, reset en une action sans abandonner joueur, refus de conflits/passagers et conservation des volumes ; panne/réparation contrôlée.",
+      "candidate": "Rail Vanilla et Create pour hub/reset réels à essayer ; Ground V2 auto reset verrouillé en source ; autres profils conservent leur Stop/Start. Préparer reset native spécifique sans déplacer un autre corps.",
+      "state": "partial-local-diagnostic"
+    },
+    {
+      "issues": [
+        282,
+        32
+      ],
+      "id": "space",
+      "remaining": "Trajet spatial piloté, retour, quatre postes, voire profil spatial expérimental.",
+      "candidate": "Nouvelle station dédiée, aucun port/profil livré ; startup serveur et six dimensions ne valident pas trajet.",
+      "state": "missing-station"
+    }
+  ]
+}
