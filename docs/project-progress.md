@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Qualification sèche d'un segment futur
+
+- #390 : montage natif sur maquette sèche isolée, 4 104 états contrôlés avant/après, 321 poses attendues et 3 783 états non modifiés. Relecture indépendante après arrêt puis vrai redémarrage d'une copie distincte : 4 104 états/biomes exacts, 195 témoins de sol/pieds/tête sur 65 points ; donneur intact, contrôleur installé jamais réinvoqué, zéro joueur/ticket/fluide dans le périmètre. Aucun contrôle négatif natif, eau, collision humaine, transfert ou site réel démontré. #390 reste ouvert.
+- #394 : fenêtre prospective native distincte, protocole préparé pour 49 chunks par lots de sept, lecture après arrêt de 12 544 colonnes, relief/eau observée et chemins géométriques candidats, aucune pose. Génération non exécutée à ce point ; ni carte joueur ni atlas d'auteur modifiés.
+
 ## 2026-12-23 — Reconnaissance native prospective
 
 - #392 clos : une seule requête fournisseur du générateur réel sur copie isolée alpha, ancre future hors des slots initiaux et résultat prospectif distant d'environ 2 km géométriques. Aucun joueur, ticket forcé ni pose, arrêt propre/postcheck, source intacte. Sélection 49+halo=81 slots contrôlée absente sur trois index de l'extraction exacte initiale. Aucun paysage, eau, trajet/durée ni accès affirmé ; préparer reconnaissance terrain distincte. [Distinction d'avec l'atlas d'auteur](design/prospective-region-selection.md).
