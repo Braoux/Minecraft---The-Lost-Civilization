@@ -41,6 +41,14 @@ class Tests(unittest.TestCase):
    self.assertEqual(run(good()[:2]+[P+f"STATION_REFUSED stage={stage} family={fam} op={op} completed=0"]),(False,f"REFUSED_{stage}_{fam}_{op}_n0",2))
  def test_motor_warm_refusal(self):
   self.assertEqual(run(good()[:6]+[P+"STATION_REFUSED stage=wet_motor_warm family=motor op=motor_network_warm completed=0"]),(False,"REFUSED_wet_motor_warm_motor_motor_network_warm_n0",6))
+ def test_cold_refusal_scope(self):
+  for fam,op in [["none","ring_air"],["none","ring_water"],["none","ring_lava"],["none","ring_other"],["none","ring_be"],["none","reset_air"],["none","reset_water"],["none","reset_lava"],["none","reset_other"],["none","reset_be"],["wall","cold_wall_shape"],["water","cold_water_read"],["water","cold_water_air"],["water","cold_water_lava"],["water","cold_water_other"],["water","cold_source_water"],["none","cold_source_aircell_air"],["none","cold_source_aircell_water"],["none","cold_source_aircell_other"],["none","cold_source_aircell_lava"],["none","cold_source_aircell_be"],["none","mapped_identity"],["none","mapped_pose"],["none","mapped_cell"],["none","mapped_corner"],["none","mapped_count"]]:
+   marker=P+f"STATION_REFUSED stage=cold_observation family={fam} op={op} completed=0"
+   raw=("\n".join(COLD_MARKS[:4]+[marker])+"\n").encode()
+   self.assertEqual(parse(raw,0,True),(False,f"REFUSED_cold_observation_{fam}_{op}_n0",4))
+   self.assertFalse(parse(raw+COLD_MARKS[4].encode()+b"\n",0,True)[0])
+  raw=("\n".join(COLD_MARKS[:4]+[P+"STATION_REFUSED stage=cold_observation family=none op=reset_raw_xyz completed=0"])+"\n").encode()
+  self.assertFalse(parse(raw,0,True)[0])
  def test_no_missing_mapped_motor_witness(self):
   self.assertFalse(run([x for x in good() if "MAPPED_MOTORS_READY" not in x])[0])
 if __name__=="__main__":unittest.main()
