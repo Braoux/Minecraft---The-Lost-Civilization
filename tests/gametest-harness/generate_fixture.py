@@ -205,3 +205,15 @@ if __name__ == "__main__":
         naval294.unlink(missing_ok=True)
         clearance294.unlink(missing_ok=True)
         naval294_rle.unlink(missing_ok=True)
+
+    ground289_balanced_path = path.with_name("ground289_balanced_pad.nbt")
+    if "--ground289-balanced-probe" in sys.argv[2:]:
+        reviewed = Path(__file__).resolve().parents[2] / "lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt"
+        if not reviewed.is_file() or reviewed.is_symlink() or reviewed.stat().st_size != 9855:
+            raise ValueError("ground289 balanced fixture missing or unexpected size")
+        raw = reviewed.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != "f8cb41f205a07a04b13804cb89e7ff703c00f24c42beba97c0fe492d7e01ad78":
+            raise ValueError("ground289 balanced fixture hash mismatch")
+        ground289_balanced_path.write_bytes(raw)
+    else:
+        ground289_balanced_path.unlink(missing_ok=True)
