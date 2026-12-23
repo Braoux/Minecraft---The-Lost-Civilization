@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "id": "tlc.train-crew.freight-shuttle.v0.2",
+  "scope": "lab-only candidate, no campaign, source only",
+  "binding": {
+    "unresolved_until_exact_seed": "native per-instance identities from actual seed/cold; seat-to-role reach; actual manual arrival and access to B/C; exact inventory capabilities; verified safe return path",
+    "fail_closed": "missing native bindings means diagnostic only; no placeholder identity accepted",
+    "route": "A → B/C service order chosen only if actual traversable route proven; return A. No fabricated branch.",
+    "fuel": "stock native bonus; never a movement gate",
+    "freight": "B +1 iron and C +2 iron from mounted stock3; A local probe excluded; no generated item or ledger-only success"
+  },
+  "states": [
+    "IDLE",
+    "BRIEFING",
+    "LEG",
+    "DOCKED",
+    "DELIVERY",
+    "RETURN",
+    "RETURNED",
+    "COMPLETE",
+    "PAUSED_UNCREDITED",
+    "ABORTED_SAFE"
+  ],
+  "roles": {
+    "driver": {
+      "proof": [
+        "actor distinct and authenticated",
+        "native control interaction",
+        "same train moves between expected stations and is stopped"
+      ],
+      "fallback": "human protocol if API cannot attribute"
+    },
+    "engineer": {
+      "proof": [
+        "actor distinct and authenticated",
+        "actual fuel transfer",
+        "native fuel consumed or proven bonus-state change recorded separately"
+      ],
+      "fallback": "empty train movement is legitimate, missing role evidence only uncredited"
+    },
+    "navigation": {
+      "proof": [
+        "actor distinct and authenticated",
+        "explicit next eligible service stop selection",
+        "native arrival matches selected station"
+      ],
+      "fallback": "communication only pending native binding; never claim lock of train controls"
+    },
+    "cargo": {
+      "proof": [
+        "actor distinct and authenticated",
+        "native exact source/destination delta while parked at matching station",
+        "no duplication, wrong depot not credited"
+      ],
+      "fallback": "human protocol if API cannot attribute"
+    }
+  },
+  "modes": {
+    "team": {
+      "four_distinct_actual_actors": true,
+      "all_four_aboard_same_train_on_credited_legs": true,
+      "required": [
+        "two correct deliveries",
+        "native return to initial depot stopped",
+        "four complementary attributable role contributions",
+        "no duplicate credit"
+      ],
+      "no_unlock": true
+    },
+    "individual": {
+      "one_or_more_real_players": true,
+      "role_diagnostics_separate": true,
+      "team_credit": false,
+      "no_unlock": true
+    }
+  },
+  "progress": {
+    "show": [
+      "current verified station or non mesuré",
+      "next committed service stop or non mesuré",
+      "cargo delivered quantities by destination",
+      "fuel stock/observed consumption or non mesuré",
+      "role evidence pending/completed/unmeasured",
+      "return and safety state"
+    ],
+    "only_native_or_explicit_actor_evidence": true,
+    "no_synthetic_pass": true,
+    "reset": "fresh approved clone, retain old volume; no in-game reset assumed"
+  },
+  "matrix": [
+    {
+      "id": "A1",
+      "case": "four real actors each contribute and ride real legs, exact cargo, same train returns parked",
+      "expect": "team candidate completion; no campaign unlock"
+    },
+    {
+      "id": "A2",
+      "case": "one real actor performs all four diagnostics",
+      "expect": "diagnostics only, team denied"
+    },
+    {
+      "id": "A3",
+      "case": "four occupied seats but no attributable contributions",
+      "expect": "team denied, no fake roles"
+    },
+    {
+      "id": "A4",
+      "case": "zero fuel, train moves natively",
+      "expect": "driver diagnostic valid, no fuel gate, engineer proof pending"
+    },
+    {
+      "id": "A5",
+      "case": "wrong cargo destination or wrong quantity",
+      "expect": "no delivery credit; recover material; no duplicate"
+    },
+    {
+      "id": "A6",
+      "case": "driver stops at unexpected station",
+      "expect": "arrival observed, delivery/route credit absent; safe replan"
+    },
+    {
+      "id": "A7",
+      "case": "player disconnect or role exchange while moving",
+      "expect": "pause team evidence; driver retains safety controls; exchange only stopped"
+    },
+    {
+      "id": "A8",
+      "case": "restart from proved checkpoint or reset request",
+      "expect": "no duplicate credit and no source mutation; only exact persisted checkpoint eligible"
+    },
+    {
+      "id": "A9",
+      "case": "native attribution or inventory binds absent",
+      "expect": "explicit non mesuré, no automatic team success"
+    },
+    {
+      "id": "A10",
+      "case": "programmatic hub A local witness transfers 1 iron and consumes 1 coal without actors",
+      "expect": "native fixture proof only; A no service delivery, team denied"
+    }
+  ],
+  "not_qualified": [
+    "actual players",
+    "movement attributable to players",
+    "role permissions",
+    "checkpoint recovery",
+    "French in-world integration",
+    "human cooperative utility"
+  ],
+  "source": {
+    "commit": "657b2f521eec96c181e46bd4edc5f63db641d43b",
+    "java": "tests/crew120-train-seed/src/main/java/fr/tlc/crew120/TrainCrew120Seed.java",
+    "doc": "tests/crew120-train-seed/CREW120-TRAIN.md",
+    "run": 51423628605,
+    "job": 158898269937,
+    "native": "build/cold same train UUID, source/cold unchanged; clone probe charcoal consumed 1 and iron local transfer 1; actors0 movement0"
+  },
+  "fixture": {
+    "track": 128,
+    "carriage_blocks": 25,
+    "seats": [
+      "red",
+      "blue",
+      "yellow",
+      "green"
+    ],
+    "controls": 2,
+    "mounted_barrels": 2,
+    "stations": {
+      "A": "hub",
+      "B": "east",
+      "C": "west"
+    },
+    "stock": {
+      "A_quay_coal": 2,
+      "mounted_fuel_coal": 0,
+      "mounted_freight_iron_ingot": 3
+    },
+    "service_demands": [
+      {
+        "station": "B",
+        "item": "minecraft:iron_ingot",
+        "quantity": 1
+      },
+      {
+        "station": "C",
+        "item": "minecraft:iron_ingot",
+        "quantity": 2
+      }
+    ],
+    "hub_A_local_probe_not_mission": true,
+    "expected_final": {
+      "mounted_freight_iron_ingot": 0,
+      "B_delta_iron": 1,
+      "C_delta_iron": 2
+    },
+    "native_actor_remote_deliveries_proven": false
+  }
+}

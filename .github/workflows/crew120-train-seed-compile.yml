@@ -19,6 +19,7 @@ jobs:
           set -euo pipefail
           python3 -B tests/crew120-train-seed/test_crew120_seed.py
           python3 -B tests/crew120-train-seed/test_run_crew120_seed.py
+          python3 -B -m unittest discover -s tests/crew120-train-seed/scenario -p test_crew_contract.py
       - name: Pinned official Create compile inputs
         shell: bash
         run: |
