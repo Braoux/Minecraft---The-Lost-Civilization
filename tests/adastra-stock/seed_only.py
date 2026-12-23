@@ -5,7 +5,7 @@ import hashlib,json,os,re,resource,secrets,shutil,signal,stat,subprocess,sys,tim
 import compile_only as c
 r=c.r
 WORLD="tlc-adastra-stock-station"
-BRANCH="refs/heads/ci/264-adastra-stock-live-budget-once-20261223"
+BRANCH="refs/heads/ci/264-adastra-stock-fuel-commit-once-20261223"
 NS=r"""set -euo pipefail
 ip link set lo up
 test "$(ip -o link show | wc -l)" -eq 1
@@ -22,7 +22,7 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
  @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
 """
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_ADASTRA_[A-Za-z0-9_=,. -]+)$")
-REFUSAL=re.compile(r"TLC_ADASTRA_STOCK_REFUSED stage=(host_guard|tick_guard|chunk_wait|seed_park|cold_read|idle|early_stop|cold_boards|cold_entity_wait|cold_park|seed_walk|walk_readback|seed_signs|sign_readback|seed_spawn|spawn_readback|idle_park) gate=(host_guard|scope|existing_rocket|registry_pad|floor_chunk|clearance|signal|pad_layout|pad_pose|registry_rocket|rocket_type|entity_add|park_initial|registry_fuel|tank_initial|tank_simulation|tank_fill|pad_readback|rocket_count|park_other_entity|rocket_identity|rocket_launch_or_passenger|rocket_position|rocket_motion|tank_shape|tank_amount|tank_resource)")
+REFUSAL=re.compile(r"TLC_ADASTRA_STOCK_REFUSED stage=(host_guard|tick_guard|chunk_wait|seed_park|cold_read|idle|early_stop|cold_boards|cold_entity_wait|cold_park|seed_walk|walk_readback|seed_signs|sign_readback|seed_spawn|spawn_readback|idle_park) gate=(host_guard|scope|existing_rocket|registry_pad|floor_chunk|clearance|signal|pad_layout|pad_pose|registry_rocket|rocket_type|entity_add|park_initial|registry_fuel|tank_initial|tank_simulation|tank_fill|pad_readback|rocket_count|park_other_entity|rocket_identity|rocket_launch_or_passenger|rocket_position|rocket_motion|tank_shape|tank_amount|tank_resource|tank_snapshot)")
 STAGES=set('host_gate prefetch compile library_index seed_create seed_library_pre seed_native seed_library_post seed_mods seed_world_index seed_world_snapshot seed_receipt seed_attempt cold_create cold_clone_index cold_copy cold_clone_verify cold_expected cold_library_pre cold_native cold_world_post cold_library_post source_world_recheck cold_receipt cold_attempt cold_mods source_mods complete native_launch native_poll native_world_budget native_group_check native_cleanup native_log native_parse'.split())
 stage='host_gate'
 run_mode='NONE'
