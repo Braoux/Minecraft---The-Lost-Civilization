@@ -664,7 +664,7 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v6-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v6-corrected-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
