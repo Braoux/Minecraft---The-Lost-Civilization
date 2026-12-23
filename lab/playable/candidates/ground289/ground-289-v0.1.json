@@ -1,0 +1,468 @@
+{
+  "schema": 1,
+  "id": "ground-289-v0.1",
+  "status": "experimental-not-playable",
+  "core": {
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.268",
+    "create": {
+      "version": "6.0.10",
+      "modrinth": "UjX6dr61",
+      "sha256": "ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a"
+    },
+    "sable": {
+      "version": "2.0.6",
+      "modrinth": "fg9dTRz9",
+      "sha256": "9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2"
+    },
+    "bundle": {
+      "version": "1.3.3",
+      "modrinth": "demX2roU",
+      "sha256": "f430c52eedc1a20f7458c9f5b07cc212fe90869bd302c69c6dedf7b75a2a5c9f"
+    }
+  },
+  "baseline": {
+    "label": "Diagnostic structure de référence",
+    "blocks": [
+      {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "west"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "stock TIRE component via verified wheel inventory; not fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "east"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "stock TIRE component via verified wheel inventory; not fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "west"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "stock TIRE component via verified wheel inventory; not fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "east"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "stock TIRE component via verified wheel inventory; not fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          1,
+          0,
+          2
+        ],
+        "block": "simulated:white_portable_engine",
+        "properties": {
+          "facing": "east",
+          "lit": "false"
+        }
+      }
+    ],
+    "assembly": "trusted server prebuild explicit 7 block list via same exact SubLevelAssemblyHelper ABI as #66",
+    "seat": null,
+    "steering": false,
+    "brake": false,
+    "fuel": "one coal via relocated engine slot 0 only after 20-tick stability, twin receives none",
+    "proofs": {
+      "retention": "run 50854203565",
+      "engineFixed": "run 50847740013",
+      "motion": "inconclusive run 50857289807",
+      "player": false
+    }
+  },
+  "candidate": {
+    "label": "Diagnostic commandes et siège — conception non qualifiée",
+    "blocks": [
+      {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "west"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "verified stock item, no fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "east"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "verified stock item, no fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          2,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          4,
+          0,
+          1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "west"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "verified stock item, no fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          1,
+          0,
+          2
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "block": "simulated:white_portable_engine",
+        "properties": {
+          "facing": "east",
+          "lit": "false"
+        }
+      },
+      {
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "block": "create:clutch",
+        "properties": {
+          "axis": "x",
+          "powered": "true"
+        }
+      },
+      {
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "block": "offroad:wheel_mount",
+        "properties": {
+          "facing": "east"
+        },
+        "item": {
+          "id": "offroad:tire",
+          "count": 1,
+          "method": "verified stock item, no fabricated NBT"
+        }
+      },
+      {
+        "pos": [
+          0,
+          0,
+          -1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          4,
+          0,
+          -1
+        ],
+        "block": "minecraft:oak_planks",
+        "properties": {}
+      },
+      {
+        "pos": [
+          2,
+          1,
+          1
+        ],
+        "block": "create:white_seat",
+        "properties": {
+          "waterlogged": "false"
+        }
+      },
+      {
+        "pos": [
+          3,
+          1,
+          2
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "true"
+        }
+      },
+      {
+        "pos": [
+          4,
+          1,
+          2
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "true"
+        }
+      },
+      {
+        "pos": [
+          0,
+          1,
+          -1
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "false"
+        }
+      },
+      {
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "false"
+        }
+      },
+      {
+        "pos": [
+          4,
+          1,
+          -1
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "false"
+        }
+      },
+      {
+        "pos": [
+          4,
+          1,
+          1
+        ],
+        "block": "minecraft:lever",
+        "properties": {
+          "face": "floor",
+          "facing": "north",
+          "powered": "false"
+        }
+      }
+    ],
+    "assembly": "same exact explicit-list prebuild after preflight; not in-game assembler click",
+    "fuel": "one coal post-assembly only; clutch/brake on and verified before admission",
+    "controls": {
+      "clutch": [
+        3,
+        1,
+        2
+      ],
+      "brake": [
+        4,
+        1,
+        2
+      ],
+      "steeringPositive": [
+        [
+          0,
+          1,
+          -1
+        ],
+        [
+          4,
+          1,
+          1
+        ]
+      ],
+      "steeringNegative": [
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          4,
+          1,
+          -1
+        ]
+      ],
+      "seat": [
+        2,
+        1,
+        1
+      ],
+      "note": "Discrete source-derived signal test, not driving UI. Verify actual redstone signals at all mount sides and above, independent clutch and brake, no cross-talk before use."
+    },
+    "status": "uncompiled-unexecuted, source-derived states, not claimed driven",
+    "steeringWheel": "exact simulated:steering_wheel exists, hold interaction and directional analogue source; not wired or qualified",
+    "throttle": "exact simulated:throttle_lever exists, analogue source; no engine throttle authority proven"
+  },
+  "station": {
+    "hub": "hidden/experimental until native smoke. Add non-production hub menu after qualified snapshot",
+    "reset": "host restores immutable station-only snapshot once all occupants evacuated and server stopped; new independent root; no chunk deletion or arbitrary sublevel reset. One-action UI planned, not implemented.",
+    "scope": "no campaign or player records, no teleport used to claim movement",
+    "test": "Ground289ReferenceTests opt-in separate disposable isolated server, two equal 21x21 pads with five air columns. Candidate continuation independent."
+  }
+}
