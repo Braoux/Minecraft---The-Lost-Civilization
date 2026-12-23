@@ -3,9 +3,9 @@
 import hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path,PurePosixPath
 HERE=Path(__file__).resolve().parent
-CATALOG_SHA="195d2d8a06a90ef502c1143348165b5e42f1270ae22eb68d8f185af3efda1604"
-REPORTER_SHA="e859a0b2ed85c5e008e9413d44f1a21b19c4dffc1ddfdeb8fa4ee93641aafb95"
-RECEIPT_SHA="cdc82858440a6ed0e546b73d10dc7630e92f5d45fc8ceb50bc270a017f7d6685"
+CATALOG_SHA="27242a76a5da78052a35bc790596f11829fb3526285fe6b5c4189f0ff36d3d74"
+REPORTER_SHA="213c5b2a8a9f339f9c0f58ded216d792f99899a7636fd5dd65471e7ac0d55b40"
+RECEIPT_SHA="b3f2705ebb6c6e69420de7b2e68709b7f264d7d7acadb73d17419ce22cd13f10"
 MAX_ENTRIES=256
 MAX_FILE=64<<20
 HEX=re.compile(r"[a-f0-9]{64}")
@@ -117,8 +117,8 @@ def launch(root,profile,action):
     need(os.name=="nt","Le lancement depuis le sélecteur est réservé à Windows.")
     # Reporter verifies selected package with argv() before executing original code.
     need(action in ('start','stop') and profile['files'] is not None,'Action non autorisée.')
-    report=HERE/'session_report.py';read_known(report,12921,REPORTER_SHA)
-    read_known(HERE/'report_receipt.py',12082,RECEIPT_SHA)
+    report=HERE/'session_report.py';read_known(report,13461,REPORTER_SHA)
+    read_known(HERE/'report_receipt.py',13032,RECEIPT_SHA)
     exe=Path(sys.executable).resolve(strict=True);need(exe.is_absolute() and exe.is_file(),'Python local indisponible.')
     args=[str(exe),'-I','-B',str(report),profile['id'],action,str(root)]
     env={k:v for k,v in os.environ.items() if not k.upper().startswith('PYTHON')}
