@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Fenêtre de territoire native (#394)
+
+- #394 clos au périmètre observation : 49 tickets explicitement ciblés en sept lots puis retirés, 49/81 chunks FULL, 12 544 colonnes relues indépendamment après arrêt. 2 301 surfaces d'eau directe, profondeur 1–15 ; deux chemins géométriques 16/63 pas après exclusion du départ dégénéré par seuil diagnostique. Aucun joueur, pose, durée ou navigation. Copie : 1 008 nouveaux records région hors halo et 58 records région d'origine différents en octets, 2 records entités différents et 1 absent ; pas d'équivalence sémantique ou de transfert. Source de départ exacte intacte. Aucune destination ni emprise d'ouvrage promue ; #390 pertinence à examiner, ne pas refaire ce scan.
+- #390 candidat effet environnemental exact, 33 tests synthétiques et revue conditionnelle réussis. Effet réel, contrôle temporel, refus natif et pertinence du site restent à vérifier ; aucun usage joueur affirmé.
+
 ## 2026-12-23 — Qualification sèche d'un segment futur
 
 - #390 : montage natif sur maquette sèche isolée, 4 104 états contrôlés avant/après, 321 poses attendues et 3 783 états non modifiés. Relecture indépendante après arrêt puis vrai redémarrage d'une copie distincte : 4 104 états/biomes exacts, 195 témoins de sol/pieds/tête sur 65 points ; donneur intact, contrôleur installé jamais réinvoqué, aucun joueur ni fluide dans le périmètre ; listes de tickets forcés persistées contrôlées vides. Aucun contrôle négatif natif, eau, collision humaine, transfert ou site réel démontré. #390 reste ouvert.
