@@ -101,7 +101,7 @@ def world_allowed(name):
   return False
  if re.fullmatch(r"(?:region|entities|poi)/r\.-?\d{1,8}\.-?\d{1,8}\.mca",p):return True
  if re.fullmatch(r"data/[A-Za-z0-9_.-]+\.dat",p) and not re.search(r"player|secret|token|password|session|usercache",p,re.I):return True
- if re.fullmatch(r"serverconfig/[A-Za-z0-9_.-]+\.toml",p) and not re.search(r"secret|token|password|key",p,re.I):return True
+ # All per-world config overrides are refused; fresh exact loader defaults are global.
  return False
 def secure_read(path,cap=64<<20):
  need(path.resolve()==path and not path.is_symlink(),"FILE_LINK")
@@ -148,14 +148,9 @@ def world_budget(world):
 def verify_world_member(name,raw):
  # Exact generated public notice is inert and may be retained byte-for-byte.
  # No generalized text exception, no arbitrary config filename added.
+ need(world_allowed(name),unknown_world_reason(name))
  if name==SERVERCONFIG_NOTICE:
   need(type(raw) is bytes and len(raw)==SERVERCONFIG_NOTICE_BYTES and sha(raw)==SERVERCONFIG_NOTICE_SHA,"WORLD_README_PIN")
- if name.endswith(".toml"):
-  # Synthetic defaults only. Refuse obvious non-empty secret settings;
-  # whole world is generated closed with no credentials, not private copy.
-  for l in raw.decode("utf-8","strict").splitlines():
-   if not l.lstrip().startswith("#"):
-    need(not re.search(r'(?i)\b(?:token|secret|password|api[_-]?key)\s*=\s*(?!["\']?\s*(?:["\']|$))\S+',l),"CONFIG_SECRET")
  return True
 def collect_world(world):
  out={};fold=set();total=0
