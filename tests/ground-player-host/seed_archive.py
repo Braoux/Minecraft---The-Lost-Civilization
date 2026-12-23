@@ -121,9 +121,50 @@ def extract_verified(path,target,expected):
             with tar.extractfile(member) as a,dest.open('xb') as b:shutil.copyfileobj(a,b,1<<20)
         need(seen==set(expected))
     need(inventory(target)==expected)
+PREPARE_STEPS=("scope","fresh_marker","pristine_volume","registry_states","floor","fixed_cells","signs",
+ "stock_tires_and_frequencies","source_components","source_brake_neutral","native_assembly","mapped_identity",
+ "mapped_components","mapped_brake_neutral","mapped_layout","exclusive_candidate")
+FAIL_PREPARE=re.compile(r"TLC_GROUND_PREPARE refused stage=([0-3]) step=("+"|".join(PREPARE_STEPS)+r") candidate=0$")
+FAIL_COLD="TLC_GROUND_COLD refused candidate=0"
+def bounded_log(path):
+    if not path.is_file() or path.resolve()!=path or path.is_symlink():return None
+    st=path.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>LOG:return None
+    with path.open('rb') as f:raw=f.read(LOG+1)
+    after=path.lstat()
+    if len(raw)>LOG or (st.st_ino,st.st_size,st.st_mtime_ns)!=(after.st_ino,after.st_size,after.st_mtime_ns):return None
+    return raw.decode('utf-8','replace').splitlines()
+def native_summary(path,mode,rc,group):
+    # Return only fixed categories/count flags; never return a raw log line,
+    # world coordinates, path, UUID, exception text or arbitrary data.
+    need(mode in ('prepare','cold') and group in ('absent','refused','unknown'))
+    lines=bounded_log(path)
+    if lines is None:return f"mode={mode} log=unavailable group={group}"
+    def has(substr):return any(substr in line for line in lines)
+    failures=[]
+    for line in lines:
+        if m:=FAIL_PREPARE.search(line):failures.append((m[1],m[2]))
+    if mode=='prepare' and len(failures)==1:
+        refused='stage_'+failures[0][0]+'_step_'+failures[0][1]
+    elif mode=='cold' and sum(l.endswith(FAIL_COLD) for l in lines)==1:
+        refused='cold'
+    elif failures or has("TLC_GROUND_PREPARE refused") or has(FAIL_COLD):refused='invalid_or_duplicate'
+    else:refused='none'
+    marker=('TLC_GROUND_PREPARE candidate=1 body=1 brake=4 steering_neutral=1 player=0 motion_claim=0' if mode=='prepare' else 'TLC_GROUND_COLD candidate=1 uuid_match=1 body=1 layout=53 brake=4 neutral=1 fuel_empty=1 player=0 author=0')
+    marker_count=sum(l.endswith(marker) for l in lines)
+    categories=[name for name,needle in (
+      ('jvm_entry','Could not find or load main class'),('jvm_args','Error: could not open'),
+      ('mod_loading','ModLoadingException'),('server_start','Failed to start the minecraft server'),
+      ('bind','Failed to bind to port'),('server_exception','Exception in server tick loop'),
+      ('namespace','unshare: unshare failed'),('sudo','sudo: a password is required'),
+      ('world_lock','already locked'),('linkage','NoClassDefFoundError')) if has(needle)]
+    rc_kind='zero' if rc==0 else 'nonzero' if isinstance(rc,int) else 'unknown'
+    return ("mode="+mode+" log=bounded group="+group+" exit="+rc_kind+
+            " terminal="+str(min(marker_count,2))+" refused="+refused+
+            " clean_save="+str(int(has('All dimensions are saved')))+
+            " categories="+','.join(categories or ['none']))
 def checked_log(path, rc, marker):
-    need(rc==0 and path.is_file() and path.stat().st_size<=LOG)
-    lines=path.read_text(errors='replace').splitlines()
+    lines=bounded_log(path);need(rc==0 and lines is not None)
     need(sum(l.endswith(marker) for l in lines)==1)
     need(any('All dimensions are saved' in l for l in lines))
     need(not any(' logged in with entity id' in l or 'joined the game' in l or 'TLC_GROUND_PREPARE refused' in l or 'TLC_GROUND_COLD refused' in l for l in lines))
@@ -194,32 +235,44 @@ test -z "$(ip -o -6 route show default)"
 ulimit -f 32768
 exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all env -i HOME="$3" LANG=C.UTF-8 PATH=/usr/bin:/bin "$4" -Xms1G -Xmx3G "${@:5}"
 '''
-    with log.open('xb') as f:
+    rc=None;group='unknown'
+    try:
+      with log.open('xb') as f:
         rc=owned_run(['timeout','--kill-after=15s','6m','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','--','/bin/bash','-c',jail,'ground',str(os.getuid()),str(os.getgid()),str(dst),str(java),*props,'@'+ARGS,'nogui'],dst,f,390)
+      group='absent'
+    except Exception:
+      print('TLC_GROUND_NATIVE_SUMMARY '+native_summary(log,mode,rc,'refused'),flush=True)
+      raise
+    print('TLC_GROUND_NATIVE_SUMMARY '+native_summary(log,mode,rc,group),flush=True)
     marker=('TLC_GROUND_PREPARE candidate=1 body=1 brake=4 steering_neutral=1 player=0 motion_claim=0' if mode=='prepare' else 'TLC_GROUND_COLD candidate=1 uuid_match=1 body=1 layout=53 brake=4 neutral=1 fuel_empty=1 player=0 author=0')
     checked_log(log,rc,marker)
+STAGE='gate'
+def stage(value):
+    global STAGE
+    STAGE=value
+    print('TLC_GROUND_ARCHIVE_STAGE '+value,flush=True)
 def main():
-    src,work,java=gate();work.mkdir()
+    stage('gate');src,work,java=gate();work.mkdir()
     seed=work/'seed';cold=work/'cold';clean=work/'clean'
-    install(src,seed,'prepare');start(seed,java,'prepare')
-    original=inventory(seed/WORLD)
-    receipt=seed/WORLD/'.tlc-ground-prepare-candidate';need(receipt.stat().st_size==37)
+    stage('seed_install');install(src,seed,'prepare');stage('seed_native');start(seed,java,'prepare')
+    stage('seed_inventory');original=inventory(seed/WORLD)
+    stage('seed_receipt');receipt=seed/WORLD/'.tlc-ground-prepare-candidate';need(receipt.stat().st_size==37)
     raw=receipt.read_text(encoding='ascii');identity=str(uuid.UUID(raw.strip()));need(raw==identity+'\n')
-    sable_pages(seed/WORLD,original)
-    expected=stage_world(seed/WORLD,clean)
-    candidate=work/'candidate-world.tar.gz';need(archive(clean,candidate)==expected)
+    stage('seed_sable_pages');sable_pages(seed/WORLD,original)
+    stage('clean_copy');expected=stage_world(seed/WORLD,clean)
+    stage('archive');candidate=work/'candidate-world.tar.gz';need(archive(clean,candidate)==expected)
     archive_sha=sha(candidate)
-    install(src,cold,'cold');extract_verified(candidate,cold/WORLD,expected)
-    sable_pages(cold/WORLD,expected)
-    start(cold,java,'cold',identity)
-    sable_pages(cold/WORLD,inventory(cold/WORLD))
-    need(inventory(seed/WORLD)==original and inventory(clean)==expected and sha(candidate)==archive_sha)
+    stage('cold_install');install(src,cold,'cold');stage('cold_extract');extract_verified(candidate,cold/WORLD,expected)
+    stage('cold_preflight');sable_pages(cold/WORLD,expected)
+    stage('cold_native');start(cold,java,'cold',identity)
+    stage('cold_inventory');sable_pages(cold/WORLD,inventory(cold/WORLD))
+    stage('source_unchanged');need(inventory(seed/WORLD)==original and inventory(clean)==expected and sha(candidate)==archive_sha)
     # exclusive receipt indicates original source remained unchanged; archive
     # contains world files only, no QA jars. Cold world is never published.
-    (work/'cold-qualified.json').open('x').write(json.dumps({'artifact_sha256':sha(candidate),'world_files':len(expected),'native_body':1,'same_uuid':True,'players':0,'author_in_archive':False,'playable':False})+'\n')
+    stage('exclusive_receipt');(work/'cold-qualified.json').open('x').write(json.dumps({'artifact_sha256':sha(candidate),'world_files':len(expected),'native_body':1,'same_uuid':True,'players':0,'author_in_archive':False,'playable':False})+'\n')
     print('TLC_GROUND_ARCHIVE cold_match=1 author_absent=1 player=0 playable=0')
 if __name__=='__main__':
     try:main()
     except Exception:
-        print('TLC_GROUND_ARCHIVE refused candidate=0')
+        print('TLC_GROUND_ARCHIVE refused stage='+STAGE+' candidate=0')
         raise SystemExit(2)

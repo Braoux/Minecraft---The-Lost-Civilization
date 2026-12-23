@@ -80,4 +80,25 @@ class Archive(unittest.TestCase):
   script="import os,signal; p=os.fork(); (signal.pause() if p==0 else os._exit(0))"
   with (self.root/'process.log').open('xb') as f:
    with self.assertRaises(ValueError):s.owned_run([sys.executable,'-c',script],self.root,f,2)
+ def test_native_summary_fixed_only(self):
+  p=self.root/'safe.log';p.write_text('foo /private/uuid 123 456\nTLC_GROUND_PREPARE refused stage=2 step=source_brake_neutral candidate=0\nAll dimensions are saved\n')
+  out=s.native_summary(p,'prepare',0,'absent')
+  self.assertIn('refused=stage_2_step_source_brake_neutral',out)
+  self.assertIn('clean_save=1',out)
+  self.assertNotIn('/private',out);self.assertNotIn('123',out)
+ def test_native_summary_malformed_duplicate(self):
+  p=self.root/'safe.log';p.write_text('TLC_GROUND_PREPARE refused stage=2 step=secretPath candidate=0\n')
+  self.assertIn('refused=invalid_or_duplicate',s.native_summary(p,'prepare',1,'refused'))
+  row='TLC_GROUND_PREPARE refused stage=2 step=scope candidate=0\n'
+  p.write_text(row+row)
+  self.assertIn('refused=invalid_or_duplicate',s.native_summary(p,'prepare',1,'refused'))
+ def test_native_summary_startup_and_unavailable(self):
+  p=self.root/'safe.log';p.write_text('Exception in server tick loop /secret\n')
+  out=s.native_summary(p,'cold',1,'absent')
+  self.assertIn('categories=server_exception',out);self.assertNotIn('/secret',out)
+  p.unlink();self.assertIn('log=unavailable',s.native_summary(p,'cold',None,'refused'))
+ def test_native_summary_symlink_refused(self):
+  p=self.root/'safe.log';q=self.root/'target';q.write_text('do not read')
+  p.symlink_to(q)
+  self.assertIn('log=unavailable',s.native_summary(p,'cold',None,'refused'))
 if __name__=='__main__':unittest.main()
