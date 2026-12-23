@@ -6,6 +6,8 @@ Construisez votre maison, cultivez vos terres, développez un atelier. Partez en
 
 > **État au 23 décembre 2026 : en développement actif.** Le laboratoire Core fonctionne et dispose d'une première station Create préqualifiée côté serveur, la première ouverture possède une version d'essai privée et la campagne complète existe en version d'auteur candidate. Une première alpha privée Core 0.3.5 a été livrée au commanditaire ; démarrage Windows et connexion joueur restent à vérifier. Le paquet client séparé a été remis pour la préparation coopérative ; une première micro-scène de la prochaine extension a été matérialisée sur clone isolé et vérifiée à froid, pas encore intégrée à l'alpha distribuée. Aucun modpack de production, monde officiel ni campagne intégralement jouable n'est encore publié.
 
+> **Priorité immédiate : laboratoire de véhicules #282.** Le commanditaire a rencontré `PLAYLAB_REFUSED stage=local_config` avec v0.1.0 sous Windows ; [#406](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/406) corrige l'installation et les diagnostics. Livraison progressive de véhicules préassemblés, pilotage natif, environnement, retour hub/reset et instructions FR, ZIP unique versionné et vérifié. Aucun véhicule avancé n'est encore qualifié pour le joueur ; les preuves rail sont serveur seul. Campagne, carte et alpha préservées, temporairement en pause.
+
 ## L'expérience visée
 
 - **Survie libre :** vivre, construire, cultiver, décorer et développer ses propres projets, sans arbre de quêtes imposant un ordre unique.
