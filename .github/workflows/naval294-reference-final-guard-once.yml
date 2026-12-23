@@ -1,0 +1,71 @@
+name: 294 exact diagnostic one-shot
+on:
+  push:
+    branches: ['ci/294-naval-reference-final-guard-once']
+    paths: ['.github/workflows/naval294-reference-final-guard-once.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tlc-294-diagnostic-once
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PIN: 3d1b4752d100725fd53c53d616d1f41bb9bcac01
+      RUNNER_SHA256: 5bf478265be24b92f5b10bcedbc0272c7535b7eb645e4580cc16f942ba59d175
+      WRAPPER: .github/workflows/naval294-reference-final-guard-once.yml
+      RUNNER: tests/gametest-harness/run-naval294-oneshot.sh
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timezone
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/294-naval-reference-final-guard-once','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(datetime.now(timezone.utc)<datetime.fromisoformat('2026-12-23T12:45:00+00:00'))
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN'])
+               and re.fullmatch('[a-f0-9]{64}',e['RUNNER_SHA256']))
+          sha=e.get('GITHUB_SHA','')
+          need(re.fullmatch('[a-f0-9]{40}',sha) and sha!=e['PIN'])
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f:raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==sha
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('repository',{}).get('id')==1505696439
+               and p.get('sender',{}).get('login')=='Braoux' and p.get('sender',{}).get('id')==41698399
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          commits=p.get('commits')
+          need(isinstance(commits,list) and len(commits)==1)
+          expected=(sha,'ci(#294): arm exact naval final guard diagnostic once')
+          need(all((c.get('id'),c.get('message'))==expected for c in (p.get('head_commit',{}),commits[0])))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove source pins and execute one reviewed diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git log -1 --format=%B HEAD)" = 'ci(#294): arm exact naval final guard diagnostic once'
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' "$RUNNER_SHA256" "$RUNNER" | sha256sum --strict -c
+          bash -n "$RUNNER"
+          test -n "$JAVA_HOME_21_X64"
+          TLC_NAVAL294_ARMED=yes TLC_NAVAL294_SOURCE="$PIN" TLC_NAVAL294_WRAPPER_FILE="$WRAPPER" bash "$RUNNER"
