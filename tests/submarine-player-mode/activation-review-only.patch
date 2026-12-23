@@ -1,0 +1,13 @@
+--- a/tests/submarine-player-mode/Submarine415PlayerHost.java
++++ b/tests/submarine-player-mode/Submarine415PlayerHost.java
+@@ -44,8 +44,8 @@
+     private static final String WORLD="tlc-sub415-station", SABLE="dev.ryanhcode.sable.", P="tlc.playerlab.sub415.player.";
+     private static final long SEED=4152026L;
+     private static final TicketType<ChunkPos> T=TicketType.create("tlc_sub415_player_host",Comparator.comparingLong(ChunkPos::toLong));
+-    private static final boolean ACTIVATION_REVIEWED=false;
+-    private static final String SEED_SHA256="UNSEALED";
++    private static final boolean ACTIVATION_REVIEWED=true;
++    private static final String SEED_SHA256="5d0c58a9173349f8f1bc39fbe118b19d3327e51ff7027af80716a80ac381d0a6";
+     private static final BlockPos ANCHOR=new BlockPos(0,-32,-10);
+     private record Box(int x0,int y0,int z0,int x1,int y1,int z1,String state) {}
+     private record Cell(int x,int y,int z,String state) { BlockPos pos(){return new BlockPos(x,y,z);} }
