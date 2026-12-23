@@ -57,3 +57,9 @@ or exception text. Actual login in closed mode disconnects and halts
 rather than allowing a transient connection to count as zero actors.
 
 Post-settle animal refusal is now categorized by exact region count low/high, pen count empty/multiple, entity kind, alive, type, untamed, owner absent, persistence, adult age, bounded pen position and UUID match. All prior acceptance predicates and geometry are preserved; no raw identity or coordinates. A categorized failure is not an animal movement or persistence proof.
+
+## Reprise — run 51445299058 et régression de verrou partagé
+
+[Run 51445299058](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51445299058), job 158972805521 : compilation réelle, profil fermé, refus `HOST_REFUSED_SETTLE_VERIFY_ANIMAL_COUNT_LOW` après installation. Indique moins de deux entités dans le volume au contrôle différé ; ne permet pas de déduire disparition, mort ou fuite. L'ancien contrôle demeure strict : en cas de compte bas, la recherche native par les deux UUID privés classe seulement l'absence de chargement, l'entité non vivante, la sortie du volume exact ou la divergence du query. Aucune identité ni coordonnée publiée ; aucun ajout, téléportation ou respawn pour forcer un succès.
+
+Après #545 la dépendance interne `weather_archive.py` a changé et le verrou strict du runner camp refuse même l'import des tests offline. Verrou repiqué vers l'empreinte exacte `b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487`, revue de la permission limitée aux deux dossiers natifs Sable vides ; fichiers/descendants interdits. Deux tests camp propres couvrent cette limite. L'activation demeure false, aucun workflow historique réarmé, nouveau test natif isolé nécessaire pour vérifier les diagnostics et le foyer.
