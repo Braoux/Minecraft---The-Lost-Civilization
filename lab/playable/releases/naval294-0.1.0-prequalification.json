@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "version": "0.1.0-prequalification",
+  "profile": "standalone opt-in Core+Deep Seas 3.4.8; Sodium client only; no default Core/campaign adoption",
+  "package": {
+    "name": "tlc-naval294-player-test.zip",
+    "bytes": 296088,
+    "sha256": "e45e44b3ccfb0f05a27148ea9749b69f4b67584551a12979a3a6eb1df0b0ef2c",
+    "rebuilds_equal": 2,
+    "scope": "private trial",
+    "members": 9
+  },
+  "files": {
+    "NAVAL294-INPUTS.json": {
+      "bytes": 20706,
+      "sha256": "923d3bf81ab227f1bb41955e0746b17f5350540526c7091ee91136321311c2f6"
+    },
+    "QUALIFICATION.json": {
+      "bytes": 1989,
+      "sha256": "b74f94f1bf16dc21c245531d4fc4f18e4b7179d6c07b8e1289744d49b76a699c"
+    },
+    "README.md": {
+      "bytes": 2194,
+      "sha256": "37ca9ed8a5a27d81a10a6cf8877c6631f359b585484a98181acce0145a44626d"
+    },
+    "Start-NAVAL.bat": {
+      "bytes": 149,
+      "sha256": "8ccfeb34a3db754c97d56b87515c9edf83edb966691a923acd907b7a37f7ba80"
+    },
+    "Stop-NAVAL.bat": {
+      "bytes": 144,
+      "sha256": "108608e09f852a021a03537f4e6b06b32805f2795d9099d79e74d12c31f05ef2"
+    },
+    "naval294-checked-seed-not-playable.zip": {
+      "bytes": 289430,
+      "sha256": "30c8834d90844548cffbf5cb4757099cb84f4f7054ed7f4419b55b8ff8e8c43a"
+    },
+    "naval294-launch.py": {
+      "bytes": 41285,
+      "sha256": "0480672454ff6a7b07d257ea02adf9a9cc18b4d321167790d7bef18d79a3cfae"
+    },
+    "player-qualification.txt": {
+      "bytes": 197,
+      "sha256": "6d5a257fdd80bea0b7d2ff2df9e54cce6ff2a0a6ca1bcbd65d67eacc1af683c0"
+    },
+    "tlc-naval294.mrpack": {
+      "bytes": 1215,
+      "sha256": "adb9d53938bed3c10d082704b958e490312c1f638bb6378abc2335879a97fb12"
+    }
+  },
+  "seed": {
+    "run_id": 51411853913,
+    "job_id": 158857790850,
+    "artifact_id": 17695218315,
+    "archive_bytes": 289430,
+    "archive_sha256": "30c8834d90844548cffbf5cb4757099cb84f4f7054ed7f4419b55b8ff8e8c43a",
+    "native_same_uuid": 1,
+    "source_unchanged": true,
+    "players": 0,
+    "hull_blocks": 58,
+    "seats": 3,
+    "engine": 1,
+    "coal": 8,
+    "engine_disabled": true,
+    "throttle_cap": 2,
+    "canonical_sable_pages": 2,
+    "canonical_zeroed_unused_bytes": 987,
+    "canonical_active_records": 2,
+    "candidate_cold_verified": true
+  },
+  "smoke": {
+    "run_id": 51415617489,
+    "job_id": 158870742809,
+    "head": "5eed1f22e3c5aae6e9bb94806a66b2891aef6f49",
+    "source_parent": "7fea832cb8492dd3c5d9acb8b8921e2f74f05cf3",
+    "workflow_sha256": "cb7e07f5babb15b0b66894500bafd60b070fa7ec3d99a9fcc0b021b0327c123b",
+    "artifact_id": 17698070831,
+    "artifact_bytes": 70396,
+    "artifact_sha256": "a290b009c5805015cc98d1997597031372370f9494af9845f6e49e676a781575",
+    "same_path_docker": true,
+    "mode": "closed COLD; actual player mode not tested",
+    "native_same_uuid": 1,
+    "clean_exit": true,
+    "saved": true,
+    "cleanup": true,
+    "players": 0,
+    "published_ports": 0
+  },
+  "windows_qualification": "unverified",
+  "player_qualification": "unverified",
+  "limitations": [
+    "Native setup/idle/cold and same-path Docker COLD proven; flotation, propulsion, steering, stopping, passenger transport and actual player interaction not verified.",
+    "Every stopped launch creates a fresh exact copy; old volumes preserved. In-game reset request not player-qualified.",
+    "Local player port 127.0.0.1:25578 only; no multiplayer test, no publication of user identity or campaign data.",
+    "No third-party JAR redistribution; exact official client/server artifact references only. Ticket #294 remains open."
+  ]
+}
