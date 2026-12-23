@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Ajout successif de contenu sur copie (#386)
+
+- Validateur de catalogue intégré #388, [CI 51365858294](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51365858294) succès Linux/Windows. Nouvelle API séparée du premier ajout #381 exact, preuve catalogue et état antérieur, arbre complet et absence #364, seul ZIP nouveau créé et inventaire postérieur, ancienne inscription/états intacts. Quatre groupes de tests disque et revue indépendante GO, [contrat](../server/add-candidate-pack-multi.md).
+- Répétition privée depuis une nouvelle copie de développement froide restaurée (67 fichiers), deux packs exacts approuvés et leurs deux contrôleurs préservés, troisième ZIP fictif ajouté non armé sans modifier level.dat ou source/TAR. Aucun contenu de campagne nouveau, aucun vrai joueur ou export Docker. Le chargement successif et l'intégration hôte restent distincts.
+- #383 : préserver le candidat de découverte intégré pour un territoire pertinent ; alternatives textuelles ou effets dynamiques artificiels dans la zone actuelle refusés. Préparer un autre segment de campagne à valeur propre plutôt que répéter les recherches inchangées. Aucun nouveau lieu ou événement affirmé.
+
 ## 2026-12-23 — Catalogue des mises à jour successives
 
 - #386 : validateur lecture seule des packs et états terminaux antérieurs, catalogue et références exactes épinglés, NBT typé, version et listes effectivement inscrites, session.lock absent. Sept tests Linux et revue indépendante GO. Sur copie privée restaurée de 67 fichiers (TAR hors jeu, verrou exclu) identité #375 concordante, deux packs exacts et deux contrôleurs installés vérifiés, aucune autorité de pose. Source inchangée, pas de vrai export Docker. [Contrat](../server/validate-prior-packs.md). Raccord d'ajout successif en cours.
