@@ -26,6 +26,10 @@ jobs:
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/placement_pad.nbt'
           jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/PadTests.class'
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Ground289ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_diagnostic_pad\.nbt$)'; then
+            echo 'Ground289 probe unexpectedly present in default harness' >&2
+            exit 1
+          fi
           if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/FourPostPracticeTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/four_post_practice_pad\.nbt$)'; then
             echo 'Four-post practice unexpectedly present in default harness' >&2
             exit 1
@@ -90,5 +94,16 @@ jobs:
           "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcFourPostPractice=false
           if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/FourPostPracticeTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/four_post_practice_pad\.nbt$)'; then
             echo 'Four-post practice leaked after non-clean opt-out' >&2
+            exit 1
+          fi
+
+          # Ground289 remains a compile-only opt-in in this workflow.
+          python3 -B tests/gametest-harness/test_parse_ground289_result.py
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon clean jar -PtlcGround289Probe=true
+          jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'fr/tlc/lab/Ground289ReferenceTests.class'
+          jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Fx 'data/tlc_gametest/structure/ground289_diagnostic_pad.nbt'
+          "$RUNNER_TEMP/gradle-9.2.1/bin/gradle" -p tests/gametest-harness --no-daemon jar -PtlcGround289Probe=false
+          if jar tf tests/gametest-harness/build/libs/tlc-gametest-harness-0.1.0.jar | grep -Eq '(^fr/tlc/lab/Ground289ReferenceTests(\$[^/]+)?\.class$|^data/tlc_gametest/structure/ground289_diagnostic_pad\.nbt$)'; then
+            echo 'Ground289 probe leaked after non-clean opt-out' >&2
             exit 1
           fi

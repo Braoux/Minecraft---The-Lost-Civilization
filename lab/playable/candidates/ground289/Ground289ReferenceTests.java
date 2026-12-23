@@ -83,9 +83,9 @@ public final class Ground289ReferenceTests {
                 Pose a = sample(helper, powered);
                 Pose b = sample(helper, control);
                 helper.assertTrue(a.horizontalFrom(b) > 16.0, "test lanes are no longer disjoint");
-                Drive controlDrive = engineState(helper, control, false);
+                Drive controlDrive = engineState(helper, control, false, tick);
                 if (tick <= FUEL) {
-                    Drive idleDrive = engineState(helper, powered, false);
+                    Drive idleDrive = engineState(helper, powered, false, tick);
                     if (tick == STABLE_BEGIN) {
                         settle[0] = a;
                         settle[1] = b;
@@ -111,7 +111,7 @@ public final class Ground289ReferenceTests {
                     if (tick >= POWER) {
                         // Require sustained positive RPM observations for EVERY tick in the claim window.
                         // The earlier transition 40..59 never contributes to acceptance displacement.
-                        Drive poweredDrive = engineState(helper, powered, true);
+                        Drive poweredDrive = engineState(helper, powered, true, tick);
                         if (tick == POWER) { powerStart[0] = a; powerStart[1] = b; }
                         helper.assertTrue(b.horizontalFrom(powerStart[1]) <= MAX_CONTROL_DRIFT
                                         && Math.abs(b.y - powerStart[1].y) <= MAX_SETTLING_Y
@@ -264,7 +264,7 @@ public final class Ground289ReferenceTests {
         return p;
     }
 
-    private static Drive engineState(GameTestHelper helper, Rig rig, boolean powered) {
+    private static Drive engineState(GameTestHelper helper, Rig rig, boolean powered, int tick) {
         ServerLevel level = helper.getLevel();
         BlockPos engineAt = rig.center.offset(1, 0, 2);
         var state = level.getBlockState(engineAt);
@@ -277,7 +277,7 @@ public final class Ground289ReferenceTests {
         double generated = Math.abs(number(engine, "getGeneratedSpeed"));
         double driven = Math.abs(number(rear, "getSpeed"));
         if (powered) {
-            System.out.printf(Locale.ROOT,"TLC_GROUND289_POWER_ORACLE uuid=%s burn=%.0f engine_rpm=%.3f driven_rpm=%.3f%n",rig.id,burn,generated,driven);
+            System.out.printf(Locale.ROOT,"TLC_GROUND289_POWER_ORACLE tick=%d uuid=%s burn=%.0f engine_rpm=%.3f driven_rpm=%.3f%n",tick,rig.id,burn,generated,driven);
             helper.assertTrue(burn > 0 && Math.abs(generated - 32.0) <= RPM_EPS && driven > RPM_EPS,
                     "fuel did not produce both expected engine RPM and driven-mount RPM");
         } else {
