@@ -1,0 +1,23 @@
+name: Ground289 contact runner (offline)
+on:
+  pull_request:
+    paths:
+      - "tests/gametest-harness/run-ground289-contact-oneshot.sh"
+      - "tests/gametest-harness/parse_ground289_contact.py"
+      - "tests/gametest-harness/test_parse_ground289_contact.py"
+      - "tests/gametest-harness/check_ground289_contact_abi.py"
+      - ".github/workflows/ground289-contact-runner-offline.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n tests/gametest-harness/run-ground289-contact-oneshot.sh
+          python3 -m py_compile tests/gametest-harness/check_ground289_contact_abi.py tests/gametest-harness/parse_ground289_contact.py
+          python3 -B tests/gametest-harness/test_parse_ground289_contact.py
