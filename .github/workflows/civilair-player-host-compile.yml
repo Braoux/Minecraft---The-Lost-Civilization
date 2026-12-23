@@ -16,4 +16,6 @@ jobs:
           persist-credentials: false
       - run: |
           python3 -B tests/civilair-player-host/test_civilair_host.py
+          python3 -B tests/civilair-player-host/test_civilair_seed_gate.py
+          python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/civilair-player-host/seed_and_cold.py").read_text())'
           python3 -B tests/civilair-player-host/compile_only.py
