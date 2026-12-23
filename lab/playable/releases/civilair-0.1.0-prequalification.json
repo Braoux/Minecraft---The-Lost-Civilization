@@ -1,0 +1,88 @@
+{
+  "files": {
+    "Arreter-labo-vol.cmd": {
+      "bytes": 300,
+      "sha256": "e056b664b58fc591b44e65507cb398c8af7d63c7c419d804bfd35eed47cd29f7"
+    },
+    "CIVILAIR-INPUTS.json": {
+      "bytes": 17614,
+      "sha256": "72681d9c37ba4f74971906f78936a75f37dfd5cccd8f8b0997d425366ee82a14"
+    },
+    "LISEZ-MOI.txt": {
+      "bytes": 2184,
+      "sha256": "d37367182fc036130b0934416b2c82a31ec9e57f3adcffd6e38865dc42b0aa6a"
+    },
+    "Lancer-labo-vol.cmd": {
+      "bytes": 302,
+      "sha256": "7ff21e24998f4d1ac078f1440f5d5a17b90ba6362f7e1b9db7b2452f0f3e6622"
+    },
+    "SHA256SUMS.txt": {
+      "bytes": 863,
+      "sha256": "b387029b3529d11d747d160f1cbf4dbf20a739bbb07049db37888235850778cd"
+    },
+    "civilair-launch.py": {
+      "bytes": 38367,
+      "sha256": "c50a5ca0b906582f1b933520a34022cc790ee4b7f392c4517f7e2fb093900002"
+    },
+    "civilair-seed.zip": {
+      "bytes": 4414661,
+      "sha256": "f6a94221ddef187fef80dd7f7a99838bd173d2a2edcad9ac2a602f599ba7da17"
+    },
+    "player-qualification.txt": {
+      "bytes": 197,
+      "sha256": "7c67c8271536f0c275933c6ff6c8884cd8f027aec1427784f82a01f0e120b09d"
+    },
+    "sealed-seed.txt": {
+      "bytes": 128,
+      "sha256": "cf834d1d91dcf9098d8bf919989d08d8944821e37c3ff4712c857f8901f4bf15"
+    },
+    "tlc-civilair-player-host.jar": {
+      "bytes": 17067,
+      "sha256": "d9df5e0d118c9182c59dd68c1745214f54925accd55ad75eb12120abe4ed5a7e"
+    },
+    "tlc-civilair.mrpack": {
+      "bytes": 660,
+      "sha256": "e5df4b42e89cbc5055153b9b8524206081e4c03f9fea18b8a2f9779b01286447"
+    }
+  },
+  "limitations": [
+    "biplane 1 seat and airship 2 seats prebuilt, gameplay and actual flight not tested; separate from Core",
+    "Each stopped restart fresh seed, old volumes preserved; no in-game reset claim",
+    "No third-party JAR redistribution"
+  ],
+  "package": {
+    "bytes": 377109,
+    "name": "TLC-Labo-Vol-Civil-0.1.0.zip",
+    "rebuilds_equal": 2,
+    "scope": "private trial",
+    "sha256": "f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36"
+  },
+  "player_qualification": "unverified",
+  "profile": "standalone civilian one-mod opt-in; not Core/campaign",
+  "schema": 1,
+  "seed": {
+    "actors": 0,
+    "artifact_id": 17694808760,
+    "bytes": 4414661,
+    "fuel": 64,
+    "native_same_uuid": 2,
+    "run_id": 51409066237,
+    "sha256": "f6a94221ddef187fef80dd7f7a99838bd173d2a2edcad9ac2a602f599ba7da17"
+  },
+  "smoke": {
+    "actual_ready": true,
+    "artifact_id": 17696647954,
+    "artifact_sha256": "6a63174ebb6f3f6a338853eb4b29abccbd53f438367d2a4de74eac968e046c5b",
+    "clean_exit": true,
+    "cleanup": true,
+    "head": "cb890cfcf401b9f6556bb0fcb61d79398c0a48b5",
+    "job_id": 158864559589,
+    "players": 0,
+    "published_ports": 0,
+    "run_id": 51413810618,
+    "same_uuid": 2,
+    "saved": true
+  },
+  "version": "0.1.0-prequalification",
+  "windows_qualification": "unverified"
+}
