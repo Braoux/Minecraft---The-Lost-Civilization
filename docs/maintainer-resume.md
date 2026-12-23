@@ -16,11 +16,11 @@
 
 | Rang | Station / porte | Prochain résultat utile |
 |---|---|---|
-| P0-00 | #282 laboratoire, #406 Windows, #284 hub | Corriger `PLAYLAB_REFUSED stage=local_config` constaté par le commanditaire ; ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
+| P0-00 | #282 laboratoire, #406 Windows, #284 hub | 0.1.1 corrective livrée, CI Windows 16/16 et ZIP exact ; confirmer le nouveau lancement. ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
 | P0-01 | #289/#38 terrestre | Résoudre la traction du châssis équilibré ; vrai pilotage, circuit, arrêt/reset/hub. |
 | P0-02 | #407 aérien | Préassembler un aéronef avec commandes natives, décollage/arrêt/récupération et piste. |
 | P0-03 | #294 bateaux, puis sous-marins | Résoudre la stabilisation/propulsion et les contrôles réellement utiles ; bassin et plongée distincts ; comparer versions/alternatives isolées. |
-| P0-04 | #290/#318 rail | Voie Vanilla déjà parcourue en test serveur ; débloquer la release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
+| P0-04 | #290/#318 rail | Voie Vanilla 18,521 blocs confirmés de nouveau, garde Sable levée ; nouveau refus B_HOST_BUILD, débloquer release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
 | P0-05 | #339/#264 spatial | Profil expérimental séparé, véritable trajet contrôlé et retour ; pas de simple warp/menu. |
 | P0-06 | #120/#190 coop à quatre | Quatre fonctions réellement complémentaires, diagnostic individuel, transport et coopération authentiques. |
 

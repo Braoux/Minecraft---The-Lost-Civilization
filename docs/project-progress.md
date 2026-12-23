@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 — Laboratoire 0.1.1 correctif Windows livré
+
+- #406 / #409 fusionnée `b483cda1…`, [CI 51377723369](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51377723369) verte : 16 tests Windows réels hors jeu, Linux, double reconstruction binaire. ZIP 0.1.1-prequalification exact de 42 516 octets, SHA256 `eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439`, 30 membres, remis directement en bibliothèque privée. Lecture Win32 et diagnostics Docker/config distincts, aucun changement des contrôles réseau/volume ni contenu station Create. Cause initiale sur le poste non établie, nouveau lancement joueur restant, aucune qualification de nouveau véhicule. #406/#284 ouverts.
+- #318 : #410 fusionnée `09c78db4…`, [CI 51378253689](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51378253689) verte après repin smoke. [Run natif 51378876133](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51378876133) : 18,521 blocs, arrêt/reset, preuve du refus corps étranger, garde source/export Sable passe ; nouveau refus `UNSAFE_PATH B_HOST_BUILD`, aucun ZIP, cleanup. Cause précise dans l'empaqueteur : classe Java imbriquée rejetée par le chemin générique ; préparer un écrivain JAR limité aux quatre membres exacts, pas de relance inchangée. #289/#294 PR source revues ouvertes, #407 candidat air à renforcer, aucune preuve de nouveau véhicule pilotable.
+
 ## 2026-12-23 — Réorientation laboratoire jouable (17h02)
 
 - Directive commanditaire : #282 P0-00, correction Windows #406 immédiate (retour réel `PLAYLAB_REFUSED stage=local_config`). Traiter familles terrestre #289, aérienne #407, navale #294, rail #290/#318, spatial #339, quatre postes #120. Paralléliser et livrer la première station réellement pilotable dès preuve, ZIP unique versionné/SHA en bibliothèque, pas de construction/admin/config manuelle. Le lanceur v0.1.0 utilise une étape commune Docker/config : cause exacte du poste non établie, correction de diagnostic et compatibilité en préparation.
