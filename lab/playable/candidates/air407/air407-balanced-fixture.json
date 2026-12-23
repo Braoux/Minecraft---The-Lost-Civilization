@@ -2,7 +2,7 @@
   "schema": 1,
   "ticket": 407,
   "station": "air-rotorcraft-407",
-  "status": "candidate-balanced-polarity-not-flown-not-piloted",
+  "status": "geometry proposal, NOT native or player qualified",
   "profile": "core-1.21.1-21.1.268",
   "relative_axis": "north = -z; positive y up, x lateral; only game coordinates",
   "blocks": [
@@ -28,174 +28,6 @@
       "role": "outboard support and deck"
     },
     {
-      "x": -2,
-      "y": 0,
-      "z": -1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": -2,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": -2,
-      "y": 0,
-      "z": 1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": -1,
-      "y": 0,
-      "z": -2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": -1,
-      "y": 0,
-      "z": -1,
-      "state": "aeronautics:levitite",
-      "role": "passive flotation candidate, no lift claim"
-    },
-    {
-      "x": -1,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": -1,
-      "y": 0,
-      "z": 1,
-      "state": "aeronautics:levitite",
-      "role": "passive flotation candidate, no lift claim"
-    },
-    {
-      "x": -1,
-      "y": 0,
-      "z": 2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": -2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": -1,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": 1,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 0,
-      "y": 0,
-      "z": 2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": -2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": -1,
-      "state": "aeronautics:levitite",
-      "role": "passive flotation candidate, no lift claim"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": 1,
-      "state": "aeronautics:levitite",
-      "role": "passive flotation candidate, no lift claim"
-    },
-    {
-      "x": 1,
-      "y": 0,
-      "z": 2,
-      "state": "minecraft:spruce_planks",
-      "role": "central floor"
-    },
-    {
-      "x": 2,
-      "y": 0,
-      "z": -1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": 2,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": 2,
-      "y": 0,
-      "z": 1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": 3,
-      "y": 0,
-      "z": -1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": 3,
-      "y": 0,
-      "z": 0,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
-      "x": 3,
-      "y": 0,
-      "z": 1,
-      "state": "minecraft:spruce_planks",
-      "role": "outboard support and deck"
-    },
-    {
       "x": -3,
       "y": 1,
       "z": -1,
@@ -218,6 +50,27 @@
     },
     {
       "x": -2,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
       "y": 1,
       "z": 0,
       "state": "minecraft:lever[face=floor,facing=north,powered=true]",
@@ -225,10 +78,94 @@
     },
     {
       "x": -1,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "existing deck plank relocated to close previous levitite floor cell"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "existing deck plank relocated to close previous levitite floor cell"
+    },
+    {
+      "x": -1,
       "y": 1,
       "z": 0,
       "state": "create:creative_motor[facing=up]",
       "role": "lab-only fixed stock motor vertical"
+    },
+    {
+      "x": -1,
+      "y": 2,
+      "z": -1,
+      "state": "aeronautics:levitite",
+      "role": "elevated stock levitite bracket, candidate not verified"
+    },
+    {
+      "x": -1,
+      "y": 2,
+      "z": 0,
+      "state": "create:clutch[axis=y,powered=true]",
+      "role": "lift clutch normally stopped"
+    },
+    {
+      "x": -1,
+      "y": 2,
+      "z": 1,
+      "state": "aeronautics:levitite",
+      "role": "elevated stock levitite bracket, candidate not verified"
+    },
+    {
+      "x": -1,
+      "y": 3,
+      "z": 0,
+      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
+      "role": "vertical lift candidate"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": -2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
     },
     {
       "x": 0,
@@ -245,6 +182,34 @@
       "role": "pilot seat"
     },
     {
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:lever[face=floor,facing=north,powered=true]",
+      "role": "lift switch both vertical channels"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "existing deck plank relocated to close previous levitite floor cell"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "existing deck plank relocated to close previous levitite floor cell"
+    },
+    {
       "x": 1,
       "y": 1,
       "z": 0,
@@ -252,11 +217,81 @@
       "role": "lab-only fixed stock motor vertical"
     },
     {
+      "x": 1,
+      "y": 2,
+      "z": -1,
+      "state": "aeronautics:levitite",
+      "role": "elevated stock levitite bracket, candidate not verified"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 0,
+      "state": "create:clutch[axis=y,powered=true]",
+      "role": "lift clutch normally stopped"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 1,
+      "state": "aeronautics:levitite",
+      "role": "elevated stock levitite bracket, candidate not verified"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 0,
+      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
+      "role": "vertical lift candidate"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
       "x": 2,
       "y": 1,
       "z": 0,
       "state": "minecraft:lever[face=floor,facing=north,powered=true]",
       "role": "right horizontal switch"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
     },
     {
       "x": 3,
@@ -278,41 +313,6 @@
       "z": 1,
       "state": "create:creative_motor[facing=north]",
       "role": "lab-only fixed stock motor horizontal"
-    },
-    {
-      "x": -1,
-      "y": 2,
-      "z": 0,
-      "state": "create:clutch[axis=y,powered=true]",
-      "role": "lift clutch normally stopped"
-    },
-    {
-      "x": 0,
-      "y": 2,
-      "z": 0,
-      "state": "minecraft:lever[face=floor,facing=north,powered=true]",
-      "role": "lift switch both vertical channels"
-    },
-    {
-      "x": 1,
-      "y": 2,
-      "z": 0,
-      "state": "create:clutch[axis=y,powered=true]",
-      "role": "lift clutch normally stopped"
-    },
-    {
-      "x": -1,
-      "y": 3,
-      "z": 0,
-      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
-      "role": "vertical lift candidate"
-    },
-    {
-      "x": 1,
-      "y": 3,
-      "z": 0,
-      "state": "aeronautics:smart_propeller[axis=z,ceiling=false,reversed=true]",
-      "role": "vertical lift candidate"
     }
   ],
   "anchor": [
@@ -348,7 +348,7 @@
       1,
       0
     ],
-    "idle": "all lever powered=true → clutches stopped; must prove RPM0 actual",
+    "idle": "all lever powered=true \u2192 clutches stopped; must prove RPM0 actual",
     "seat": [
       0,
       1,
@@ -375,5 +375,107 @@
   "power": "Two vertical creative motor native settings 32 RPM, both horizontal 16, lab only; all four propellers reversed=true to obtain positive Sable scaled thrust in configured directions. No fuel or player claim.",
   "variant": "rotorcraft-44-balanced-polarity-lift32",
   "base_fixture_sha256": "d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab",
-  "balance": "Outboard deck and side propulsion/control strings moved one block north only; vertical pair, centered deck, seat, 32/16, reversed states unchanged. Actual COM-force origin offsets before lift ≤0.20 and under native thrust ≤0.25 block, not a predicted flight proof."
+  "balance": "Outboard deck and side propulsion/control strings moved one block north only; vertical pair, centered deck, seat, 32/16, reversed states unchanged. Actual COM-force origin offsets before lift \u22640.20 and under native thrust \u22640.25 block, not a predicted flight proof.",
+  "proposal": {
+    "prior_fixture_sha256": "4c36cee18636d599b473e2c06bc4b8cee74fe3334ab345288aed18bbd9802eb4",
+    "moves": [
+      {
+        "levitite_from": [
+          -1,
+          0,
+          -1
+        ],
+        "levitite_to": [
+          -1,
+          2,
+          -1
+        ],
+        "plank_from": [
+          -1,
+          0,
+          -2
+        ],
+        "plank_to": [
+          -1,
+          0,
+          -1
+        ]
+      },
+      {
+        "levitite_from": [
+          -1,
+          0,
+          1
+        ],
+        "levitite_to": [
+          -1,
+          2,
+          1
+        ],
+        "plank_from": [
+          -1,
+          0,
+          2
+        ],
+        "plank_to": [
+          -1,
+          0,
+          1
+        ]
+      },
+      {
+        "levitite_from": [
+          1,
+          0,
+          -1
+        ],
+        "levitite_to": [
+          1,
+          2,
+          -1
+        ],
+        "plank_from": [
+          1,
+          0,
+          -2
+        ],
+        "plank_to": [
+          1,
+          0,
+          -1
+        ]
+      },
+      {
+        "levitite_from": [
+          1,
+          0,
+          1
+        ],
+        "levitite_to": [
+          1,
+          2,
+          1
+        ],
+        "plank_from": [
+          1,
+          0,
+          2
+        ],
+        "plank_to": [
+          1,
+          0,
+          1
+        ]
+      }
+    ],
+    "native_evidence_run": "51426437593",
+    "same_block_multiset": true,
+    "face_connected": true,
+    "no_new_lift_sources": true,
+    "floor_levitite_center_y_before": 0.5,
+    "upper_levitite_center_y_after": 2.5,
+    "native_old_com_y": 1.1436,
+    "new_com_y": "unknown until native MassData readback",
+    "native_guard": "require all four prescribed levitite above actual native COM and geometric x/z sym; preserve existing native flight/dwell gates; no runtime until approved"
+  }
 }
