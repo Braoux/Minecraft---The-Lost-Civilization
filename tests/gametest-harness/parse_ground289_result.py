@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Read only bounded synthetic GameTest markers. No raw log export."""
+import math,re,sys,uuid
+from pathlib import Path
+NUM=r"(-?\d+\.\d+)"
+UID=r"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"
+ROW=re.compile(r"TLC_GROUND289 tick=(40|60|140) role=(candidate|control) uuid="+UID+r" x="+NUM+r" y="+NUM+r" z="+NUM+r" horizontal="+NUM+r" burn=(\d+) engine_rpm="+NUM+r" driven_rpm="+NUM+r" original_tires=4")
+POWER=re.compile(r"TLC_GROUND289_POWER_ORACLE tick=(\d+) uuid="+UID+r" burn=(\d+) engine_rpm="+NUM+r" driven_rpm="+NUM)
+EXT=re.compile(r"TLC_GROUND289_EXTENSION tick=(60|140) uuid="+UID+r" wheel=([0-3]) value="+NUM)
+FINAL=re.compile(r"TLC_GROUND289_DIAGNOSTIC from=60 to=140 horizontal="+NUM)
+STAGE=re.compile(r"TLC_GROUND289_STAGE (?:PRECONTAINER|BUILD_PAIR|PAIR_IDENTIFIED|SAMPLE tick=(?:20|40|60|140))")
+LANE=re.compile(r"TLC_GROUND289_INCONCLUSIVE lane uuid="+UID+r" x="+NUM+r" y="+NUM+r" z="+NUM)
+FLOOR=re.compile(r"TLC_GROUND289_INCONCLUSIVE floor uuid="+UID+r" pos=BlockPos\{x=-?\d+, y=-?\d+, z=-?\d+\}")
+PASS="TLC_GROUND289_PASS pair=2 powered_window=60-140 rpm_samples=81 endpoint_positive=1 control_bounded=1"
+ISOLATION="TLC_GROUND289_NETPID_LOOPBACK_ONLY"
+ALLOW=(ROW,POWER,EXT,FINAL,STAGE,LANE,FLOOR)
+MAX_LOG=16<<20
+class Refused(Exception):pass
+def need(test,reason):
+ if not test:raise Refused(reason)
+def markers(lines):
+ return [line[line.index("TLC_GROUND289_"):] if "TLC_GROUND289_" in line else line[line.index("TLC_GROUND289 "):] for line in lines if "TLC_GROUND289_" in line or "TLC_GROUND289 " in line]
+def main(path,rc):
+ with path.open('rb') as f:raw=f.read(MAX_LOG+1)
+ lines=raw.decode('utf-8','replace').splitlines();marks=markers(lines)
+ try:
+  need(len(raw)<=MAX_LOG,"LOG_LIMIT")
+  need(rc==0,"GAME_OR_LAUNCH_FAILED")
+  need(lines.count(ISOLATION)==1,"ISOLATION_MARKER_INVALID")
+  need(not re.search(r"joined the game|logged in with entity id",raw.decode('utf-8','replace'),re.I),"PLAYER_INTERFERENCE")
+  verdict=[l for l in lines if re.search(r"\bAll \d+ required tests passed\b",l)]
+  need(len(verdict)==1 and "All 2 required tests passed" in verdict[0] and not any(re.search(r"required tests? failed|optional tests? failed|gametest.*(?:exception|crash)",l,re.I) for l in lines),"REQUIRED_TEST_VERDICT_INVALID")
+  need(marks.count(PASS)==1 and [m for m in marks if STAGE.fullmatch(m)]==["TLC_GROUND289_STAGE PRECONTAINER","TLC_GROUND289_STAGE BUILD_PAIR","TLC_GROUND289_STAGE PAIR_IDENTIFIED",*[f"TLC_GROUND289_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]],"STAGE_MARKERS_INVALID")
+  obs={};ids={};power=[];extensions={};final=[]
+  for mark in marks:
+   if mark in (ISOLATION,PASS) or STAGE.fullmatch(mark):continue
+   if m:=ROW.fullmatch(mark):
+    t,role,identity,*raw=m.groups();k=(int(t),role);v=tuple(map(float,raw))
+    need(k not in obs and uuid.UUID(identity).int!=0 and ids.setdefault(role,identity)==identity and all(map(math.isfinite,v)),"ROW_IDENTITY")
+    obs[k]=v
+   elif m:=POWER.fullmatch(mark):
+    tick,identity,*raw=m.groups();v=tuple(map(float,raw));need(all(map(math.isfinite,v)),"POWER_NONFINITE")
+    power.append((int(tick),identity,*v))
+   elif m:=EXT.fullmatch(mark):
+    t,identity,w,val=m.groups();k=(int(t),identity,int(w));v=float(val)
+    need(k not in extensions and math.isfinite(v),"EXTENSION_INVALID");extensions[k]=v
+   elif m:=FINAL.fullmatch(mark):final.append(float(m[1]))
+   else:raise Refused("UNEXPECTED_OR_MALFORMED_MARKER")
+  need(set(obs)=={(t,r) for t in (40,60,140) for r in ("candidate","control")} and len(set(ids.values()))==2,"OBSERVATIONS_INCOMPLETE")
+  need([tick for tick,*_ in power]==list(range(60,141)),"POWER_WINDOW_TICKS_INVALID")
+  need(all(identity==ids["candidate"] and burn>0 and abs(abs(engine)-32)<=0.1005 and abs(driven)>0.0995 for tick,identity,burn,engine,driven in power),"POWER_WINDOW_VALUES_INVALID")
+  need(set(extensions)=={(t,identity,w) for t in (60,140) for identity in ids.values() for w in range(4)},"EXTENSIONS_INCOMPLETE")
+  def horizontal(a,b):return math.hypot(a[0]-b[0],a[2]-b[2])
+  for (t,r),v in obs.items():
+   x,y,z,d,burn,engine,driven=v
+   base=obs[(60 if t==140 else t,r)]
+   need(abs(horizontal(v,base)-d)<0.00004,"ENDPOINT_DISTANCE_INCONSISTENT")
+   if r=="control" or t==40:
+    need(burn==0 and abs(engine)<=0.1005 and abs(driven)<=0.1005,"CONTROL_NOT_IDLE")
+   else:need(burn>0 and abs(abs(engine)-32)<=0.1005 and abs(driven)>0.0995,"POWER_ENDPOINT_WRONG")
+  for r in ("candidate","control"):
+   initial=obs[40,r];power_start=obs[60,r];end=obs[140,r]
+   bound=0.20 if r=="control" else 0.50
+   need(max(abs(power_start[1]-initial[1]),abs(end[1]-initial[1]),abs(end[1]-power_start[1]))<=bound+0.00002,"VERTICAL_BOUND")
+   if r=="control":
+    need(max(horizontal(power_start,initial),horizontal(end,initial),horizontal(end,power_start))<=0.20002,"CONTROL_DRIFT")
+  target=horizontal(obs[140,"candidate"],obs[60,"candidate"])
+  need(len(final)==1 and math.isfinite(final[0]) and abs(target-final[0])<0.00004 and target>=0.99998,"POWERED_ENDPOINT")
+  print("TLC_GROUND289_REAL_RESULT=PASS count=2 rpm_samples=81 powered_window=60-140 players=0")
+  print(f"TLC_GROUND289_METRICS candidate_horizontal={target:.5f} control_horizontal={horizontal(obs[140,'control'],obs[60,'control']):.5f} extension_samples={len(extensions)} contact_proof=0")
+  for mark in marks:
+   if ROW.fullmatch(mark) or FINAL.fullmatch(mark):print(mark)
+ except Refused as e:
+  print(f"TLC_GROUND289_NOT_PROVEN reason={e} game_exit={rc}")
+  text="\n".join(lines)
+  categories=[name for name,needle in [
+   ("lane","exited finite lane"),("balance","both rigs must settle"),("clearance","sampled floor or clearance changed"),
+   ("Sable isolation","dimension must be fresh"),("below threshold","insufficient X/Z endpoint displacement"),
+   ("powered RPM","fuel did not produce both expected engine RPM"),("vertical","vertical motion exceeded"),
+   ("runtime exception","ReflectiveOperationException")] if needle in text]
+  print("TLC_GROUND289_CATEGORIES="+",".join(categories or ["unknown"]))
+  safe=[m for m in marks if any(p.fullmatch(m) for p in ALLOW)]
+  stages=[m for m in safe if STAGE.fullmatch(m)]
+  for m in stages[:7]+[m for m in safe if not STAGE.fullmatch(m)][-24:]:print("TLC_GROUND289_DIAGNOSTIC_ONLY "+m)
+  raise SystemExit(3)
+if __name__=="__main__":
+ if len(sys.argv)!=3:raise SystemExit(2)
+ main(Path(sys.argv[1]),int(sys.argv[2]))

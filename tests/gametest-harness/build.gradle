@@ -36,8 +36,20 @@ neoForge {
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
+            if (providers.gradleProperty('tlcGround289Probe').orNull == 'true') jvmArguments.addAll(['-Xms1G','-Xmx3G'])
         }
     }
+}
+
+def ground289Probe = providers.gradleProperty('tlcGround289Probe').orNull == 'true'
+if (ground289Probe) {
+    // Diagnostic source reviewed in #291; no copy or inclusion in default pack/harness.
+    def exclusive = ['tlcTireProbe','tlcTractionProbe','tlcMaterialObservationProbe','tlcFourPostPractice',
+        'tlcReconstructionProbe','tlcFundingCodecProbe','tlcFundingTransferProbe',
+        'tlcFundingStorageRuntimeProof','tlcFundingRecoveryRuntimeProof','tlcPoweredProbe','tlcWheelProbe']
+    if (exclusive.any { providers.gradleProperty(it).orNull == 'true' })
+        throw new GradleException('Ground289 GameTest cannot share a probe source set')
+    sourceSets.main.java.srcDir('../../lab/playable/candidates/ground289')
 }
 
 def tireProbe = providers.gradleProperty('tlcTireProbe').orNull == 'true'
@@ -83,6 +95,8 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     inputs.property('fundingTransferProbe', fundingTransferProbe)
     inputs.property('materialObservationProbe', materialObservationProbe)
     inputs.property('fourPostPractice', fourPostPractice)
+    inputs.property('ground289Probe', ground289Probe)
+    if (ground289Probe) inputs.file('../../lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt')
     outputs.dir(fixture)
     commandLine 'python3', 'generate_fixture.py', fixture.get().asFile
     if (tireProbe) args '--tire-probe'
@@ -90,6 +104,7 @@ def generateFixture = tasks.register('generateFixture', Exec) {
     if (reconstructionProbe || fundingTransferProbe) args '--reconstruction-probe'
     if (materialObservationProbe) args '--material-observation-probe'
     if (fourPostPractice) args '--four-post-practice'
+    if (ground289Probe) args '--ground289-probe'
 }
 tasks.named('processResources') {
     dependsOn(generateFixture)
