@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "ticket": 407,
-  "variant": "rotorcraft-44-elevated-levitite-forward-window",
+  "variant": "rotorcraft-44-elevated-levitite-prop-coast",
   "fixture_sha256": "2e499f18b3da6cb454c5a5b7d65badb7494b1ed592740165db48aef3edaa1bbf",
   "prior_geometry_fixture_sha256": "9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52",
   "geometry_blocks": 44,
@@ -33,13 +33,13 @@
     "early_rise_ceiling_blocks": 3,
     "lift_pulse_ticks": [
       62,
-      208,
+      216,
       2
     ],
     "pulse_off_above_blocks": 3,
     "pulse_on_below_blocks": 1,
     "pulse_ceiling_blocks": 4,
-    "all_off_tick": 210,
+    "all_off_tick": 218,
     "forward_window": {
       "start": 80,
       "sign_check_tick": 110,
@@ -48,13 +48,27 @@
       "minimum_projection": 0.5,
       "direction": "initial actual world forward x/z (nose); unchanged threshold"
     },
-    "first_turn_end": 170,
-    "opposite_turn_end": 210,
+    "first_turn_end": 174,
+    "opposite_turn_end": 218,
     "settle_window": [
-      250,
-      280,
+      266,
+      296,
       2
-    ]
+    ],
+    "native_coast": {
+      "kinetic_zero_checks": [
+        134,
+        178,
+        222
+      ],
+      "strict_horizontal_force_isolated_checks": [
+        172,
+        216
+      ],
+      "strict_all_stop_settle_start": 266,
+      "stop_thresholds_unchanged": true,
+      "exact_source": "Aeronautics 1.3.3 BasePropellerBlockEntity.updateRotationSpeed Mth.lerp(.15f,rotationSpeed,0) per tick when kinetic RPM0; stop thrust reflects this actual native interpolated state."
+    }
   },
   "claims": {
     "native_flight_verified": false,
@@ -74,7 +88,7 @@
     "active_world_projected_force_point_offset_max": 0.25,
     "active_local_offset_preserved": true
   },
-  "previous_runtime": "51429594505: t110 FORWARD, dy2.6207, baseline dxz .5176; native lift stable, both North scaled +14.81. Signed displacement since t80 unknown; extension requires measured positive interim progress.",
+  "previous_runtime": "51432188580: genuine signed forward phase 1.5087 at t160; stopped right actual kinetic RPM0 but raw .1221 and scaled .1831, matches 16*.85^30 and actual pressure1.5. No terminal flight pass.",
   "stock_pitch_hinge": {
     "axis": "z",
     "both_vertical_props": true,
