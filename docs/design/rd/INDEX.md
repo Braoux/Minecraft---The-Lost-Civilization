@@ -7,6 +7,7 @@
 | cargaison-choisie | Cargaison qui engage un choix de route | voyage | documentée | #123 | monde, voyage |
 | carte-revisable | La carte comme hypothèse révisable | exploration | documentée | #201 | monde, cartographie, cooperation, accessibilite |
 | chantier-suspendu | Chantier suspendu : reprendre sans deviner | infrastructure | documentée | #123 | monde, infrastructure, reprise |
+| contre-epreuve-choisie | La contre-épreuve choisie par les explorateurs | mystere | documentée | #398 | campagne, mystere, cooperation, experimentation |
 | corridor-inspectable | Infrastructure précalculée, visible avant dépôt | infrastructure | prototype-vérifié | #123 | monde, infrastructure |
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
 | haltes-utiles | Haltes qui changent la suite | voyage | documentée | #123 | monde, voyage |
