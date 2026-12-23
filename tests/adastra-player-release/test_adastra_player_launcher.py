@@ -122,4 +122,16 @@ class Tests(unittest.TestCase):
     else:
      with self.assertRaises(m.Refused):m.smoke_console(cid)
     send.assert_called_once_with(cid,commands)
+ @unittest.skipUnless(os.name=="posix","GNU shell collation test only")
+ def test_exact_stock_inventory_c_locale(self):
+  names=["entities/r.-1.-1.mca","entities/r.-1.0.mca","entities/r.0.-1.mca","entities/r.0.0.mca"]
+  script=m.stock_inventory_body(m.root_path("e"*32),names)
+  self.assertIn("LC_ALL=C sort",script)
+  # Reproduce the exact comparison with stdin in place of find on a world.
+  body=script.replace("cd "+m.root_path("e"*32)+"/"+m.WORLD+"\n","").replace("find . -type f -path '*/entities/*' -print","cat")
+  for rows,ok in ((names[::-1],True),(names[:-1],False),(names+["entities/r.1.1.mca"],False),(names+["DIM1/entities/r.0.0.mca"],False)):
+   raw="\n".join("./"+x for x in rows)+"\n"
+   p=subprocess.run(["/bin/bash","-c",body],input=raw,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env={**os.environ,"LC_ALL":"C.UTF-8"},timeout=5)
+   self.assertEqual(p.returncode==0,ok)
+  with self.assertRaises(m.Refused):m.stock_inventory_body(m.root_path("e"*32),names[:-1])
 if __name__=="__main__":unittest.main()
