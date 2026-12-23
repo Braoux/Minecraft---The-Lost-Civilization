@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.5",
+  "revision": "0.1.6",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -115,6 +115,11 @@
           "level": "server-no-player",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51300414805",
           "summary": "Échec avant assemblage : ABI et staging exacts, GameTest arrêté à PRECONTAINER. Aucun résultat de traction ; diagnostic #303 compilé, critères préservés."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51306636498",
+          "summary": "Accesseur serveur et assemblage paire réussis ; moteur et moyeu 32 RPM au tick140, pneus conservés, mais déplacement horizontal 0, seuil non atteint. Aucune conduite ni traction positive."
         }
       ],
       "fixture": {
@@ -202,6 +207,11 @@
           "level": "server-no-player",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305891026",
           "summary": "Station exacte installée (204 blocs, 3 panneaux), wagon stable 21 échantillons, levier/signal/rail actifs. Trajet refusé à phase 2, dernier déplacement 0 ; ticking et géométrie à isoler, aucun reset ou joueur prouvé."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51307288555",
+          "summary": "Station exacte positive : 204 blocs/3 panneaux, vrais ticks entité, levier, trajet 18,521 blocs, arrêt et reset administratif même UUID, refus corps étranger, sauvegarde propre. Hub, clic joueur, retour et froid non testés (#318)."
         }
       ],
       "fixture": {
@@ -365,6 +375,11 @@
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51305869260",
           "summary": "Préflight inerte Java 21 en jail réussi avec cinq ZIPs inertes ; aucun mod ni Minecraft exécuté. Ce n'est pas un démarrage spatial."
+        },
+        {
+          "level": "server-no-player",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51307118557",
+          "summary": "Cinq artefacts exacts, 3 déclarations addon statiques, toutes gardes jusqu’à dedicated_exec, refus sans preuve de démarrage réel/registre chargé. Aucun vol ni client."
         }
       ],
       "fixture": null,
