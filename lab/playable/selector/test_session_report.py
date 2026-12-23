@@ -24,6 +24,23 @@ class Tests(unittest.TestCase):
    f=R.Filter(profile,"start");f.feed(f"Labo {label} local prêt pour essai joueur : 127.0.0.1:{R.PORTS[profile]}. Aucun test joueur n'est encore revendiqué.\n".encode("cp1252"))
    self.assertEqual(f.markers,["launcher_ready_message"])
    g=R.Filter(profile,"stop");g.feed(f"Labo {label} arrêté. Volume conservé.\n".encode());self.assertEqual(g.markers,["launcher_stop_message"])
+ def test_space_exact_messages_and_refusal_scope(self):
+  f=R.Filter("adastra-stock","start")
+  actual="Labo spatial local prêt pour essai joueur : 127.0.0.1:25582. Aucun test joueur n'est encore revendiqué."
+  f.feed((actual.replace("25582","25581")+"\n"+"private prefix "+actual+"\n").encode())
+  f.feed("Labo spatial arrêté. Volume conservé.\n".encode())
+  self.assertEqual(f.markers,[])
+  f.feed((actual+"\r\n").encode())
+  self.assertEqual(f.markers,["launcher_ready_message"])
+  g=R.Filter("adastra-stock","stop")
+  g.feed((actual+"\nLancement spatial non confirmé, étape closed_stop_fifo. Volume conservé.\n").encode())
+  g.feed("Lancement spatial non confirmé, étape stock_readback_typed_witness. Volume conservé.\n".encode())
+  g.feed("Lancement spatial non confirmé, étape /private/file. Volume conservé.\n".encode())
+  self.assertEqual(g.markers,["refused_closed_stop_fifo","refused_unknown"])
+  old=R.Filter("ground","stop")
+  old.feed("Lancement sol non confirmé, étape closed_stop_fifo. Volume conservé.\n".encode())
+  self.assertEqual(old.markers,["refused_unknown"])
+  self.assertNotIn("private",json.dumps(g.markers))
  def test_incidental_internal_stop_not_session_stop(self):
   f=R.Filter("create","start");f.feed(b"PLAYLAB_STOP_PASS\nPLAYLAB_CONFIG_PASS\nPLAYLAB_READY_PASS mode=player\nPLAYLAB_ACCESS_PASS mode=player\n")
   self.assertEqual(f.markers,["config_pass","player_ready","player_access"])
