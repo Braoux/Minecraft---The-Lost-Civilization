@@ -15,8 +15,8 @@ PROFILE=P/'ad-astra-stock-profile.json'
 FIXTURE=P/'ad-astra-stock-station.json'
 SOURCES=[B/'AdAstraStockEntry.java',B/'AdAstraStockStation.java']
 META=B/'neoforge.mods.toml'
-PINS={SOURCES[0]:'d3e4a09956fdff2676ec0c8c5c5f5a23c2d0a864659fbae2f4c5a19f3b83b7b3',
-      SOURCES[1]:'66aee06698f4153335850fe5a835aef819cde291c2bf5944187fa0f6263f4502',
+PINS={SOURCES[0]:'8ba5c287190a03946dffaf8762e7288c59b164c6ad8cc705296f2415c4c176cc',
+      SOURCES[1]:'5312dd5dd5efc92fc4df3e9fb005561104705e9ebc95bb53c0eeccd31fb83740',
       META:'26c66903faa23a5288c76087e3d11d1d8db131b2cf7844ccd95b0a2c8aaceda9',
       PROFILE:'38f4e7ab22c3d62c733a8507a5bb154e668dd5e6b387ea595cf3ec0d6c626980',
       FIXTURE:'79bef46ca4ddae069952766ee030e405a0d472441eb8f1392d57dc23c3a6b01d'}
