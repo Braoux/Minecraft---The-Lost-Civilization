@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dedicated TLC Playlab control; never target another Compose project/world."""
-import argparse, json, os, re, secrets, stat, subprocess, sys, time
+import argparse, ast, gzip, io, json, os, re, secrets, stat, subprocess, sys, time
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -8,6 +8,9 @@ ROOT=HERE.parent.parent
 ENVFILE=HERE/'.env'
 PROJECT='tlc-playlab-284'
 PORT=25576
+STAGE='guard'
+HUB_LAYOUT_COUNT=9
+STATION_LAYOUT_COUNT=27
 SERVER_IMAGE='docker.io/itzg/minecraft-server:2026.12.0-java21@sha256:b3f2444c7103216e6786d4bc4803881263e56a6820e2177db903fd2d7425a456'
 class Refused(RuntimeError):pass
 def need(v,msg):
@@ -163,6 +166,122 @@ def install():
   if installed():return
   time.sleep(1)
  raise Refused('Installation non attestée; inspecter les logs et conserver le monde. Aucun effacement automatique.')
+def read_score(key):
+ # Only fixed fake-player keys from this synthetic objective.
+ need(re.fullmatch(r'[a-z_]{1,24}',key),'Témoin invalide.')
+ output=rcon(f'scoreboard players get #{key} tlc_lab')
+ m=re.search(r'#'+key+r' has (-?\d+) \[tlc_lab\]',output)
+ need(m is not None,'Témoin serveur non lisible.')
+ return int(m.group(1))
+
+def decode_spawn(raw):
+ # Bounded parser for official level.dat NBT; expose only three spawn integers.
+ need(len(raw)<=1<<20,'Taille level.dat inattendue.')
+ with gzip.GzipFile(fileobj=io.BytesIO(raw)) as z:data=z.read((8<<20)+1)
+ need(len(data)<=8<<20,'NBT trop volumineux.')
+ f=io.BytesIO(data);out={};budget=200000
+ def take(n):
+  need(0<=n<=8<<20,'Longueur NBT invalide.')
+  b=f.read(n);need(len(b)==n,'NBT tronqué.');return b
+ def integer(n,signed=False):return int.from_bytes(take(n),'big',signed=signed)
+ def text():return take(integer(2))
+ def skip(t,depth,root=False,capture=False):
+  nonlocal budget
+  budget-=1;need(depth<=64 and budget>=0,'Limite NBT.')
+  if t in (1,2,3,4,5,6):take({1:1,2:2,3:4,4:8,5:4,6:8}[t])
+  elif t in (7,11,12):
+   n=integer(4,True);need(n>=0,'Tableau NBT invalide.');take(n*{7:1,11:4,12:8}[t])
+  elif t==8:text()
+  elif t==9:
+   subtype=integer(1);n=integer(4,True)
+   need(0<=n<=200000 and (subtype in range(1,13) or subtype==0 and n==0),'Liste NBT invalide.')
+   for _ in range(n):skip(subtype,depth+1)
+  elif t==10:
+   while True:
+    subtype=integer(1)
+    if subtype==0:break
+    name=text()
+    if root and name==b'Data':
+     need(subtype==10 and not out,'Compound Data invalide.');skip(subtype,depth+1,capture=True)
+    elif capture and name in (b'SpawnX',b'SpawnY',b'SpawnZ'):
+     need(subtype==3 and name not in out,'Champ spawn invalide.');out[name]=integer(4,True)
+    else:skip(subtype,depth+1)
+  else:raise Refused('Type NBT invalide.')
+ need(integer(1)==10,'Racine NBT invalide.');text();skip(10,0,root=True)
+ need(f.read(1)==b'' and set(out)=={b'SpawnX',b'SpawnY',b'SpawnZ'},'Spawn non attesté.')
+ return tuple(out[k] for k in (b'SpawnX',b'SpawnY',b'SpawnZ'))
+
+def saved_spawn():
+ # save-all flush runs only on the dedicated lab during playerless smoke.
+ need('Saved the game' in rcon('save-all flush'),'Sauvegarde du spawn non attestée.')
+ env={k:v for k,v in os.environ.items() if k not in ('PLAYLAB_WHITELIST','PLAYLAB_RCON_PASSWORD','COMPOSE_PROJECT_NAME','COMPOSE_FILE','COMPOSE_PROFILES','COMPOSE_ENV_FILES')}
+ q=subprocess.run(['docker','compose','-p',PROJECT,'--project-directory',str(HERE),
+   '-f',str(HERE/('compose.player.yaml' if MODE=='player' else 'compose.yaml')),'--env-file',str(ENVFILE),
+   'exec','-T','minecraft','head','-c','1048577','/data/tlc-playlab-284-v1/level.dat'],
+   cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,env=env)
+ need(q.returncode==0,'Lecture du spawn non attestée.')
+ return decode_spawn(q.stdout)
+
+def sign_lines(pos):
+ output=rcon('execute in minecraft:overworld run data get block '+pos+' front_text.messages')
+ need(len(output)<=2048 and 'contains the following block data: ' in output,'Panneau non lisible.')
+ value=ast.literal_eval(output.split('contains the following block data: ',1)[1])
+ need(isinstance(value,list) and len(value)==4 and all(isinstance(s,str) for s in value),'Texte panneau non attesté.')
+ lines=[]
+ for s in value:
+  d=json.loads(s)
+  need(isinstance(d,str) or isinstance(d,dict) and set(d)=={'text'} and isinstance(d['text'],str),'Composant panneau inattendu.')
+  lines.append(d if isinstance(d,str) else d['text'])
+ return lines
+
+def verify_layout():
+ global STAGE
+ STAGE='hub_layout';zero_players()
+ rcon('execute in minecraft:overworld run function tlc_playlab:smoke_layout')
+ need(read_score('hub_layout')==HUB_LAYOUT_COUNT,'Géométrie hub non attestée.')
+ need(saved_spawn()==(0,71,0),'Spawn réel divergent.')
+ need(re.search(r'\bspawnRadius\b.*\b0\b',rcon('gamerule spawnRadius')),'Rayon spawn divergent.')
+ signs={
+  '5 71 -1':['ATELIER CREATE','Transmission','Marche sur or','pour entrer'],
+  '0 71 -3':['TLC LAB v1','Sans campagne','Stations prêtes','selon catalogue'],
+  '96 71 5':['TRANSMISSION','Observe la roue','Actionne le','levier deux fois'],
+  '104 71 4':['Roue en amont','Toujours active','Sortie stop puis','redémarre'],
+  '94 71 7':['HUB','Marche sur or','pour revenir',''],
+  '110 71 7':['RESET ATELIER','Marche sur rouge','Remet en état','cette station'],
+ }
+ need(all(sign_lines(pos)==signs[pos] for pos in ('5 71 -1','0 71 -3')),'Texte panneau hub divergent.')
+ print('PLAYLAB_HUB_LAYOUT_PASS spawn=1 hub_pad=1 hub_signs=2',flush=True)
+ STAGE='station_layout'
+ need(read_score('station_layout')==STATION_LAYOUT_COUNT,'Géométrie station non attestée.')
+ need(all(sign_lines(pos)==signs[pos] for pos in ('96 71 5','104 71 4','94 71 7','110 71 7')),'Texte panneau station divergent.')
+ print('PLAYLAB_STATION_LAYOUT_PASS layout_checks='+str(STATION_LAYOUT_COUNT)+' return_pad=1 reset_pad=1 signs=4',flush=True)
+
+def assert_block(pos,state):
+ rcon('scoreboard players set #block_probe tlc_lab 0')
+ rcon('execute in minecraft:overworld if block '+pos+' '+state+' run scoreboard players set #block_probe tlc_lab 1')
+ need(read_score('block_probe')==1,'Bloc témoin divergent.')
+
+def reset_footprint():
+ global STAGE
+ STAGE='reset_footprint'
+ # Independent hub sentinel must survive, independent station sentinel must vanish.
+ zero_players()
+ hub='-4 70 0';station='98 70 7'
+ assert_block(hub,'minecraft:smooth_stone');assert_block(station,'minecraft:smooth_stone')
+ try:
+  rcon('execute in minecraft:overworld run setblock '+hub+' minecraft:lapis_block')
+  rcon('execute in minecraft:overworld run setblock '+station+' minecraft:obsidian')
+  assert_block(hub,'minecraft:lapis_block');assert_block(station,'minecraft:obsidian')
+  reset()
+  assert_block(hub,'minecraft:lapis_block');assert_block(station,'minecraft:smooth_stone')
+ finally:
+  zero_players()
+  rcon('execute in minecraft:overworld run setblock '+hub+' minecraft:smooth_stone')
+  reset()
+ assert_block(hub,'minecraft:smooth_stone');assert_block(station,'minecraft:smooth_stone')
+ verify_layout()
+ print('PLAYLAB_RESET_FOOTPRINT_PASS hub_sentinel_preserved=1 station_sentinel_restored=1 pad_travel_tested=0',flush=True)
+
 def measure():
  rcon('execute in minecraft:overworld run function tlc_playlab:smoke')
  res={}
@@ -187,20 +306,21 @@ def witness(want_on):
 def reset():
  rcon('execute in minecraft:overworld run function tlc_playlab:reset_station')
 def smoke():
- zero_players()
+ global STAGE
+ STAGE='initial_reset';zero_players()
  # Restore known baseline before and after the synthetic redstone stimulus.
- reset()
+ reset();verify_layout();reset_footprint()
  try:
-  witness(True)
+  STAGE='transmission_active';witness(True)
   zero_players()
   rcon('execute in minecraft:overworld run setblock 102 73 1 minecraft:lever[face=floor,facing=north,powered=true]')
-  witness(False)
+  STAGE='transmission_stop';witness(False)
   zero_players()
   rcon('execute in minecraft:overworld run setblock 102 73 1 minecraft:lever[face=floor,facing=north,powered=false]')
-  witness(True)
+  STAGE='transmission_resume';witness(True)
  finally:
   zero_players();reset()
- witness(True)
+ STAGE='transmission_reset';witness(True)
  print('PASS serveur : roue, transmission, arrêt/reprise par signal, puis reset. Aucun joueur testé.')
 def stop_checked():
  result=compose(['stop'],timeout=120,ok=False)
@@ -215,7 +335,7 @@ def guarded_existing_stop():
   stop_checked()
 
 def main():
- global MODE
+ global MODE,STAGE
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('action',choices=['start','smoke','reset','stop','status'])
  p.add_argument('--whitelist',help='Premier lancement seulement : 1 à 4 pseudos séparés par des virgules.')
@@ -226,41 +346,50 @@ def main():
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
       and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
- local_docker();data=configure(args.whitelist,args.ci)
+ STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
   # Reference-only deterministic archive. Neither alpha nor experimental mods.
-  cmd([sys.executable,str(ROOT/'pack/build.py'),'--out',str(ROOT/'dist')],timeout=30)
-  MODE='smoke';validate(data)
+  STAGE='pack_build';cmd([sys.executable,str(ROOT/'pack/build.py'),'--out',str(ROOT/'dist')],timeout=30)
+  STAGE='compose_config';MODE='smoke';validate(data)
   if args.action=='start':
    MODE='player';validate(data);MODE='smoke'
-  guarded_existing_stop()
+  print('PLAYLAB_CONFIG_PASS',flush=True)
+  STAGE='existing_stop';guarded_existing_stop()
   # After this point, any failure must stop the exact project, preserving its volume.
   finished=False
   try:
    print('Qualification du laboratoire sans port ni joueur.',flush=True)
-   compose(['up','-d','--force-recreate'],timeout=600)
-   wait_ready();runtime_access(data);zero_players();core_runtime_pins();install();print('PLAYLAB_INSTALL_PASS',flush=True);smoke();zero_players();runtime_access(data)
-   stop_checked()
+   STAGE='smoke_up';compose(['up','-d','--force-recreate'],timeout=600);print('PLAYLAB_UP_PASS mode=smoke',flush=True)
+   STAGE='smoke_ready';wait_ready();print('PLAYLAB_READY_PASS mode=smoke',flush=True)
+   STAGE='smoke_access';runtime_access(data);zero_players();print('PLAYLAB_ACCESS_PASS mode=smoke',flush=True)
+   STAGE='core_pin';core_runtime_pins()
+   STAGE='install';install();print('PLAYLAB_INSTALL_PASS',flush=True)
+   smoke();STAGE='final_access';zero_players();runtime_access(data)
+   STAGE='smoke_stop';stop_checked()
    if args.action=='smoke':
     print('PLAYLAB_SMOKE_COMPLETE stopped=1 player_mode=0',flush=True);finished=True;return
    MODE='player'
    # Only reached after a verified success and confirmed stopped smoke instance.
-   compose(['up','-d','--force-recreate'],timeout=600)
-   wait_ready();need(installed(),'Installation perdue au changement de mode.');runtime_access(data);core_runtime_pins()
+   STAGE='player_up';compose(['up','-d','--force-recreate'],timeout=600);print('PLAYLAB_UP_PASS mode=player',flush=True)
+   STAGE='player_ready';wait_ready();need(installed(),'Installation perdue au changement de mode.');print('PLAYLAB_READY_PASS mode=player',flush=True)
+   STAGE='player_access';runtime_access(data);print('PLAYLAB_ACCESS_PASS mode=player',flush=True)
+   STAGE='player_core_pin';core_runtime_pins()
    print('Préqualification serveur OK. Client Prism : dist/tlc-lab-core.mrpack, Java 21; serveur 127.0.0.1:25576.')
    finished=True
   finally:
    if not finished:
-    stop_checked()
+    try:stop_checked()
+    except Exception:
+     STAGE='cleanup_stop';raise
  elif args.action=='reset':
-  MODE='player';validate(data);need(installed(),'Laboratoire non installé.');reset();print('Reset station demandé, autres mondes intacts.')
+  STAGE='player_reset';MODE='player';validate(data);need(installed(),'Laboratoire non installé.');reset();print('Reset station demandé, autres mondes intacts.')
  elif args.action=='stop':
-  MODE='smoke';validate(data);stop_checked();print('Laboratoire arrêté, volume conservé.')
+  STAGE='stop';MODE='smoke';validate(data);stop_checked();print('Laboratoire arrêté, volume conservé.')
  else:
-  MODE='smoke';validate(data)
+  STAGE='status';MODE='smoke';validate(data)
   print('Serveur de laboratoire joignable.' if 'players online' in rcon('list',False) else 'Serveur de laboratoire non prêt.')
 if __name__=='__main__':
  try:main()
- except (Refused,subprocess.TimeoutExpired,subprocess.SubprocessError,OSError,ValueError,KeyError):
-  print('REFUS / ÉCHEC du contrôle laboratoire. Aucun résultat humain revendiqué. Voir les logs locaux et vérifier l’arrêt.',file=sys.stderr)
+ except Exception:
+  print('PLAYLAB_REFUSED stage='+STAGE,file=sys.stderr,flush=True)
   raise SystemExit(2)
