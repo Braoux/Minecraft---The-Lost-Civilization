@@ -8,6 +8,10 @@ BLOCKS = {AIR, *(f"minecraft:{name}" for name in (
     "stone", "stone_bricks", "chiseled_stone_bricks", "polished_andesite",
     "waxed_weathered_cut_copper", "smooth_stone_slab[type=bottom,waterlogged=false]",
 ))}
+V2_EXTRA = {f"minecraft:{name}" for name in (
+    "smooth_sandstone", "cut_sandstone", "chiseled_sandstone", "sandstone",
+    "smooth_sandstone_slab[type=bottom,waterlogged=false]",
+)}
 GUARD_BLOCKS = BLOCKS | {"minecraft:sand", "minecraft:sandstone"}
 
 
@@ -27,13 +31,13 @@ def pos(value):
     return x, y, z
 
 
-def entries(raw, maximum, may_be_air):
+def entries(raw, maximum, may_be_air, extras=frozenset()):
     need(type(raw) is list and 1 <= len(raw) <= maximum, "list-bound")
     result = {}
     for entry in raw:
         need(shape(entry, {"pos", "state"}), "entry-schema")
         location, state = pos(entry["pos"]), entry["state"]
-        need(isinstance(state, str) and state in (GUARD_BLOCKS if may_be_air else BLOCKS - {AIR}), "block-state")
+        need(isinstance(state, str) and state in ((GUARD_BLOCKS if may_be_air else BLOCKS - {AIR}) | extras), "block-state")
         need(location not in result, "duplicate-position")
         result[location] = state
     return result
@@ -41,17 +45,20 @@ def entries(raw, maximum, may_be_air):
 
 def generate(plan):
     need(shape(plan, {"schema", "namespace", "anchor", "guards", "writes", "footprint"})
-         and type(plan["schema"]) is int and plan["schema"] == 1, "plan-schema")
+         and type(plan["schema"]) is int and plan["schema"] in (1, 2), "plan-schema")
+    schema = plan["schema"]
     ns = plan["namespace"]
     need(isinstance(ns, str) and re.fullmatch(r"tlc_[a-z0-9_]{1,24}", ns), "namespace")
     anchor = pos(plan["anchor"])
-    guards = entries(plan["guards"], 128, True)
-    writes = entries(plan["writes"], 16, False)
+    extras = V2_EXTRA if schema == 2 else frozenset()
+    guards = entries(plan["guards"], 256 if schema == 2 else 128, True, extras)
+    writes = entries(plan["writes"], 32 if schema == 2 else 16, False, extras)
     need(all(guards.get(point) == AIR for point in writes), "write-not-air-guarded")
     need(shape(plan["footprint"], {"min", "max"}), "footprint")
     low, high = (pos(plan["footprint"][key]) for key in ("min", "max"))
     dimensions = tuple(upper - lower for lower, upper in zip(low, high))
-    need(all(0 <= axis <= 2 for axis in dimensions), "footprint-bound")
+    limits = (4, 3, 4) if schema == 2 else (2, 2, 2)
+    need(all(0 <= axis <= limit for axis, limit in zip(dimensions, limits)), "footprint-bound")
     need(all(all(a <= p <= b for a, p, b in zip(low, point, high)) for point in writes), "write-outside-footprint")
     footprint_cells = ((x, y, z) for x in range(low[0], high[0] + 1)
                        for y in range(low[1], high[1] + 1)
@@ -60,9 +67,9 @@ def generate(plan):
     chunk = lambda point: (point[0] // 16, point[2] // 16)
     need(all(chunk(point) == chunk(anchor) for point in [*guards, low, high]), "cross-chunk")
 
-    canonical = [1, ns, anchor, sorted(guards.items()), sorted(writes.items()), low, high]
+    canonical = [schema, ns, anchor, sorted(guards.items()), sorted(writes.items()), low, high]
     plan_id = hashlib.sha256(json.dumps(canonical, separators=(",", ":"), ensure_ascii=True).encode()).hexdigest()
-    identity = f'schema:1,plan:"{plan_id}"'
+    identity = f'schema:{schema},plan:"{plan_id}"'
     state = f"{ns}:state"
     target = lambda name: f"{ns}:{name}"
     coords = lambda point: " ".join(map(str, point))

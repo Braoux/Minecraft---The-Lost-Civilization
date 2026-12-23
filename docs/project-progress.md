@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 2026-12-23 — Structure additive bornée et interopérabilité de la restauration
+
+- #375 clos : PR #378 fusionnée `ee55260…`, [CI 51359459330](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51359459330) verte Linux/Windows ; huit tests synthétiques, preuve privée de cinq propriétés égales. Fermeture précondition, origine/promotion non prouvées.
+- #377 : schéma 2 du générateur de pose différée, limites explicites et états inertes bornés, six sorties schéma 1 identiques octet pour octet, huit tests et revue indépendante GO. Un lot privé A seul compilé depuis données d'auteur et emprise exactes ; test natif sur clone en préparation. Le second lieu reste HOLD éditorial, ne pas inventer un choix de trajet. Aucun accès joueur ou changement du pack distribué.
+- #376 : préparation du pipeline de restauration sur copie et comparaison indépendante des contenus opaques ; première version testée sur fixtures puis révisée pour rapprocher une référence NBT initiale indépendante. Aucune opération sur le vrai monde joueur.
+
 ## 2026-12-23 — Reçu de sauvegarde candidat et cohérence indépendante
 
 - #372 clos au périmètre candidat : module générique #374 fusionné, [CI Linux/Windows](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51357928365) verte après correction du checkout LF ; adaptateur hôte privé inactif 14 tests Linux/mocks et revue indépendante GO. Vraies opérations Windows/Docker, distribution et qualification joueur distinctes. #376 prépare la chaîne de restauration sur copie.
