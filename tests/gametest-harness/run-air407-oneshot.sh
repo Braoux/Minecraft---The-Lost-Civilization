@@ -7,9 +7,9 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_AIR407_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_AIR407_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-elevated-levitite-once-20261223 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-forward-window-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
-[[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-elevated-levitite-once.yml)" ]]
+[[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-forward-window-once.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/air407 pack/core.index.json) ]]
 scratch=$(mktemp -d "$RUNNER_TEMP/tlc-air407.XXXXXXXX")
 [[ $(realpath "$scratch") == "$scratch" ]]
@@ -43,11 +43,11 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-ffa3a4136dce232cc0ced1c0512d3063a8e0eb0523bad9bd5b95851dd9325ef7  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
+f6a85f64baf863599a3804e4a2d7ba1ca5fb33f9e71045b7a7d088ac6c9a6ade  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
 60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
-83ad6e00106748feb393bf9aa2cac8511f54c03d192f5a41b531281cee658542  tests/gametest-harness/parse_air407_result.py
-e92a2024ee39dc18cc70bac7f9ba488991ae1b3623a23eed8c6038f24bcf999e  tests/gametest-harness/test_air407_result.py
-74717312144ef9b7186b3cb6a95cdd06155e15e311a7f4d01cc2b2fff8388db2  tests/gametest-harness/run_air407_owned.py
+23132d485d692dc1c6d6012c9c2e75e7033d9951cfd5ac1910d9ffb767d7714e  tests/gametest-harness/parse_air407_result.py
+c927236dc0e23142840717f7eae458b2ac2590794413e95ee755dc21e4d763a9  tests/gametest-harness/test_air407_result.py
+aec0203877009c36118636326865c1fe21a8f15812fba2a704257305969856e1  tests/gametest-harness/run_air407_owned.py
 b93dca03f04f6ad63b18eae4acb01f3b320e0350ea892dbed0cc18472c0e16f2  tests/gametest-harness/test_air407_owned.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
@@ -59,7 +59,7 @@ b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest
 cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
 98da5294b700944d70489cd307cd91a306f42d4275c87e9de4211e7ae9418598  lab/playable/candidates/air407/air407_reference_pad.nbt.base64
 2e499f18b3da6cb454c5a5b7d65badb7494b1ed592740165db48aef3edaa1bbf  lab/playable/candidates/air407/air407-balanced-fixture.json
-ba87c87adbe7ea5a8cc6526899e73d9b5aed47312693d9f7aca304a4d86fefc8  lab/playable/candidates/air407/air407-balanced-profile.json
+7dbb23e959bd4e26c56d0591aa74f205cc0b16835a549f2075c9e1aab0dcbd6f  lab/playable/candidates/air407/air407-balanced-profile.json
 83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
 PINS
  test "$(find . -type f | wc -l)" = 18
