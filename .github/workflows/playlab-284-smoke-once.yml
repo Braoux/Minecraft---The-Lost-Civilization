@@ -1,0 +1,117 @@
+name: Playlab 284 native smoke (one reviewed source)
+on:
+  push:
+    branches: [ci/284-playlab-smoke-once]
+    paths: ['.github/workflows/playlab-284-smoke-once.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: 0293db757f46b92a671760978d590518b0dee402
+      WRAPPER: .github/workflows/playlab-284-smoke-once.yml
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          e=os.environ
+          keys={'GITHUB_ACTIONS':'true','GITHUB_EVENT_NAME':'push','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+                'GITHUB_REPOSITORY_OWNER':'Braoux','GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux',
+                'GITHUB_REF':'refs/heads/ci/284-playlab-smoke-once','GITHUB_RUN_ATTEMPT':'1','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux'}
+          def need(v):
+              if not v: sys.exit('REFUSED: execution not armed')
+          need(all(e.get(k)==v for k,v in keys.items()) and re.fullmatch('[a-f0-9]{40}',e['PIN']))
+          with open(e['GITHUB_EVENT_PATH'],'rb') as f:raw=f.read(1048577)
+          need(len(raw)<=1048576)
+          p=json.loads(raw)
+          need(p.get('ref')==e['GITHUB_REF'] and p.get('before')==e['PIN'] and p.get('after')==e['GITHUB_SHA']
+               and p.get('repository',{}).get('full_name')==e['GITHUB_REPOSITORY']
+               and p.get('sender',{}).get('login')=='Braoux'
+               and all(p.get(k) is False for k in ('forced','created','deleted')))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Qualify disposable playlab without a port or user
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$PIN"
+          test "$(git diff --name-status "$PIN" HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          tmp=$(realpath "$RUNNER_TEMP")
+          workspace=$(mktemp -d "$tmp/tlc-playlab-284.XXXXXXXX")
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if test -f "$workspace/src/lab/playable/.env"; then
+              docker compose -p tlc-playlab-284 -f "$workspace/src/lab/playable/compose.yaml" --env-file "$workspace/src/lab/playable/.env" stop >/dev/null 2>&1 || rc=2
+            fi
+            case "$workspace" in "$tmp"/tlc-playlab-284.*) rm -rf --one-file-system -- "$workspace" || rc=2;; *) rc=2;; esac
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          archive="$workspace/source.tar"
+          git archive --format=tar "$PIN" \
+            lab/playable/compose.player.yaml \
+            lab/playable/compose.yaml \
+            lab/playable/datapack/data/minecraft/tags/function/tick.json \
+            lab/playable/datapack/data/tlc_playlab/function/build_hub.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/enter_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/private/finish_install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/private/install.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/reset_station.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/return_hub.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/smoke_layout.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction \
+            lab/playable/datapack/data/tlc_playlab/function/tick.mcfunction \
+            lab/playable/datapack/pack.mcmeta \
+            lab/playable/empty-whitelist.json \
+            lab/playable/lab.py \
+            pack/build.py \
+            pack/core.index.json >"$archive"
+          mkdir "$workspace/src"
+          tar --extract --file "$archive" --directory "$workspace/src" --no-same-owner
+          (
+            cd "$workspace/src"
+            sha256sum -c <<'CHECKSUMS'
+          3cceee0959ce6b4023d48f7d8bcc0cbe95a11f374aa70cb8333f969fcd480346  lab/playable/compose.player.yaml
+          f8b893cd38ba22a9d6105833f57cbd1d3479732e621b72a9bfdae5edbb25568d  lab/playable/compose.yaml
+          46e2c370df7db1daa2a071b4138b3e4ad4aba7e26e7777bd760f7a2b8877c2bf  lab/playable/datapack/data/minecraft/tags/function/tick.json
+          f914783ab9962aedf5e806ec13857215b4f49b96eb1ce8d7b804e1decc2b8991  lab/playable/datapack/data/tlc_playlab/function/build_hub.mcfunction
+          edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960  lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction
+          9ec7ade406889c9e44da937ac1eea4392347c23b41fac138dd28374a62cfc6d9  lab/playable/datapack/data/tlc_playlab/function/enter_station.mcfunction
+          6948da6c7b6b557dfafc7637bd5f2934b36f5d010e23c6521022a19816727710  lab/playable/datapack/data/tlc_playlab/function/install.mcfunction
+          ba5aa0cae18fe9e07247e9edf5cc0ea0502898525cd9ea001bb3eeb441c1f472  lab/playable/datapack/data/tlc_playlab/function/private/finish_install.mcfunction
+          50f2f6a0a4a1018ff6eb64c42f06f8ed3738c763f073b53ee97df8b0e085cade  lab/playable/datapack/data/tlc_playlab/function/private/install.mcfunction
+          c4808ee417e86ecb4a5ac7e4e5eaf62edc57630a1c18af456751d812211b58fd  lab/playable/datapack/data/tlc_playlab/function/reset_station.mcfunction
+          0ffd753f4a6f9599107266ec64579c36b4967c984b77190e8fbc50ed83e18af4  lab/playable/datapack/data/tlc_playlab/function/return_hub.mcfunction
+          3080b29be94d32169979d281142c4ee1d464c29668362c5a9867d0287a5eaf9e  lab/playable/datapack/data/tlc_playlab/function/smoke_layout.mcfunction
+          dafc2950263547ec04ba8569dcf3779a5d8f0e09e84930a19baed1224483c532  lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction
+          bd50c12b1a12e27197841f2a57e32808586ba2acbf1b7602f69fe1b044d98ba5  lab/playable/datapack/data/tlc_playlab/function/tick.mcfunction
+          51f9578635af0c826549d6f5cf07af249c02e75721562006ba2ffd2d31b19f94  lab/playable/datapack/pack.mcmeta
+          37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570  lab/playable/empty-whitelist.json
+          1e4a1e3ddd62784840507ac1ec5de5c0eabe09528d0002b95670c618a1ced0a8  lab/playable/lab.py
+          05b06450722f552d2198f1810dc10f368e76b3c93d37182c7f1ce9b72c5ca05c  pack/build.py
+          83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
+          CHECKSUMS
+            test "$(find . -type f | wc -l)" -eq 19
+          )
+          # Refuse any pre-existing lab on the hosted VM, never remove it.
+          if docker volume inspect tlc-playlab-284_playlab-data >/dev/null 2>&1; then
+            echo PLAYLAB_REFUSED_PREEXISTING_VOLUME
+            exit 2
+          fi
+          python3 -B "$workspace/src/lab/playable/lab.py" smoke --ci
