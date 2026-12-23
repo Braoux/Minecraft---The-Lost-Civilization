@@ -17,8 +17,8 @@ class Tests(unittest.TestCase):
  def tearDown(self):self.tmp.cleanup()
  def test_catalog(self):
   profiles=m.catalog()
-  self.assertEqual({p["port"] for p in profiles},{25576,25577,25578,25579,25580,25581})
-  self.assertEqual(sum(p["files"] is not None for p in profiles),6)
+  self.assertEqual({p["port"] for p in profiles},{25576,25577,25578,25579,25580,25581,25584})
+  self.assertEqual(sum(p["files"] is not None for p in profiles),7)
   ground=next(p for p in profiles if p["id"]=="ground")
   self.assertEqual((ground["launcher"],ground["mrpack"],ground["port"]),("ground-launch.py","tlc-lab-core.mrpack",25579))
   self.assertEqual(len(ground["files"]),12)
@@ -31,6 +31,12 @@ class Tests(unittest.TestCase):
   self.assertEqual(train["archive"]["sha256"],"6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e")
   self.assertEqual(train["files"]["train-launch.py"]["sha256"],"72c3860c35436506e17b6a24144e338c1fa7cc0b028c6a690e52c27ce47370cc")
   self.assertEqual(train["files"]["tlc-lab-core.mrpack"],ground["files"]["tlc-lab-core.mrpack"])
+  crew=next(p for p in profiles if p["id"]=="crew120")
+  self.assertEqual((crew["launcher"],crew["mrpack"],crew["port"]),("crew120-launch.py","tlc-lab-core.mrpack",25584))
+  self.assertEqual(len(crew["files"]),10)
+  self.assertEqual(crew["archive"]["sha256"],"9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77")
+  self.assertEqual(crew["files"]["crew120-launch.py"]["sha256"],"7674b181593563a3188e83d0902c49d0ff751853f86b8425837659bd739cf99b")
+  self.assertEqual(crew["files"]["tlc-lab-core.mrpack"],ground["files"]["tlc-lab-core.mrpack"])
  def test_paths(self):
   for n in ("../a","a/../b","a//b","a\\b","/x","C:/x","a/CON.txt","a.","foo:bar","a/.."):
    with self.assertRaises(m.Refused):m.safe_rel(n)
