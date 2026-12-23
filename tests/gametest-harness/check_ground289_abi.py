@@ -6,9 +6,11 @@ CHECKS = {
     "dev.ryanhcode.sable.api.sublevel.SubLevelContainer": (
         r"public static dev\.ryanhcode\.sable\.api\.sublevel\.ServerSubLevelContainer getContainer\(net\.minecraft\.server\.level\.ServerLevel\);",
         r"public java\.util\.BitSet getOccupancy\(\);",
+        r"public java\.util\.List(?:<.*>)? getAllSubLevels\(\);",
     ),
     "dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer": (
         r"public java\.util\.List<dev\.ryanhcode\.sable\.sublevel\.ServerSubLevel> getAllSubLevels\(\);",
+        r"public net\.minecraft\.server\.level\.ServerLevel getLevel\(\);",
     ),
     "dev.ryanhcode.sable.api.SubLevelAssemblyHelper": (
         r"public static .*ServerSubLevel assembleBlocks\(net\.minecraft\.server\.level\.ServerLevel, net\.minecraft\.core\.BlockPos, java\.lang\.Iterable<.*BlockPos>, .*BoundingBox3ic\);",
