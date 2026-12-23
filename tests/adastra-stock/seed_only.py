@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Exact one-shot dedicated stock Ad Astra seed + independent cold restart, no gameplay."""
 from pathlib import Path
-import hashlib,json,os,re,resource,secrets,shutil,signal,subprocess,sys,time
+import hashlib,json,os,re,resource,secrets,shutil,signal,stat,subprocess,sys,time
 import compile_only as c
 r=c.r
 WORLD="tlc-adastra-stock-station"
-BRANCH="refs/heads/ci/264-adastra-stock-cold-python-witness-once-20261223"
+BRANCH="refs/heads/ci/264-adastra-stock-live-budget-once-20261223"
 NS=r"""set -euo pipefail
 ip link set lo up
 test "$(ip -o link show | wc -l)" -eq 1
@@ -54,6 +54,62 @@ def parse(raw,rc,mode):
     saves=[i for i in range(stops[0]+1,len(lines)) if re.search(r"\bAll dimensions are saved\b",lines[i])]
     if len(saves)!=1:return False,"save",[]
     return True,"pass",desired
+BUDGET_REASONS={"world_root","world_link","world_race","world_entries","world_size","world_file_size","world_depth","world_io"}
+class Refusal(Exception):
+    def __init__(self,reason):self.reason=reason if reason in BUDGET_REASONS else "world_io"
+def need_budget(yes,reason):
+    if not yes:raise Refusal(reason)
+def _live_scan(root,max_total=256<<20,max_file=64<<20,max_entries=4096,scandir=os.scandir,opener=os.open):
+    # Mutable live metadata only; strict stopped snapshot later. Only disappearance
+    # during a normal atomic save rename is reconsidered at next scan.
+    need_budget(root.is_absolute() and root.resolve()==root,"world_root")
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    count=total=missing=0
+    def same(a,b):return (a.st_dev,a.st_ino)==(b.st_dev,b.st_ino)
+    def walk(fd,depth):
+        nonlocal count,total,missing
+        need_budget(depth<=128,"world_depth")
+        with scandir(fd) as listing:
+            for entry in listing:
+                count+=1;need_budget(count<=max_entries,"world_entries")
+                try:st=entry.stat(follow_symlinks=False)
+                except FileNotFoundError:
+                    missing+=1;need_budget(missing<=8,"world_race");continue
+                if stat.S_ISDIR(st.st_mode):
+                    try:child=opener(entry.name,flags,dir_fd=fd)
+                    except FileNotFoundError:
+                        missing+=1;need_budget(missing<=8,"world_race");continue
+                    except OSError:raise Refusal("world_race")
+                    try:
+                        opened=os.fstat(child)
+                        need_budget(stat.S_ISDIR(opened.st_mode) and same(st,opened),"world_race")
+                        walk(child,depth+1)
+                    finally:os.close(child)
+                elif stat.S_ISREG(st.st_mode):
+                    need_budget(st.st_nlink==1,"world_link")
+                    need_budget(st.st_size<=max_file,"world_file_size")
+                    total+=st.st_size;need_budget(total<=max_total,"world_size")
+                else:raise Refusal("world_link")
+    try:fd=opener(root,flags)
+    except OSError:raise Refusal("world_root")
+    try:
+        initial=os.fstat(fd);need_budget(stat.S_ISDIR(initial.st_mode),"world_root")
+        walk(fd,0)
+        try:current=os.lstat(root)
+        except OSError:raise Refusal("world_race")
+        need_budget(stat.S_ISDIR(current.st_mode) and same(initial,current) and root.resolve()==root,"world_race")
+    except Refusal:raise
+    except OSError:raise Refusal("world_io")
+    finally:os.close(fd)
+    return total,count,missing,(initial.st_dev,initial.st_ino)
+def live_world_budget(root,max_total=256<<20,max_file=64<<20,max_entries=4096,scandir=os.scandir,opener=os.open):
+    # One full immediate rescan only if exact FileNotFoundError on a child.
+    # No retry for size, name/type/link, permissions, root loss or other errors.
+    first=_live_scan(root,max_total,max_file,max_entries,scandir,opener)
+    if first[2]==0:return first[:2]
+    second=_live_scan(root,max_total,max_file,max_entries,scandir,opener)
+    need_budget(second[2]==0 and second[3]==first[3],"world_race")
+    return second[:2]
 def group_live(pid):
     live=False
     for node in Path("/proc").iterdir():
@@ -82,7 +138,7 @@ def run(root,nonce,mode,java):
     run_mode=mode
     cmd=["timeout","--kill-after=10s","210s","sudo","-n","unshare","--net","--pid","--fork","--kill-child","--mount-proc",
        "/bin/bash","-c",NS,"isolated-stock",str(os.getuid()),str(os.getgid()),str(root/"home"),str(java),str(root),nonce,mode]
-    log=root/"runtime-private.log";deadline=time.monotonic()+225;aborted=False
+    log=root/"runtime-private.log";deadline=time.monotonic()+225;aborted=False;seen_world=False
     mark("native_launch")
     with log.open("xb") as out:
         p=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,close_fds=True,start_new_session=True,preexec_fn=cap)
@@ -94,7 +150,8 @@ def run(root,nonce,mode,java):
                 # Any traversal/race/error fails closed and clears the owned group.
                 world=root/WORLD
                 if world.exists() or world.is_symlink():
-                    mark("native_world_budget");r.files(world,256<<20)
+                    mark("native_world_budget");seen_world=True;live_world_budget(world)
+                elif seen_world:raise Refusal("world_root")
                 time.sleep(.5)
             mark("native_group_check")
             if not aborted:r.need(not group_live(p.pid))
@@ -164,5 +221,7 @@ def main():
     mark("complete");print("TLC_ADASTRA_STOCK_CHECKED seed=1 cold=1 same_uuid=1 source_unchanged=1 players=0 launch=0 release=0",flush=True)
 if __name__=="__main__":
     try:main()
+    except Refusal as f:
+        print("TLC_ADASTRA_STOCK_NOT_PROVEN stage="+stage+" mode="+run_mode+" reason="+f.reason,file=sys.stderr);raise SystemExit(2)
     except Exception:
         print("TLC_ADASTRA_STOCK_NOT_PROVEN stage="+stage+" mode="+run_mode,file=sys.stderr);raise SystemExit(2)
