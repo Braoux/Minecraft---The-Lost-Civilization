@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "version": "0.1.1",
+  "scope": "local optional Windows selector for seven separately delivered prequalification laboratories; no game or world included",
+  "supersedes": "lab/playable/releases/selector-0.1.0.json",
+  "source": {
+    "pr": 498,
+    "commit": "6e85a1184c899cffe9b9e5ddaaf82e6c97174ee9",
+    "directory": "lab/playable/selector",
+    "offline_ci_run": 51428550994,
+    "offline_ci": "success"
+  },
+  "archive": {
+    "name": "tlc-selecteur-laboratoires-0.1.1.zip",
+    "bytes": 12483,
+    "sha256": "7c323d37d003a3633c4029fd902fc9d3176d09acbe44820de7420f50d320e8fe",
+    "members": 4,
+    "crc_verified": true,
+    "distribution": "private trial, delivered"
+  },
+  "files": {
+    "Ouvrir-Selecteur.cmd": {
+      "bytes": 149,
+      "sha256": "ae8a381fb122610e7ce88546a22aec1acd1b9ddff2969266f09819063508189c"
+    },
+    "README.md": {
+      "bytes": 2525,
+      "sha256": "f806f4e7bf7883d69ac8bc410bb4a505b299b8fd9da0c89e6921424ae2781f5b"
+    },
+    "profiles.json": {
+      "bytes": 20262,
+      "sha256": "077e5c98b7a9a317d1cda80818fb2d6c8117a05eb0700d2668db1a82f774700e"
+    },
+    "selector.py": {
+      "bytes": 12258,
+      "sha256": "369fabd44d479b8af3fd90a3c0dd9661ba76f2fd9dc50cf65381830e2b3d3d3d"
+    }
+  },
+  "profiles": [
+    {
+      "id": "create",
+      "port": 25576
+    },
+    {
+      "id": "rail",
+      "port": 25577
+    },
+    {
+      "id": "naval",
+      "port": 25578
+    },
+    {
+      "id": "ground",
+      "port": 25579
+    },
+    {
+      "id": "train",
+      "port": 25580
+    },
+    {
+      "id": "civilair",
+      "port": 25581
+    },
+    {
+      "id": "crew120",
+      "port": 25584
+    }
+  ],
+  "offline_evidence": {
+    "input_archives_cumulative": 7,
+    "exact_input_members_cumulative": 91,
+    "prior_six_profile_records_unchanged": true,
+    "input_archives_reverified_this_release": 4,
+    "prior_input_archives_proof_retained": 3,
+    "new_crew_archive_crc_sha_verified": true,
+    "source_catalog_pin_verified": true
+  },
+  "not_qualified": [
+    "Windows Tkinter execution",
+    "actual click start/stop",
+    "Prism login or client gameplay",
+    "seamless in-game hub",
+    "server status",
+    "authenticated cooperation or LAN"
+  ],
+  "limitations": "No downloads, no automatic Docker startup or inspection, no world mutation, no cross-profile switching. Exact existing extracted archives required only for desired profiles. Prior release descriptor retained. #282 remains open."
+}

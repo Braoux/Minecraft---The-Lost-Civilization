@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 2026-12-23 21h18 Paris — septième laboratoire intégré au sélecteur local
+
+- #282 / #498 : sélecteur local 0.1.1 remis, sept laboratoires indépendants ; ajout du train d'équipage Create (port local 25584), six anciens profils inchangés. Historique cumulatif : sept ZIPs/91 fichiers contrôlés CRC et SHA256 ; nouveau ZIP et trois anciennes archives encore disponibles relus, les trois autres preuves v0.1.0 conservées. Nouveau ZIP du sélecteur : 12 483 octets, quatre fichiers, SHA256 `7c323d37d003a3633c4029fd902fc9d3176d09acbe44820de7420f50d320e8fe`, CRC vérifié ; [CI hors jeu](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51428550994) verte, [descripteur](lab/playable/releases/selector-0.1.1.json). Défi équipage volontaire, sans LAN ni attribution automatique des rôles. Interface Windows, clic réel, connexion Prism et expérience joueur non qualifiés ; aucun changement campagne/carte. #282 reste ouvert.
+- Le descripteur 0.1.0 (six laboratoires) et les preuves individuelles restent conservés. Ne pas confondre interface de sélection, vraie disponibilité en jeu et validation de coopération authentifiée.
+
 ## 2026-12-23 — laboratoire équipage ferroviaire à quatre sièges remis
 
 - #120 : [run51423628605](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51423628605), job158898269937 : trois clones natifs, build/cold mêmes identité/parking, sonde réelle carburant consommé et fret transféré sur copie sacrificielle, source/cold inchangés, arrêt propre, zéro joueur ; aucune conduite. [Export51425399800](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51425399800), job158904325496, artefact17702157495 outer 287 592 B SHA99cbf724f38bc49eb3c222d21544042608e21a6e88763fbb277f345015a09b3d, TAR seed intact uniquement 286 777 B/32 fichiers SHA `dcce947f50e1f306480e0301af0b91ed310d0e7d9355b11a729d4df9ad452572`, reçu agrégé 479 B SHA `3471ac1dd74fca2b928a6cb8db7f67fd08be834115c92421967002a9a319ef3a`. Les deux clones modifiés ne sont pas exportés.
