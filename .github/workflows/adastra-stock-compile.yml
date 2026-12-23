@@ -1,0 +1,23 @@
+name: Ad Astra stock station (compile only)
+on:
+  pull_request:
+    paths:
+      - "lab/playable/candidates/adastra-stock/**"
+      - "tests/adastra-stock/**"
+      - ".github/workflows/adastra-stock-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 -B tests/adastra-stock/test_station.py
+          python3 -I -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("tests/adastra-stock/compile_only.py","tests/adastra-stock/seed_only.py","tests/adastra-stock/test_station.py")]'
+          unset GITHUB_TOKEN GH_TOKEN
+          python3 -B tests/adastra-stock/compile_only.py
