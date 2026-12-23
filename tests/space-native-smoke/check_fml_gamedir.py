@@ -11,8 +11,8 @@ import tempfile
 ARTIFACTS = {
     "fml": ("libraries/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar",
             "8390398e67df23e72d85ed809685be2752c8ec545b7cbb6ad4b70fdc81e4dcd4"),
-    "modlauncher": ("libraries/cpw/mods/modlauncher/11.0.3/modlauncher-11.0.3.jar",
-                    "a3c38f2a9946527a8875be3a3c1011447bc40ca6f1441543b48055488ff334a5"),
+    "modlauncher": ("libraries/cpw/mods/modlauncher/11.0.5/modlauncher-11.0.5.jar",
+                    "fd9b9fc7cf043d2264ea0113eac6b258f0a71fece5b00e831bfbdf9726c78a24"),
 }
 ARGS = "libraries/net/neoforged/neoforge/21.1.268/unix_args.txt"
 CAP = 512 << 10
@@ -89,7 +89,15 @@ def main(argv):
     STAGE="argfile"
     args=exact(root,ARGS,1<<20).read_text(encoding="utf-8")
     need(not re.search(r'(?i)gameDir|user[.]dir|JDK_JAVA_OPTIONS|JAVA_TOOL_OPTIONS',args))
-    print("TLC_264_FML_ARGFILE no_path_override=1")
+    module=[line[3:].split(':') for line in args.splitlines() if line.startswith('-p ')]
+    need(len(module)==1)
+    legacy=[line.split('=',1)[1].split(':') for line in args.splitlines() if line.startswith('-DlegacyClassPath=')]
+    need(len(legacy)==1)
+    family='libraries/cpw/mods/modlauncher/'
+    need(not any(path.startswith(family) for path in module[0]))
+    actual=[path for path in legacy[0] if path.startswith(family)]
+    need(actual==[ARTIFACTS['modlauncher'][0]])
+    print("TLC_264_FML_ARGFILE no_path_override=1 modlauncher_legacy=11.0.5")
     STAGE="javap"
     fml=dis(java,jars["fml"],"net.neoforged.fml.loading.FMLPaths",root)
     ml=dis(java,jars["modlauncher"],"cpw.mods.modlauncher.ArgumentHandler",root)
