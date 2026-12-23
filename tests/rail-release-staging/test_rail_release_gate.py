@@ -124,7 +124,7 @@ def exercise(g,host_toml,orchestr=None):
    ok("wrong exception type redacted",lambda:orchestr["fixed_failure"](ValueError("WORLD_UNKNOWN_SUBLEVELS"))=="TLC_RAIL318_NOT_PROVEN reason=UNCLASSIFIED_REFUSAL stage=A_POST_PAYLOAD")
    no("arbitrary stage refused",lambda:g.phase("/private/path"))
    ok("fixed world classification",lambda:g.unknown_world_reason("sublevels/unknown.secret")=="WORLD_UNKNOWN_SUBLEVELS" and g.unknown_world_reason("private/path")=="WORLD_UNKNOWN_OTHER")
-   ok("unknown family still refused",lambda:not g.world_allowed("sublevels/r.0.0.slvlr"))
+   ok("unknown family still refused",lambda:not g.world_allowed("sublevels/r.1.0.slvlr"))
   finally:g.DIAG_STAGE=old_stage
  # Generated notice exact bytes pin: no source text redistributed in synthetic test.
  ok("notice pin metadata",lambda:g.SERVERCONFIG_NOTICE_BYTES==469 and g.SERVERCONFIG_NOTICE_SHA=="b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186")
@@ -138,6 +138,19 @@ def exercise(g,host_toml,orchestr=None):
   ok("per-world TOML path refused "+name,lambda name=name:not g.world_allowed(name))
   for content in (b"",b"enabled = true",b'api_key="abc"',b'token="foo"'):
    no("per-world TOML bytes refused "+name,lambda name=name,content=content:g.verify_world_member(name,content))
+ # Exact empty Sable page policy; baseline files are generated, never exported.
+ page=bytes(4096)
+ ok("real empty page digest",lambda:g.sha(page)==g.EMPTY_SABLE_PAGE_SHA)
+ for name in sorted(g.EMPTY_SABLE_PAGE_PATHS):
+  ok("exact empty page accepted",lambda name=name:g.verify_world_member(name,page))
+ for name in ("sublevels/r.1.0.slvlr","sublevels/r.-0.0.slvlr","sublevels/r.0.0.SLVLR",
+              "DIM1/sublevels/r.0.0.slvlr","sublevels/r.0.0.slvlr.old","sublevels/extra.slvlr"):
+  no("unreviewed Sable page path",lambda name=name:g.verify_world_member(name,page))
+ for bad in (b"",page[:-1],page+bytes(1),bytes([1])+page[1:],page[:-1]+bytes([1])):
+  no("nonempty or wrong length Sable page",lambda bad=bad:g.verify_world_member("sublevels/r.0.0.slvlr",bad))
+ approved={"level.dat":b"synthetic",**{n:page for n in g.EMPTY_SABLE_PAGE_PATHS}}
+ with patch.object(g,"proof_markers",return_value={}),patch.object(g,"collect_world",return_value=approved.copy()):
+  ok("no Sable index exported",lambda:g.source_payload(Path("/tmp/world"),"a"*32)=={g.WORLD+"/level.dat":b"synthetic"})
  # Same quantitative marker trace as the actual 51315068753 output, anonymous UUIDs.
  trace=[l.replace("signal=0 rail=0 actor=0","signal=1 rail=1 actor=0").replace("19.00000 terminal_x=220.50000","18.52100 terminal_x=220.02100").replace("ticks=65","ticks=81") for l in marks]
  ok("actual marker trace shape (redacted, not complete native log)",lambda:g.parse_proof(raw(trace),0)==A)
