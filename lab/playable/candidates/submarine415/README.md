@@ -1,0 +1,7 @@
+# Sous-marin de laboratoire #415 — candidat source v0.2
+
+203 blocs de jeu, deux chaînes de ballast à arrêt mécanique initial, deux propulseurs indépendants, panneaux de profondeur et circulation centrale. Aucun assemblage, immersion, pilotage ou état joueur n'est qualifié. Profil naval expérimental Deep Seas 3.4.8 distinct du Core, Sodium client seulement. Générateur et 12 tests purs, pas d'écriture de monde.
+
+Avant tout démarrage humide : ordre de construction sec sans moteurs, commandes natives de coupure vérifiées, cible de profondeur neutre observée (pas de setter supposé, HOLD si non accessible), tanks vides, ajouter moteurs en dernier et prouver vitesses de pompe/propulseur nulles avant assemblage et après. Vérifier l'étanchéité réelle des ouvertures, l'air/pression du jeu, espacement et enveloppe complète dans le bassin d'essai borné. Activer progressivement le ballast, observer remplissage/descente/arrêt/drainage/remontée, puis seulement propulsion et direction. Oxygénation créative = laboratoire seulement; direction différentielle hypothèse. Arrêt et récupération sûrs, aucune pose ni téléportation de réussite. Futur lieu, retour hub/reset in-game et essais joueur distincts.
+
+Sources : [guide auteur Deep Seas](https://create-deep-seas.gitbook.io/create-deep-seas-wiki/getting-started/your-first-submarine.md), version [3.4.8](https://modrinth.com/mod/create-deep-seas/version/ZL3n46XL). Pas de mécanique hors jeu. 
