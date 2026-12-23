@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "release": "0.2.0",
+  "kind": "eight independent playlab prequalification stations with local launcher reports",
+  "artifact": {
+    "name": "TLC-Laboratoire-8-stations-0.2.0.zip",
+    "bytes": 2380957,
+    "sha256": "d6b52f3857c0053bbcbbe468a691b91845d0ccc8a5ccd30acc3417680d329d18",
+    "members": 111,
+    "crc": true,
+    "deterministic_double_build": true
+  },
+  "source_merge": "0c56d308e9995e281cc9b5571a99292508f976a2",
+  "source_head": "96123e57a9394b57eccb8f1eb9f72f66250097a0",
+  "ci": [
+    51437376714,
+    51437376462
+  ],
+  "roots": [
+    {
+      "name": "selector.py",
+      "bytes": 14863,
+      "sha256": "61a18da6e7f604efbd47c69abb179a052232f1aecf7814ab6fe9eef5c87bd43a"
+    },
+    {
+      "name": "profiles.json",
+      "bytes": 23062,
+      "sha256": "195d2d8a06a90ef502c1143348165b5e42f1270ae22eb68d8f185af3efda1604"
+    },
+    {
+      "name": "Ouvrir-Selecteur.cmd",
+      "bytes": 149,
+      "sha256": "ae8a381fb122610e7ce88546a22aec1acd1b9ddff2969266f09819063508189c"
+    },
+    {
+      "name": "README.md",
+      "bytes": 3379,
+      "sha256": "f530f409ea5b49be7072aa50d408f3f1336f867ad08e6558e912aa6a8e69b524"
+    },
+    {
+      "name": "session_report.py",
+      "bytes": 12921,
+      "sha256": "e859a0b2ed85c5e008e9413d44f1a21b19c4dffc1ddfdeb8fa4ee93641aafb95"
+    },
+    {
+      "name": "report_receipt.py",
+      "bytes": 12082,
+      "sha256": "cdc82858440a6ed0e546b73d10dc7630e92f5d45fc8ceb50bc270a017f7d6685"
+    },
+    {
+      "name": "README-SESSION-REPORT.md",
+      "bytes": 4093,
+      "sha256": "f39120600ef4623843d0102e492785ecebafd145ff43d0925db232dfa3ed41cc"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "create",
+      "archive": {
+        "name": "TLC-Playlab-0.1.1-prequalification.zip",
+        "bytes": 42516,
+        "sha256": "eb65fad742929de252460e40756bca19cfdaf0b721a933eea5438265d484b439"
+      },
+      "port": 25576
+    },
+    {
+      "id": "rail",
+      "archive": {
+        "bytes": 473190,
+        "distribution": "commanditaire, archive privée",
+        "name": "TLC-Labo-Rail-0.1.0.zip",
+        "rebuilds_equal": 2,
+        "sha256": "479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2"
+      },
+      "port": 25577
+    },
+    {
+      "id": "civilair",
+      "archive": {
+        "bytes": 377109,
+        "name": "TLC-Labo-Vol-Civil-0.1.0.zip",
+        "rebuilds_equal": 2,
+        "scope": "private trial",
+        "sha256": "f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36"
+      },
+      "port": 25581
+    },
+    {
+      "id": "naval",
+      "archive": {
+        "name": "tlc-naval294-player-test.zip",
+        "bytes": 296088,
+        "sha256": "e45e44b3ccfb0f05a27148ea9749b69f4b67584551a12979a3a6eb1df0b0ef2c",
+        "rebuilds_equal": 2,
+        "scope": "private trial",
+        "members": 9
+      },
+      "port": 25578
+    },
+    {
+      "id": "ground",
+      "archive": {
+        "name": "tlc-playlab-ground-0.1.0-prequalification.zip",
+        "bytes": 308390,
+        "sha256": "a03e347e0e730c34b127c2458a5c8be2cf9605b2a7381413ab97bd64db5c1fc5"
+      },
+      "port": 25579
+    },
+    {
+      "id": "train",
+      "archive": {
+        "name": "tlc-playlab-train-create-0.1.0-prequalification.zip",
+        "bytes": 299215,
+        "sha256": "6f0f78f0a7160c992e98361b16efbc4c98f0911f9d4970979a2d0eee5db33a7e"
+      },
+      "port": 25580
+    },
+    {
+      "id": "crew120",
+      "archive": {
+        "name": "tlc-playlab-train-coop-0.1.0-prequalification.zip",
+        "bytes": 297678,
+        "sha256": "9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77"
+      },
+      "port": 25584
+    },
+    {
+      "id": "sub415",
+      "archive": {
+        "name": "tlc-playlab-submarine-0.1.0-prequalification.zip",
+        "bytes": 317755,
+        "sha256": "9db9b9411a8499d6415da2dc23ce94b904fd654f73fe7d56c49cfd5df6fa3f48"
+      },
+      "port": 25583
+    }
+  ],
+  "qualification": {
+    "offline_windows_linux": true,
+    "independent_offline_review": true,
+    "actual_windows_player_launch": false,
+    "actual_minecraft_gameplay": false,
+    "network_public": false,
+    "automatic_upload": false,
+    "report_scope": "launcher observations only",
+    "spatial_profile": false,
+    "non_vehicle_expansion": false
+  }
+}
