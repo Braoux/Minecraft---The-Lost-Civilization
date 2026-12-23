@@ -7,7 +7,7 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_AIR407_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_AIR407_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-lift32-once-20261223 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/407-air-native-polarity-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
 [[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/air407-oneshot.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/air407 pack/core.index.json) ]]
@@ -29,8 +29,8 @@ paths=(
     tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java
     tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
     lab/playable/candidates/air407/air407_reference_pad.nbt.base64
-    lab/playable/candidates/air407/air407-fixture.json
-    lab/playable/candidates/air407/air407-lift32-profile.json
+    lab/playable/candidates/air407/air407-polarity-fixture.json
+    lab/playable/candidates/air407/air407-polarity-profile.json
     pack/core.index.json
 )
 git archive "$approved" "${paths[@]}" | tar -x -C "$scratch"
@@ -43,11 +43,11 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-dbb1b69a6bfeef6558c535728428170a584abf6cba68dd7c3af855da32673fde  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
+260a4daba7f194ea6918450317c0e086aa3c83a8c0e48a9262332acc5009a3e2  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Aircraft407ReferenceTests.java
 60d2e18c1717af6ff0398dd62047d6d656574c7c9c43e99da240a9e6d2aa55c1  tests/gametest-harness/src/air407Probe/java/fr/tlc/lab/Air407NearOriginEntry.java
-b685bff8bfa6392df80e158bd64bbd0a0bda690eafc2c1938103ebfa07569487  tests/gametest-harness/parse_air407_result.py
-9fb23b1f6f8b0cc793f688a10008695db9afa9f84c1204e66e55552a3284a46a  tests/gametest-harness/test_air407_result.py
-b31b8bdf5763c2fd1db96285b9488fe62a0a6531a6df94718a93f2811a6c6cc2  tests/gametest-harness/run_air407_owned.py
+26505eaaf8843f48d7b74a4c7da7bc51be44b7b572b48649642138025b083490  tests/gametest-harness/parse_air407_result.py
+ac86b338da07c9c5b830ffef410e12f6ef57c8488ac365712fb039b2aeece428  tests/gametest-harness/test_air407_result.py
+83937f03fc8d1a1f18e875e4f7e6095e2d115cf7b73d4d55de5caa194a482c78  tests/gametest-harness/run_air407_owned.py
 b93dca03f04f6ad63b18eae4acb01f3b320e0350ea892dbed0cc18472c0e16f2  tests/gametest-harness/test_air407_owned.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 46a535c3552132f97937a2aac2ce15a881f003f7b5a7cb3c5066d12cea02d004  tests/gametest-harness/run_air407_prefetch.py
@@ -58,8 +58,8 @@ b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest
 9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java
 cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
 98da5294b700944d70489cd307cd91a306f42d4275c87e9de4211e7ae9418598  lab/playable/candidates/air407/air407_reference_pad.nbt.base64
-d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab  lab/playable/candidates/air407/air407-fixture.json
-dfba9e695a3b3df14be684cdc99dca7165cdaa2bf75c7cceefd900373ace7caf  lab/playable/candidates/air407/air407-lift32-profile.json
+9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52  lab/playable/candidates/air407/air407-polarity-fixture.json
+a5f971a759c3264874a2c8935b78a2bdb59d7256041189b3109809584ca18145  lab/playable/candidates/air407/air407-polarity-profile.json
 83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
 PINS
  test "$(find . -type f | wc -l)" = 18
@@ -92,6 +92,14 @@ for name,pats in checks.items():
   if sum(bool(re.fullmatch(pat,l.strip())) for l in q.stdout.splitlines())!=1:raise SystemExit("Air407 stock motor ABI refused")
 print("TLC_AIR407_STOCK_MOTOR_ABI_OK")
 PY_MOTOR
+# Exact Sable native signed thrust/pressure API; inspect the pinned classfile only.
+python3 -B - "$JAVA_HOME/bin/javap" "$source/sable-neoforge-1.21.1-2.0.6.jar" <<'PY_PROP'
+import re,subprocess,sys
+q=subprocess.run([sys.argv[1],"-public","-classpath",sys.argv[2],"dev.ryanhcode.sable.api.block.propeller.BlockEntityPropeller"],capture_output=True,text=True,check=True,timeout=20)
+for name in ("getScaledThrust","getAirflowScaling","getCurrentAirPressure"):
+ if sum(bool(re.fullmatch(r"public default double "+name+r"\(\);",l.strip())) for l in q.stdout.splitlines())!=1:raise SystemExit("Air407 signed thrust ABI refused")
+print("TLC_AIR407_SCALED_THRUST_ABI_OK")
+PY_PROP
 python3 -B "$module/stage_core_mods.py" --source "$source" --game-dir "$module/run"
 printf 'TLC_AIR407_CORE_STAGING_OK\n'
 zip="$scratch/gradle.zip"
@@ -163,7 +171,7 @@ import re,sys
 from pathlib import Path
 lines=Path(sys.argv[1]).read_text().splitlines()
 air=[s for s in lines if re.fullmatch(r'fr/tlc/lab/(Aircraft407ReferenceTests|Air407NearOriginEntry)(\$[^/]+)?\.class',s)]
-if sorted(air)!=['fr/tlc/lab/Air407NearOriginEntry$1.class','fr/tlc/lab/Air407NearOriginEntry.class','fr/tlc/lab/Aircraft407ReferenceTests$Cell.class','fr/tlc/lab/Aircraft407ReferenceTests$FlightGate.class','fr/tlc/lab/Aircraft407ReferenceTests$Rig.class','fr/tlc/lab/Aircraft407ReferenceTests$Sample.class','fr/tlc/lab/Aircraft407ReferenceTests.class']:raise SystemExit('unexpected aircraft classes')
+if sorted(air)!=['fr/tlc/lab/Air407NearOriginEntry$1.class','fr/tlc/lab/Air407NearOriginEntry.class','fr/tlc/lab/Aircraft407ReferenceTests$Cell.class','fr/tlc/lab/Aircraft407ReferenceTests$FlightGate.class','fr/tlc/lab/Aircraft407ReferenceTests$NativeForce.class','fr/tlc/lab/Aircraft407ReferenceTests$Rig.class','fr/tlc/lab/Aircraft407ReferenceTests$Sample.class','fr/tlc/lab/Aircraft407ReferenceTests.class']:raise SystemExit('unexpected aircraft classes')
 java=[s for s in lines if re.fullmatch(r'fr/tlc/lab/[^/$]+Tests\.class',s)]
 struct=[s for s in lines if re.fullmatch(r'data/tlc_gametest/structure/[^/]+\.nbt',s)]
 if sorted(java)!=['fr/tlc/lab/Aircraft407ReferenceTests.class','fr/tlc/lab/PadTests.class']:raise SystemExit('unexpected GameTest classes')
