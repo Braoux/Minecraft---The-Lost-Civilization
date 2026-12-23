@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "ticket": 407,
+  "variant": "rotorcraft-44-balanced-polarity-lift32",
+  "fixture_sha256": "7836e2e769e5d7bce984b96c1bf6c506c2c5a279f2fdfdba7274f3d31f89d23a",
+  "prior_geometry_fixture_sha256": "9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52",
+  "geometry_blocks": 44,
+  "stock_motor_setting": {
+    "vertical": [
+      32,
+      32
+    ],
+    "horizontal": [
+      16,
+      16
+    ],
+    "same_as_lift32": true
+  },
+  "propeller_polarity": {
+    "vertical": "UP; reversed=true",
+    "horizontal": "NORTH; reversed=true",
+    "changed_states": 4,
+    "raw_thrust_required": "negative",
+    "scaled_thrust_required": "positive",
+    "source": "Sable 2.0.6 BlockEntityPropeller.getScaledThrust()D negates raw thrust before airflow and pressure scaling",
+    "sable_sha256": "9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2"
+  },
+  "predeclared_native_sequence": {
+    "lift_request_tick": 40,
+    "positive_drive_tick": 60,
+    "takeoff_tick": 80,
+    "minimum_rise_blocks": 0.5,
+    "early_rise_ceiling_blocks": 3,
+    "lift_pulse_ticks": [
+      62,
+      188,
+      2
+    ],
+    "pulse_off_above_blocks": 3,
+    "pulse_on_below_blocks": 1,
+    "pulse_ceiling_blocks": 4,
+    "all_off_tick": 190
+  },
+  "claims": {
+    "native_flight_verified": false,
+    "players": 0,
+    "creative_lab_only": true,
+    "ground_contact_verified": false
+  },
+  "native_balance_guards": {
+    "idle_geometric_block_offset_max": 0.2,
+    "active_scaled_thrust_weighted_block_offset_max": 0.25,
+    "vertical_unit_vector": {
+      "min_up": 0.99,
+      "max_side_component": 0.02
+    },
+    "source": "Sable 2.0.6 MassData.getCenterOfMass; BlockEntitySubLevelPropellerActor.applyForces uses exact propeller block center. Native input, no pose or force modifications."
+  },
+  "previous_runtime": "51413730236: positive lift 0.8733 blocks observed; actual pitch guard failed, no flight qualification."
+}
