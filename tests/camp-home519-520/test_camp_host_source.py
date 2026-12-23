@@ -23,6 +23,9 @@ class Guards(unittest.TestCase):
    self.assertIn(s,F)
  def test_closed_config_and_no_actor(self):
   self.assertIn('p.onlineMode&&p.enforceSecureProfile&&(!MODE.equals("player")||s.enforceSecureProfile())',H)
+  self.assertIn('need(p.spawnAnimals&&s.isSpawningAnimals());',H)
+  self.assertIn('p.spawnAnimals&&s.isSpawningAnimals()&&(!MODE.equals("player")||s.enforceSecureProfile())',H)
+  self.assertIn('need(!l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING));',H)
   self.assertIn('"127.0.0.1".equals(s.getLocalIp())',H)
   self.assertIn('effective=not_tested actors=0',H)
   self.assertIn('stage=Stage.ACTOR_INTERFERENCE;refusal();active=null;l.getServer().halt(false);',H)

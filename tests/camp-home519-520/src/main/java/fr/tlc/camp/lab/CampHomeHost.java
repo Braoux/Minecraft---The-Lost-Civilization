@@ -87,6 +87,9 @@ public final class CampHomeHost {
             // fetched Authlib PROFILE_KEY. Closed actor-free seed/cold
             // assert configuration, not that any player can authenticate.
             need(p.onlineMode&&p.enforceSecureProfile&&(!MODE.equals("player")||s.enforceSecureProfile()));
+            // In 1.21.1 the dedicated animal flag is separate from natural
+            // mob spawning. The fixture contains actual persistent animals.
+            need(p.spawnAnimals&&s.isSpawningAnimals());
             stage=Stage.ROOT;
             nonce=System.getProperty("tlc.camp.nonce","");need(nonce.matches("[a-f0-9]{32}"));
             root=Path.of(System.getProperty("tlc.camp.root",""));
@@ -108,6 +111,7 @@ public final class CampHomeHost {
                 stage=Stage.SEED_PREFLIGHT;fixture.preflight(l);stage=Stage.JOURNAL;newFile(root.resolve(".camp-pending"),"TLC_CAMP_PENDING "+nonce+" "+CampFixture.RECIPE+"\n");
                 stage=Stage.RULES;l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,s);
                 l.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,s);
+                need(!l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING));
                 stage=Stage.INSTALL;identities=fixture.install(l);settle=l.getGameTime()+40;
             }else{
                 stage=Stage.RULES;need(!l.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!l.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK));
@@ -135,7 +139,7 @@ public final class CampHomeHost {
         if(l==null||!(l.getServer() instanceof DedicatedServer s)||!s.isSameThread()||s.overworld()!=l||
             !l.dimension().equals(Level.OVERWORLD)||!s.usesAuthentication())return false;
         var p=s.getProperties();var ps=s.getPlayerList();
-        return p.onlineMode&&p.enforceSecureProfile&&(!MODE.equals("player")||s.enforceSecureProfile())&&"127.0.0.1".equals(s.getLocalIp())&&p.serverIp.equals("127.0.0.1")&&(MODE.equals("player")?p.serverPort==25587:p.serverPort==0)
+        return p.onlineMode&&p.enforceSecureProfile&&p.spawnAnimals&&s.isSpawningAnimals()&&(!MODE.equals("player")||s.enforceSecureProfile())&&"127.0.0.1".equals(s.getLocalIp())&&p.serverIp.equals("127.0.0.1")&&(MODE.equals("player")?p.serverPort==25587:p.serverPort==0)
             &&p.forceGameMode&&s.getDefaultGameType()==GameType.SURVIVAL&&l.getDifficulty()==Difficulty.PEACEFUL&&!s.isPvpAllowed()
             &&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getOps().getUserList().length==0&&!p.enableRcon&&!p.enableQuery&&!p.enableStatus&&!p.enableJmxMonitoring
             &&p.maxPlayers>=1&&p.maxPlayers<=4&&l.getForcedChunks().isEmpty()
