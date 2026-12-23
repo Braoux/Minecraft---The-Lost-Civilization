@@ -13,13 +13,31 @@
 
 Aucune version de campagne durable publiée publiquement. Alpha privée Core 0.3.5 remise au commanditaire ; qualification sur le poste et expérience joueur à vérifier. Chaque jalon exige des preuves de validation.
 
-## Directive de livraison anticipée — 23 décembre, 13h03
+## Directive active — laboratoire jouable de véhicules (23 décembre, 17h02)
+
+**Priorité absolue : #282 et ses dépendances.** Le commanditaire veut rejoindre un laboratoire et sélectionner/piloter immédiatement chaque véhicule préassemblé, sans construction, recherche de composants, configuration, commandes admin ni déblocage. Les acquis de la campagne, l'alpha privée et la carte sont préservés intégralement, temporairement au second plan. La progression se mesure d'abord par ce que le joueur peut réellement faire en jeu, pas par le nombre de diagnostics verts.
+
+| Rang | Station / porte | Prochain résultat utile |
+|---|---|---|
+| P0-00 | #282 laboratoire, #406 Windows, #284 hub | Corriger `PLAYLAB_REFUSED stage=local_config` constaté par le commanditaire ; ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
+| P0-01 | #289/#38 terrestre | Résoudre la traction du châssis équilibré ; vrai pilotage, circuit, arrêt/reset/hub. |
+| P0-02 | #407 aérien | Préassembler un aéronef avec commandes natives, décollage/arrêt/récupération et piste. |
+| P0-03 | #294 bateaux, puis sous-marins | Résoudre la stabilisation/propulsion et les contrôles réellement utiles ; bassin et plongée distincts ; comparer versions/alternatives isolées. |
+| P0-04 | #290/#318 rail | Voie Vanilla déjà parcourue en test serveur ; débloquer la release/hub/reset du banc, puis train Create distinct. Peut devancer une famille plus bloquée. |
+| P0-05 | #339/#264 spatial | Profil expérimental séparé, véritable trajet contrôlé et retour ; pas de simple warp/menu. |
+| P0-06 | #120/#190 coop à quatre | Quatre fonctions réellement complémentaires, diagnostic individuel, transport et coopération authentiques. |
+
+Chaque station doit réunir véhicule construit/assemblé/fonctionnel, commandes opérationnelles, environnement adapté, instructions courtes FR, reset accessible en jeu, retour rapide au hub, ressources et scénarios. Carburant, pannes, réparations et urgences s’ajoutent selon capacités. Analyser la cause par sources/API et constructions fonctionnelles ; adaptateur TLC ou alternative après impasse démontrée. Tests ciblés au service du produit : pas de contournement ni relance inchangée. Livraison progressive dès un véhicule réellement pilotable et package préqualifié, ZIP téléchargeable directement en bibliothèque ChatGPT, version/SHA et capacités/limites honnêtes. Ne jamais demander au commanditaire de reconstruire une release.
+
+**Pause :** #346, #123, #75 et #56 ; maintenir sauvegardes, confidentialité et état de reprise. Aucun travail narratif nouveau tant que cette directive est active.
+
+## Directive historique de livraison anticipée — 23 décembre, 13h03 (temporairement suspendue)
 
 Le commanditaire veut commencer à jouer le plus tôt possible et accepter des mises à jour successives sur le même monde. **#346 P0-00 devient la prochaine livraison**, distincte des versions cibles historiques : première alpha privée de campagne, début de survie et une boucle complète, installation, sauvegarde et migration contrôlées. Les capacités et contenus ultérieurs peuvent arriver après le démarrage de la partie. Le voyage spatial reste obligatoire pour la campagne complète, mais pas pour cette première release. Les preuves techniques indispensables aux données, sécurité, cohérence et compatibilité restent bloquantes ; les qualifications de véhicules avancés et de shaders ne le sont pas. Aucune réécriture du monde des joueurs. Le candidat #75 reste figé ; toute adaptation/greffe se fait sur une copie versionnée distincte.
 
-## Pilotage global du backlog — 23 décembre 2026
+## Pilotage antérieur du backlog — état conservé avant 17h02
 
-Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou porte critique ; P1 = cœur produit et R&D appliquée ; P2 = enrichissement/qualification après fondations ; P3 = long terme conditionnel. Le rang à deux chiffres départage les travaux dans une priorité. **Commencer par le plus haut rang exécutable**, en respectant les dépendances, et réévaluer les rangs après chaque incrément ou nouveau risque. Ne pas traiter les axes longs comme des blocs monolithiques.
+Les tickets ouverts portent un préfixe `[P0-01]`, etc. : P0 = fondation ou porte critique ; P1 = cœur produit et R&D appliquée ; P2 = enrichissement/qualification après fondations ; P3 = long terme conditionnel. Le rang à deux chiffres départage les travaux dans une priorité. **Règle conservée, désormais appliquée à la priorité active ci-dessus : commencer par le plus haut rang exécutable**, en respectant les dépendances, et réévaluer les rangs après chaque incrément ou nouveau risque. Ne pas traiter les axes longs comme des blocs monolithiques.
 
 | Rang | Ticket | Action / condition |
 |---|---|---|
