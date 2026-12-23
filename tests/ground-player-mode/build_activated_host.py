@@ -9,14 +9,14 @@ from urllib.parse import urlparse
 import urllib.request
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 B=Path(__file__).resolve().parent
-BASE="e51d487eef56984dbc0ac18427f1e5005adba2c6"
-ORIGINAL="37a31c9c6cc260da05fc64366f634c5bdcae1a2ffac00ffd8f5ad4c78e4c84bf"
-ACTIVATED="a49154881ef349c9eaf2205e7bfe5d8de587db7a3841dd14ef9678f149bcef92"
+BASE="77dfab3be6e250719c6c67defa82e8d94fa53681"
+ORIGINAL="5bba6e809c49b0506c4cd95d50ed0bbcd9a33bc18843a695b84f7c0e5159a6c9"
+ACTIVATED="6fa7d778ad93019ae37f6c6db940ccbccf39f05434c8023ad509a3ab24122b95"
 PATCH="dcd0f453f5f6c5c620b6e374dccc286ab302ff6f8f2b2b9bef4b88abc336ff07"
 INSTALLER="https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-installer.jar"
 INSTALLER_SHA="6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff"
 ARGS="libraries/net/neoforged/neoforge/21.1.268/unix_args.txt"
-PINS={'README.md': '7ea9d64c78c4aea775cf83d087182e26366936aa946a5fa092b5402f80e483b6', 'build.gradle': '88c3e9d78c2c45445ddee5511a078db37f2eeb2b32dc6d3ad77118bb415ac13f', 'ground-player-mode-compile.yml': '8f987750507bec5e1c4bf51adbf86ea9ac1e7af91a53694e4c014842edcc35d0', 'reset_contract.py': '46b097ddc2bc95f5d62b46648eac1432e12b420ea89dca7c6007f8e4cdcb1dc2', 'settings.gradle': '6f34473351b8b7f479cc980911083c716993ad5288132dc0effd87417793b955', 'src/main/java/GroundIdle.java': 'fb7021583b427eb5ab1505ce873513b900e1d5bb8949864dd9bdbf535f1bda15', 'src/main/java/GroundPlan.java': 'd916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f', 'src/main/java/GroundPlayerHost.java': '37a31c9c6cc260da05fc64366f634c5bdcae1a2ffac00ffd8f5ad4c78e4c84bf', 'src/main/java/GroundWitness.java': '45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01', 'src/main/resources/META-INF/neoforge.mods.toml': 'bacf33886944ee9ac72cd1e38879b077bae85d97689a79d63a04550b2723426c', 'src/test/java/GroundIdleTest.java': '22a774381ec8a9866c48327b525c7991559e215b7adee63dfed7af8e48e3bf37', 'test_reset_contract.py': '9882a15394ee07cc65b4dc6064ec445949990b6660aadd39e704c99a8da4dc44'}
+PINS={'README.md': 'f321e2e5cb26872d08c39d257a95e5c2b7738b75d6d86991bf9a34285f2bd169', 'build.gradle': '88c3e9d78c2c45445ddee5511a078db37f2eeb2b32dc6d3ad77118bb415ac13f', 'ground-player-mode-compile.yml': '8f987750507bec5e1c4bf51adbf86ea9ac1e7af91a53694e4c014842edcc35d0', 'reset_contract.py': '46b097ddc2bc95f5d62b46648eac1432e12b420ea89dca7c6007f8e4cdcb1dc2', 'settings.gradle': '6f34473351b8b7f479cc980911083c716993ad5288132dc0effd87417793b955', 'src/main/java/GroundIdle.java': '28bcf04044478e0af71af131e2d5ad27b7be812dcaf6f00c4b7de4b402cd0554', 'src/main/java/GroundPlan.java': 'd916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f', 'src/main/java/GroundPlayerHost.java': '5bba6e809c49b0506c4cd95d50ed0bbcd9a33bc18843a695b84f7c0e5159a6c9', 'src/main/java/GroundWitness.java': '45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01', 'src/main/resources/META-INF/neoforge.mods.toml': 'bacf33886944ee9ac72cd1e38879b077bae85d97689a79d63a04550b2723426c', 'src/test/java/GroundIdleTest.java': '3befe26e55f34f57f3ad4207fa12b60f6d5979c6b106a4e050469027b7ea4de7', 'test_reset_contract.py': '9882a15394ee07cc65b4dc6064ec445949990b6660aadd39e704c99a8da4dc44'}
 def need(v):
     if not v:raise ValueError("build refused")
 def sha(p):
