@@ -285,7 +285,7 @@ public final class Submarine415StationEntry {
     private static DedicatedServer server;
     private static ServerLevel level;
     private static Object container, body;
-    private static MethodHandle loads,occupied,transform,inverse;
+    private static MethodHandle loads,occupied,transform,inverse,sealedAt;
     private static UUID identity;
     private static UUID expectedCold;
     private static BlockPos center;
@@ -564,7 +564,42 @@ public final class Submarine415StationEntry {
         inverse=MethodHandles.publicLookup().findVirtual(pose,"transformPositionInverse",MethodType.methodType(Vec3.class,Vec3.class));
         return true;
     }
-    private static void coldFixed(){
+    // Deep Seas 3.4.8 mixes LevelChunk.getBlockState: a recognized sealed
+    // cabin's real water may be exposed as AIR. Read storage directly from
+    // an already loaded section (same read path as its realBlockState).
+    private static BlockState stored(BlockPos p){
+        var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
+        need(chunk!=null);int index=chunk.getSectionIndex(p.getY());
+        var sections=chunk.getSections();need(index>=0&&index<sections.length);
+        var section=sections[index];need(section!=null);
+        return section.getBlockState(p.getX()&15,p.getY()&15,p.getZ()&15);
+    }
+    private static void storedWater(BlockPos p) throws Throwable{
+        family="water";operation="storage_water_read";
+        BlockState actual=stored(p);
+        if(!actual.is(Blocks.WATER)){
+            operation=actual.isAir()?"storage_water_air":actual.is(Blocks.LAVA)?"storage_water_lava":"storage_water_other";
+            need(false);
+        }
+        operation="storage_water_projection";
+        BlockState projected=level.getBlockState(p);
+        if(projected.is(Blocks.WATER))return;
+        need(projected.isAir());
+        operation="storage_water_sealed_identity";need(identity!=null);
+        if(sealedAt==null){
+            Class<?> tracker=Class.forName("com.maxenonyme.createsubmarine.submarine.compartment.CompartmentTracker");
+            sealedAt=MethodHandles.publicLookup().findStatic(tracker,"findSealedSublevel",
+                MethodType.methodType(UUID.class,Level.class,BlockPos.class));
+        }
+        // AIR is acceptable only as this body's native projection, never as
+        // physical missing water. No tellTruth or global/threadlocal change.
+        need(identity.equals(sealedAt.invoke(level,p)));
+    }
+    private static void basinWater() throws Throwable{
+        int count=0;for(BlockPos p:water){storedWater(p);count++;}
+        operation="storage_water_count";need(count==17383);
+    }
+    private static void coldFixed() throws Throwable{
         // Read-only canonical derivation, unlike the authored dry wall update.
         family="wall";operation="cold_wall_shape";
         for(var e:fixed.entrySet())if(e.getValue().is(Blocks.STONE_BRICK_WALL)){
@@ -573,14 +608,7 @@ public final class Submarine415StationEntry {
             e.setValue(expected);
         }
         exactFixed(true);dryRing();
-        for(BlockPos p:water){
-            family="water";operation="cold_water_read";
-            BlockState observed=level.getBlockState(p);
-            if(!observed.is(Blocks.WATER)){
-                operation=observed.isAir()?"cold_water_air":observed.is(Blocks.LAVA)?"cold_water_lava":"cold_water_other";
-                need(false);
-            }
-        }
+        basinWater();
     }
     private static void identity() throws Throwable{
         need(((List<?>)loads.invoke(container)).size()==1&&((List<?>)loads.invoke(container)).get(0)==body
@@ -625,7 +653,7 @@ public final class Submarine415StationEntry {
         }
         operation="mapped_count";need(count==1624);
     }
-    private static void fill() {
+    private static void fill() throws Throwable {
         // Same host tick as assembly; no unsupported dry body dwell. No forced position.
         exactFixed(false);
         for(BlockPos p:water)exactAir(p);
@@ -635,7 +663,7 @@ public final class Submarine415StationEntry {
             BlockState wet=fixed.get(p).setValue(BlockStateProperties.WATERLOGGED,true);
             need(level.setBlock(p,wet,Block.UPDATE_ALL));need(level.getBlockState(p).equals(wet));
         }
-        for(BlockPos p:water)need(level.getBlockState(p).is(Blocks.WATER));
+        basinWater();
         exactFixed(true);dryRing();
     }
     private static void refuse(Throwable t){
@@ -693,8 +721,11 @@ public final class Submarine415StationEntry {
                 if(!liveChunks()||!coldBody())return;
                 begin("cold_geometry");coldFixed();
                 for(Cell c:HULL){
-                    if(water.contains(c.pos())){family="water";operation="cold_source_water";need(level.getBlockState(c.pos()).is(Blocks.WATER));}
-                    else witnessedAir(c.pos(),"cold_source_aircell");
+                    if(water.contains(c.pos()))storedWater(c.pos());
+                    else {
+                        family="none";operation="cold_source_storage_air";need(stored(c.pos()).isAir());
+                        witnessedAir(c.pos(),"cold_source_aircell");
+                    }
                 }
                 mappedCorners(false);stopped(center,true,false);
                 System.out.println("TLC_SUB415_COLD_BODY_PASS cells=203 same_uuid=1 corners=1624 water=17383");
@@ -713,7 +744,7 @@ public final class Submarine415StationEntry {
                 need(liveChunks());elapsed++;
                 begin("cold_observation");identity();mappedCorners(false);coldFixed();stopped(center,true);
                 if(elapsed==21){
-                    System.out.println("TLC_SUB415_COLD_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
+                    System.out.println("TLC_SUB415_COLD_PASS samples=21 same_uuid=1 corners=1624 storage_water=17383 players=0 dive=0 player_ready=0 reset=0");
                     phase=0;release();server.halt(false);
                 }
                 return;
@@ -743,10 +774,10 @@ public final class Submarine415StationEntry {
                     }
                     return;
                 }
-                begin("wet_observation");identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();
+                begin("wet_observation");identity();mappedCorners(false);stopped(center,true);exactFixed(true);dryRing();basinWater();
                 if(elapsed==21){
                     journal(root.resolve(".tlc-sub415-identity"),"TLC_SUB415_IDENTITY_V1\n"+identity+"\n");
-                    System.out.println("TLC_SUB415_STATION_SETUP_ONLY_PASS samples=21 same_uuid=1 corners=1624 players=0 dive=0 player_ready=0 reset=0");
+                    System.out.println("TLC_SUB415_STATION_SETUP_ONLY_PASS samples=21 same_uuid=1 corners=1624 storage_water=17383 players=0 dive=0 player_ready=0 reset=0");
                     phase=0;release();server.halt(false);
                 }
             }

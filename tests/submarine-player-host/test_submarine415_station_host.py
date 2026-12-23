@@ -60,6 +60,18 @@ def verify(source,plan):
     assert source.index('authorPanelTarget();')<source.index('begin("dry_neighbor_notify")')
     assert 'number(prop,"getThrust",double.class)==0' in source
     assert "exactFixed(true);dryRing();" in source
+    storage=source[source.index('private static BlockState stored('):source.index('private static void coldFixed()')]
+    assert 'getChunkNow(p.getX()>>4,p.getZ()>>4)' in storage and 'chunk.getSections()' in storage
+    assert 'section.getBlockState(p.getX()&15,p.getY()&15,p.getZ()&15)' in storage
+    assert re.search(r'if\(!actual\.is\(Blocks.WATER\)\)\{[^{}]*need\(false\);\s*\}',storage)
+    assert storage.index('if(!actual.is(Blocks.WATER))')<storage.index('BlockState projected=level.getBlockState(p)')
+    assert 'need(projected.isAir());' in storage
+    assert 'findStatic(tracker,"findSealedSublevel",' in storage and 'MethodType.methodType(UUID.class,Level.class,BlockPos.class)' in storage
+    assert 'need(identity.equals(sealedAt.invoke(level,p)))' in storage
+    assert 'for(BlockPos p:water){storedWater(p);count++;}' in storage and 'need(count==17383)' in storage
+    assert 'exactFixed(true);dryRing();basinWater();' in source
+    assert 'else {\n                        family="none";operation="cold_source_storage_air";need(stored(c.pos()).isAir());' in cold
+    assert 'storage_water=17383 players=0' in source
     assert "getGeneratedSpeed" in source and 'Math.abs(number(level.getBlockEntity(mp),"getSpeed",float.class))>0' in source
 class Tests(unittest.TestCase):
  def setUp(self):
@@ -80,6 +92,9 @@ class Tests(unittest.TestCase):
   with self.assertRaises(AssertionError):verify(self.source.replace("dive=0 player_ready=0 reset=0","dive=1 player_ready=1 reset=1"),self.plan)
  def test_tick_gap(self):
   with self.assertRaises(AssertionError):verify(self.source.replace("now==lastTick+1","false"),self.plan)
+ def test_storage_oracle_mutations(self):
+  for old,new in (('if(!actual.is(Blocks.WATER)){','if(false){'),('need(identity.equals(sealedAt.invoke(level,p)))','need(true)'),('need(count==17383)','need(true)'),('exactFixed(true);dryRing();basinWater();','exactFixed(true);dryRing();')):
+   with self.assertRaises(AssertionError):verify(self.source.replace(old,new,1),self.plan)
  def test_reset_inert(self):
   with self.assertRaises(AssertionError):verify(self.source.replace('witnessedAir(new BlockPos(4,-31,-28),"reset")',''),self.plan)
  def test_reset_air_and_be_guard(self):
