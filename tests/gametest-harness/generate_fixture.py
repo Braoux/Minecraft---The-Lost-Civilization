@@ -171,3 +171,28 @@ if __name__ == "__main__":
         rail290.write_bytes(gzip.compress(rail290_payload, mtime=0))
     else:
         rail290.unlink(missing_ok=True)
+
+    naval294 = path.with_name("naval294_empty_pad.nbt")
+    naval294_rle = Path(sys.argv[1]) / "tlc294/naval-basin-v0.1-fixture-rle.json"
+    if "--naval294-probe" in sys.argv[2:]:
+        reviewed = Path(__file__).resolve().parents[2] / "lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json"
+        if not reviewed.is_file() or reviewed.is_symlink() or reviewed.stat().st_size != 49984:
+            raise ValueError("naval294 fixture missing or unexpected size")
+        raw = reviewed.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != "fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f":
+            raise ValueError("naval294 fixture hash mismatch")
+        def naval294_air(x,y,z):
+            return tag(9,"pos",seq(3,[i(x),i(y),i(z)])) + tag(3,"state",i(0)) + b"\0"
+        data = tag(10,"",b"".join([
+            tag(3,"DataVersion",i(3955)),
+            tag(9,"size",seq(3,[i(37),i(14),i(45)])),
+            tag(9,"palette",seq(10,[tag(8,"Name",utf("minecraft:air"))+b"\0"])),
+            tag(9,"blocks",seq(10,[naval294_air(x,y,z) for y in range(14) for z in range(45) for x in range(37)])),
+            tag(9,"entities",seq(10,[])),
+        ])+b"\0")
+        naval294.write_bytes(gzip.compress(data,mtime=0))
+        naval294_rle.parent.mkdir(parents=True,exist_ok=True)
+        naval294_rle.write_bytes(raw)
+    else:
+        naval294.unlink(missing_ok=True)
+        naval294_rle.unlink(missing_ok=True)
