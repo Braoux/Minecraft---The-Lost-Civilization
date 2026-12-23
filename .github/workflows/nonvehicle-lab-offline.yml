@@ -41,3 +41,4 @@ jobs:
           assert not any('ACTIVATION=true' in s for s in texts)
           PY
       - run: python3 -B tests/neutral-discovery-lab/test_parse_neutral.py
+      - run: python3 -B tests/neutral-discovery-lab/test_native_neutral_compile.py
