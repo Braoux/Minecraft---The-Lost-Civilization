@@ -13,3 +13,8 @@ Les binaires Iris officiels [1.8.8](https://modrinth.com/version/oXIoDcGE) et [1
 [Complementary Reimagined r5.6.1 (OfRF7dTR)](https://modrinth.com/version/OfRF7dTR) annonce Minecraft 1.21.1 et Iris. Archive officielle inspectée sans exécution : 500 696 octets, SHA-1 `7fa0a31aa9375ad63e4b13cb1de8d4a9702dd74e` et SHA-512 `01426ce261df8a4fa99366efe30e98656bac43ac8a71db1265edb0b49c5e4abb9ada09d6877a6c1d728244fde202f57118339d3a0503a1cbc8af88325c8d4f5a` conformes à l’API officielle. Licence personnalisée : référence à la distribution de l’auteur, pas de copie dans le dépôt. Rendu de l’eau, transparence, pièces mobiles et habitacle à mesurer après résolution d’Iris ; aucune validation in-game par déduction des métadonnées.
 
 Voir [la salve de tests](../tests/next-local-session.md).
+
+
+## Étude multi-environnements #361 (23 décembre)
+
+[Étude R&D terrain, vol, surface marine, plongée et espace](design/graphics-multi-environment-rd.md). Trois profils candidats, intégrité des dépendances distincte du rendu GPU et des capacités physiques. Aucun changement de Core ni shader imposé, pas de FPS mesuré.
