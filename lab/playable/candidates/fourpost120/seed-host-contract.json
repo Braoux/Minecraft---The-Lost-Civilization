@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "kind": "synthetic-fourpost-practice-seed-candidate",
+  "world": "tlc-fourpost-station-120",
+  "profile": "Core exact only",
+  "pack": "tlc-fourpost-120-v2.zip",
+  "pack_sha256": "6f5e2777ead12f8e521e272b680ce930c5770de276df2200b136372862cb87a8",
+  "pack_bytes": 207793,
+  "artifact_ready": false,
+  "source_only": true,
+  "server_properties": {
+    "level-name": "tlc-fourpost-station-120",
+    "level-seed": "1202026",
+    "level-type": "minecraft:flat",
+    "generate-structures": "false",
+    "generator-settings": "{\"biome\":\"minecraft:plains\",\"layers\":[{\"block\":\"minecraft:bedrock\",\"height\":1},{\"block\":\"minecraft:dirt\",\"height\":1},{\"block\":\"minecraft:grass_block\",\"height\":1}],\"structure_overrides\":[]}",
+    "server-ip": "127.0.0.1",
+    "server-port": "0",
+    "online-mode": "true",
+    "white-list": "true",
+    "enforce-whitelist": "true",
+    "max-players": "1",
+    "gamemode": "survival",
+    "force-gamemode": "true",
+    "difficulty": "peaceful",
+    "spawn-monsters": "false",
+    "spawn-animals": "false",
+    "spawn-npcs": "false",
+    "enable-query": "false",
+    "enable-rcon": "false",
+    "enable-status": "false",
+    "enable-jmx-monitoring": "false",
+    "spawn-protection": "0"
+  },
+  "native_plan": {
+    "require_fresh_closed_isolation": true,
+    "arm_scope": "exact separately reviewed owner one-shot; no player/op/account; no commands through client; console only as fixture driver",
+    "initial": [
+      "list",
+      "forceload query",
+      "datapack list enabled"
+    ],
+    "ticket_add": "forceload add 20 0 34 12",
+    "ticket_count": 2,
+    "direct_live": "execute if loaded 24 -60 8 if loaded 40 -60 8 run say TLC_FOURPOST_LOADED",
+    "install": [
+      "execute in minecraft:overworld run function tlc_fourpost_lab:install"
+    ],
+    "required_install_marker": "TLC_FOURPOST_STATION_SEED_PASS",
+    "postcheck": [
+      "execute in minecraft:overworld if function tlc_fourpost_lab:check_reset run say TLC_FOURPOST_RESET_BASELINE",
+      "gamerule spawnRadius 0",
+      "setworldspawn 31 -60 12"
+    ],
+    "cleanup": [
+      "forceload remove 20 0 34 12",
+      "forceload query",
+      "save-all flush",
+      "stop"
+    ],
+    "cold": [
+      "same source rehash",
+      "separate clone excluding session.lock",
+      "same exact two temporary tickets",
+      "execute in minecraft:overworld if function tlc_fourpost_lab:check_reset run say TLC_FOURPOST_COLD_STATE",
+      "remove exact tickets and query none",
+      "clean stop"
+    ]
+  },
+  "release_gate": [
+    "actual successful seed then cold independent native readback",
+    "exact allowlisted fresh world archive, no playerdata, private logs, hidden auth or locks",
+    "separate same-path closed Docker actual proof, then exact ZIP sealed",
+    "normal local player host strictly loopback, real 1-4 whitelist, no OP or RCON exposed",
+    "manual reset and informational button, no automatic item recovery, no credit or transport claim"
+  ]
+}
