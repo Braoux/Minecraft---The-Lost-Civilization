@@ -3,3 +3,4 @@
 /server/alpha_tar_restore.py text eol=lf
 /server/alpha_backup_receipt.py text eol=lf
 /server/compare_level_identity.py text eol=lf
+/server/generate_marker_pack.py text eol=lf

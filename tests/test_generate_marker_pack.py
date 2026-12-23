@@ -1,3 +1,4 @@
+import hashlib
 import copy
 import json
 import re
@@ -105,6 +106,53 @@ class PackTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generate(plan)
 
+
+
+class SchemaTwoTests(unittest.TestCase):
+    def test_schema_one_golden(self):
+        actual={k:hashlib.sha256(v).hexdigest() for k,v in generate(FIXTURE).items()}
+        self.assertEqual(actual,{'pack.mcmeta': 'b021b024caa53918a232b049dcebe176b423f4a25ba624df8eb5b430c05306f0', 'data/minecraft/tags/function/load.json': '8f73f57a482260b486bdfc99a462536aaeefd9094cda2f2c21fe84aa5f5aaa76', 'data/tlc_fixture/function/load.mcfunction': 'f3d89aabd9e683919c425825056cf9aa4e52ed11c810ef97e8868b2224a29269', 'data/tlc_fixture/function/arm.mcfunction': 'a8345a65d2feca4983f1c0d67b80f97746ecd6678f174e719f623d40dec46655', 'data/tlc_fixture/function/poll.mcfunction': '406985db93b1abe78c76ddd77c353953059c8b34cb50f23a319263ea922eb021', 'data/tlc_fixture/function/attempt.mcfunction': 'c80d2af831a4ebdd07271dc0243e97effbb6e151300e7c97280cc5aa48c1ead3'})
+
+    def test_bounds_and_guarded_order(self):
+        points=[[x,y,z] for y in range(64,68) for x in range(5) for z in range(5)]
+        other=[[x,y,z] for y in range(68,70) for x in range(16) for z in range(16)]
+        material=["smooth_sandstone", "cut_sandstone", "chiseled_sandstone", "sandstone",
+                  "smooth_sandstone_slab[type=bottom,waterlogged=false]"]
+        f={"schema":2,"namespace":"tlc_fixture","anchor":[0,64,0],
+           "footprint":{"min":[0,64,0],"max":[4,67,4]},
+           "guards":[{"pos":p,"state":"minecraft:air"} for p in points+other[:156]],
+           "writes":[{"pos":p,"state":"minecraft:"+material[n%5]} for n,p in enumerate(points[:32][::-1])]}
+        pack=generate(f)
+        blob=pack["data/tlc_fixture/function/attempt.mcfunction"].decode()
+        self.assertIn("@e[x=0,y=64,z=0,dx=4,dy=3,dz=4,limit=1]",blob)
+        self.assertIn('schema:2,plan:',blob)
+        self.assertNotIn(b"forceload",b"".join(pack.values()))
+        self.assertNotIn(b"setblock",pack["data/tlc_fixture/function/load.mcfunction"])
+        writes=[line for line in blob.splitlines() if "run setblock" in line]
+        self.assertEqual(len(writes),32)
+        self.assertEqual([int(line.split("run setblock ")[1].split()[1]) for line in writes],sorted(int(line.split("run setblock ")[1].split()[1]) for line in writes))
+        for edit,reason in (
+            (lambda p:p["guards"].append({"pos":other[156],"state":"minecraft:air"}),"list-bound"),
+            (lambda p:p["writes"].append({"pos":points[32],"state":"minecraft:sandstone"}),"list-bound"),
+            (lambda p:p["guards"].pop(90),"footprint-not-air-guarded"),
+            (lambda p:p["guards"][0].update(state="minecraft:stone"),"write-not-air-guarded"),
+            (lambda p:p["footprint"]["max"].__setitem__(1,68),"footprint-bound"),
+            (lambda p:p["guards"][-1]["pos"].__setitem__(0,16),"cross-chunk"),
+            (lambda p:p["writes"][0].update(state="minecraft:sand"),"block-state"),
+            (lambda p:p["writes"][0].update(state="minecraft:smooth_sandstone_slab[type=top,waterlogged=false]"),"block-state"),
+            (lambda p:p["writes"][0].update(state="minecraft:chest"),"block-state"),
+            (lambda p:p.update(schema=True),"plan-schema"),
+        ):
+            candidate=copy.deepcopy(f);edit(candidate)
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError,reason):generate(candidate)
+
+    def test_schema_separates_identity_without_enabling(self):
+        v1=generate(FIXTURE)
+        v2=generate({**FIXTURE,"schema":2})
+        read=lambda p: p["data/tlc_fixture/function/load.mcfunction"].decode()
+        self.assertNotEqual(re.search(r'plan:"([a-f0-9]+)"',read(v1))[1],re.search(r'plan:"([a-f0-9]+)"',read(v2))[1])
+        self.assertIn('phase:"disabled"',read(v2))
+        self.assertIn('phase set value "held_partial"',read(v2))
 
 if __name__ == "__main__":
     unittest.main()
