@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-21 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+22 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -31,3 +31,8 @@ Chaque modification de fiche augmente son numéro de version et est liée à un 
 
 ## Incrément #305 — transfert et coopération
 Trois fiches nouvelles, [comparaison critique](TRANSFERT-COOPERATION.md). Aucune validation humaine ou adoption ; utiliser ces hypothèses comme plan de test quand les stations seront fiables.
+
+
+## Incrément #383 — ingénierie par usage
+
+Nouvelle fiche non adoptée sur le réemploi volontaire d'un ouvrage pour un besoin ordinaire préexistant. Les essais de laboratoire ne qualifient pas l'utilité humaine ; une construction inutile hors crédit de quête reste facultative ou est retirée du chemin critique. Source primaire Wube, transfert de méthode explicitement inféré, pas de contenu de campagne.
