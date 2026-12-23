@@ -1,5 +1,6 @@
 """Pure candidate checks: never launch Docker or Minecraft."""
-import json,unittest,hashlib
+import json,unittest,hashlib,os
+from unittest.mock import patch,Mock
 from pathlib import Path
 import importlib.util
 spec=importlib.util.spec_from_file_location('ground',Path(__file__).with_name('ground-launch.py'))
@@ -34,4 +35,27 @@ class Tests(unittest.TestCase):
   if not p.exists():self.skipTest("index absent")
   m=json.loads(p.read_bytes());self.assertEqual(len(g.validate_index(m["world"])),30)
   self.assertRaises(g.Refused,g.validate_index,{"level.dat":{"bytes":1,"sha256":"0"*64}})
+ def test_boot_fields_fixed(self):
+  raw="[Server thread/INFO] [STDOUT/]: [fr.tlc:135]: TLC_GROUND_PLAYER_HOST refused stage=scope_or_seed_receipt\n/private/uuid 123 456 NoClassDefFoundError"
+  row=g.boot_fields({"Running":False,"ExitCode":0,"Pid":0},raw,"native_marker")
+  self.assertIn("host_refusal=scope_or_seed_receipt",row);self.assertIn("categories=linkage",row)
+  self.assertNotIn("/private",row);self.assertNotIn("123",row)
+ def test_boot_ambiguous_and_unknown(self):
+  raw="TLC_GROUND_PLAYER_HOST refused stage=idle\nTLC_GROUND_PLAYER_HOST refused stage=other"
+  self.assertIn("host_refusal=ambiguous",g.boot_fields(None,raw,"logs"))
+  self.assertEqual(g.boot_fields(None,None,"inspect"),"step=inspect state=unknown exit=unknown pid=unknown log=unavailable")
+ def test_dispose_exact_stopped_smoke(self):
+  n='a'*32;cid='b'*64
+  x={'Config':{'Labels':{'com.tlc.mode':'smoke'}},'State':{'Running':False,'Pid':0,'Restarting':False,'Dead':False}}
+  with patch.dict(os.environ,{'TLC_GROUND_SMOKE_ARMED':'yes','RUNNER_ENVIRONMENT':'github-hosted'}),patch.object(g,'DOCKER_ENDPOINT','unix:///var/run/docker.sock'),patch.object(g,'SMOKE_NONCE',n),patch.object(g,'SMOKE_CID',cid),patch.object(g,'volume',side_effect=[True,True,False]),patch.object(g,'inspect_owned',return_value=x),patch.object(g,'attached'),patch.object(g,'run') as command,patch('builtins.print') as output:
+   g.smoke_dispose_failed()
+   self.assertEqual([x.args[0] for x in command.call_args_list],[['docker','rm',cid],['docker','volume','rm',g.volume_name(n)]])
+   output.assert_called_once_with('TLC_GROUND_SMOKE_DISPOSAL result=pass',flush=True)
+ def test_dispose_live_or_foreign_refuses(self):
+  n='a'*32;cid='b'*64
+  for x in ({'Config':{'Labels':{'com.tlc.mode':'player'}},'State':{'Running':False,'Pid':0}}, {'Config':{'Labels':{'com.tlc.mode':'smoke'}},'State':{'Running':True,'Pid':123}}):
+   with patch.dict(os.environ,{'TLC_GROUND_SMOKE_ARMED':'yes','RUNNER_ENVIRONMENT':'github-hosted'}),patch.object(g,'DOCKER_ENDPOINT','unix:///var/run/docker.sock'),patch.object(g,'SMOKE_NONCE',n),patch.object(g,'SMOKE_CID',cid),patch.object(g,'volume',return_value=True),patch.object(g,'inspect_owned',return_value=x),patch.object(g,'attached'),patch.object(g,'clean_stop',side_effect=g.Refused('still running')),patch.object(g,'run') as command,patch('builtins.print') as output:
+    g.smoke_dispose_failed()
+    self.assertFalse(any(c.args[0][1] in ('rm','volume') for c in command.call_args_list))
+    output.assert_called_once_with('TLC_GROUND_SMOKE_DISPOSAL result=refused',flush=True)
 if __name__=="__main__":unittest.main()

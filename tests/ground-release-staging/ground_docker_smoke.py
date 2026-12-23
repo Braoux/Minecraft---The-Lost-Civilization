@@ -8,7 +8,7 @@ DERIVE=REPO/'tests/ground-player-mode/derive_seed_receipt.py'
 DERIVE_SHA='a1912f0b4c7814cbfca1b85e8298d0d932654869232d914760f05c1599e1b8fa'
 LAUNCHER=REPO/'lab/playable/ground289/ground-launch.py'
 INDEX=LAUNCHER.with_name('GROUND-INPUTS.json')
-LAUNCHER_SHA='fcc962ead038e799116eba257ebaab456bdb239d50c4ba50bcb1cde1a97d3f6b'
+LAUNCHER_SHA='4945f2f6dbf23d9a020d42259478511f92edecf5b47e0eda3e2bf99e5206737b'
 INDEX_SHA='185c5c3643ce4fda984784795d16ad2779ed14ea8c5d765ff22de19b42ec4816'
 SEED_SHA='7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0'
 RECEIPT_SHA='73fc2cd4712683f94d0874b18c7b76230b204caf898c2503057f663c44ab3326'
@@ -16,6 +16,8 @@ CORE_PACK_SHA='bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e'
 SOURCE_SHA='37a31c9c6cc260da05fc64366f634c5bdcae1a2ffac00ffd8f5ad4c78e4c84bf'
 ACTIVATED_SHA='a49154881ef349c9eaf2205e7bfe5d8de587db7a3841dd14ef9678f149bcef92'
 SUCCESS='TLC_GROUND_DOCKER_CLOSED_PASS players=0 published_ports=0 release=0 cleanup=1'
+BOOT_DIAG=re.compile(r'TLC_GROUND_BOOT_DIAG step=(?:not_started|start_call|start_returned|inspect|logs|native_marker|wait|ready_observed) state=(?:unknown|running|exited|dead|oom|restarting) exit=(?:unknown|zero|nonzero) pid=(?:unknown|zero|positive) log=(?:(?:unavailable|oversize)|bounded host_refusal=(?:scope_or_seed_receipt|initialize|idle|none|ambiguous) ready=[0-2] done=[01] stop=[0-2] save=[0-2] join=[01] categories=(?:none|(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)(?:,(?:activation|jvm_entry|jvm_args|jvm_option|mod_loading|linkage|jni|server_start|bind|server_tick|world_lock|access_denied)){0,11}))')
+DISPOSAL=re.compile(r'TLC_GROUND_SMOKE_DISPOSAL result=(?:pass|refused)')
 STAGE='guard'
 def need(v):
     if not v:raise ValueError('refused')
@@ -72,6 +74,9 @@ def capture_launcher(path,env,seconds=1100):
     lines=bytes(data).decode('utf-8','strict').splitlines()
     if rc!=0:
         known={'guard','local_engine','sealed_artifacts','image_guard','prefetch','verified_root','create','boot','closed_stop'}
+        for pattern in (BOOT_DIAG,DISPOSAL):
+            found=[l for l in lines if pattern.fullmatch(l)]
+            if len(found)==1:print(found[0],flush=True)
         for l in lines:
             m=re.fullmatch(r"Lancement sol non confirmé, étape ([a-z_]+)\. Volume conservé\.",l)
             if m and m[1] in known:print('TLC_GROUND_SMOKE_LAUNCHER_REFUSED phase='+m[1],flush=True)

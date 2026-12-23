@@ -23,4 +23,9 @@ class Tests(unittest.TestCase):
  def test_index_pin(self):
   raw=s.INDEX.read_bytes();self.assertEqual(sha(raw),s.INDEX_SHA)
   doc=json.loads(raw);self.assertEqual(len(doc["world"]),30);self.assertEqual(len(doc["runtime"]["libraries_sha256"]),102)
+ def test_boot_diagnostic_grammar(self):
+  self.assertTrue(s.BOOT_DIAG.fullmatch("TLC_GROUND_BOOT_DIAG step=native_marker state=exited exit=zero pid=zero log=bounded host_refusal=idle ready=0 done=1 stop=1 save=1 join=0 categories=none"))
+  self.assertTrue(s.BOOT_DIAG.fullmatch("TLC_GROUND_BOOT_DIAG step=inspect state=unknown exit=unknown pid=unknown log=unavailable"))
+  self.assertFalse(s.BOOT_DIAG.fullmatch("TLC_GROUND_BOOT_DIAG step=inspect state=unknown exit=unknown pid=unknown log=unavailable /secret"))
+  self.assertFalse(s.DISPOSAL.fullmatch("TLC_GROUND_SMOKE_DISPOSAL result=pass /secret"))
 if __name__=="__main__":unittest.main()

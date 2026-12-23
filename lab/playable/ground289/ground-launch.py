@@ -32,6 +32,9 @@ HEX=re.compile(r"[a-f0-9]{64}")
 NONCE=re.compile(r"[a-f0-9]{32}")
 STAGE="guard"
 OWNED_ACTIVE=None
+SMOKE_NONCE=None
+SMOKE_CID=None
+BOOT_STEP='not_started'
 IMAGE_VALIDATED=False
 HOST_SOURCE='UNSEALED'
 class Refused(Exception):pass
@@ -452,16 +455,100 @@ def clean_stop(cid):
             except subprocess.TimeoutExpired:
                 p.kill();p.wait(timeout=5)
 def ready(cid,mode):
+    global BOOT_STEP
     end=time.monotonic()+600;mark="TLC_GROUND_PLAYER_HOST_READY mode="+mode+" coal=8 stable_ticks=20 player=0 author=0"
     while time.monotonic()<end:
-        x=inspect_owned(cid);need(mode=="smoke" or x["State"]["Running"],"serveur arrêté avant préparation")
-        p=run(["docker","logs","--tail","300",cid]);logs=p.stdout+"\n"+p.stderr
-        need("TLC_GROUND_PLAYER_HOST refused" not in logs,"hôte sol a refusé la qualification")
+        BOOT_STEP='inspect';x=inspect_owned(cid);need(mode=="smoke" or x["State"]["Running"],"serveur arrêté avant préparation")
+        BOOT_STEP='logs';p=run(["docker","logs","--tail","300",cid]);logs=p.stdout+"\n"+p.stderr
+        BOOT_STEP='native_marker';need("TLC_GROUND_PLAYER_HOST refused" not in logs,"hôte sol a refusé la qualification")
         if sum(line.strip()==mark or line.rstrip().endswith("]: "+mark) for line in logs.splitlines())==1:
-            if mode=="player" or not x["State"]["Running"]:return
+            if mode=="player" or not x["State"]["Running"]:BOOT_STEP="ready_observed";return
         need(x["State"]["Running"],"serveur arrêté avant préparation")
-        time.sleep(3)
+        BOOT_STEP="wait";time.sleep(3)
     raise Refused("serveur non prêt")
+
+BOOT_MARK="TLC_GROUND_PLAYER_HOST_READY mode=smoke coal=8 stable_ticks=20 player=0 author=0"
+BOOT_STAGES={'not_started','start_call','start_returned','inspect','logs','native_marker','wait','ready_observed'}
+BOOT_ERRORS={
+  'activation':'ground player host is not released',
+  'jvm_entry':'Could not find or load main class',
+  'jvm_args':'Error: could not open',
+  'jvm_option':'Unrecognized VM option',
+  'mod_loading':'ModLoadingException',
+  'linkage':'NoClassDefFoundError',
+  'jni':'UnsatisfiedLinkError',
+  'server_start':'Failed to start the minecraft server',
+  'bind':'Failed to bind to port',
+  'server_tick':'Exception in server tick loop',
+  'world_lock':'already locked',
+  'access_denied':'AccessDeniedException',
+}
+def boot_fields(state,raw,step):
+    # Fixed allowlist only; never output paths, coordinates, stack trace,
+    # account identity, synthetic UUID or actual Docker container id.
+    need(step in BOOT_STAGES,"phase inconnue")
+    st='unknown';ec='unknown';pid='unknown'
+    if type(state) is dict:
+        if state.get('OOMKilled'):st='oom'
+        elif state.get('Dead'):st='dead'
+        elif state.get('Restarting'):st='restarting'
+        elif state.get('Running') is True:st='running'
+        elif state.get('Running') is False:st='exited'
+        v=state.get('ExitCode');ec='zero' if type(v) is int and v==0 else 'nonzero' if type(v) is int else 'unknown'
+        v=state.get('Pid');pid='zero' if type(v) is int and v==0 else 'positive' if type(v) is int and v>0 else 'unknown'
+    if raw is None:return f"step={step} state={st} exit={ec} pid={pid} log=unavailable"
+    if len(raw.encode('utf-8','replace'))>8<<20:return f"step={step} state={st} exit={ec} pid={pid} log=oversize"
+    lines=raw.splitlines()
+    def exact(l,mark):return l.strip()==mark or l.rstrip().endswith("]: "+mark)
+    stages=('scope_or_seed_receipt','initialize','idle')
+    refusals=[name for l in lines for name in stages if exact(l,'TLC_GROUND_PLAYER_HOST refused stage='+name)]
+    mentions=sum('TLC_GROUND_PLAYER_HOST refused' in l for l in lines)
+    refusal=refusals[0] if len(refusals)==mentions==1 else 'ambiguous' if mentions else 'none'
+    ready_count=min(2,sum(exact(l,BOOT_MARK) for l in lines))
+    stop_count=min(2,sum('Stopping server' in l for l in lines))
+    save_count=min(2,sum('All dimensions are saved' in l for l in lines))
+    done=int(any(re.search(r'Done \([0-9.]+s\)! For help, type "help"',l) for l in lines))
+    joined=int(any(re.search(r'joined the game|logged in with entity id',l,re.I) for l in lines))
+    cats=','.join(k for k,v in BOOT_ERRORS.items() if v in raw) or 'none'
+    return f"step={step} state={st} exit={ec} pid={pid} log=bounded host_refusal={refusal} ready={ready_count} done={done} stop={stop_count} save={save_count} join={joined} categories={cats}"
+def boot_diagnostic(cid):
+    state=None;raw=None
+    try:
+        # Exact owned inspect before any log read; unknown identity does not
+        # authorize inspection of another container.
+        state=inspect_owned(cid)["State"]
+        p=run(["docker","logs","--tail","1200",cid],timeout=30)
+        raw=p.stdout+"\n"+p.stderr
+    except Exception:pass
+    print("TLC_GROUND_BOOT_DIAG "+boot_fields(state,raw,BOOT_STEP),flush=True)
+def smoke_dispose_failed():
+    # Only a volume created explicitly in the current hosted smoke branch.
+    # This never runs for player mode. If ownership/stop cannot be proven,
+    # preserve scratch for disposable worker teardown instead of deleting it.
+    nonce=SMOKE_NONCE;cid=SMOKE_CID
+    if nonce is None:return
+    try:
+        need(DOCKER_ENDPOINT=='unix:///var/run/docker.sock' and os.environ.get('TLC_GROUND_SMOKE_ARMED')=='yes' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted' and NONCE.fullmatch(nonce) and volume(nonce),"volume smoke divergent")
+        if cid is not None:
+            x=inspect_owned(cid,nonce);need(x['Config']['Labels']['com.tlc.mode']=='smoke',"mode divergent")
+            attached(nonce,cid)
+            if x['State']['Running']:
+                try:clean_stop(cid)
+                except Exception:
+                    x=inspect_owned(cid,nonce)
+                    if x['State']['Running']:run(["docker","stop","-t","30",cid],timeout=45,ok=False)
+            x=inspect_owned(cid,nonce);state=x['State']
+            need(not state['Running'] and state.get('Pid')==0 and not state.get('Restarting') and not state.get('Dead'),"arrêt smoke inconnu")
+            run(["docker","rm",cid]);attached(nonce)
+        else:
+            attached(nonce)
+        need(volume(nonce),"volume smoke divergent")
+        run(["docker","volume","rm",volume_name(nonce)])
+        need(not volume(nonce),"volume smoke encore présent")
+        print("TLC_GROUND_SMOKE_DISPOSAL result=pass",flush=True)
+    except Exception:
+        print("TLC_GROUND_SMOKE_DISPOSAL result=refused",flush=True)
+
 def check_closed(cid):
     x=inspect_owned(cid);need(not x["State"]["Running"] and not x["State"].get("Restarting") and not x["State"].get("Dead") and not x["State"].get("OOMKilled") and x["State"].get("Pid")==0 and x["State"]["ExitCode"]==0,"arrêt non confirmé")
     p=run(["docker","logs","--tail","1200",cid]);lines=(p.stdout+"\n"+p.stderr).splitlines()
@@ -494,7 +581,7 @@ def project_lock(smoke):
         need((before.st_dev,before.st_ino)==(after.st_dev,after.st_ino) and after.st_nlink==1 and not path.is_symlink(),"verrou remplacé; refus suppression")
         path.unlink()
 def main():
-    global OWNED_ACTIVE
+    global OWNED_ACTIVE,SMOKE_NONCE,SMOKE_CID,BOOT_STEP
     parser=argparse.ArgumentParser();parser.add_argument("action",nargs="?",choices=("start","stop","status","smoke"),default="start");args=parser.parse_args()
     smoke=args.action=="smoke"
     # Public launch cannot be armed by env or command line. The hosted smoke
@@ -529,6 +616,7 @@ def main():
             # Fresh cryptographic generation, no delete/overwrite/reuse.
             m["nonce"]=secrets.token_hex(16)
             create_volume(m["nonce"])
+            if smoke:SMOKE_NONCE=m["nonce"]
             with tempfile.TemporaryDirectory(prefix="tlc-ground289-") as td:
                 stage("prefetch");prepare_fresh(Path(td).resolve(),m,entries,mode)
             stage("verified_root");verify_root(m,entries,mode,fresh=True)
@@ -537,13 +625,15 @@ def main():
             run(["docker","rm",oldid]) # deliberately NO -v; old volume retained
             need(volume(old),"ancien volume non confirmé")
         stage("create");cid=create(m,not smoke)
-        stage("boot");OWNED_ACTIVE=cid;run(["docker","start",cid]);ready(cid,mode)
+        if smoke:SMOKE_CID=cid
+        stage("boot");OWNED_ACTIVE=cid;BOOT_STEP="start_call";run(["docker","start",cid]);BOOT_STEP="start_returned";ready(cid,mode)
         if smoke:
             stage("closed_stop");check_closed(cid);OWNED_ACTIVE=None;verify_root(m,entries,mode)
             logs=run(["docker","logs","--tail","1200",cid]);need(not re.search(r"joined the game|logged in with entity id",logs.stdout+"\n"+logs.stderr,re.I),"joueur pendant smoke")
             helper(m["nonce"],"test -f control/closed-smoke.ready && test ! -L control/closed-smoke.ready",readonly=True)
-            run(["docker","rm",cid]);attached(m["nonce"]);need(volume(m["nonce"]),"fixture volume divergent")
+            run(["docker","rm",cid]);SMOKE_CID=None;attached(m["nonce"]);need(volume(m["nonce"]),"fixture volume divergent")
             run(["docker","volume","rm",volume_name(m["nonce"])]);need(not volume(m["nonce"]),"nettoyage smoke non confirmé")
+            SMOKE_NONCE=None;SMOKE_CID=None
             print("TLC_GROUND_DOCKER_CLOSED_PASS players=0 published_ports=0 release=0 cleanup=1")
         else:
             OWNED_ACTIVE=None
@@ -551,10 +641,14 @@ def main():
 if __name__=="__main__":
     try:main()
     except (Refused,OSError,ValueError,TypeError,AttributeError,KeyError,tarfile.TarError,subprocess.SubprocessError,EOFError,KeyboardInterrupt):
-        try:
-            if OWNED_ACTIVE is not None:
-                x=inspect_owned(OWNED_ACTIVE)
-                if x["State"]["Running"]:run(["docker","stop","-t","60",OWNED_ACTIVE],timeout=90,ok=False)
-        except Exception:pass
+        if SMOKE_NONCE is not None:
+            if STAGE=="boot" and SMOKE_CID is not None:boot_diagnostic(SMOKE_CID)
+            smoke_dispose_failed()
+        else:
+            try:
+                if OWNED_ACTIVE is not None:
+                    x=inspect_owned(OWNED_ACTIVE)
+                    if x["State"]["Running"]:run(["docker","stop","-t","60",OWNED_ACTIVE],timeout=90,ok=False)
+            except Exception:pass
         print("Lancement sol non confirmé, étape "+STAGE+". Volume conservé.",file=sys.stderr)
         raise SystemExit(2)
