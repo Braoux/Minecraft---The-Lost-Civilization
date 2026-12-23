@@ -1,0 +1,43 @@
+name: Ground289 balanced runner (offline)
+on:
+  pull_request:
+    paths:
+      - "tests/gametest-harness/run-ground289-balanced-oneshot.sh"
+      - "tests/gametest-harness/run_ground289_balanced_prefetch.py"
+      - "tests/gametest-harness/test_ground289_balanced_prefetch.py"
+      - "tests/gametest-harness/parse_ground289_balanced_result.py"
+      - "tests/gametest-harness/test_ground289_balanced_result.py"
+      - "tests/gametest-harness/src/ground289BalancedProbe/**"
+      - "tests/gametest-harness/build.gradle"
+      - "tests/gametest-harness/generate_fixture.py"
+      - ".github/workflows/ground289-balanced-runner-offline.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          bash -n tests/gametest-harness/run-ground289-balanced-oneshot.sh
+          python3 -B - <<'PY'
+          import ast, hashlib, pathlib, re
+          root=pathlib.Path('.')
+          runner=(root/'tests/gametest-harness/run-ground289-balanced-oneshot.sh').read_text()
+          pins=re.findall(r'^([0-9a-f]{64})  ([^\r\n]+)$',runner,re.M)
+          # Only the heredoc exact archive pins are unquoted lines.
+          assert len(pins)==14 and len(set(p for _,p in pins))==14
+          for h,p in pins:
+           f=root/p
+           assert f.is_file() and not f.is_symlink() and hashlib.sha256(f.read_bytes()).hexdigest()==h
+          for p in ('run_ground289_balanced_prefetch.py','test_ground289_balanced_prefetch.py','parse_ground289_balanced_result.py','test_ground289_balanced_result.py'):
+           ast.parse((root/'tests/gametest-harness'/p).read_text())
+          assert runner.count('ulimit -f 32768')==1 and runner.index('TLC_GROUND289_BALANCED_NETPID_LOOPBACK_ONLY')<runner.index('ulimit -f 32768')
+          assert 'tlcGround289ContactProbe' not in runner and 'Ground289ContactDiagnosticTests' not in runner
+          print('Pinned balanced runner, syntax/profile checks only; no Gradle or Minecraft.')
+          PY
+          python3 -B tests/gametest-harness/test_ground289_balanced_result.py
+          python3 -B tests/gametest-harness/test_ground289_balanced_prefetch.py
