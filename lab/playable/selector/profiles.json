@@ -453,6 +453,66 @@
       },
       "opaque_local_files": [],
       "retention": "Chaque démarrage après arrêt crée un nouveau clone ; ancien volume conservé."
+    },
+    {
+      "id": "crew120",
+      "name": "Train d'équipage — quatre postes",
+      "version": "0.1.0",
+      "port": 25584,
+      "profile": "Core / train d'équipage indépendant, 4 sièges",
+      "status": "ZIP remis ; Docker fermé vérifié, défi volontaire en local à essayer",
+      "archive": {
+        "name": "tlc-playlab-train-coop-0.1.0-prequalification.zip",
+        "bytes": 297678,
+        "sha256": "9d8ebaa6c3044338161bf8821daa28c1ec6d5f5ffcb7655503ca50efad48ea77"
+      },
+      "launcher": "crew120-launch.py",
+      "mrpack": "tlc-lab-core.mrpack",
+      "guide": "LISEZ-MOI.txt",
+      "files": {
+        "Arreter-labo-equipage.cmd": {
+          "bytes": 298,
+          "sha256": "9e6e812e3c4e90f8028e3b533c42942f22053e20feca6db23e0c1a8eac8e1fe3"
+        },
+        "CREW120-INPUTS.json": {
+          "bytes": 18662,
+          "sha256": "f4b10450b023ff132c05b555492c1594b4179783f49acfab3dc9e250b14bf211"
+        },
+        "LISEZ-MOI.txt": {
+          "bytes": 3127,
+          "sha256": "1200f9bcbf6ed005374d49f66c01fae350e67f68ec8344b8ebf8885e98e084f6"
+        },
+        "Lancer-labo-equipage.cmd": {
+          "bytes": 300,
+          "sha256": "0aa631c2e1177215d054672328e613b8702d29c95ecd6f94443ea109db430040"
+        },
+        "SHA256SUMS.txt": {
+          "bytes": 809,
+          "sha256": "7a2a8a3a6e6a5c06d252f8fad861274fed6863ce03285c0591072122e5ea5db4"
+        },
+        "aggregate-receipt.json": {
+          "bytes": 479,
+          "sha256": "3471ac1dd74fca2b928a6cb8db7f67fd08be834115c92421967002a9a319ef3a"
+        },
+        "crew120-candidate-world-not-playable.tar.gz": {
+          "bytes": 286777,
+          "sha256": "dcce947f50e1f306480e0301af0b91ed310d0e7d9355b11a729d4df9ad452572"
+        },
+        "crew120-launch.py": {
+          "bytes": 43234,
+          "sha256": "7674b181593563a3188e83d0902c49d0ff751853f86b8425837659bd739cf99b"
+        },
+        "player-qualification.txt": {
+          "bytes": 200,
+          "sha256": "cd3655f8820c25c5b36f294ffef99d5384a0cf902ca0fa5a30349053050bbffa"
+        },
+        "tlc-lab-core.mrpack": {
+          "bytes": 2070,
+          "sha256": "bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e"
+        }
+      },
+      "opaque_local_files": [],
+      "retention": "Chaque démarrage après arrêt crée un nouveau clone ; ancien volume conservé. Pas d'accès LAN ni de validation automatique des rôles."
     }
   ]
 }
