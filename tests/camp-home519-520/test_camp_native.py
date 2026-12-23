@@ -8,10 +8,10 @@ a=n.archive
 def good(mode="seed"):return [p.MARKS[mode][0],*[f"[Server thread/INFO] [STDOUT/]: [fr.tlc.camp.lab.CampHomeHost:1]: {m}" for m in p.MARKS[mode][1:]],"Stopping server","All dimensions are saved"]
 def run(lines,rc=0,mode="seed"):return p.parse(("\n".join(lines)+"\n").encode(),rc,mode)
 class Parse(unittest.TestCase):
- def test_seed(self):self.assertEqual(run(good()),(True,"PASS",2))
- def test_cold(self):self.assertEqual(run(good("cold"),mode="cold"),(True,"PASS",2))
+ def test_seed(self):self.assertEqual(run(good()),(True,"PASS",3))
+ def test_cold(self):self.assertEqual(run(good("cold"),mode="cold"),(True,"PASS",3))
  def test_cross_mode(self):self.assertFalse(run(good("cold"))[0])
- def test_duplicate(self):self.assertFalse(run(good()+[p.MARKS["seed"][1]])[0])
+ def test_duplicate(self):self.assertFalse(run(good()+[p.MARKS["seed"][2]])[0])
  def test_missing(self):self.assertFalse(run(good()[1:])[0])
  def test_wrong_order(self):self.assertFalse(run([good()[1],good()[0],*good()[2:]])[0])
  def test_actor(self):self.assertFalse(run(good()+["Fake joined the game"])[0])
@@ -19,9 +19,19 @@ class Parse(unittest.TestCase):
  def test_no_save(self):self.assertFalse(run(good()[:-1])[0])
  def test_no_stop(self):self.assertFalse(run(good()[:-2]+good()[-1:])[0])
  def test_duplicate_save(self):self.assertFalse(run(good()+[good()[-1]])[0])
- def test_refused(self):self.assertEqual(run(good()[:1]+[p.P+"HOST_REFUSED"]),(False,"HOST_REFUSED",1))
+ def test_refused(self):self.assertEqual(run(good()[:1]+[p.P+"HOST_REFUSED stage=AUTH_CONFIG fixture=NONE"]),(False,"HOST_REFUSED_AUTH_CONFIG_NONE",1))
  def test_bad_marker(self):self.assertFalse(run(good()+["exception TLC_CAMP_SEED_CHECKED"])[0])
  def test_oversized(self):self.assertFalse(p.parse(b"x"*(p.MAX_LOG+1),0,"seed")[0])
+ def test_closed_profile_mandatory(self):
+  self.assertFalse(run([x for x in good() if "CLOSED_PROFILE" not in x])[0])
+  self.assertFalse(run([x.replace("effective=not_tested","effective=1") for x in good()])[0])
+  self.assertFalse(run([x.replace("actors=0","actors=1") for x in good()])[0])
+ def test_player_capability_refused(self):
+  self.assertFalse(run(good("seed"),mode="player")[0])
+  self.assertFalse(run(good()+[p.P+"PLAYER_HOST_READY role_proof=0 gameplay_proof=0"])[0])
+ def test_stage_bounded(self):
+  self.assertFalse(run(good()[:1]+[p.P+"HOST_REFUSED stage=AUTH_CONFIG fixture=NONE extra"])[0])
+  self.assertEqual(run(good()[:2]+[p.P+"HOST_REFUSED stage=INSTALL fixture=SHAPE"]),(False,"HOST_REFUSED_INSTALL_SHAPE",2))
 class Build(unittest.TestCase):
  def test_exact_activation(self):
   raw=(n.SRC/'CampHomeHost.java').read_bytes();active=n.activate(raw)
