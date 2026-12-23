@@ -1,0 +1,190 @@
+name: Rail290 native GameTest one-shot (authorized project QA)
+on:
+  push:
+    branches:
+      - qa/290-rail-native-once-20261223-0948
+    paths:
+      - ".github/workflows/rail290-native-oneshot.yml"
+permissions:
+  contents: read
+concurrency:
+  group: tlc-rail290-native-20261223-0948
+  cancel-in-progress: false
+jobs:
+  gametest-once:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Validate exact one-shot event before checkout
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,os,re,sys
+          from datetime import datetime,timezone
+          from pathlib import Path
+          repo="Braoux/Minecraft---The-Lost-Civilization"
+          ref="refs/heads/qa/290-rail-native-once-20261223-0948"
+          before="b9aacb3bf142fa26b77e21260019a970f879c59c"
+          message="qa: arm rail290 GameTest once TLC-RAIL290-20261223T0948Z"
+          def allowed(e,p):
+           if datetime.now(timezone.utc)>=datetime.fromisoformat("2026-12-23T11:00:00+00:00"):return False
+           if p.get("repository",{}).get("id")!=1505696439 or p.get("head_commit",{}).get("message")!=message:return False
+           keys=("GITHUB_ACTIONS","GITHUB_EVENT_NAME","GITHUB_REPOSITORY","GITHUB_REF","GITHUB_ACTOR","GITHUB_TRIGGERING_ACTOR","GITHUB_REPOSITORY_OWNER","GITHUB_RUN_ATTEMPT","RUNNER_ENVIRONMENT","RUNNER_OS")
+           if tuple(e.get(k) for k in keys)!=("true","push",repo,ref,"Braoux","Braoux","Braoux","1","github-hosted","Linux"):return False
+           sha=e.get("GITHUB_SHA","")
+           return bool(re.fullmatch(r"[a-f0-9]{40}",sha)) and sha!=before and (p.get("ref"),p.get("before"),p.get("after"),p.get("head_commit",{}).get("id"),p.get("repository",{}).get("full_name"),p.get("sender",{}).get("login"),p.get("sender",{}).get("id"))==(ref,before,sha,sha,repo,"Braoux",41698399) and all(p.get(k) is False for k in ("created","deleted","forced"))
+          try:
+           with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as f:raw=f.read(1048577)
+           if len(raw)>1048576 or not allowed(os.environ,json.loads(raw)):raise ValueError("unapproved event")
+          except (AttributeError,OSError,KeyError,ValueError,TypeError):
+           print("TLC_RAIL290_EVENT_REFUSED",file=sys.stderr);sys.exit(2)
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify reviewed parent and run isolated native rail diagnostic once
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          reviewed=b9aacb3bf142fa26b77e21260019a970f879c59c
+          workflow=.github/workflows/rail290-native-oneshot.yml
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$reviewed"
+          test "$(git diff --name-status "$reviewed" HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git status --porcelain --untracked-files=no)" = ""
+          test "$(id -u)" != 0
+          test -n "$RUNNER_TEMP"
+          test -n "$JAVA_HOME_21_X64"
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-rail290.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          test "$(realpath "$scratch")" = "$scratch"
+          git archive "$reviewed" tests/gametest-harness | tar -x -C "$scratch"
+          module="$scratch/tests/gametest-harness"
+          (cd "$scratch"; sha256sum -c <<'PINS'
+          0c0faea59733f9d635c7e371d427248fc7780777964a2bf97412fe795f192647  tests/gametest-harness/build.gradle
+          b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest-harness/settings.gradle
+          6438583a004db8d168479e861a36c87f42398805e97a883a4ab6bb4879badc9e  tests/gametest-harness/generate_fixture.py
+          cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest-harness/src/main/resources/META-INF/neoforge.mods.toml
+          9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java
+          e762c675a73cd48644a9ec465025d611280300a2d6cc8817f70d6df4d6cceba8  tests/gametest-harness/src/rail290Probe/java/fr/tlc/lab/Rail290Tests.java
+          PINS
+          )
+          mkdir "$scratch/home" "$scratch/tmp" "$module/run"
+          export TMPDIR="$scratch/tmp" HOME="$scratch/home" JAVA_HOME="$JAVA_HOME_21_X64" GRADLE_USER_HOME="$scratch/gradle-home"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # Exact Gradle distribution, prefetch official NeoForge/MC dependencies before isolation.
+          zip="$scratch/gradle.zip"
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 --retry 2 https://services.gradle.org/distributions/gradle-9.2.1-bin.zip -o "$zip"
+          echo "72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f  $zip" | sha256sum -c
+          unzip -q "$zip" -d "$scratch"; gradle="$scratch/gradle-9.2.1/bin/gradle"
+          cat >"$scratch/prefetch.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def root = gradle.rootProject
+              root.tasks.register('tlcPrefetchRuntimeClasspath') {
+                  doLast {
+                      def artifacts = root.configurations.getByName('runtimeClasspath').files
+                      if (artifacts.empty || artifacts.any { !it.isFile() }) {
+                          throw new GradleException('Missing runtime classpath materialization')
+                      }
+                      println('Resolved runtime classpath: ' + artifacts.size() + ' local artifacts')
+                  }
+              }
+          }
+          GRADLE
+          if ! timeout 8m "$gradle" -I "$scratch/prefetch.gradle" -p "$module" -PtlcRail290Probe=true --no-daemon clean jar prepareGameTestServerRun tlcPrefetchRuntimeClasspath >"$scratch/prepare.log" 2>&1; then
+              echo TLC_RAIL290_PREPARE_REFUSED; exit 2
+          fi
+          printf 'TLC_RAIL290_PREFETCH_OK\n'
+          if ! timeout 3m "$gradle" -I "$scratch/prefetch.gradle" -p "$module" -PtlcRail290Probe=true --offline --no-daemon prepareGameTestServerRun tlcPrefetchRuntimeClasspath >"$scratch/offline-deps.log" 2>&1; then
+              echo TLC_RAIL290_OFFLINE_DEPENDENCIES_REFUSED; exit 2
+          fi
+          printf 'TLC_RAIL290_OFFLINE_DEPENDENCIES_OK\n'
+          jar="$module/build/libs/tlc-gametest-harness-0.1.0.jar"
+          "$JAVA_HOME/bin/jar" tf "$jar" >"$scratch/jar-files.txt"
+          python3 -B - "$scratch/jar-files.txt" <<'PY_JAR'
+          import re,sys
+          from pathlib import Path
+          lines=Path(sys.argv[1]).read_text().splitlines()
+          java=[s for s in lines if re.fullmatch(r'fr/tlc/lab/[^/$]+Tests\.class',s)]
+          struct=[s for s in lines if re.fullmatch(r'data/tlc_gametest/structure/[^/]+\.nbt',s)]
+          if sorted(java)!=['fr/tlc/lab/PadTests.class','fr/tlc/lab/Rail290Tests.class']:raise SystemExit('unexpected GameTest classes')
+          if sorted(struct)!=['data/tlc_gametest/structure/placement_pad.nbt','data/tlc_gametest/structure/rail290_pad.nbt']:raise SystemExit('unexpected GameTest structures')
+          PY_JAR
+          unzip -p "$jar" data/tlc_gametest/structure/rail290_pad.nbt | sha256sum | grep -Fx '79fc005f33cc3451ca65dd4d542406b3a8d084bd5aae8f6ec953ee5f5e0b9fd7  -'
+          test ! -e "$module/run/world"
+          test ! -e "$module/run/playerdata"
+          # No mod jars are needed for this Vanilla minecart test.
+          if test -e "$module/run/mods"; then test -d "$module/run/mods"; test -z "$(find "$module/run/mods" -mindepth 1 -print -quit)"; fi
+          printf 'eula=true\n' >"$module/run/eula.txt"
+          printf 'server-ip=127.0.0.1\nserver-port=0\nenable-query=false\nenable-rcon=false\nenable-status=false\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nmax-players=1\n' >"$module/run/server.properties"
+          printf '[]\n' >"$module/run/ops.json"
+          printf '[]\n' >"$module/run/whitelist.json"
+          cat >"$scratch/parser.py" <<'PY_RAIL'
+          #!/usr/bin/env python3
+          """Read only exact aggregate markers from pinned #301 rail GameTest; no raw output."""
+          import re,sys
+          from pathlib import Path
+          ISOLATION="TLC_RAIL290_NETPID_LOOPBACK_ONLY"
+          TRAVEL="TLC_RAIL290_TRAVEL same_uuid=2 directions=2 idle_then_power=1 stable_stop=2"
+          PASS="TLC_RAIL290_PASS same_uuid_reset=2 foreign_refused=1 return_continuous=0 players=0"
+          MARKERS=[ISOLATION,TRAVEL,PASS]
+          MAX_LOG=16<<20
+          class Refused(Exception):pass
+          def need(test,reason):
+           if not test:raise Refused(reason)
+          def main(path,rc):
+           with path.open('rb') as f:raw=f.read(MAX_LOG+1)
+           lines=raw.decode('utf-8','replace').splitlines()
+           matches=[(i,line[line.index("TLC_RAIL290_"):].strip()) for i,line in enumerate(lines) if "TLC_RAIL290_" in line]
+           try:
+            need(len(raw)<=MAX_LOG,"LOG_LIMIT")
+            need(rc==0,"GAME_OR_LAUNCH_FAILED")
+            need([m for _,m in matches]==MARKERS and lines.count(ISOLATION)==1,"MARKER_SEQUENCE_INVALID")
+            need(not re.search(r"joined the game|logged in with entity id",raw.decode('utf-8','replace'),re.I),"PLAYER_INTERFERENCE")
+            verdict=[(i,l) for i,l in enumerate(lines) if re.search(r"\bAll \d+ required tests passed\b",l)]
+            need(len(verdict)==1 and "All 2 required tests passed" in verdict[0][1]
+              and verdict[0][0]>matches[-1][0] and not any(re.search(r"required tests? failed|optional tests? failed|gametest.*(?:exception|crash)",l,re.I) for l in lines),"REQUIRED_TEST_VERDICT_INVALID")
+            print("TLC_RAIL290_REAL_RESULT=PASS count=2 signed_directions=2 same_uuid_reset=2 players=0 continuous_return=0")
+            # Exact aggregate, no invented per-lane coordinates/RPM/player proof.
+            print(TRAVEL);print(PASS)
+           except Refused as e:
+            print(f"TLC_RAIL290_NOT_PROVEN reason={e} game_exit={rc}")
+            text="\n".join(lines)
+            categories=[name for name,needles in [
+             ("layout",["unexpected floor","unexpected occupancy","rail shape/type changed","rail support changed","rail clearance","buffer changed"]),
+             ("lane",["cart left lane","lateral or vertical escape"]),
+             ("idle",["unpowered control drift","unexpected start power"]),
+             ("power",["start rail never powered","terminal rail powered"]),
+             ("travel",["native travel, midpoint or stable braking not witnessed"]),
+             ("negative",["foreign occupancy not respected","negative witness unavailable","negative witness not placed"]),
+             ("reset",["clean reset refused","reset did not persist","reset did not disarm","reset not performed"]),
+             ("identity",["cart absent or occupied","cart identity reused","cart did not spawn","fixture lane occupied"]),
+             ("guard",["test requires no players","outside witness or player"])] if any(n in text for n in needles)]
+            print("TLC_RAIL290_CATEGORIES="+",".join(categories or ["unknown"]))
+            for _,mark in matches[:12]:
+             if mark in MARKERS:print("TLC_RAIL290_DIAGNOSTIC_ONLY "+mark)
+            raise SystemExit(3)
+          if __name__=="__main__":
+           if len(sys.argv)!=3:raise SystemExit(2)
+           main(Path(sys.argv[1]),int(sys.argv[2]))
+          
+          PY_RAIL
+          # No direct runtime until closed network and PID namespaces exist; no root or credentials in Java.
+          game_rc=0
+          timeout --kill-after=15s 6m sudo -n unshare --net --pid --fork --kill-child --mount-proc -- /bin/bash -c '
+           set -euo pipefail
+           ip link set lo up
+           test "$(ip -o link show | wc -l)" -eq 1
+           test "$(ip -o link show | awk -F": " "{print \$2}")" = lo
+           test -z "$(ip -o -4 route show default)"
+           test -z "$(ip -o -6 route show default)"
+           echo TLC_RAIL290_NETPID_LOOPBACK_ONLY
+           ulimit -f 32768
+           exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+           env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" TMPDIR="$6" LANG=C.UTF-8 \
+           "$7" -I "$8" -p "$9" -PtlcRail290Probe=true --offline --no-daemon runGameTestServer
+          ' tlc-rail290 "$(id -u)" "$(id -g)" "$scratch/home" "$GRADLE_USER_HOME" "$JAVA_HOME" "$scratch/tmp" "$gradle" "$scratch/prefetch.gradle" "$module" >"$scratch/game.log" 2>&1 || game_rc=$?
+          python3 -B "$scratch/parser.py" "$scratch/game.log" "$game_rc"
