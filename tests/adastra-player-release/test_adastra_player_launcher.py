@@ -49,4 +49,22 @@ class Tests(unittest.TestCase):
   with patch.multiple(m,OWNED_SMOKE_NONCE=nonce,OWNED_SMOKE_CID=None,DOCKER_ENDPOINT="unix:///var/run/docker.sock"),patch.object(m,"attached",side_effect=m.Refused("foreign attachment")),patch.object(m,"run") as run:
    with self.assertRaises(m.Refused):m.cleanup_failed_smoke()
    run.assert_not_called()
+ def test_closed_log_order_preserved(self):
+  nonce="c"*32;cid="d"*64
+  base={"State":{"Running":False,"Restarting":False,"Dead":False,"OOMKilled":False,"Pid":0,"ExitCode":0},"Config":{"Labels":{"com.tlc.nonce":nonce}}}
+  class R:
+   stderr=""
+  for lines,ok,stage,witness in (
+   ("All dimensions are saved\nStopping server\nAll dimensions are saved\n",True,"closed_attachment",(1,2,1)),
+   ("All dimensions are saved\nStopping server\n",False,"closed_log_save",(1,1,0)),
+   ("Stopping server\nAll dimensions are saved\nAll dimensions are saved\n",False,"closed_log_save",(1,2,2)),
+   ("Stopping server\nStopping server\nAll dimensions are saved\n",False,"closed_log_stop",(2,1,0)),
+   ("All dimensions are saved\n",False,"closed_log_stop",(0,1,0))):
+   r=R();r.stdout=lines
+   with patch.multiple(m,STOP_WITNESS=None,STAGE="guard"),patch.object(m,"inspect_owned",return_value=base),patch.object(m,"run",return_value=r),patch.object(m,"attached") as attached:
+    if ok:m.check_closed(cid);attached.assert_called_once_with(nonce,cid)
+    else:
+     with self.assertRaises(m.Refused):m.check_closed(cid)
+     attached.assert_not_called()
+    self.assertEqual((m.STAGE,m.STOP_WITNESS),(stage,witness))
 if __name__=="__main__":unittest.main()
