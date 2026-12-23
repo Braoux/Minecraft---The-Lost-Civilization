@@ -6,6 +6,8 @@ on:
       - "tests/test_world_backup.py"
       - "server/alpha_tar_restore.py"
       - "server/check_anvil_absence.py"
+      - "server/check_capsule_preflight.py"
+      - "tests/test_check_capsule_preflight.py"
       - "tests/test_check_anvil_absence.py"
       - "tests/test_alpha_tar_restore.py"
       - ".github/workflows/world-backup.yml"
@@ -29,3 +31,4 @@ jobs:
       - run: python tests/test_world_backup.py -v
       - run: python tests/test_alpha_tar_restore.py -v
       - run: python tests/test_check_anvil_absence.py -v
+      - run: python tests/test_check_capsule_preflight.py -v

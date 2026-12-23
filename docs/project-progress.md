@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Préflight de la première mise à jour additive (#364)
+
+- Capsule privée de preuve #362 liée au reçu de base et au payload exacts, vérification des 3 index sur extraction originale Core 0.3.5. 58 fichiers relus indépendamment et 16 slots absents ; deux contrôles liés identiques. 6 tests locaux, revue indépendante GO. Aucun accès aux données joueur, aucune pose, aucune attestation complète du monde par le binder, aucune autorité de promotion. [Contrat](../server/capsule-preflight.md). Reste une vraie copie de sauvegarde joueur et migration conservatrice si nécessaire (#354).
+
 ## 2026-12-23 — Expédition additive, première micro-scène native et LAN
 
 - #359 et #357 clos via #358 (9b351097) : 2 CI successives Linux/Windows, [51345879544](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51345879544) puis [51346131222](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51346131222), 35 tests TAR dont 2 spécifiques Windows, 7 tests garde Anvil. Correction de la sémantique ctime Win32 sans relâcher les gardes. #352 candidat roster privé repinné et vérification UTF-8 ; 16 mocks + CLI de restauration factice, revue GO, pas distribué.
