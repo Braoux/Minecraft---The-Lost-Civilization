@@ -33,6 +33,18 @@ neoForge {
                 jvmArguments.addAll(['-Xms1G','-Xmx3G'])
             }
         }
+        if (providers.gradleProperty('tlcGround289NearOrigin').orNull == 'true') {
+            if (providers.gradleProperty('tlcGround289BalancedProbe').orNull != 'true')
+                throw new GradleException('Near-origin requires the exact balanced probe')
+            ground289NearOrigin {
+                type = 'server'
+                gameDirectory.set(file('run'))
+                systemProperty 'neoforge.enableGameTest', 'true'
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
+                systemProperty 'tlc.qa.ground289.nearOrigin', 'true'
+                jvmArguments.addAll(['-Xms1G','-Xmx3G'])
+            }
+        }
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', 'tlc_gametest'
