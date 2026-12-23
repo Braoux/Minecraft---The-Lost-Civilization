@@ -603,22 +603,22 @@ def chunk_nbt_signs(data,cx,cz,wanted):
  return out
 
 def chunk_location(header,file_size,cx,cz):
- need(len(header)==4096 and 8192<=file_size<=64<<20 and file_size%4096==0,'Région Anvil invalide.')
+ need(len(header)==4096 and 8192<=file_size<=64<<20,'Région Anvil invalide.')
  index=(cx%32)+(cz%32)*32
  slots=[]
  for i in range(1024):
   n=int.from_bytes(header[i*4:(i+1)*4],'big')
   if n==0:continue
   start,count=n>>8,n&255
-  need(start>=2 and 1<=count<=255 and (start+count)*4096<=file_size,'Secteurs Anvil hors limites.')
+  need(start>=2 and 1<=count<=255 and start*4096+5<=file_size and start+count<=(file_size+4095)//4096,'Secteurs invalides.')
   slots.append((start,start+count,i))
  slots.sort()
- need(all(left[1]<=right[0] for left,right in zip(slots,slots[1:])),'Secteurs Anvil chevauchants.')
+ need(all(left[1]<=right[0] for left,right in zip(slots,slots[1:])),'Chevauchement.')
  match=[(start,end-start) for start,end,i in slots if i==index]
  need(len(match)==1,'Chunk cible absent.');return match[0]
 
 def unpack_chunk(sectors):
- need(4096<=len(sectors)<=255*4096 and len(sectors)%4096==0,'Taille secteurs chunk invalide.')
+ need(6<=len(sectors)<=255*4096,'Taille secteurs chunk invalide.')
  n=int.from_bytes(sectors[:4],'big')
  need(2<=n<=len(sectors)-4,'Longueur chunk invalide.')
  kind=sectors[4];payload=sectors[5:4+n]
@@ -627,18 +627,20 @@ def unpack_chunk(sectors):
   need(len(payload)<=8<<20,'Chunk brut trop volumineux.');return payload
  d=zlib.decompressobj(31 if kind==1 else 15)
  out=d.decompress(payload,(8<<20)+1)
- need(len(out)<=8<<20 and d.eof and not d.unused_data and not d.unconsumed_tail,'Décompression chunk non bornée/incomplète.')
+ need(len(out)<=8<<20 and d.eof and not d.unused_data and not d.unconsumed_tail,'Décompression invalide.')
  return out
 
-def region_read(path,skip,count):
+def region_read(path,skip,count,expected=None):
  need(path in ('/data/tlc-playlab-284-v1/region/r.0.-1.mca','/data/tlc-playlab-284-v1/region/r.0.0.mca')
-      and 0<=skip<16384 and 1<=count<=255,'Lecture région non autorisée.')
+      and 0<=skip<16384 and 1<=count<=255,'Région refusée.')
+ if expected is None:expected=count*4096
+ need((count-1)*4096<expected<=count*4096,'Étendue région invalide.')
  env={k:v for k,v in os.environ.items() if k not in ('PLAYLAB_WHITELIST','PLAYLAB_RCON_PASSWORD','COMPOSE_PROJECT_NAME','COMPOSE_FILE','COMPOSE_PROFILES','COMPOSE_ENV_FILES')}
  q=subprocess.run(['docker','compose','-p',PROJECT,'--project-directory',str(HERE),
    '-f',str(HERE/('compose.player.yaml' if MODE=='player' else 'compose.yaml')),'--env-file',str(ENVFILE),
    'exec','-T','minecraft','dd','if='+path,'bs=4096','skip='+str(skip),'count='+str(count)],
    cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,env=env)
- need(q.returncode==0 and len(q.stdout)==count*4096,'Lecture région incomplète.')
+ need(q.returncode==0 and len(q.stdout)==expected,'Lecture région incomplète.')
  return q.stdout
 
 def saved_signs():
@@ -655,7 +657,7 @@ def saved_signs():
   need(re.fullmatch(r'[0-9]{1,9}',size),'Taille région illisible.')
   off,count=chunk_location(region_read(region,0,1),int(size),cx,cz)
   STAGE='hub_sign_chunk_nbt' if cz==-1 else 'station_sign_chunk_nbt'
-  signs=chunk_nbt_signs(unpack_chunk(region_read(region,off,count)),cx,cz,chunks[(cx,cz)])
+  signs=chunk_nbt_signs(unpack_chunk(region_read(region,off,count,min(count*4096,int(size)-off*4096))),cx,cz,chunks[(cx,cz)])
   need(not set(out)&set(signs),'Panneau chunk dupliqué.');out.update(signs)
   print(f'PLAYLAB_SIGN_CHUNK_PASS x={cx} z={cz} count={len(signs)}',flush=True)
  need(set(out)==targets,'Panneaux sauvegardés non attestés.')
