@@ -15,6 +15,7 @@ INSTALLER_HASH='6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff
 WORLD='tlc-space-264-fixture'
 ARGS=Path('libraries/net/neoforged/neoforge/21.1.268/unix_args.txt')
 NS=r'''set -euo pipefail
+echo TLC_264_JAIL_STEP namespace
 mount --make-rprivate /
 # Parent workspace remains mode 0700; only new jail mountpoint paths need traversal.
 umask 022
@@ -32,6 +33,7 @@ test "$(basename "$source")" = "tlc-space-264-fixture-$nonce"
 test "$(basename "$immutable")" = "immutable-$nonce"
 test -z "$(find "$source" ! -type d ! -type f -print -quit)"
 target="/lab/$(basename "$source")"
+echo TLC_264_JAIL_STEP mounts
 mount -t tmpfs -o size=32m,mode=755,nosuid,nodev,noexec tmpfs "$jail"
 mkdir -p "$jail"/{lab,java,etc,dev,proc,tmp,bin,usr/bin}
 mkdir "$jail$target"
@@ -64,32 +66,57 @@ printf '127.0.0.1 localhost\n::1 localhost\n' > "$jail/etc/hosts"
 # Mount exclusively trusted executable and shared library files, not their directories.
 filebind(){
   local path="$1"
-  test -f "$path"
-  mkdir -p "$jail$(dirname "$path")"
+  test -f "$path" || return 1
+  mkdir -p "$jail$(dirname "$path")" || return 1
   if ! mountpoint -q "$jail$path"; then
-    touch "$jail$path"
-    mount --bind "$path" "$jail$path"
-    mount -o remount,bind,ro,nosuid,nodev "$jail$path"
+    touch "$jail$path" && mount --bind "$path" "$jail$path" \
+      && mount -o remount,bind,ro,nosuid,nodev "$jail$path" || return 1
   fi
 }
-deps(){
-  local output lib
-  output=$(ldd "$1")
-  if grep -Fq 'not found' <<< "$output"; then return 1; fi
+elf_fail(){ printf 'TLC_264_ELF_REFUSED target=%s reason=%s\n' "$1" "$2"; return 1; }
+elf_target(){
+  local label="$1" path="$2" kind="$3" output libs lib canonical 
+  printf 'TLC_264_ELF_TARGET %s\n' "$label"
+  test -f "$path" || { elf_fail "$label" TARGET_MISSING; return 1; }
+  if test "$kind" = host; then
+    filebind "$path" || { elf_fail "$label" TARGET_BIND; return 1; }
+    output=$(env -u LD_LIBRARY_PATH ldd "$path") || { elf_fail "$label" LDD_EXIT; return 1; }
+  else
+    canonical=$(realpath -e "$path") || { elf_fail "$label" TARGET_PATH; return 1; }
+    case "$canonical" in "$java"/*) ;; *) elf_fail "$label" TARGET_PATH; return 1;; esac
+    # The JVM normally preloads libjvm. ldd on standalone libjava/libnet needs its trusted path.
+    # This applies to ldd only; env -i and the final java command remain unchanged.
+    output=$(env LD_LIBRARY_PATH="$java/lib/server:$java/lib" ldd "$path") || { elf_fail "$label" LDD_EXIT; return 1; }
+  fi
+  if grep -Fq 'not found' <<< "$output"; then elf_fail "$label" DEP_MISSING; return 1; fi
+  libs=$(awk '/=> \// {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}' <<< "$output" | sort -u) \
+    || { elf_fail "$label" DEP_PARSE; return 1; }
+  test -n "$libs" || { elf_fail "$label" DEP_PARSE; return 1; }
   while IFS= read -r lib; do
-    case "$lib" in "$java"/*) ;; /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) filebind "$lib";; *) return 1;; esac
-  done < <(awk '/=> \// {print $3} /^[[:space:]]*\/[^ ]+/ {print $1}' <<< "$output" | sort -u)
+    canonical=$(realpath -e "$lib") || { elf_fail "$label" DEP_PATH; return 1; }
+    case "$lib" in
+      "$java"/*) case "$canonical" in "$java"/*) ;; *) elf_fail "$label" DEP_PATH; return 1;; esac;;
+      /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*)
+        case "$canonical" in /lib/*|/lib64/*|/usr/lib/*|/usr/lib64/*) ;; *) elf_fail "$label" DEP_PATH; return 1;; esac
+        filebind "$lib" || { elf_fail "$label" DEP_BIND; return 1; };;
+      *) elf_fail "$label" DEP_PATH; return 1;;
+    esac
+  done <<< "$libs"
 }
-for binary in /bin/bash /usr/bin/setpriv; do filebind "$binary"; deps "$binary"; done
-deps "$java/bin/java"
-for lib in "$java/lib/server/libjvm.so" "$java/lib/libjava.so" "$java/lib/libjli.so" "$java/lib/libnet.so" "$java/lib/libnio.so" "$java/lib/libzip.so" "$java/lib/libverify.so" "$java/lib/libjimage.so" "$java/lib/libinstrument.so" "$java/lib/libmanagement.so"; do
-  test -f "$lib"; deps "$lib"
+echo TLC_264_JAIL_STEP elf
+elf_target BASH /bin/bash host
+elf_target SETPRIV /usr/bin/setpriv host
+elf_target JAVABIN "$java/bin/java" jdk
+elf_target JVM "$java/lib/server/libjvm.so" jdk
+for i in java jli net nio zip verify jimage instrument management; do
+  elf_target "LIB${i^^}" "$java/lib/lib$i.so" jdk
 done
 for device in null zero random urandom; do
   touch "$jail/dev/$device"
   mount --bind "/dev/$device" "$jail/dev/$device"
   mount -o remount,bind,rw,nosuid,noexec "$jail/dev/$device"
 done
+echo TLC_264_JAIL_STEP proc
 mount -t proc -o ro,nosuid,nodev,noexec proc "$jail/proc"
 mount -t tmpfs -o size=256m,mode=700,uid=$uid,gid=$gid,nosuid,nodev tmpfs "$jail/tmp"
 mount -o remount,ro,nosuid,nodev,noexec "$jail"
@@ -109,6 +136,7 @@ for fd in /proc/self/fd/*; do
   case "$n" in ''|*[!0-9]*) exit 2;; esac
   if test "$n" -gt 2; then eval "exec $n>&-"; fi
 done
+echo TLC_264_JAIL_STEP identity
 exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=UTC \
   "$(command -v chroot)" "$jail" /usr/bin/setpriv --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
@@ -131,6 +159,7 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
     printf "%s\n" TLC_264_UID_DROPPED
     # Reject an actual inherited descriptor >2. The transient glob directory FD
     # is gone before this existence check.
+    printf "%s\n" TLC_264_JAIL_STEP_fd
     for fd in /proc/self/fd/*; do
       n="${fd##*/}"
       case "$n" in ""|*[!0-9]*) exit 2;; esac
@@ -142,6 +171,7 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
       test -f "$lib" && test -r "$lib" && test ! -w "$lib" || exit 2
       : < "$lib"
     done
+    printf "%s\n" TLC_264_JAIL_STEP_readonly
     shopt -s globstar nullglob dotglob
     for input in libraries mods; do
       test -d "$input" && test -r "$input" && test -x "$input" && test ! -w "$input" || exit 2
@@ -159,6 +189,7 @@ exec env -i HOME="$target/home" JAVA_HOME=/java PATH=/java/bin LANG=C.UTF-8 TZ=U
     test -r libraries/net/neoforged/neoforge/21.1.268/unix_args.txt
     jars=(mods/*.jar); test "${#jars[@]}" = 6
     printf "%s\n" TLC_264_INPUTS_READONLY
+    printf "%s\n" TLC_264_JAIL_STEP_dedicated_exec
     exec /java/bin/java -Xms1G -Xmx3G -Djava.io.tmpdir=/tmp -Djava.awt.headless=true -Dtlc.qa.space264.nonce="$2" \
       -Dtlc.qa.space264.dimensions="$3" -Dtlc.qa.space264.root="$1" \
       @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
@@ -333,35 +364,87 @@ def run(root,nonce,dims,java,immutable,jail):
      except ProcessLookupError:pass
      proc.wait(timeout=10)
  with log.open('rb') as f:raw=f.read((8<<20)+1)
- marks=[line.strip()[line.index(b'TLC_264 '):] for line in raw.splitlines() if b'TLC_264 ' in line]
- need(not abort and proc.returncode==0 and len(raw)<=8<<20 and len(marks)==1
-      and re.fullmatch(rb'TLC_264 PASS started=1 mods=5 static_dimensions='+str(len(dims)).encode()+rb' loaded_dimensions=[0-9]{1,3} players=0',marks[0])
-      and raw.splitlines().count(b'TLC_264_NAMESPACE_LOOPBACK_ONLY')==1 and raw.splitlines().count(b'TLC_264_JAIL_TRANSIENT_UID')==1 and raw.splitlines().count(b'TLC_264_UID_DROPPED')==1 and raw.splitlines().count(b'TLC_264_INPUTS_READONLY')==1 and b'joined the game' not in raw)
- print(marks[0].decode(),flush=True)
+ validate_dedicated(raw,proc.returncode,abort,dims)
+
+ELF_TARGETS=('BASH','SETPRIV','JAVABIN','JVM','LIBJAVA','LIBJLI','LIBNET','LIBNIO','LIBZIP',
+ 'LIBVERIFY','LIBJIMAGE','LIBINSTRUMENT','LIBMANAGEMENT')
+ELF_REASONS=('TARGET_MISSING','TARGET_BIND','TARGET_PATH','LDD_EXIT','DEP_MISSING','DEP_PARSE','DEP_PATH','DEP_BIND')
+JAIL_MARKS=(
+ 'TLC_264_JAIL_STEP namespace','TLC_264_JAIL_STEP mounts','TLC_264_JAIL_STEP elf',
+ *(f'TLC_264_ELF_TARGET {target}' for target in ELF_TARGETS),'TLC_264_JAIL_STEP proc',
+ 'TLC_264_NAMESPACE_LOOPBACK_ONLY','TLC_264_JAIL_TRANSIENT_UID','TLC_264_JAIL_STEP identity',
+ 'TLC_264_UID_DROPPED','TLC_264_JAIL_STEP_fd','TLC_264_JAIL_STEP_readonly',
+ 'TLC_264_INPUTS_READONLY','TLC_264_JAIL_STEP_dedicated_exec')
+def validate_dedicated(raw,rc,aborted,dimensions):
+ lines=raw.decode('utf-8','replace').splitlines()
+ marks=tuple(line for line in lines if line.startswith(('TLC_264_JAIL_STEP','TLC_264_ELF_TARGET','TLC_264_NAMESPACE','TLC_264_JAIL_TRANSIENT','TLC_264_UID','TLC_264_INPUTS')))
+ # Only known constant labels cross the log boundary. Incomplete prefix is diagnostic, not success.
+ prefix=0
+ for a,b in zip(marks,JAIL_MARKS):
+  if a!=b:break
+  prefix+=1
+ if prefix:
+  print(JAIL_MARKS[prefix-1],flush=True)
+ refusals=[line for line in lines if line.startswith('TLC_264_ELF_REFUSED')]
+ if len(refusals)==1:
+  label=re.fullmatch(r'TLC_264_ELF_REFUSED target=([A-Z]+) reason=([A-Z_]+)',refusals[0])
+  if label and label[1] in ELF_TARGETS and label[2] in ELF_REASONS:
+   print(f'TLC_264_ELF_REFUSED target={label[1]} reason={label[2]}',flush=True)
+ result=[line[line.index('TLC_264 '):].strip() for line in lines if 'TLC_264 ' in line]
+ match=re.fullmatch(r'TLC_264 PASS started=1 mods=5 static_dimensions=([0-9]{1,3}) loaded_dimensions=([0-9]{1,3}) players=0',result[0]) if len(result)==1 else None
+ ok=(not aborted and rc==0 and len(raw)<=8<<20 and marks==JAIL_MARKS and not refusals
+     and match is not None and int(match[1])==len(dimensions)
+     and max(3,len(dimensions))<=int(match[2])<=128
+     and not re.search(rb'joined the game|logged in with entity id',raw,re.I)
+     and lines.index(JAIL_MARKS[-1])<next(i for i,line in enumerate(lines) if 'TLC_264 ' in line))
+ if not ok:
+  categories=(
+   ('namespace_or_jail',prefix<len(JAIL_MARKS)),
+   ('jvm_boot',bool(re.search(rb'Error occurred during initialization of (?:VM|boot layer)|Could not create the Java Virtual Machine',raw))),
+   ('mod_loader',bool(re.search(rb'ModLoadingException|Mod loading error|Missing or unsupported mandatory dependencies',raw,re.I))),
+   ('dimension_registry',bool(re.search(rb'Failed to load registries|Failed to load datapacks|Unbound values in registry',raw,re.I))),
+   ('proof_refused','TLC_264 REFUSED' in result),
+   ('stop_or_exit',match is not None and rc!=0),
+   ('process_timeout',aborted or rc in (124,137)),
+   ('log_bound',len(raw)>8<<20))
+  names=','.join(k for k,found in categories if found) or 'unclassified'
+  print(f'TLC_264_DEDICATED_NOT_PROVEN categories={names}',flush=True)
+ need(ok)
+ print(f'TLC_264 PASS started=1 mods=5 static_dimensions={int(match[1])} loaded_dimensions={int(match[2])} players=0',flush=True)
+
+STAGE='entry'
 
 def main():
+ global STAGE
  need(os.environ.get('TLC_264_ARMED')=='yes' and os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
-   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.getuid()!=0 and len(sys.argv)==2)
+   and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization' and os.environ.get('GITHUB_REF')=='refs/heads/ci/264-space-dedicated-reviewed-once' and os.environ.get('GITHUB_RUN_ATTEMPT')=='1' and os.getuid()!=0 and len(sys.argv)==2)
  os.umask(0o077)
  lab=Path(sys.argv[1]);need(lab.resolve()==lab and lab.is_dir() and not list(lab.iterdir()))
  java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
  (lab/'home').mkdir()
- d,mods,dims,addon_count=prefetch(lab,java); proof=build(lab,java,d)
- lib=index(d/'libraries',900<<20)
- root,nonce,inputs=mk(lab,d,mods,proof)
+ STAGE='prefetch'
+ d,mods,dims,addon_count=prefetch(lab,java)
+ STAGE='proof_package';proof=build(lab,java,d)
+ print('TLC_264_PROOF_PACKAGE_PASS',flush=True)
+ STAGE='libraries_index';lib=index(d/'libraries',900<<20)
+ STAGE='fixture_copy';root,nonce,inputs=mk(lab,d,mods,proof)
  need(index(root/'libraries',900<<20)==lib)
+ print('TLC_264_FIXTURE_COPY_PASS',flush=True)
+ STAGE='uid_preflight'
  # Reserve a distinct numeric identity only on this dedicated hosted VM.
  need(61064 not in (os.getuid(),os.getgid()))
  for db in ('passwd','group'):
   need(subprocess.run(['getent',db,'61064'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==2)
  need('61064' not in subprocess.check_output(['ps','-eo','uid='],text=True).split())
- immutable=lab/('immutable-'+nonce);immutable.mkdir()
+ STAGE='immutable_hash';immutable=lab/('immutable-'+nonce);immutable.mkdir()
  for directory in ('libraries','mods'):
   (root/directory).rename(immutable/directory);(root/directory).mkdir()
  immutable_pins={immutable/'mods'/p.name:h for p,h in inputs.items()}
  verified(immutable_pins);need(index(immutable/'libraries',900<<20)==lib)
  jail=lab/('jail-'+nonce);jail.mkdir()
- run(root,nonce,dims,java,immutable,jail);verified(immutable_pins)
+ print('TLC_264_IMMUTABLE_HASH_PASS',flush=True)
+ STAGE='dedicated';run(root,nonce,dims,java,immutable,jail)
+ STAGE='verify_after_jail';verified(immutable_pins)
  need(index(immutable/'libraries',900<<20)==lib and not list(jail.iterdir()))
  world=index(root/WORLD)
  need('level.dat' in world and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in world))
@@ -370,5 +453,5 @@ def main():
 if __name__=='__main__':
  try:main()
  except Exception:
-  print('TLC_264 NOT_PROVEN (guard, static metadata, build, fetch or native stage)',file=sys.stderr)
+  print(f'TLC_264 NOT_PROVEN stage={STAGE}',file=sys.stderr)
   raise SystemExit(2)
