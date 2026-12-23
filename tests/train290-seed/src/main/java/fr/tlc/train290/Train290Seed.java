@@ -22,6 +22,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.IOUtilities;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -63,7 +66,7 @@ public final class Train290Seed {
     private static final Map<BlockPos,BlockState> PLATFORM=new LinkedHashMap<>();
     private static final Map<BlockPos,BlockState> CARRIAGE=new LinkedHashMap<>();
     private static final Map<BlockPos,List<String>> SIGNS=new LinkedHashMap<>();
-    private static String phase="INERT",nonce="";
+    private static String phase="INERT",nonce="",gate="HOST";
     private static MinecraftServer active;
     private static ServerLevel level;
     private static Path root;
@@ -126,8 +129,26 @@ public final class Train290Seed {
         need(!PLATFORM.containsKey(SA)&&!PLATFORM.containsKey(SB));
     }
     private static void stage(String next){phase=next;phaseTicks=0;System.out.println("TLC_TRAIN290_STAGE "+next);}
+    private static boolean mod(String id,String version){
+        return ModList.get().getModContainerById(id).map(v->v.getModInfo().getVersion().toString().equals(version)).orElse(false);
+    }
     private static void emptyPlayers(){
         need(active.getPlayerList().getPlayers().isEmpty()&&level.players().isEmpty());
+    }
+    private static void scope(){
+        need(active instanceof DedicatedServer&&active.isSameThread()&&active.usesAuthentication());
+        DedicatedServer ds=(DedicatedServer)active;
+        var props=ds.getProperties(); var players=active.getPlayerList();
+        need(props.levelName.equals("tlc-create-train290-"+nonce)&&props.serverIp.equals("127.0.0.1")
+             &&props.serverPort==0&&!props.enableRcon&&!props.enableQuery&&!props.enableStatus&&!props.enableJmxMonitoring
+             &&props.enforceWhitelist&&players.isUsingWhitelist()&&props.maxPlayers==1
+             &&players.getOps().getUserList().length==0&&players.getWhiteListNames().length==0
+             &&level.dimension().equals(Level.OVERWORLD)&&level.getSeed()==2902026L
+             &&level.getChunkSource().getGenerator() instanceof FlatLevelSource
+             &&mod("minecraft","1.21.1")&&mod("neoforge","21.1.268")&&mod("create","6.0.10")
+             &&mod("sable","2.0.6")&&mod("aeronautics_bundled","1.3.3")
+             &&!ModList.get().isLoaded("tlc_gametest"));
+        emptyPlayers();
     }
     private static void checkNoForeign(boolean permitGlue,boolean permitCarriage){
         emptyPlayers();
@@ -239,15 +260,15 @@ public final class Train290Seed {
         OWNED.clear();need(level.getForcedChunks().isEmpty());
     }
     private static void stopFailed(){
-        System.out.println("TLC_TRAIN290_REFUSED stage="+phase);
+        System.out.println("TLC_TRAIN290_REFUSED stage="+phase+" gate="+gate);
         phase="REFUSED";
         try{release();}catch(RuntimeException ignored){System.out.println("TLC_TRAIN290_TICKET_CLEANUP_REFUSED");}
         if(active!=null)active.halt(false);
     }
     private static void stopSuccess() throws Exception{
-        release();emptyPlayers();
+        release();scope();
         // Native save call and clean server lifecycle are independently attested by wrapper.
-        need(active.saveEverything(true,true,true));
+        need(active.saveEverything(true,true,true));IOUtilities.waitUntilIOWorkerComplete();
         String mode=MODE.equals("build")?"BUILD":"VERIFY";
         Path marker=root.resolve("."+MODE+"-result");
         Files.writeString(marker,"TLC_TRAIN290_"+mode+" "+nonce+" "+trainId+"\n",StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);
@@ -263,22 +284,24 @@ public final class Train290Seed {
             nonce=System.getProperty("tlc.qa.train290.nonce","");
             need(nonce.matches("[a-f0-9]{32}"));
             root=Path.of(System.getProperty("tlc.qa.train290.root","")).toAbsolutePath().normalize();
-            need(root.toRealPath().equals(root)&&Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS));
+            need(root.toRealPath().equals(root)&&Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)
+                 &&Path.of("").toAbsolutePath().normalize().equals(root));
             Path world=active.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
             need(world.toRealPath().equals(world)&&world.equals(root.resolve("tlc-create-train290-"+nonce)));
             Path seal=root.resolve(".tlc-train290-seal");
             need(Files.isRegularFile(seal,LinkOption.NOFOLLOW_LINKS)&&Files.size(seal)<=128
                 &&Files.readString(seal).equals("TLC_TRAIN290_"+MODE.toUpperCase(java.util.Locale.ROOT)+" "+nonce+"\n"));
-            Files.writeString(root.resolve(".attempt-consumed"),"ONE EXACT TRAIN290 ATTEMPT\n",StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);
-            level=active.overworld();emptyPlayers();
-            need(level.getForcedChunks().isEmpty());
+            level=active.overworld();scope();
+            // No installed world author authority unless exact private root and native host both match.
+            gate="CONSUME";Files.writeString(root.resolve(".attempt-consumed"),"ONE EXACT TRAIN290 ATTEMPT\n",StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);
+            gate="FRESH_WORLD";need(level.getForcedChunks().isEmpty());
             // Explicit lab-only world rule, after exact root/nonce/one-use seal and zero-player checks.
             if(MODE.equals("build"))level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,active);
             need(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING));
-            map();
+            gate="REGISTRY";map();
             if(MODE.equals("build"))need(Create.RAILWAYS.sided(level).trains.isEmpty()&&Create.RAILWAYS.sided(level).trackNetworks.isEmpty());
             else trainId=UUID.fromString(System.getProperty("tlc.qa.train290.expected",""));
-            for(int cx=-2;cx<=5;cx++)for(int cz=-1;cz<=0;cz++){
+            gate="TICKET_ADD";for(int cx=-2;cx<=5;cx++)for(int cz=-1;cz<=0;cz++){
                 ChunkPos cp=new ChunkPos(cx,cz);need(level.setChunkForced(cx,cz,true));OWNED.add(cp);
             }
             need(OWNED.size()==16);stage("LOAD");
@@ -287,49 +310,50 @@ public final class Train290Seed {
     @SubscribeEvent public static void onTick(ServerTickEvent.Post event){
         if(active==null||event.getServer()!=active||phase.equals("DONE")||phase.equals("REFUSED")||phase.equals("INERT"))return;
         try{
-            emptyPlayers();need(++ticks<=600);phaseTicks++;
+            gate="HOST";scope();need(++ticks<=600);phaseTicks++;
+            need(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING));
             switch(phase){
             case "LOAD":
                 if(phaseTicks<40)return;
                 if(MODE.equals("verify")){stage("VERIFY_IDLE");return;}
-                preflight();place(TRACK);place(PLATFORM);placeSigns();
+                gate="PREFLIGHT";preflight();gate="TRACK";place(TRACK);gate="PLATFORM";place(PLATFORM);gate="SIGNS";placeSigns();
                 level.setDefaultSpawnPos(p(0,0,7),0);
                 stage("GRAPH");return;
             case "GRAPH":
-                if(phaseTicks>120)throw new IllegalStateException("graph");
+                gate="GRAPH";if(phaseTicks>120)throw new IllegalStateException("graph");
                 checkNoForeign(false,false);
                 if(!graphReady(A,true)||!graphReady(B,false))return;
-                addStation(SA,A,true);addStation(SB,B,false);
+                gate="STATION_PLACEMENT";addStation(SA,A,true);addStation(SB,B,false);
                 stage("STATIONS");return;
             case "STATIONS":
-                if(phaseTicks>120)throw new IllegalStateException("stations");
+                gate="STATION_GRAPH";if(phaseTicks>120)throw new IllegalStateException("stations");
                 checkNoForeign(false,false);
                 if(!stationsReady())return;
-                need(station(SA).updateName("TLC - Gare A")&&station(SB).updateName("TLC - Gare B"));
+                gate="STATION_NAME";need(station(SA).updateName("TLC - Gare A")&&station(SB).updateName("TLC - Gare B"));
                 need(Create.RAILWAYS.sided(level).trains.isEmpty()&&station(SA).getStation().getPresentTrain()==null);
-                place(CARRIAGE);
-                var glue=new SuperGlueEntity(level,new AABB(1,Y+1,-1,6,Y+4,2));
+                gate="CARRIAGE";place(CARRIAGE);
+                gate="GLUE";var glue=new SuperGlueEntity(level,new AABB(1,Y+1,-1,6,Y+4,2));
                 need(level.addFreshEntity(glue));glueId=glue.getUUID();
                 stage("ASSEMBLY");return;
             case "ASSEMBLY":
                 // One call, only after graph/stations/body/glue settled. No retries after mutation.
                 if(phaseTicks<10)return;
-                checkNoForeign(true,false);
+                gate="GLUE";checkNoForeign(true,false);
                 var sourceGlue=level.getEntitiesOfClass(SuperGlueEntity.class,ZONE);
                 need(sourceGlue.size()==1&&sourceGlue.get(0).getUUID().equals(glueId)
                      &&sourceGlue.get(0).getBoundingBox().equals(new AABB(1,Y+1,-1,6,Y+4,2)));
                 need(Create.RAILWAYS.sided(level).trains.isEmpty()&&station(SA).getStation().getPresentTrain()==null);
-                StationBlockEntity st=station(SA);need(st.enterAssemblyMode(null));st.refreshAssemblyInfo();
-                st.assemble(null);
+                gate="ASSEMBLY_MODE";StationBlockEntity st=station(SA);need(st.enterAssemblyMode(null));st.refreshAssemblyInfo();
+                gate="NATIVE_ASSEMBLY";st.assemble(null);
                 Train nativeTrain=st.getStation().getPresentTrain();
                 need(nativeTrain!=null&&Create.RAILWAYS.sided(level).trains.size()==1
                      &&Create.RAILWAYS.sided(level).trains.get(nativeTrain.id)==nativeTrain);
-                trainId=nativeTrain.id;need(st.exitAssemblyMode());
+                trainId=nativeTrain.id;gate="ASSEMBLY_EXIT";need(st.exitAssemblyMode());
                 stage("VERIFY_IDLE");return;
             case "VERIFY_IDLE":
-                if(phaseTicks>180)throw new IllegalStateException("idle");
+                gate="NATIVE_IDLE";if(phaseTicks>180)throw new IllegalStateException("idle");
                 if(!stationsReady()||!nativeIdle()){idle=0;return;}
-                if(++idle>=21)stopSuccess();return;
+                if(++idle>=21){gate="SAVE";stopSuccess();}return;
             default:throw new IllegalStateException("stage");
             }
         }catch(Exception e){stopFailed();}
