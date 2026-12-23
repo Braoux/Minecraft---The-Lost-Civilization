@@ -1,5 +1,10 @@
 # Changelog
 
+## Priorité laboratoire jouable — 23 décembre 2026, 17h02
+
+- #282 devient la priorité absolue ; #406 correction du lanceur v0.1.0 après le refus réel Windows `PLAYLAB_REFUSED stage=local_config`. #407 station aérienne ouverte ; reprise des chantiers terrestre/naval/rail/spatial/coop. Aucune nouvelle version du laboratoire distribuée à ce point.
+- #279 clos sur maquettes isolées après négatif, positif (87 poses) et redémarrage de copie, preuves indépendantes ; #403 fabrication auteur close ; #405 candidat privé suspendu. Alpha et sauvegardes inchangées, aucune nouvelle scène active.
+
 ## Alpha privée de développement Core 0.3.5 — 23 décembre 2026
 
 - Premier candidat privé de campagne livré au commanditaire ; paquet de départ contrôlé, même lignée de monde, lanceur fermé puis loopback sur le même volume si les gardes passent. Le monde existant ne doit jamais être réimporté.
