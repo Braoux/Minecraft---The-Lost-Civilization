@@ -14,3 +14,4 @@ jobs:
           persist-credentials: false
       - run: python3 -B tests/acoustic507-515/test_acoustic_fixture.py
       - run: python3 -B tests/acoustic507-515/test_acoustic_dsp.py
+      - run: python3 -B tests/acoustic507-515/test_acoustic_host_source.py

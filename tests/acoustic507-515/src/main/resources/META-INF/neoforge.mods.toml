@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project internal QA candidate"
+[[mods]]
+modId="tlc_acoustic_lab"
+version="0.1.0"
+displayName="TLC stock acoustic lab (disabled)"
+description="Separate fictional sound listening fixture. No audio, microphone, radio, or campaign integration."
+[[dependencies.tlc_acoustic_lab]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_acoustic_lab]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"
