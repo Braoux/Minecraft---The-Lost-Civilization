@@ -18,7 +18,7 @@ PINS={
  'src/cold/java/GroundWitness.java':'45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01',
  'src/cold/java/GroundStationCold.java':'1255d9926ebe69bb24be4f11c497bc3a0d2bed059c42975897449d06da85c5fe',
  'src/cold/resources/META-INF/neoforge.mods.toml':'e7b27c77e951b4c68be33c4ca56f0964254a4c40462354808d31534f3332feff',
- 'seed_archive.py':'d46a3ca52d32bff8927c4a2d1e605bf67aa66494755bda30928fba874ff0ee61',
+ 'seed_archive.py':'4170616ba8365fe2cfaed5e42de81b18963c33d3223ae1bcac108638dc284da0',
 }
 def need(ok):
  if not ok:raise ValueError('input adapter refused')
