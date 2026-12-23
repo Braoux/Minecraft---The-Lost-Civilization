@@ -87,7 +87,7 @@ public final class AdAstraStockEntry {
         String message=error.getMessage();
         if(message!=null&&message.startsWith("TLC_ADASTRA_STATION_REFUSED stage=")){
             String x=message.substring("TLC_ADASTRA_STATION_REFUSED stage=".length());
-            if(Set.of("scope","existing_rocket","registry_pad","floor_chunk","clearance","signal","pad_layout","pad_pose","registry_rocket","rocket_type","entity_add","park_initial","registry_fuel","tank_initial","tank_simulation","tank_fill","pad_readback","rocket_count","park_other_entity","rocket_identity","rocket_launch_or_passenger","rocket_position","rocket_motion","tank_shape","tank_amount","tank_resource").contains(x))gate=x;
+            if(Set.of("scope","existing_rocket","registry_pad","floor_chunk","clearance","signal","pad_layout","pad_pose","registry_rocket","rocket_type","entity_add","park_initial","registry_fuel","tank_initial","tank_simulation","tank_fill","pad_readback","rocket_count","park_other_entity","rocket_identity","rocket_launch_or_passenger","rocket_position","rocket_motion","tank_shape","tank_amount","tank_resource","tank_snapshot").contains(x))gate=x;
         }
         System.out.println("TLC_ADASTRA_STOCK_REFUSED stage="+stage+" gate="+gate);active=false;
         if(owns){release();server.halt(false);}
