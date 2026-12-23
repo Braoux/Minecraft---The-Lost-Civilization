@@ -1,0 +1,24 @@
+name: Lab qualification matrix (offline only)
+'on':
+  push:
+    paths:
+      - 'lab/playable/qualification/**'
+      - 'lab/playable/visual-reference/**'
+      - '.github/workflows/lab-qualification-offline.yml'
+  pull_request:
+    paths:
+      - 'lab/playable/qualification/**'
+      - 'lab/playable/visual-reference/**'
+      - '.github/workflows/lab-qualification-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B lab/playable/qualification/test_qualification_matrix.py
+      - run: python3 -B lab/playable/visual-reference/test_visual_receipt.py
