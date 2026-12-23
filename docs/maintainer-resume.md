@@ -17,12 +17,12 @@
 | Rang | Station / porte | Prochain résultat utile |
 |---|---|---|
 | P0-00 | #282 laboratoire, #406 Windows, #284 hub | 0.1.1 corrective livrée, CI Windows 16/16 et ZIP exact ; confirmer le nouveau lancement. ZIP unique, lanceur Windows, client Prism importable, Docker local automatique, diagnostic FR, aucune édition manuelle, mise à jour réversible. |
-| P0-01 | #289/#38 terrestre | #423 fusionnée, test natif proche origine 51398229618 : déplacement candidat observé à t41–60 (~3,14 blocs en Z) et témoin immobile, verdict global échoué sur limite de piste ; allonger physiquement la piste sans dégrader les critères, station joueur 53 blocs candidate. |
-| P0-02 | #407 aérien | #418 compilée ; #425 prépare le témoin natif près de l'origine, CI compile-only. Vol, arrêt et joueur à qualifier. |
-| P0-03 | #294 bateaux, puis sous-marins | #419 et run 51385055691 : 58 blocs/3 sièges/1 moteur, pose stabilisée, zéro joueur ; flottabilité, propulsion et commandes encore non qualifiées. Sous-marin #415 reste inerte. |
-| P0-04 | #290/#318 rail | Voie Vanilla 18,521 blocs ; A/B, seed, Docker fermé et ZIP 0.1.0 remis. Joueur/Windows, reset authentique et train Create distinct restant. |
+| P0-01 | #289/#38 terrestre | Déplacement antérieur ~7,60 blocs avant garde ; seed natif 51406178591 : 53 cases, commandes, pneus, freins assemblés et même UUID après clone froid, 30 fichiers exacts. Package joueur et Docker même chemin #450, pas encore livré. |
+| P0-02 | #407 aérien | 51404524695 : commandes/poussée native positive, dy 0,2088 < seuil .5 à t80 ; configuration lift stock 16→32 #449, aucune preuve de vol. Alternative civile opt-in #444 distincte, jamais Core. |
+| P0-03 | #294 bateaux, puis sous-marins | 51405410326 : seed bateau/quai/stock réel, arrêt et save, refus archive avant cold ; gate zéro canonical entities/POI #446 en nouvel essai. #415 seed-only dry-install refuse puis correction native shapes #447, pas de plongée. |
+| P0-04 | #290/#318 rail | Wagonnet Vanilla 18,521 blocs ; Docker fermé, ZIP 0.1.0 remis. Vrai train Create #435/#442 compilé ; preflight terrain #448 corrigé source, aucune locomotion vérifiée. |
 | P0-05 | #339/#264 spatial | Profil expérimental séparé, véritable trajet contrôlé et retour ; pas de simple warp/menu. |
-| P0-06 | #120/#190 coop à quatre | Quatre fonctions réellement complémentaires, diagnostic individuel, transport et coopération authentiques. |
+| P0-06 | #120/#190 coop à quatre | #432/#445 station de pratique quatre postes et retour/reset consignés, hors jeu seulement ; vrai seed/cold et quatre joueurs distincts restent. |
 
 Chaque station doit réunir véhicule construit/assemblé/fonctionnel, commandes opérationnelles, environnement adapté, instructions courtes FR, reset accessible en jeu, retour rapide au hub, ressources et scénarios. Carburant, pannes, réparations et urgences s’ajoutent selon capacités. Analyser la cause par sources/API et constructions fonctionnelles ; adaptateur TLC ou alternative après impasse démontrée. Tests ciblés au service du produit : pas de contournement ni relance inchangée. Livraison progressive dès un véhicule réellement pilotable et package préqualifié, ZIP téléchargeable directement en bibliothèque ChatGPT, version/SHA et capacités/limites honnêtes. Ne jamais demander au commanditaire de reconstruire une release.
 

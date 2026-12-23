@@ -1,5 +1,10 @@
 # Changelog
 
+## Développement laboratoire — 23 décembre 2026, 19h31
+
+- #289/#443 : correction native lifecycle Create redstone-link, [run 51406178591](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51406178591) prepare/cold terminal chacune, groupe absent et save/exit0 ; 53 cases/pneus/fréquences/frein, même UUID, source intacte. TAR synthétique 274 261 B/30 fichiers, SHA256 `7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0`, vérifié. Pas de joueur/Docker chemin joueur ou livraison. #450 hôte distinct désactivé en CI.
+- #294 [51405410326](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51405410326) six étapes SEED PASS, 8 charbons et moteur désactivé, arrêt/sauvegarde, refus MCA avant réouverture ; #446 exact zéro entities/POI seulement. #415 refus dry-install et shapes #447. #407 vrai push/lift t80 dy0,2088, échec seuil, #449 stock lift32 source. #290 #435/#442 compilées, source terrain alignée #448 ; #432/#445 banc coop source, pas de transport. #444 alternative civile indépendante compile, non adoptée dans Core.
+
 ## Laboratoire indépendant Rail 0.1.0 — 23 décembre 2026, 18h49
 
 - #318/#424 : cause PREFETCH isolée à RLIMIT_FSIZE 16 Mio ; correction bornée à la taille exacte maximale attendue, logs à part et nettoyage des descendants. [Run 51398261922](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51398261922) réel, Docker fermé sans joueur, sauvegarde / arrêt / UUID / nettoyage PASS. ZIP privé de 473 190 octets, SHA256 `479d584957209bbafdc1ea553df42c743d4ff915dd54d42d3cd10b314047b9b2`, deux reconstructions identiques, 80 tests lanceur ; remis. Wagonnet Vanilla, pas train Create. Windows et joueur non qualifiés.
