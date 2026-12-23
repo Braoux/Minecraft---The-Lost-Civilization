@@ -83,7 +83,13 @@ public final class AdAstraStockEntry {
     }
     private static void refuse(Throwable error){
         if(error instanceof VirtualMachineError v)throw v;if(error instanceof ThreadDeath d)throw d;
-        System.out.println("TLC_ADASTRA_STOCK_REFUSED stage="+stage);active=false;
+        String gate="host_guard";
+        String message=error.getMessage();
+        if(message!=null&&message.startsWith("TLC_ADASTRA_STATION_REFUSED stage=")){
+            String x=message.substring("TLC_ADASTRA_STATION_REFUSED stage=".length());
+            if(Set.of("scope","existing_rocket","registry_pad","floor_chunk","clearance","signal","pad_layout","pad_pose","registry_rocket","rocket_type","entity_add","park_initial","registry_fuel","tank_initial","tank_simulation","tank_fill","pad_readback","rocket_count","park_other_entity","rocket_identity","rocket_launch_or_passenger","rocket_position","rocket_motion","tank_shape","tank_amount","tank_resource").contains(x))gate=x;
+        }
+        System.out.println("TLC_ADASTRA_STOCK_REFUSED stage="+stage+" gate="+gate);active=false;
         if(owns){release();server.halt(false);}
     }
     private static void start(ServerStartedEvent e){
@@ -117,6 +123,7 @@ public final class AdAstraStockEntry {
         return held.size()==4&&held.stream().allMatch(c->level.getChunkSource().getChunkNow(c.x,c.z)!=null&&level.getChunkSource().isPositionTicking(c.toLong()));
     }
     private static void boards(boolean pose){
+        stage=pose?"seed_walk":"walk_readback";
         // Verify a clear, stable walkway and spawn point separately from pad.
         for(int x=-4;x<=4;x++)for(int z=8;z<=13;z++){
             BlockPos p=new BlockPos(x,65,z);
@@ -124,6 +131,7 @@ public final class AdAstraStockEntry {
             boolean sign=Arrays.stream(BOARDS).anyMatch(b->b.at.equals(p));
             if(!sign||pose)need(level.getBlockState(p).isAir()&&level.getBlockEntity(p)==null);
         }
+        stage=pose?"seed_signs":"sign_readback";
         for(Board b:BOARDS){
             if(pose){
                 need(level.setBlock(b.at,Blocks.OAK_SIGN.defaultBlockState(),Block.UPDATE_CLIENTS));
@@ -136,6 +144,7 @@ public final class AdAstraStockEntry {
             SignBlockEntity sign=(SignBlockEntity)level.getBlockEntity(b.at);
             for(int i=0;i<4;i++)need(sign.getFrontText().getMessage(i,false).getString().equals(b.lines[i]));
         }
+        stage=pose?"seed_spawn":"spawn_readback";
         if(pose)level.setDefaultSpawnPos(HUB,180f);
         need(level.getSharedSpawnPos().equals(HUB));
     }
@@ -146,15 +155,20 @@ public final class AdAstraStockEntry {
             long now=level.getGameTime();need(last==Long.MIN_VALUE?(now>=start&&now<=start+1):now==last+1);last=now;
             need(now-start<=240);
             if(samples==0){
-                stage="chunk_wait";if(!ready()){need(now-start<=180);return;}
+                stage="chunk_wait";need(now-start<=180);if(!ready()){return;}
                 stage=cold?"cold_read":"seed_park";
-                if(!cold){boards(true);identity=AdAstraStockStation.seed(level);}
-                else boards(false);
+                if(!cold){boards(true);stage="seed_park";identity=AdAstraStockStation.seed(level);}
+                else {
+                    stage="cold_boards";boards(false);
+                    stage="cold_entity_wait";need(now-start<=180);
+                    if(!AdAstraStockStation.coldEntityReady(level,identity)){return;}
+                    stage="cold_park";
+                }
                 firstTick=AdAstraStockStation.verify(level,identity);priorTick=firstTick;samples=1;
                 System.out.println(cold?"TLC_ADASTRA_COLD_BODY_PASS pad=9 tank=1 signs=2 same_uuid=1":"TLC_ADASTRA_SEED_BODY_PASS pad=9 tank=1 signs=2");
                 return;
             }
-            stage="idle";need(ready());boards(false);
+            stage="idle";need(ready());boards(false);stage="idle_park";
             int t=AdAstraStockStation.verify(level,identity);need(t==priorTick+1);priorTick=t;samples++;
             if(samples==21){
                 need(t-firstTick==20);
@@ -167,7 +181,7 @@ public final class AdAstraStockEntry {
     }
     private static void stopping(ServerStoppingEvent e){
         if(e.getServer()==server&&owns){
-            release();if(!completed)System.out.println("TLC_ADASTRA_STOCK_REFUSED stage=early_stop");
+            release();if(!completed)System.out.println("TLC_ADASTRA_STOCK_REFUSED stage=early_stop gate=host_guard");
         }
     }
 }

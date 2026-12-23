@@ -97,6 +97,16 @@ public final class AdAstraStockStation {
         verify(level,r.getUUID());
         return r.getUUID();
     }
+    // An entity-region load can follow block-chunk load. Only zero bodies
+    // may wait; duplicates or a different UUID are immediate refusals.
+    public static boolean coldEntityReady(ServerLevel level,UUID expected) {
+        closed(level);checkPad(level);
+        List<Rocket> list=rockets(level);
+        need(list.size()<=1,"rocket_count");
+        if(list.isEmpty())return false;
+        need(list.getFirst().getUUID().equals(expected),"rocket_identity");
+        return true;
+    }
     private static void checkPad(ServerLevel level) {
         LaunchPadBlock pad=padBlock();
         for(LaunchPadPartProperty p:LaunchPadPartProperty.values()) {
@@ -113,11 +123,14 @@ public final class AdAstraStockStation {
         List<Rocket> list=rockets(level);need(list.size()==1,"rocket_count");
         need(level.getEntities((Entity)null,new net.minecraft.world.phys.AABB(-7,65,-7,8,75,8)).equals(List.of(list.getFirst())),"park_other_entity");
         Rocket r=list.getFirst();
-        need(r.getUUID().equals(expected)&&r.tier()==1&&ROCKET_ID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(r.getType()))
-            &&!r.isRemoved()&&!r.isLaunching()&&!r.hasLaunched()&&r.getPassengers().isEmpty()
-            &&r.position().distanceTo(PARK)<=.05&&r.getDeltaMovement().length()<=.05,"park_readback");
+        need(r.getUUID().equals(expected)&&r.tier()==1&&ROCKET_ID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(r.getType()))&&!r.isRemoved(),"rocket_identity");
+        need(!r.isLaunching()&&!r.hasLaunched()&&r.getPassengers().isEmpty(),"rocket_launch_or_passenger");
+        need(r.position().distanceTo(PARK)<=.05,"rocket_position");
+        need(r.getDeltaMovement().length()<=.05,"rocket_motion");
         var tank=r.fluidContainer();long amount=FluidAmounts.toPlatformAmount(3000);
-        need(tank.size()==1&&tank.getAmount(0)==amount&&resource().equals(tank.getResource(0)),"tank_readback");
+        need(tank.size()==1,"tank_shape");
+        need(tank.getAmount(0)==amount,"tank_amount");
+        need(resource().equals(tank.getResource(0)),"tank_resource");
         return r.tickCount;
         // Do not require raw launchTicks=-1 across reload: upstream source
         // writes LaunchTicks but reads launchTicks, nonactive countdown flag

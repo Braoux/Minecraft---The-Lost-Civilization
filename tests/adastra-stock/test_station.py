@@ -40,4 +40,10 @@ class Tests(unittest.TestCase):
     def test_wrong_count(self):self.assertFalse(self.runlog([x.replace("samples=21","samples=20") for x in self.log("SEED")]))
     def test_duplicate(self):self.assertFalse(self.runlog(self.log("SEED")+self.log("SEED")))
     def test_missing_cold_identity(self):self.assertFalse(self.runlog([x.replace("same_uuid=1","same_uuid=0") for x in self.log("COLD")],"COLD"))
+    def test_exact_refusal(self):
+        raw=b"TLC_ADASTRA_NAMESPACE_LOOPBACK_ONLY\nTLC_ADASTRA_COLD_ARMED tickets=4 players=0\nTLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount\n"
+        self.assertEqual(native.parse(raw,0,"COLD"),(False,"host",["TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=tank_amount"]))
+    def test_unknown_refusal_no_raw(self):
+        raw=b"TLC_ADASTRA_STOCK_REFUSED stage=cold_park gate=secret\n"
+        self.assertEqual(native.parse(raw,0,"COLD")[2],[])
 if __name__=="__main__":unittest.main()
