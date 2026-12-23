@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "scope": "synthetic-unified-lab-source-only",
+  "hub": {"min": [-30, 70, -30], "max": [30, 76, 30], "arrival": [0, 71, 0]},
+  "stations": [
+    {"id":"create","label":"Atelier Create","covers":["create-transmission-v1"],"issues":[284],"dimension":"minecraft:overworld","min":[80,65,-32],"max":[143,90,31],"arrival":[96,71,8],"return":[94,71,8],"fixture":"lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction"},
+    {"id":"rail","label":"Wagon Vanilla","covers":["rail"],"issues":[318],"dimension":"minecraft:overworld","min":[176,65,-32],"max":[255,90,31],"arrival":[204,71,2],"return":[198,70,0],"fixture":"tests/rail-player-host/RailStationPlayerHost.java"},
+    {"id":"ground","label":"Sol individuel","covers":["ground-single"],"issues":[289],"dimension":"minecraft:overworld","min":[512,-64,-256],"max":[1023,319,255],"fixture":"lab/playable/candidates/ground289/ground-289-v0.1.json"},
+    {"id":"ground-crew","label":"Sol collectif","covers":["ground-crew"],"issues":[120],"dimension":"minecraft:overworld","min":[1536,-64,-256],"max":[2047,319,255]},
+    {"id":"train","label":"Train Create","covers":["rail","infrastructure"],"issues":[290,123],"dimension":"minecraft:overworld","min":[512,-64,768],"max":[1023,319,1279],"fixture":"tests/train290-seed/src/main/java/fr/tlc/train290/Train290Seed.java"},
+    {"id":"crew120","label":"Train équipage","covers":["crew"],"issues":[120],"dimension":"minecraft:overworld","min":[1536,-64,768],"max":[2047,319,1279],"fixture":"tests/crew120-train-seed/src/main/java/fr/tlc/crew120/TrainCrew120Seed.java"},
+    {"id":"naval","label":"Bateau","covers":["boat"],"issues":[294],"dimension":"minecraft:overworld","min":[512,-64,-1280],"max":[1023,319,-769],"fixture":"lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json"},
+    {"id":"sub415","label":"Sous-marin","covers":["submarine"],"issues":[415],"dimension":"minecraft:overworld","min":[1536,-64,-1280],"max":[2047,319,-769],"fixture":"lab/playable/candidates/submarine415/submarine415-candidate.json"},
+    {"id":"civilair","label":"Vol civil","covers":["aircraft"],"issues":[407],"dimension":"minecraft:overworld","min":[3072,-64,-1024],"max":[5119,319,1023],"fixture":"tests/civilair-player-release/CivilAirFallbackHost.java"},
+    {"id":"space","label":"Espace","covers":["space"],"issues":[339,264],"dimension":"minecraft:overworld","min":[-1024,-64,-256],"max":[-513,319,255],"fixture":"tests/adastra-stock/AdAstraStockStation.java"},
+    {"id":"engineering","label":"Ingénierie","covers":["engineering-logistics"],"issues":[4,38],"dimension":"minecraft:overworld","min":[-1024,-64,768],"max":[-513,319,1279]},
+    {"id":"discovery","label":"Découvertes","covers":["interactions","progression-events","navigation"],"issues":[514,518,521,123],"dimension":"minecraft:overworld","min":[-2048,-64,768],"max":[-1537,319,1279],"fixture":"tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryFixture.java"},
+    {"id":"camp","label":"Foyer et animaux","covers":["companions"],"issues":[519,520],"dimension":"minecraft:overworld","min":[-1024,-64,-1280],"max":[-513,319,-769],"fixture":"tests/camp-home519-520/src/main/java/fr/tlc/camp/lab/CampFixture.java"},
+    {"id":"weather","label":"Météo","covers":[],"issues":[516],"dimension":"tlc_unified:weather_test","min":[-256,-64,-256],"max":[255,319,255],"fixture":"tests/weather-lab/src/main/java/fr/tlc/weather/lab/WeatherLab.java"},
+    {"id":"roles","label":"Rôles","covers":["archetypes"],"issues":[121],"dimension":"minecraft:overworld","min":[-2048,-64,-256],"max":[-1537,319,255]},
+    {"id":"director","label":"Director","covers":["director"],"issues":[122],"dimension":"minecraft:overworld","min":[-2048,-64,-1280],"max":[-1537,319,-769]},
+    {"id":"persistence","label":"Sauvegardes","covers":["persistence"],"issues":[32],"dimension":"minecraft:overworld","min":[-3072,-64,-256],"max":[-2561,319,255]},
+    {"id":"audio","label":"Audio et radio","covers":[],"issues":[507,515,517],"dimension":"minecraft:overworld","min":[-3072,-64,768],"max":[-2561,319,1279]},
+    {"id":"environment","label":"Environnement","covers":[],"issues":[361,512,513],"dimension":"minecraft:overworld","min":[-3072,-64,-1280],"max":[-2561,319,-769]}
+  ]
+}
