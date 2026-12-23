@@ -1,0 +1,99 @@
+name: Ad Astra stock closed native one shot
+'on':
+  push:
+    branches: [ci/264-adastra-stock-cold-wait-once-20261223]
+    paths: [.github/workflows/adastra-stock-cold-wait-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-adastra-stock-cold-wait-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '4f27bbbdae9f4db62f24b0ead828a737c48aa017' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIN: '4f27bbbdae9f4db62f24b0ead828a737c48aa017'
+      DEADLINE_UTC: '2026-12-23T20:25:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/264-adastra-stock-cold-wait-once-20261223
+      WORKFLOW: .github/workflows/adastra-stock-cold-wait-once.yml
+      MESSAGE: 'qa(#264): arm exact stock Ad Astra cold wait'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_ADASTRA_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          38f4e7ab22c3d62c733a8507a5bb154e668dd5e6b387ea595cf3ec0d6c626980  lab/playable/candidates/adastra-stock/ad-astra-stock-profile.json
+          79bef46ca4ddae069952766ee030e405a0d472441eb8f1392d57dc23c3a6b01d  lab/playable/candidates/adastra-stock/ad-astra-stock-station.json
+          66aee06698f4153335850fe5a835aef819cde291c2bf5944187fa0f6263f4502  tests/adastra-stock/AdAstraStockStation.java
+          d3e4a09956fdff2676ec0c8c5c5f5a23c2d0a864659fbae2f4c5a19f3b83b7b3  tests/adastra-stock/AdAstraStockEntry.java
+          26c66903faa23a5288c76087e3d11d1d8db131b2cf7844ccd95b0a2c8aaceda9  tests/adastra-stock/neoforge.mods.toml
+          92a4149d170169c1651bc749f5462e1a7bfd26dc70be11291bb4afd3a178b9c7  lab/playable/candidates/adastra-stock/README.md
+          bfd7f2a3f4be9a0da7ad42050f4965dc3c062cf2daac124a5fb4b2aa69afeab2  lab/playable/candidates/adastra-stock/tlc-ad-astra-stock.mrpack.base64
+          1ef361c610a4af0cca68e3546a1a15caae0352219f4dda66be34eef174dbd974  tests/adastra-stock/compile_only.py
+          32333a4840eb88c2a72c3651f987ba19e6e4ad2594c0676e17ae7acdbd44dad5  tests/adastra-stock/seed_only.py
+          3a81c448a70a9dde665675171e4c72d55e83883c3adfbbc94ada63c4439838d5  tests/adastra-stock/test_station.py
+          ccc3c6d157dc97bce95c41cdaa40a2da1b99f48eeda0d7c4d1bbbbfa095bb676  .github/workflows/adastra-stock-compile.yml
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          PINS
+      - name: Run exact stock seed and independent cold clone
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_ADASTRA_WRAPPER_REFUSED stage=deadline")
+          PY
+          # This wrapper verifies parent/ref/sole addition before invoking the runner; no secrets or token are passed.
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_ADASTRA_STOCK_ARMED=yes
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-adastra-stock.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -B tests/adastra-stock/test_station.py
+          python3 -B tests/adastra-stock/seed_only.py "$lab"
+          # On failure preserve disposable scratch; no artifact upload or live deletion.
