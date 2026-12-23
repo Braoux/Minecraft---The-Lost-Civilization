@@ -7,7 +7,7 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_GROUND289_BALANCED_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_GROUND289_BALANCED_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/289-ground-balanced-once-20261223-1105 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/289-ground-traction-witness-once-20261223-1615 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
 [[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/ground289-balanced-oneshot.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/ground289 pack/core.index.json) ]]
