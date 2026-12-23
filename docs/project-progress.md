@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Relecture du premier effet natif conditionnel
+
+- #259 : [rapport](../tests/reports/conditional-effect-native-2026-12-22.md), run 51173169432 success sur branche CI dédiée exact parent, stage 2 voies/1 effet/1 règlement et clone 0 effet/1 reçu/digest inchangé, source intacte. Premier effet matériel synthétique après PENDING persistant ; pas de crash/transaction/joueur. #268 récupérations d’interruption et refus supplémentaires ouverts explicitement. #264 profil spatial séparé, boot dédié non exécuté.
+
 ## 2026-12-22 — Interaction et préparation du premier départ spatial
 
 - #258 : [rapport](../tests/reports/active-bay-lab-2026-12-22.md), stage et froid distinct success local, 1 163 états/17 ajouts/38 segments par phase, action native programmatique deux fois, passage alternatif libre; aucune différence bloc/biome/BE/statut sur 918 chunks stage→cold, 6144 variations ambiantes +26 nouveaux chunks vs #248, hold global. Archives privées locales vérifiées, pas de joueur/placement régional.
