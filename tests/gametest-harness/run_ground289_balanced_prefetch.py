@@ -119,11 +119,11 @@ def command(phase,inputs):
     gradle,init,module,java,home,cache,tmp=inputs
     env={"HOME":str(home),"GRADLE_USER_HOME":str(cache),"JAVA_HOME":str(java),
          "PATH":f"{java}/bin:/usr/bin:/bin","TMPDIR":str(tmp),"LANG":"C.UTF-8"}
-    args=[str(gradle),"-I",str(init),"-p",str(module),"-PtlcGround289BalancedProbe=true"]
+    args=[str(gradle),"-I",str(init),"-p",str(module),"-PtlcGround289BalancedProbe=true","-PtlcGround289NearOrigin=true"]
     if phase=="offline":args+=["--offline"]
     args+=["--no-daemon"]
     if phase=="online":args+=["clean","jar"]
-    args+=["prepareGameTestServerRun","tlcPrefetchRuntimeClasspath"]
+    args+=["prepareGround289NearOriginRun","tlcPrefetchRuntimeClasspath"]
     return args,env
 
 def file_limits():

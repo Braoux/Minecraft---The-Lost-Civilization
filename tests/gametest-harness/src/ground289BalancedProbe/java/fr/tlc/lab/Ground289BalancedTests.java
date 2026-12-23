@@ -44,6 +44,7 @@ public final class Ground289BalancedTests {
     private static final int STABLE_BEGIN = 20, FUEL = 40, POWER = 60, END = 140;
     private static final double MAX_CONTROL_DRIFT = 0.20, MIN_POWERED_TRAVEL = 1.00;
     private static final double MAX_SETTLING_Y = 0.20, MAX_POWER_WINDOW_Y = 0.50;
+    private static final int MAX_WORLD_COORD = 128;
     private static final double RPM_EPS = 0.10, LANE_RADIUS = 6.0;
 
     private record Rig(Object body, UUID id, BlockPos anchor, BlockPos center,
@@ -98,7 +99,13 @@ public final class Ground289BalancedTests {
                     "traction inconclusive: dimension must be fresh with no occupied Sable plots");
             setup = "ORIGIN_CONTROLLER";
             pad = PadTests.templateOrigin(helper);
+            helper.assertTrue(helper.getLevel().dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+                            && Math.abs((long)pad.getX()) <= MAX_WORLD_COORD - 48
+                            && Math.abs((long)pad.getZ()) <= MAX_WORLD_COORD - 48,
+                    "near-origin dedicated fixture required");
             System.out.println("TLC_GROUND289_BALANCED_STAGE ORIGIN_CONTROLLER_OK");
+            System.out.printf(Locale.ROOT,
+                    "TLC_GROUND289_BALANCED_STAGE NEAR_ORIGIN x=%d z=%d%n", pad.getX(), pad.getZ());
         } catch (Throwable failure) {
             if (failure instanceof VirtualMachineError fatal) throw fatal;
             if (failure instanceof ThreadDeath fatal) throw fatal;
@@ -121,6 +128,7 @@ public final class Ground289BalancedTests {
         Pose[] settle = new Pose[2];
         Pose[] start = new Pose[2];
         Pose[] powerStart = new Pose[2];
+        Pose[] footprintStart = new Pose[2];
         int[] poweredSamples = {0};
         double[] powerSign={0};
         for (int scheduled = STABLE_BEGIN; scheduled <= END; scheduled++) {
@@ -167,7 +175,11 @@ public final class Ground289BalancedTests {
                         // Require sustained positive RPM observations for EVERY tick in the claim window.
                         // The earlier transition 40..59 never contributes to acceptance displacement.
                         Drive poweredDrive = engineState(helper, powered, true, tick);
-                        if (tick == POWER) { powerStart[0] = a; powerStart[1] = b; powerSign[0]=Math.signum(poweredDrive.generated); }
+                        if (tick == POWER) {
+                            powerStart[0] = a; powerStart[1] = b; powerSign[0]=Math.signum(poweredDrive.generated);
+                            footprintStart[0] = worldFootprintCenter(helper, powered, a);
+                            footprintStart[1] = worldFootprintCenter(helper, control, b);
+                        }
                         helper.assertTrue(Math.signum(poweredDrive.generated)==powerSign[0],"balanced engine direction changed during claimed window");
                         helper.assertTrue(b.horizontalFrom(powerStart[1]) <= MAX_CONTROL_DRIFT
                                         && Math.abs(b.y - powerStart[1].y) <= MAX_SETTLING_Y
@@ -188,6 +200,18 @@ public final class Ground289BalancedTests {
                                 "inconclusive: not every powered-window tick was sampled");
                         helper.assertTrue(a.horizontalFrom(powerStart[0]) >= MIN_POWERED_TRAVEL,
                                 "insufficient X/Z endpoint displacement within continuously sampled positive RPM window");
+                        Pose poweredFootprint = worldFootprintCenter(helper, powered, a);
+                        Pose controlFootprint = worldFootprintCenter(helper, control, b);
+                        double dx=a.x-powerStart[0].x, dz=a.z-powerStart[0].z;
+                        double projection=((poweredFootprint.x-footprintStart[0].x)*dx
+                                +(poweredFootprint.z-footprintStart[0].z)*dz)/Math.hypot(dx,dz);
+                        double controlFootprintTravel=controlFootprint.horizontalFrom(footprintStart[1]);
+                        helper.assertTrue(projection >= MIN_POWERED_TRAVEL
+                                        && controlFootprintTravel <= MAX_CONTROL_DRIFT,
+                                "inconclusive: global footprint did not corroborate world displacement");
+                        System.out.printf(Locale.ROOT,
+                                "TLC_GROUND289_BALANCED_STAGE WORLD_FOOTPRINT powered_projection=%.5f control=%.5f%n",
+                                projection, controlFootprintTravel);
                         System.out.println("TLC_GROUND289_BALANCED_PASS pair=2 powered_window=60-140 rpm_samples=81 rear_pair_signed=1 neutral_signals=1 endpoint_positive=1 control_bounded=1");
                         helper.succeed();
                     }
@@ -355,6 +379,23 @@ public final class Ground289BalancedTests {
             }
         }
         return p;
+    }
+
+    // Read the cached transformed world bounds, not plot coordinates. This is
+    // corroborating geometry downstream of logical pose, not a second solver.
+    private static Pose worldFootprintCenter(GameTestHelper helper, Rig rig, Pose pose) {
+        Object box=call(rig.body,"boundingBox");
+        double minX=number(box,"minX"), maxX=number(box,"maxX");
+        double minY=number(box,"minY"), maxY=number(box,"maxY");
+        double minZ=number(box,"minZ"), maxZ=number(box,"maxZ");
+        Pose center=new Pose((minX+maxX)/2, (minY+maxY)/2, (minZ+maxZ)/2);
+        helper.assertTrue(minX<maxX && minY<maxY && minZ<maxZ
+                        && maxX-minX<=8 && maxY-minY<=8 && maxZ-minZ<=8
+                        && center.horizontalFrom(pose)<=4 && Math.abs(center.y-pose.y)<=4
+                        && Math.abs(minX)<=MAX_WORLD_COORD && Math.abs(maxX)<=MAX_WORLD_COORD
+                        && Math.abs(minZ)<=MAX_WORLD_COORD && Math.abs(maxZ)<=MAX_WORLD_COORD,
+                "inconclusive: invalid transformed world footprint");
+        return center;
     }
 
     // Read-only telemetry on the exact pinned fixture. No force, velocity or

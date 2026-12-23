@@ -7,7 +7,7 @@ umask 077
 [[ ${GITHUB_RUN_ATTEMPT:-} == 1 && -n ${RUNNER_TEMP:-} && -n ${JAVA_HOME_21_X64:-} ]]
 [[ $(id -u) != 0 && ${TLC_GROUND289_BALANCED_SOURCE:-} =~ ^[0-9a-f]{40}$ ]]
 approved="$TLC_GROUND289_BALANCED_SOURCE"
-[[ ${GITHUB_REF:-} == refs/heads/ci/289-ground-traction-witness-once-20261223-1615 ]]
+[[ ${GITHUB_REF:-} == refs/heads/ci/289-near-origin-once-20261223 ]]
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" && $(git rev-list --parents -n1 HEAD) == "$GITHUB_SHA $approved" ]]
 [[ $(git diff-tree --no-commit-id --name-status --no-renames -r HEAD) == "$(printf 'A\t%s' .github/workflows/ground289-balanced-oneshot.yml)" ]]
 [[ -z $(git diff --name-only "$approved" HEAD -- tests/gametest-harness lab/playable/candidates/ground289 pack/core.index.json) ]]
@@ -16,6 +16,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 [[ $(realpath "$scratch") == "$scratch" ]]
 paths=(
     tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289BalancedTests.java
+    tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289NearOriginEntry.java
     tests/gametest-harness/parse_ground289_balanced_result.py
     tests/gametest-harness/test_ground289_balanced_result.py
     tests/gametest-harness/check_ground289_abi.py
@@ -40,14 +41,15 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-be94e69bc32eca66d73bb14842f082098becab52f34c4d0a32d047477563c740  tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289BalancedTests.java
-9ee991c5a009069f89df906d36b34f146f7f7b4899c11d7f79c5b687470a48bc  tests/gametest-harness/parse_ground289_balanced_result.py
-30ea5763131dd984d07cc5abbac209635fb75ea55f1d1b8e16473cfe546e93c2  tests/gametest-harness/test_ground289_balanced_result.py
+d1bb75e6de774a5f37320c6efbb7a7818a27f468ae88287aac72c19d5f937c73  tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289BalancedTests.java
+1488c508fabb4ead9ad73dba09f59a0cb4805134fb9cd81516b1e40aa72e8c92  tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289NearOriginEntry.java
+d3363d527f71cd6885d2f12c1bb11acfeeaf4fd1fd8debe6a1a08b3774d4fd7b  tests/gametest-harness/parse_ground289_balanced_result.py
+291812613a49132b705d679c7976659db0aa010ea8572bb803ff334834a83fd6  tests/gametest-harness/test_ground289_balanced_result.py
 880f2118fe4a0d84f46e504589f15cc0bc2f622d15580c312fa9828cb69d78e4  tests/gametest-harness/check_ground289_abi.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
-f74d245e9c69da81689f8d46452c9f321448a7acdaf7dd7d5d1935e96302d147  tests/gametest-harness/run_ground289_balanced_prefetch.py
-711be85a912aa5624374b93205ad175b77346eca5d35397400f268bd418665bd  tests/gametest-harness/test_ground289_balanced_prefetch.py
-973f7627c08915241ab49c6acc60011c3adee7b7b66569f489e8a6d2e16e2f30  tests/gametest-harness/build.gradle
+7f80514bd0a5d595c6881949e155f0bc4b0407bb2640796da825cd5ffa245e87  tests/gametest-harness/run_ground289_balanced_prefetch.py
+9cc2ef38b0509dd6da3eecd95d7c6b359f5d705337b56d37015a145aaea0e954  tests/gametest-harness/test_ground289_balanced_prefetch.py
+ea46f6c068e74deb46b069400911100d41d00b3ac2f5d90d8f7fab1c55f35bd4  tests/gametest-harness/build.gradle
 b1dc4da649cba9e572cdff3f4d6e02dcf8b461c13136b1bde4cae19373bc8059  tests/gametest-harness/generate_fixture.py
 b97bff3d1478438f3a255a013f7219db21c72c03b192ee81cb410a5903cc68d8  tests/gametest-harness/settings.gradle
 9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java
@@ -55,7 +57,7 @@ cc27ca34bbb18002482e6decc00cd9a19b3d6354645bf60490e0b5de7ce3d267  tests/gametest
 f8cb41f205a07a04b13804cb89e7ff703c00f24c42beba97c0fe492d7e01ad78  lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt
 83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json
 PINS
- test "$(find . -type f | wc -l)" = 14
+ test "$(find . -type f | wc -l)" = 15
  bad=$(find . ! -type f ! -type d -print -quit);test -z "$bad"
 )
 # Synthetic parser and adapted reviewed prefetch fixtures only; no Gradle yet.
@@ -145,6 +147,7 @@ PY
 jar="$module/build/libs/tlc-gametest-harness-0.1.0.jar"
 "$JAVA_HOME/bin/jar" tf "$jar" >"$scratch/jar-files.txt"
 grep -Fx 'fr/tlc/lab/PadTests.class' "$scratch/jar-files.txt"
+grep -Fx 'fr/tlc/lab/Ground289NearOriginEntry.class' "$scratch/jar-files.txt"
 grep -Fx 'fr/tlc/lab/Ground289BalancedTests.class' "$scratch/jar-files.txt"
 grep -Fx 'data/tlc_gametest/structure/placement_pad.nbt' "$scratch/jar-files.txt"
 grep -Fx 'data/tlc_gametest/structure/ground289_balanced_pad.nbt' "$scratch/jar-files.txt"
@@ -162,13 +165,13 @@ unzip -p "$jar" data/tlc_gametest/structure/ground289_balanced_pad.nbt | sha256s
 # Recheck exact staged bytes AFTER prefetch; no stale saves/players/region or other mods.
 test -d "$module/run/mods" && test "$(find "$module/run/mods" -mindepth 1 -maxdepth 1 | wc -l)" = 3
 test "$(find "$module/run/mods" -mindepth 1 -maxdepth 1 -type f | wc -l)" = 3
-bad=$(find "$module/run" \( -type l -o -name level.dat -o -name world -o -name region -o -name playerdata -o -name dimensions -o -name datapacks \) -print -quit)
+bad=$(find "$module/run" \( -type l -o -name level.dat -o -name world -o -name tlc-ground289-near-origin -o -name region -o -name playerdata -o -name dimensions -o -name datapacks \) -print -quit)
 test -z "$bad"
 for name in create-1.21.1-6.0.10.jar sable-neoforge-1.21.1-2.0.6.jar create-aeronautics-bundled-1.21.1-1.3.3.jar; do
  cmp -s "$source/$name" "$module/run/mods/$name"
 done
 printf 'eula=true\n' >"$module/run/eula.txt"
-printf 'server-ip=127.0.0.1\nserver-port=0\nenable-query=false\nenable-rcon=false\nenable-status=false\nenable-jmx-monitoring=false\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nmax-players=1\n' >"$module/run/server.properties"
+printf 'level-name=tlc-ground289-near-origin\nlevel-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\nenable-query=false\nenable-rcon=false\nenable-status=false\nenable-jmx-monitoring=false\nonline-mode=true\nwhite-list=true\nenforce-whitelist=true\nmax-players=1\n' >"$module/run/server.properties"
 printf '[]\n' >"$module/run/ops.json"
 printf '[]\n' >"$module/run/whitelist.json"
 # Real GameTest process only after prefetch closes; PID/network namespaces and privilege drop.
@@ -184,8 +187,8 @@ timeout --kill-after=15s 6m sudo -n unshare --net --pid --fork --kill-child --mo
  ulimit -f 32768
  exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
  env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" TMPDIR="$6" LANG=C.UTF-8 \
- "$7" -I "$8" -p "$9" -PtlcGround289BalancedProbe=true --offline --no-daemon runGameTestServer
-' tlc-ground289-balanced "$(id -u)" "$(id -g)" "$scratch/home" "$GRADLE_USER_HOME" "$JAVA_HOME" "$scratch/tmp" "$gradle" "$scratch/prefetch.gradle" "$module" >"$scratch/game.log" 2>&1 || game_rc=$?
+ "$7" -I "$8" -p "$9" -PtlcGround289BalancedProbe=true -PtlcGround289NearOrigin=true --offline --no-daemon runGround289NearOrigin
+' tlc-ground289-balanced "$(id -u)" "$(id -g)" "$scratch/home" "$GRADLE_USER_HOME" "$JAVA_HOME" "$scratch/tmp" "$gradle" "$scratch/prefetch.gradle" "$module" </dev/null >"$scratch/game.log" 2>&1 || game_rc=$?
 # Only a real passing signed paired drive and >=1m endpoint can pass.
 # Parser explicitly does not claim contact or a player-ready vehicle.
 python3 -B "$module/parse_ground289_balanced_result.py" "$scratch/game.log" "$game_rc"
