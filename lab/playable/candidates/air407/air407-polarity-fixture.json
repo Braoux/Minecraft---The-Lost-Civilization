@@ -1,0 +1,378 @@
+{
+  "schema": 1,
+  "ticket": 407,
+  "station": "air-rotorcraft-407",
+  "status": "candidate-polarity-corrected-not-assembled-not-piloted",
+  "profile": "core-1.21.1-21.1.268",
+  "relative_axis": "north = -z; positive y up, x lateral; only game coordinates",
+  "blocks": [
+    {
+      "x": -3,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -3,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -3,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -2,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": -2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": -1,
+      "state": "aeronautics:levitite",
+      "role": "passive flotation candidate, no lift claim"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": 1,
+      "state": "aeronautics:levitite",
+      "role": "passive flotation candidate, no lift claim"
+    },
+    {
+      "x": -1,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": -2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": -1,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": -2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": -1,
+      "state": "aeronautics:levitite",
+      "role": "passive flotation candidate, no lift claim"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 1,
+      "state": "aeronautics:levitite",
+      "role": "passive flotation candidate, no lift claim"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "central floor"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:spruce_planks",
+      "role": "outboard support and deck"
+    },
+    {
+      "x": -3,
+      "y": 1,
+      "z": 0,
+      "state": "aeronautics:wooden_propeller[facing=north,reversed=true]",
+      "role": "horizontal thrust candidate"
+    },
+    {
+      "x": -3,
+      "y": 1,
+      "z": 1,
+      "state": "create:clutch[axis=z,powered=true]",
+      "role": "independent horizontal clutch"
+    },
+    {
+      "x": -3,
+      "y": 1,
+      "z": 2,
+      "state": "create:creative_motor[facing=north]",
+      "role": "lab-only fixed stock motor horizontal"
+    },
+    {
+      "x": -2,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:lever[face=floor,facing=north,powered=true]",
+      "role": "left horizontal switch"
+    },
+    {
+      "x": -1,
+      "y": 1,
+      "z": 0,
+      "state": "create:creative_motor[facing=up]",
+      "role": "lab-only fixed stock motor vertical"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:spruce_planks",
+      "role": "lift switch support"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 1,
+      "state": "create:white_seat",
+      "role": "pilot seat"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 0,
+      "state": "create:creative_motor[facing=up]",
+      "role": "lab-only fixed stock motor vertical"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:lever[face=floor,facing=north,powered=true]",
+      "role": "right horizontal switch"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 0,
+      "state": "aeronautics:wooden_propeller[facing=north,reversed=true]",
+      "role": "horizontal thrust candidate"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 1,
+      "state": "create:clutch[axis=z,powered=true]",
+      "role": "independent horizontal clutch"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 2,
+      "state": "create:creative_motor[facing=north]",
+      "role": "lab-only fixed stock motor horizontal"
+    },
+    {
+      "x": -1,
+      "y": 2,
+      "z": 0,
+      "state": "create:clutch[axis=y,powered=true]",
+      "role": "lift clutch normally stopped"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:lever[face=floor,facing=north,powered=true]",
+      "role": "lift switch both vertical channels"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 0,
+      "state": "create:clutch[axis=y,powered=true]",
+      "role": "lift clutch normally stopped"
+    },
+    {
+      "x": -1,
+      "y": 3,
+      "z": 0,
+      "state": "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]",
+      "role": "vertical lift candidate"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 0,
+      "state": "aeronautics:smart_propeller[axis=x,ceiling=false,reversed=true]",
+      "role": "vertical lift candidate"
+    }
+  ],
+  "anchor": [
+    0,
+    0,
+    0
+  ],
+  "bounds": {
+    "min": [
+      -3,
+      0,
+      -2
+    ],
+    "max": [
+      3,
+      3,
+      2
+    ]
+  },
+  "controls": {
+    "lift": [
+      0,
+      2,
+      0
+    ],
+    "left": [
+      -2,
+      1,
+      1
+    ],
+    "right": [
+      2,
+      1,
+      1
+    ],
+    "idle": "all lever powered=true → clutches stopped; must prove RPM0 actual",
+    "seat": [
+      0,
+      1,
+      1
+    ]
+  },
+  "pad": {
+    "template": "air407_reference_pad",
+    "size": [
+      35,
+      20,
+      35
+    ],
+    "floor": "minecraft:stone",
+    "anchor_relative": [
+      17,
+      1,
+      17
+    ],
+    "max_initial_horizontal_travel": 12,
+    "max_initial_rise": 12
+  },
+  "proof": "Native signed raw/actual scaled thrust and real displacement only; actual ascent, forward, both yaw, low stopped center unchanged. No client/piloting/contact claim. Abort on any guard.",
+  "power": "Two vertical creative motor native settings 32 RPM, both horizontal 16, lab only; all four propellers reversed=true to obtain positive Sable scaled thrust in configured directions. No fuel or player claim.",
+  "variant": "rotorcraft-44-polarity-lift32",
+  "base_fixture_sha256": "d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab"
+}

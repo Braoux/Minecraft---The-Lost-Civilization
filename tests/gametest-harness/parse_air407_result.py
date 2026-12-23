@@ -4,20 +4,41 @@ import re,sys
 from pathlib import Path
 MAX_LOG=16<<20
 PREFIX="TLC_AIR407_"
-MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","LIFT_SETTING_32","CONVENTION_352","LIFT_REQUESTED","TAKEOFF","FORWARD","FIRST_TURN","REVERSE_TURN","LIFT_PULSES","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
+MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","LIFT_SETTING_32","CONVENTION_352","LIFT_REQUESTED","FORCE_UP","TAKEOFF","FORCE_NORTH","FORWARD","FIRST_TURN","REVERSE_TURN","LIFT_PULSES","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
 ISOLATION=PREFIX+"NETPID_LOOPBACK_ONLY"
 # Log messages may be bare stdout or Minecraft's STDOUT logger. No substring
 # matches in arbitrary exception text. Exact source markers contain no user data.
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_=,. -]+)$")
-GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","OTHER_GUARD","ABI_OR_OTHER"])
+GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","PROP_DIRECTION","SCALED_THRUST","OTHER_GUARD","ABI_OR_OTHER"])
 VALUE=r"(?:NA|-?\d{1,6}\.\d{4})"
 QUAD=VALUE+r"(?:,"+VALUE+r"){3}"
-FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r")")
+FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") scaled=("+QUAD+r") airflow=("+QUAD+r") pressure=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r")")
 FAIL_VERDICT=PREFIX+"NATIVE_VERDICT passed=0 failed=1"
 PULSE=re.compile(r"TLC_AIR407_LIFT_PULSES count=(0|[1-9]|[1-5][0-9]|6[0-4])")
 SETUP=re.compile(r"TLC_AIR407_SETUP_REFUSED gate=([A-Z_]+)")
+PAIR=r"(-?\d{1,6}\.\d{4}),(-?\d{1,6}\.\d{4})"
+FORCE=re.compile(r"TLC_AIR407_FORCE_(UP|NORTH) rpm="+PAIR+r" raw="+PAIR+r" scaled="+PAIR+r" airflow="+PAIR+r" pressure="+PAIR)
+
 def normalize(mark):
-    return PREFIX+"LIFT_PULSES" if PULSE.fullmatch(mark) else mark
+    if PULSE.fullmatch(mark):return PREFIX+"LIFT_PULSES"
+    if m:=FORCE.fullmatch(mark):
+        v=list(map(float,m.groups()[1:]))
+        if (all(.1<abs(x)<=100000 for x in v[:2])
+            and all(-100000<=x<-.01 for x in v[2:4])
+            and all(.01<x<=100000 for x in v[4:6])
+            and all(0<x<=1 for x in v[6:8])
+            and all(0<x<=100000 for x in v[8:10])):
+            return PREFIX+"FORCE_"+m[1]
+    return mark
+def forces_present(raw):
+    marks=[]
+    for line in raw.decode("utf-8",errors="strict").splitlines():
+        if line.startswith(PREFIX):mark=line
+        elif m:=LOGGER.fullmatch(line):mark=m.group(1)
+        else:continue
+        if FORCE.fullmatch(mark) and normalize(mark) in (PREFIX+"FORCE_UP",PREFIX+"FORCE_NORTH"):marks.append(mark)
+    return marks
+
 def actual_pulses(raw):
     lines=raw.decode("utf-8",errors="strict").splitlines();counts=[]
     for line in lines:
@@ -75,7 +96,7 @@ def result(raw,rc):
         count+=1
     if rc!=0:return False,"NATIVE_EXIT",count
     if any(PLAYER.search(l) for l in lines):return False,"PLAYER_INTERFERENCE",count
-    if seen!=sequence or actual_pulses(raw) is None:return False,"STAGE_SEQUENCE",count
+    if seen!=sequence or actual_pulses(raw) is None or len(forces_present(raw))!=2:return False,"STAGE_SEQUENCE",count
     # Verifiable normal stop after the listener's terminal verdict, not just 0 exit.
     stops=[i for i in range(indices[-1]+1,len(lines)) if STOP.search(lines[i])]
     if len(stops)!=1:return False,"STOP_MISSING",count
@@ -89,7 +110,8 @@ def main(path,rc):
         ok,reason,n=result(raw,rc)
     except Exception:ok,reason,n=False,"LOG_READ_REFUSED",0
     if ok:
-        print(f"TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 lift_vertical_rpm=32 horizontal_rpm=16 lift_pulses={actual_pulses(raw)} ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
+        for row in forces_present(raw):print(row)
+        print(f"TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 lift_vertical_rpm=32 horizontal_rpm=16 polarity_reversed=4 lift_pulses={actual_pulses(raw)} ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
         return 0
     print(f"TLC_AIR407_NATIVE_NOT_PROVEN reason={reason} ordered_markers={n} game_exit={rc if -255<=rc<=255 else 'other'}")
     row=diagnostic(raw) if "raw" in locals() else None

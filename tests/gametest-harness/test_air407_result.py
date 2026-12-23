@@ -2,7 +2,11 @@
 """Air407 exact marker protocol: offline synthetic tests only."""
 import unittest
 from parse_air407_result import result,diagnostic,actual_pulses,MAX_LOG,MARKS,ISOLATION
-def pulse(mark):return mark+" count=4" if mark=="TLC_AIR407_LIFT_PULSES" else mark
+def pulse(mark):
+ if mark=="TLC_AIR407_LIFT_PULSES":return mark+" count=4"
+ if mark in ("TLC_AIR407_FORCE_UP","TLC_AIR407_FORCE_NORTH"):
+  return mark+" rpm=32.0000,32.0000 raw=-32.0000,-32.0000 scaled=16.0000,16.0000 airflow=0.5000,0.5000 pressure=1.0000,1.0000"
+ return mark
 def native(mark):return "[Server thread/INFO] [STDOUT/]: [fr.tlc.lab.Aircraft407ReferenceTests:123]: "+pulse(mark)
 def good():return [ISOLATION,*map(native,MARKS),"[Server thread/INFO] [minecraft/MinecraftServer]: Stopping server","[Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved"]
 def run(lines,rc=0):return result(("\n".join(lines)+"\n").encode(),rc)
@@ -24,7 +28,7 @@ class Tests(unittest.TestCase):
  def test_wrong_order_stop(self):self.assertFalse(run(good()[-2:]+good()[:-2])[0])
  def test_bad_encoding(self):self.assertEqual(result(b"\xff",0)[1],"LOG_ENCODING")
  def test_bound(self):self.assertEqual(result(b"x"*(MAX_LOG+1),0)[1],"LOG_LIMIT")
-ROW="TLC_AIR407_FAILURE tick=60 gate=PROP_DRIVE lever=6 clutch=12 motor=16.0000,16.0000,16.0000,16.0000 prop=0.0000,0.0000,0.0000,0.0000 thrust=0.0000,0.0000,0.0000,0.0000 dy=0.0000 dxz=0.0000 up=1.0000 min_y=0.0000 max_y=4.0000"
+ROW="TLC_AIR407_FAILURE tick=60 gate=PROP_DRIVE lever=6 clutch=12 motor=16.0000,16.0000,16.0000,16.0000 prop=0.0000,0.0000,0.0000,0.0000 thrust=0.0000,0.0000,0.0000,0.0000 scaled=0.0000,0.0000,0.0000,0.0000 airflow=1.0000,1.0000,1.0000,1.0000 pressure=1.0000,1.0000,1.0000,1.0000 dy=0.0000 dxz=0.0000 up=1.0000 min_y=0.0000 max_y=4.0000"
 def failed(row=ROW):
  return ("\n".join([ISOLATION,*map(native,MARKS[:4]),native(row),native("TLC_AIR407_NATIVE_VERDICT passed=0 failed=1")])+"\n").encode()
 class DiagnosticTests(unittest.TestCase):
@@ -54,4 +58,10 @@ class OrderedStopTests(unittest.TestCase):
   a=good();a.insert(-2,"Earlier All dimensions are saved");self.assertTrue(run(a)[0])
  def test_duplicate_after_stop(self):self.assertEqual(run(good()+[good()[-1]])[1],"SAVE_MISSING")
  def test_duplicate_stop(self):self.assertEqual(run(good()[:-1]+[good()[-2],good()[-1]])[1],"STOP_MISSING")
+class PolarityTests(unittest.TestCase):
+ def test_raw_positive_refused(self):self.assertFalse(run([x.replace("raw=-32.0000","raw=32.0000") for x in good()])[0])
+ def test_scaled_negative_refused(self):self.assertFalse(run([x.replace("scaled=16.0000","scaled=-16.0000") for x in good()])[0])
+ def test_zero_pressure_refused(self):self.assertFalse(run([x.replace("pressure=1.0000","pressure=0.0000") for x in good()])[0])
+ def test_flow_over_one_refused(self):self.assertFalse(run([x.replace("airflow=0.5000","airflow=1.5000") for x in good()])[0])
+ def test_missing_force_refused(self):self.assertFalse(run([x for x in good() if "FORCE_UP" not in x])[0])
 if __name__=="__main__":unittest.main()
