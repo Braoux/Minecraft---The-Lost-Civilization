@@ -8,6 +8,11 @@ def pulse(mark):
  if mark=="TLC_AIR407_PREFORWARD_DWELL":return mark+" samples=3 com_y=1.0000 horizontal_arm_y=0.5000"
  if mark=="TLC_AIR407_FORWARD_PROGRESS":return mark+" tick=110 along=0.1000"
  if mark=="TLC_AIR407_FORWARD":return mark+" tick=130 along=0.6000"
+ if mark=="TLC_AIR407_COAST_RPM_FIRST":return "TLC_AIR407_COAST_RPM tick=134 left=-16.0000 right=0.0000"
+ if mark=="TLC_AIR407_COAST_RPM_REVERSE":return "TLC_AIR407_COAST_RPM tick=178 left=0.0000 right=-16.0000"
+ if mark=="TLC_AIR407_COAST_SETTLED_FIRST":return "TLC_AIR407_COAST_SETTLED tick=172 rpm=0.0000 raw=-0.0240 scaled=0.0360"
+ if mark=="TLC_AIR407_COAST_SETTLED_REVERSE":return "TLC_AIR407_COAST_SETTLED tick=216 rpm=0.0000 raw=-0.0240 scaled=0.0360"
+ if mark=="TLC_AIR407_COAST_ALL_RPM":return mark+" tick=222 rpm=0.0000,0.0000,0.0000,0.0000"
  if mark=="TLC_AIR407_LIFT_PULSES":return mark+" count=4"
  if mark in ("TLC_AIR407_FORCE_UP","TLC_AIR407_FORCE_NORTH"):
   return mark+" rpm=32.0000,32.0000 raw=-32.0000,-32.0000 scaled=16.0000,16.0000 airflow=0.5000,0.5000 pressure=1.0000,1.0000"
@@ -49,7 +54,7 @@ class DiagnosticTests(unittest.TestCase):
  def test_na(self):self.assertIsNotNone(diagnostic(failed(ROW.replace("16.0000","NA"))))
 class Lift32Tests(unittest.TestCase):
  def test_expected_pulse_count(self):self.assertEqual(actual_pulses(("\n".join(good())+"\n").encode()),4)
- def test_pulse_oversized(self):self.assertFalse(run([x.replace("count=4","count=75") for x in good()])[0])
+ def test_pulse_oversized(self):self.assertFalse(run([x.replace("count=4","count=79") for x in good()])[0])
  def test_pulse_missing(self):self.assertFalse(run([x for x in good() if "LIFT_PULSES" not in x])[0])
  def test_pulse_fake(self):self.assertFalse(run([x.replace("count=4","count=04") for x in good()])[0])
  def test_setting_missing(self):self.assertFalse(run([x for x in good() if "LIFT_SETTING_32" not in x])[0])
@@ -82,6 +87,16 @@ class ForwardProgressTests(unittest.TestCase):
  def test_missing_signed_progress(self):self.assertFalse(run([x for x in good() if "FORWARD_PROGRESS" not in x])[0])
  def test_negative_signed_progress(self):self.assertFalse(run([x.replace("along=0.1000","along=-0.1000") for x in good()])[0])
  def test_noise_progress(self):self.assertFalse(run([x.replace("along=0.1000","along=0.0100") for x in good()])[0])
+class CoastTests(unittest.TestCase):
+ def test_missing_early_zero(self):self.assertFalse(run([x for x in good() if "tick=134 left=" not in x])[0])
+ def test_wrong_early_tick(self):self.assertFalse(run([x.replace("tick=134 left","tick=132 left") for x in good()])[0])
+ def test_early_zero_wrong(self):self.assertFalse(run([x.replace("left=-16.0000 right=0.0000","left=-16.0000 right=-16.0000") for x in good()])[0])
+ def test_near_zero_not_exact(self):self.assertFalse(run([x.replace("left=-16.0000 right=0.0000","left=-16.0000 right=0.0100") for x in good()])[0])
+ def test_reverse_stop_wrong(self):self.assertFalse(run([x.replace("left=0.0000 right=-16.0000","left=-16.0000 right=-16.0000") for x in good()])[0])
+ def test_residual_not_relaxed(self):self.assertFalse(run([x.replace("scaled=0.0360","scaled=0.1831") for x in good()])[0])
+ def test_raw_not_relaxed(self):self.assertFalse(run([x.replace("raw=-0.0240","raw=-0.1221") for x in good()])[0])
+ def test_missing_all_early_zero(self):self.assertFalse(run([x for x in good() if "COAST_ALL_RPM" not in x])[0])
+ def test_all_zero_wrong(self):self.assertFalse(run([x.replace("tick=222 rpm=0.0000,0.0000,0.0000,0.0000","tick=222 rpm=0.0000,0.0000,0.0000,1.0000") for x in good()])[0])
 class BalanceTests(unittest.TestCase):
  def test_missing_levitite(self):self.assertFalse(run([x for x in good() if "LEVITITE_BALANCE" not in x])[0])
  def test_bad_levitite_gap(self):self.assertFalse(run([x.replace("above_com=1.0000","above_com=0.2000") for x in good()])[0])
