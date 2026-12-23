@@ -28,4 +28,10 @@ class Tests(unittest.TestCase):
   self.assertTrue(s.BOOT_DIAG.fullmatch("TLC_GROUND_BOOT_DIAG step=inspect state=unknown exit=unknown pid=unknown log=unavailable"))
   self.assertFalse(s.BOOT_DIAG.fullmatch("TLC_GROUND_BOOT_DIAG step=inspect state=unknown exit=unknown pid=unknown log=unavailable /secret"))
   self.assertFalse(s.DISPOSAL.fullmatch("TLC_GROUND_SMOKE_DISPOSAL result=pass /secret"))
+ def test_idle_diagnostic_grammar(self):
+  r="TLC_GROUND_PLAYER_IDLE_DIAG step=linear reason=linear_speed attempts=241 streak=0 max_streak=19 linear_mm_s=51 angular_millirad_s=-1 horizontal_mm=999999 vertical_mm=0 angle_millirad=10"
+  self.assertTrue(s.IDLE_DIAG.fullmatch(r))
+  self.assertFalse(s.IDLE_DIAG.fullmatch(r+" /private"))
+  self.assertFalse(s.IDLE_DIAG.fullmatch(r.replace("attempts=241","attempts=999")))
+  self.assertFalse(s.IDLE_DIAG.fullmatch(r.replace("reason=linear_speed","reason=unknown_private")))
 if __name__=="__main__":unittest.main()
