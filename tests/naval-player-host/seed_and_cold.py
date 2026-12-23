@@ -171,6 +171,11 @@ if __name__=='__main__':
     try:
         r.need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except gate.Refused as exc:
-        print("TLC_NAVAL294_WORLD_REFUSED reason="+str(exc),file=sys.stderr);raise SystemExit(2)
+        print("TLC_NAVAL294_WORLD_REFUSED reason="+str(exc),file=sys.stderr)
+        details=getattr(exc,"mca_length",None)
+        if details is not None:
+            kind,size,digest,name_hash=details
+            print(f"TLC_NAVAL294_MCA_LENGTH kind={kind} bytes={size} sha256={digest} name_sha256={name_hash}",file=sys.stderr)
+        raise SystemExit(2)
     except Exception:
         print("TLC_NAVAL294_ORDINARY_SEED_NOT_PROVEN",file=sys.stderr);raise SystemExit(2)
