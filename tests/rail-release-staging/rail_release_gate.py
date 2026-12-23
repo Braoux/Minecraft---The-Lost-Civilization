@@ -36,6 +36,11 @@ CAP=256<<20
 SERVERCONFIG_NOTICE="serverconfig/readme.txt"
 SERVERCONFIG_NOTICE_BYTES=469
 SERVERCONFIG_NOTICE_SHA="b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186"
+# Empty Sable 2.0.6 index pages witnessed on separate closed Core fixtures.
+# Permit only this exact synthetic-origin set; never distribute the pages.
+EMPTY_SABLE_PAGE_PATHS=frozenset(f"sublevels/r.{x}.{z}.slvlr" for x in (-1,0) for z in (-1,0))
+EMPTY_SABLE_PAGE_BYTES=4096
+EMPTY_SABLE_PAGE_SHA="ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
 class Refused(ValueError):pass
 DIAG_STAGES=frozenset(["entry","A_HOST_GUARD","A_PACK_CHECK","A_PREFETCH","A_COMPILE","A_CREATE_SOURCE","A_NATIVE","A_POST_MOD_PINS","A_POST_LIBRARY_PINS","A_POST_ORIGINAL_DIGEST","A_POST_PARSE","A_POST_PAYLOAD","A_POST_REREAD","OUTPUT_GUARD","B_HOST_BUILD","B_CLONE_SETUP","B_NATIVE","B_POST_PINS","B_RELEASE_GATE","B_ARCHIVE"])
 DIAG_STAGE="entry"
@@ -91,7 +96,7 @@ def world_allowed(name):
  # Conservative synthetic world families only. Unknown actual path => HOLD
  # and separate independent review, not dynamic wildcard extension.
  parts=safe_name(name)
- if name in {"level.dat","level.dat_old","session.lock",SERVERCONFIG_NOTICE} or name in PACK:return True
+ if name in {"level.dat","level.dat_old","session.lock",SERVERCONFIG_NOTICE} or name in PACK or name in EMPTY_SABLE_PAGE_PATHS:return True
  prefix=""
  p=name
  if parts[0] in ("DIM-1","DIM1") and len(parts)>1:p="/".join(parts[1:])
@@ -151,6 +156,9 @@ def verify_world_member(name,raw):
  need(world_allowed(name),unknown_world_reason(name))
  if name==SERVERCONFIG_NOTICE:
   need(type(raw) is bytes and len(raw)==SERVERCONFIG_NOTICE_BYTES and sha(raw)==SERVERCONFIG_NOTICE_SHA,"WORLD_README_PIN")
+ if name in EMPTY_SABLE_PAGE_PATHS:
+  need(type(raw) is bytes and len(raw)==EMPTY_SABLE_PAGE_BYTES and raw==bytes(EMPTY_SABLE_PAGE_BYTES)
+       and sha(raw)==EMPTY_SABLE_PAGE_SHA,"WORLD_UNKNOWN_SUBLEVELS")
  return True
 def collect_world(world):
  out={};fold=set();total=0
@@ -158,7 +166,9 @@ def collect_world(world):
   rel=p.relative_to(world).as_posix()
   need(world_allowed(rel),unknown_world_reason(rel))
   need(rel.casefold() not in fold,"WORLD_CASE_COLLISION");fold.add(rel.casefold())
-  raw=secure_read(p,MAX_WORLD_FILE);total+=len(raw);need(total<=CAP,"WORLD_SIZE")
+  # Fail on size before opening an otherwise named Sable page.
+  if rel in EMPTY_SABLE_PAGE_PATHS:need(st.st_size==EMPTY_SABLE_PAGE_BYTES,"WORLD_UNKNOWN_SUBLEVELS")
+  raw=secure_read(p,EMPTY_SABLE_PAGE_BYTES if rel in EMPTY_SABLE_PAGE_PATHS else MAX_WORLD_FILE);total+=len(raw);need(total<=CAP,"WORLD_SIZE")
   verify_world_member(rel,raw)
   out[rel]=raw
  need("level.dat" in out and all(sha(out.get(k,b""))==v for k,v in PACK.items()),"WORLD_PACK")
@@ -177,6 +187,9 @@ def source_payload(root,nonce):
  marks=proof_markers(root,nonce)
  world=collect_world(root/WORLD)
  world.pop('session.lock',None) # transient stale lock never copied or exported
+ # collect_world already strictly verified the pages; the full independent
+ # closed-source inventory still pins them. The seed contains no Sable region.
+ for name in EMPTY_SABLE_PAGE_PATHS:world.pop(name,None)
  return {**marks,**{WORLD+"/"+n:v for n,v in world.items()}}
 def exclusive(path,data):
  with path.open("xb") as f:f.write(data);f.flush();os.fsync(f.fileno())
