@@ -202,6 +202,17 @@ def qualification():
 def java_args(nonce,mode):
     need(mode in ("player","smoke") and NONCE.fullmatch(nonce),"mode inconnu")
     return ["-Xms1G","-Xmx3G","@libraries/net/neoforged/neoforge/21.1.268/unix_args.txt","nogui"]
+def console_path(nonce):
+    need(NONCE.fullmatch(nonce),"console nonce invalide")
+    return "/tmp/tlc-adastra-console-"+nonce
+def console_check(path):
+    # Literal path derived only from a validated nonce, not a user argument.
+    need(re.fullmatch(r"/tmp/tlc-adastra-console-[a-f0-9]{32}",path),"console chemin invalide")
+    return f"test ! -L '{path}'; test -p '{path}'; test \"$(stat -c '%u:%g:%a' '{path}')\" = '1000:1000:600'"
+def runtime_args(nonce,mode):
+    path=console_path(nonce)
+    script=f"set -eu; umask 077; test ! -e '{path}'; test ! -L '{path}'; mkfifo -m 600 '{path}'; "+console_check(path)+f"; exec 3<>'{path}'; exec java \"$@\" <&3"
+    return ["-c",script,"tlc-stock-console",*java_args(nonce,mode)]
 def library_checks(runtime):
     index=runtime["libraries_sha256"]
     need(type(index) is dict and 1<=len(index)<=4096,"index bibliothèques invalide")
@@ -239,7 +250,7 @@ def inspect_owned(cid,expected_nonce=None):
     need(NONCE.fullmatch(nonce) and (expected_nonce is None or expected_nonce==nonce),"nonce conteneur divergent")
     need(x["Id"]==cid and x["Name"]=="/"+NAME and labels.get("com.tlc.project")==PROJECT
          and cfg["Image"]==IMAGE and cfg["WorkingDir"]==root_path(nonce) and cfg["User"]=="1000:1000"
-         and cfg.get("Entrypoint")==["java"] and cfg.get("Cmd")==java_args(nonce,labels.get('com.tlc.mode'))
+         and cfg.get("Entrypoint")==["/bin/bash"] and cfg.get("Cmd")==runtime_args(nonce,labels.get('com.tlc.mode'))
          and cfg.get("OpenStdin") is True and not cfg.get("Tty") and (cfg.get("Healthcheck") or {}).get("Test")==["NONE"],"conteneur étranger")
     need(not host.get("Privileged") and not host.get("CapAdd") and set(host.get("CapDrop") or [])=={"ALL"}
          and set(host.get("SecurityOpt") or []) in ({"no-new-privileges"},{"no-new-privileges:true"})
@@ -437,51 +448,37 @@ def create(m,player):
           "--security-opt","no-new-privileges","--mount",f"type=volume,source={volume_name(nonce)},target=/data,volume-nocopy",
           "--workdir",root]
     if player:args+=["--publish",f"127.0.0.1:{PORT}:25565"]
-    args+=["--entrypoint","java",IMAGE,*java_args(nonce,"player" if player else "smoke")]
+    args+=["--entrypoint","/bin/bash",IMAGE,*runtime_args(nonce,"player" if player else "smoke")]
     # Only the id returned by this exact docker create is ours. No broad label lookup for rollback.
     cid=run(args,timeout=120).stdout.strip()
     need(HEX.fullmatch(cid),"identifiant création ambigu")
     if not player:OWNED_SMOKE_CID=cid
     x=inspect_owned(cid,nonce);need(not x["State"]["Running"],"création non confirmée");bindings(x,player);attached(nonce,cid)
     return cid
+def console_send(cid,commands):
+    # A stock FIFO keeps Java stdin open across independent command writes.
+    # No RCON port/password, no external listener, no background reader.
+    need(commands==["stop"] or commands==stock_commands()[0],"commande console hors liste")
+    x=inspect_owned(cid);need(x["State"]["Running"],"console serveur non actif")
+    nonce=x["Config"]["Labels"]["com.tlc.nonce"];path=console_path(nonce)
+    # Commands are separate argv values; the shell never interprets them.
+    script="set -eu; "+console_check(path)+f"; printf '%s\\n' \"$@\" > '{path}'"
+    p=run(["docker","exec","--user","1000:1000",cid,"/usr/bin/timeout","10s","/bin/bash","-c",script,"tlc-stock-write",*commands],timeout=20)
+    need(not p.stdout and not p.stderr,"console écriture non confirmée")
 def clean_stop(cid):
-    # Host forbids RCON. Write the genuine console command on an asynchronous attach.
-    # Discard both output streams (no unbounded buffers/raw logs), and keep stdin open until
-    # the exact Java container exits. Detaching/killing this local CLI never signals the server.
-    stage("closed_stop_attach")
-    p=subprocess.Popen(docker_args(["docker","attach","--sig-proxy=false",cid]),cwd=HERE,
-                       stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,text=True)
-    try:
-        stage("closed_stop_command")
-        need(p.stdin is not None,"console serveur indisponible")
-        p.stdin.write("stop\n");p.stdin.flush()
-        end=time.monotonic()+120
-        while time.monotonic()<end:
-            stage("closed_stop_inspect")
-            x=inspect_owned(cid)
-            need(x["Id"]==cid,"conteneur changé pendant arrêt")
-            stage("closed_stop_attach_status")
-            rc=p.poll()
-            need(rc is None or rc==0,"console serveur non confirmée")
-            if not x["State"]["Running"]:
-                stage("closed_stop_java_exit")
-                need(x["State"]["ExitCode"]==0,"arrêt serveur non propre")
-                # The CLI must also exit successfully, not merely detach while Java continues.
-                stage("closed_stop_attach_exit")
-                need(p.wait(timeout=10)==0,"sortie console non confirmée")
-                return
-            time.sleep(2)
-        stage("closed_stop_deadline")
-        raise Refused("arrêt propre non confirmé")
-    finally:
-        if p.stdin is not None:
-            try:p.stdin.close()
-            except OSError:pass
-        if p.poll() is None:
-            p.terminate()
-            try:p.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                p.kill();p.wait(timeout=5)
+    stage("closed_stop_fifo")
+    console_send(cid,["stop"])
+    end=time.monotonic()+120
+    while time.monotonic()<end:
+        stage("closed_stop_inspect")
+        x=inspect_owned(cid);need(x["Id"]==cid,"conteneur changé pendant arrêt")
+        if not x["State"]["Running"]:
+            stage("closed_stop_java_exit")
+            need(x["State"]["ExitCode"]==0,"arrêt serveur non propre")
+            return
+        time.sleep(2)
+    stage("closed_stop_deadline")
+    raise Refused("arrêt propre non confirmé")
 def ready(cid,mode,ident):
     end=time.monotonic()+600
     while time.monotonic()<end:
@@ -490,7 +487,7 @@ def ready(cid,mode,ident):
         if sum(bool(re.search(r"\bDone \([0-9.]+s\)! For help, type ",line)) for line in logs.splitlines())==1:return
         time.sleep(3)
     raise Refused("serveur non prêt")
-def smoke_console(cid):
+def stock_commands():
     # Genuine console commands, no player or launch. Every pad state plus sign block.
     commands=["list"];markers=[]
     parts=[("top_left",1,1),("top",1,0),("top_right",1,-1),("left",0,1),("center",0,0),("right",0,-1),("bottom_left",-1,1),("bottom",-1,0),("bottom_right",-1,-1)]
@@ -499,25 +496,17 @@ def smoke_console(cid):
     for i,x in enumerate((-2,2)):
         m=f"TLC_ADASTRA_SIGN_{i}_PASS";commands.append(f"execute if block {x} 65 10 minecraft:oak_sign run say {m}");markers.append(m)
     commands.append("save-all flush")
-    p=subprocess.Popen(docker_args(["docker","attach","--sig-proxy=false",cid]),cwd=HERE,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,text=True)
-    try:
-        need(p.stdin is not None,"console indisponible")
-        p.stdin.write("\n".join(commands)+"\n");p.stdin.flush()
-        end=time.monotonic()+60
-        while time.monotonic()<end:
-            need(inspect_owned(cid)["State"]["Running"],"serveur fermé avant preuve")
-            q=run(["docker","logs","--tail","600",cid]);logs=q.stdout+"\n"+q.stderr
-            if all(len(re.findall(r"(?m)\[Server\] "+m+r"$",logs))==1 for m in markers) and re.search(r"There are 0 of a max of 1 players online",logs) and "Saved the game" in logs:return
-            time.sleep(2)
-        raise Refused("preuve console non confirmée")
-    finally:
-        if p.stdin:
-            try:p.stdin.close()
-            except OSError:pass
-        if p.poll() is None:
-            p.terminate()
-            try:p.wait(timeout=5)
-            except subprocess.TimeoutExpired:p.kill();p.wait(timeout=5)
+    return commands,markers
+def smoke_console(cid):
+    commands,markers=stock_commands()
+    console_send(cid,commands)
+    end=time.monotonic()+60
+    while time.monotonic()<end:
+        need(inspect_owned(cid)["State"]["Running"],"serveur fermé avant preuve")
+        q=run(["docker","logs","--tail","600",cid]);logs=q.stdout+"\n"+q.stderr
+        if all(len(re.findall(r"(?m)\[Server\] "+m+r"$",logs))==1 for m in markers) and re.search(r"There are 0 of a max of 1 players online",logs) and "Saved the game" in logs:return
+        time.sleep(2)
+    raise Refused("preuve console non confirmée")
 def stock_readback(m):
     # Exact closed Overworld entity region family; no raw UUID is printed.
     n=m["nonce"];root=root_path(n);files=sorted(k for k in m["world"] if k.startswith("entities/"))
