@@ -407,6 +407,16 @@ public final class Submarine415StationEntry {
     }
     private static void stopping(ServerStoppingEvent e){if(e.getServer()==server&&scoped)release();}
     private static void exactAir(BlockPos p){need(level.getBlockState(p).isAir()&&level.getBlockEntity(p)==null);}
+    // The same exact-air predicate, with bounded diagnostic enums only.
+    private static void witnessedAir(BlockPos p,String gate){
+        family="none";operation=gate+"_air";
+        BlockState observed=level.getBlockState(p);
+        if(!observed.isAir()){
+            operation=gate+(observed.is(Blocks.WATER)?"_water":observed.is(Blocks.LAVA)?"_lava":"_other");
+            need(false);
+        }
+        operation=gate+"_be";need(level.getBlockEntity(p)==null);
+    }
     private static boolean motor(Cell c){return c.state.startsWith("create:creative_motor[");}
     private static void buildMaps(){
         for(Box b:STATIC)for(int x=b.x0;x<=b.x1;x++)for(int y=b.y0;y<=b.y1;y++)for(int z=b.z0;z<=b.z1;z++)
@@ -422,7 +432,7 @@ public final class Submarine415StationEntry {
     private static void dryRing(){
         for(int y=-47;y<=-32;y++)for(int x=-18;x<=18;x++)for(int z=-18;z<=18;z++){
             if(Math.abs(x)!=18&&Math.abs(z)!=18)continue;
-            BlockPos p=new BlockPos(x,y,z);if(!fixed.containsKey(p))exactAir(p);
+            BlockPos p=new BlockPos(x,y,z);if(!fixed.containsKey(p))witnessedAir(p,"ring");
         }
     }
     private static void exactSource(boolean motors){
@@ -441,7 +451,7 @@ public final class Submarine415StationEntry {
             SignBlockEntity sign=(SignBlockEntity)level.getBlockEntity(b.pos());
             for(int i=0;i<4;i++)need(sign.getFrontText().getMessage(i,false).getString().equals(b.lines[i]));
         }
-        family="none";operation="reset_absent";exactAir(new BlockPos(4,-31,-28));
+        witnessedAir(new BlockPos(4,-31,-28),"reset");
     }
     private static void installBoard(Board b){
         putFixture(b.pos(),state("minecraft:oak_sign[rotation=0,waterlogged=false]"));
@@ -556,13 +566,21 @@ public final class Submarine415StationEntry {
     }
     private static void coldFixed(){
         // Read-only canonical derivation, unlike the authored dry wall update.
+        family="wall";operation="cold_wall_shape";
         for(var e:fixed.entrySet())if(e.getValue().is(Blocks.STONE_BRICK_WALL)){
             BlockState expected=Block.updateFromNeighbourShapes(Blocks.STONE_BRICK_WALL.defaultBlockState(),level,e.getKey());
             need(expected.is(Blocks.STONE_BRICK_WALL)&&!expected.getValue(BlockStateProperties.WATERLOGGED));
             e.setValue(expected);
         }
         exactFixed(true);dryRing();
-        for(BlockPos p:water)need(level.getBlockState(p).is(Blocks.WATER));
+        for(BlockPos p:water){
+            family="water";operation="cold_water_read";
+            BlockState observed=level.getBlockState(p);
+            if(!observed.is(Blocks.WATER)){
+                operation=observed.isAir()?"cold_water_air":observed.is(Blocks.LAVA)?"cold_water_lava":"cold_water_other";
+                need(false);
+            }
+        }
     }
     private static void identity() throws Throwable{
         need(((List<?>)loads.invoke(container)).size()==1&&((List<?>)loads.invoke(container)).get(0)==body
@@ -592,9 +610,9 @@ public final class Submarine415StationEntry {
         mappedCorners(true);stopped(center,true,false);
     }
     private static void mappedCorners(boolean initial) throws Throwable{
-        identity();Object pose=call(body,"logicalPose");int count=0;
+        family="none";operation="mapped_identity";identity();operation="mapped_pose";Object pose=call(body,"logicalPose");int count=0;
         for(Cell c:HULL){
-            BlockPos local=center.offset(c.pos().subtract(ANCHOR));need(level.getBlockState(local).equals(state(c.state)));
+            operation="mapped_cell";BlockPos local=center.offset(c.pos().subtract(ANCHOR));need(level.getBlockState(local).equals(state(c.state)));operation="mapped_corner";
             for(int x=0;x<=1;x++)for(int y=0;y<=1;y++)for(int z=0;z<=1;z++){
                 Vec3 l=new Vec3(local.getX()+x,local.getY()+y,local.getZ()+z);
                 Vec3 w=(Vec3)transform.invoke(pose,l);
@@ -605,7 +623,7 @@ public final class Submarine415StationEntry {
                 count++;
             }
         }
-        need(count==1624);
+        operation="mapped_count";need(count==1624);
     }
     private static void fill() {
         // Same host tick as assembly; no unsupported dry body dwell. No forced position.
@@ -674,7 +692,10 @@ public final class Submarine415StationEntry {
                 begin("cold_chunk_wait");need(now-waitStart<=200);
                 if(!liveChunks()||!coldBody())return;
                 begin("cold_geometry");coldFixed();
-                for(Cell c:HULL){if(water.contains(c.pos()))need(level.getBlockState(c.pos()).is(Blocks.WATER));else exactAir(c.pos());}
+                for(Cell c:HULL){
+                    if(water.contains(c.pos())){family="water";operation="cold_source_water";need(level.getBlockState(c.pos()).is(Blocks.WATER));}
+                    else witnessedAir(c.pos(),"cold_source_aircell");
+                }
                 mappedCorners(false);stopped(center,true,false);
                 System.out.println("TLC_SUB415_COLD_BODY_PASS cells=203 same_uuid=1 corners=1624 water=17383");
                 phase=6;elapsed=0;return;
