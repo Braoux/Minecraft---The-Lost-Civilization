@@ -67,4 +67,17 @@ class Archive(unittest.TestCase):
  def test_empty_dimension_sable_directory_allowed(self):
   (self.src/'DIM1'/'sublevels').mkdir(parents=True)
   self.assertIn('level.dat',s.inventory(self.src))
+ def test_owned_group_clean_exit(self):
+  import sys
+  with (self.root/'process.log').open('xb') as f:
+   self.assertEqual(s.owned_run([sys.executable,'-c','print("benign fixture")'],self.root,f,2),0)
+ def test_owned_group_nonzero(self):
+  import sys
+  with (self.root/'process.log').open('xb') as f:
+   self.assertEqual(s.owned_run([sys.executable,'-c','raise SystemExit(4)'],self.root,f,2),4)
+ def test_own_group_survivor_refuses(self):
+  import sys
+  script="import os,signal; p=os.fork(); (signal.pause() if p==0 else os._exit(0))"
+  with (self.root/'process.log').open('xb') as f:
+   with self.assertRaises(ValueError):s.owned_run([sys.executable,'-c',script],self.root,f,2)
 if __name__=='__main__':unittest.main()

@@ -4,7 +4,7 @@ jars in RUNNER_TEMP/tlc-ground-delivery-input, from trusted gated adapter.
 No personal host, no player, no game test. The delivered world excludes all
 QA mods and markers. Synthetic tests only until independently authorized.
 """
-import hashlib,json,os,re,shutil,stat,struct,subprocess,sys,tarfile,uuid
+import hashlib,json,os,re,shutil,signal,stat,struct,subprocess,sys,tarfile,uuid
 from pathlib import Path
 BASE='7968670f22dc173b0458819993111f1ad36a6c73'
 WORLD='tlc-ground-station-289'
@@ -158,6 +158,27 @@ def install(src, dst, mode):
     need(sha(mods/f'tlc-ground-{mode}.jar')==os.environ['TLC_GROUND_'+mode.upper()+'_SHA256'])
     (dst/'server.properties').write_text(''.join(f'{k}={v}\n' for k,v in PROPS.items()))
     (dst/'whitelist.json').write_text('[]\n');(dst/'ops.json').write_text('[]\n');(dst/'eula.txt').write_text('eula=true\n')
+def process_group_empty(pgid):
+    try:os.killpg(pgid,0)
+    except ProcessLookupError:return True
+    except PermissionError:return False
+    return False
+def owned_run(argv,cwd,out,seconds):
+    # Explicit own session prevents touching the caller or another task.
+    # PID-namespace teardown remains an independent existing guard. A
+    # surviving group is refusal, not permission to certify after cleanup.
+    q=subprocess.Popen(argv,cwd=cwd,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,start_new_session=True)
+    try:
+        rc=q.wait(timeout=seconds)
+        need(process_group_empty(q.pid))
+        return rc
+    finally:
+        if not process_group_empty(q.pid):
+            try:os.killpg(q.pid,signal.SIGKILL)
+            except (ProcessLookupError,PermissionError):pass
+        if q.poll() is None:
+            q.wait(timeout=10)
+        need(process_group_empty(q.pid))
 def start(dst,java,mode,identity=None):
     world=dst/WORLD
     ns='prepare' if mode=='prepare' else 'cold'
@@ -174,9 +195,9 @@ ulimit -f 32768
 exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs --inh-caps=-all --ambient-caps=-all --bounding-set=-all env -i HOME="$3" LANG=C.UTF-8 PATH=/usr/bin:/bin "$4" -Xms1G -Xmx3G "${@:5}"
 '''
     with log.open('xb') as f:
-        q=subprocess.run(['timeout','--kill-after=15s','6m','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','--','/bin/bash','-c',jail,'ground',str(os.getuid()),str(os.getgid()),str(dst),str(java),*props,'@'+ARGS,'nogui'],cwd=dst,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=390)
+        rc=owned_run(['timeout','--kill-after=15s','6m','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','--','/bin/bash','-c',jail,'ground',str(os.getuid()),str(os.getgid()),str(dst),str(java),*props,'@'+ARGS,'nogui'],dst,f,390)
     marker=('TLC_GROUND_PREPARE candidate=1 body=1 brake=4 steering_neutral=1 player=0 motion_claim=0' if mode=='prepare' else 'TLC_GROUND_COLD candidate=1 uuid_match=1 body=1 layout=53 brake=4 neutral=1 fuel_empty=1 player=0 author=0')
-    checked_log(log,q.returncode,marker)
+    checked_log(log,rc,marker)
 def main():
     src,work,java=gate();work.mkdir()
     seed=work/'seed';cold=work/'cold';clean=work/'clean'
