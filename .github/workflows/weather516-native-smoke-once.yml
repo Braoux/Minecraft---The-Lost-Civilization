@@ -1,0 +1,144 @@
+name: Weather516 exact native smoke cold one shot
+'on':
+  push:
+    branches: [ci/516-weather-native-smoke-once-20261223]
+    paths: [.github/workflows/weather516-native-smoke-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-weather516-native-smoke-once-20261223
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == 'f0d3b5fd4e8f78d4cb374190646aa92850a7724d' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: 'f0d3b5fd4e8f78d4cb374190646aa92850a7724d'
+      DEADLINE_UTC: '2026-12-23T21:50:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/516-weather-native-smoke-once-20261223
+      WORKFLOW: .github/workflows/weather516-native-smoke-once.yml
+      MESSAGE: 'qa(#516): arm exact weather native smoke cold once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_WEATHER_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          92c167e8a123f95f5592b5b758c9891acc201e1db6efebae8c2cfb0022379e32  tests/weather-lab/NATIVE-SMOKE.md
+          c32b39c1f55672b6e7531819358eca4589cf024fb7ec4fffc5a67d58cc2652ac  tests/weather-lab/README.md
+          662b93a11f920b0965a0f9924aa95a5064a049131d1a13fa68c9256c770ed33f  tests/weather-lab/compile_weather.py
+          c1ad73438dba36fa41695c0f15172dfd5d7fac81a88b861cd36054023273b7ba  tests/weather-lab/native_weather.py
+          8507a5178d8bd54aa553c2a7154b216d83830f97bd9d40f50d008f170fb42442  tests/weather-lab/parse_weather.py
+          034f36755b5ba52d736407bf00f60ba4482f1b4289bc896f8b67d3cfc89eb98d  tests/weather-lab/src/main/java/fr/tlc/weather/lab/WeatherLab.java
+          25d1d2789eb42bd3699c7c38a080e4f399fe5afdb540587e247a4500ea557dba  tests/weather-lab/src/main/java/fr/tlc/weather/lab/WeatherLabMod.java
+          913f5a3ab83cdc2c0e488d1187f8d458dfbd4f7c88276d035674c463e24da507  tests/weather-lab/src/main/resources/META-INF/neoforge.mods.toml
+          2b60b4b9bd9e0b033a8ba999dca45bba5879e8a741ed30d36e067598e7145386  tests/weather-lab/test_weather_native.py
+          b92508f3ab88ccd8b0fe2ec68c6194626493a2a2a4ced3e2292d7da7de771749  tests/weather-lab/test_weather_source.py
+          559eae51da92ad3e64dfab30b30b5da0c84901576e83bbd7f934dcddd365a77b  tests/weather-lab/weather_archive.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          PINS
+      - name: Run exact closed weather native and cold smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_WEATHER_WRAPPER_REFUSED stage=deadline")
+          PY
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_WEATHER_NATIVE_ARMED=yes TLC_WEATHER_NATIVE_SOURCE="$PIN"
+          python3 -B tests/weather-lab/test_weather_source.py
+          python3 -B tests/weather-lab/test_weather_native.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-weather-seed.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -I -B - <<'PY'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_WEATHER_WRAPPER_REFUSED stage=deadline")
+          PY
+          python3 -B tests/weather-lab/native_weather.py "$lab"
+          test ! -e "$RUNNER_TEMP/tlc-weather-cold-checked"
+          mkdir -m 700 "$RUNNER_TEMP/tlc-weather-cold-checked"
+          cp --no-clobber "$lab/candidate-world.tar.gz" "$lab/cold-qualified.json" "$RUNNER_TEMP/tlc-weather-cold-checked/"
+      - name: Verify the two bounded aggregate artifacts before upload
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'tlc-weather-cold-checked'
+          assert root.resolve()==root and {p.name for p in root.iterdir()}=={'candidate-world.tar.gz','cold-qualified.json'}
+          a=root/'candidate-world.tar.gz';r=root/'cold-qualified.json'
+          assert all(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 for p in (a,r))
+          assert r.stat().st_size<=4096 and 0<a.stat().st_size<=256<<20
+          j=json.loads(r.read_bytes())
+          fixed={'schema':1,'kind':'synthetic closed weather seed, NOT release','native_states_seed':6,'native_states_cold':6,
+             'players':0,'client':False,'same_source_unchanged':True,'verified_cold':True,'clean_saved':True,
+             'archive_host_absent':True,'cold_host_present':True,'player_release':False}
+          assert set(j)==set(fixed)|{'archive_sha256','archive_bytes','files'}
+          assert all(type(j[k])==type(v) and j[k]==v for k,v in fixed.items())
+          assert type(j['files']) is int and 0<j['files']<=4096 and type(j['archive_bytes']) is int and j['archive_bytes']==a.stat().st_size
+          with a.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==j['archive_sha256']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('approved=yes\n')
+          print('TLC_WEATHER_CHECKED_ARCHIVE sha256='+actual+' player=0 playable=0')
+          PY
+      - name: Preserve only checked synthetic world and aggregate receipt
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weather516-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/tlc-weather-cold-checked/candidate-world.tar.gz
+            ${{ runner.temp }}/tlc-weather-cold-checked/cold-qualified.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
