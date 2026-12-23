@@ -21,7 +21,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # Exact revised #289 power-witness source and unchanged #291 fixture: no live copies.
 (
  cd "$scratch"
- echo "0c458eb7fd21a7e40aca999dda94bbd4639e1959cca99d70e57d000dea6d5c7d  lab/playable/candidates/ground289/Ground289ReferenceTests.java" | sha256sum -c
+ echo "d589897e9441d3363755d70f066fcaa5d78564be31d0cacfac4031b97935a479  lab/playable/candidates/ground289/Ground289ReferenceTests.java" | sha256sum -c
  echo "f8cb41f205a07a04b13804cb89e7ff703c00f24c42beba97c0fe492d7e01ad78  lab/playable/candidates/ground289/ground289_diagnostic_pad.nbt" | sha256sum -c
  echo "9203c756aed3801ff5b2439b3a96046e3cc701e2afb90f6c032e4cebdca5178d  tests/gametest-harness/src/main/java/fr/tlc/lab/PadTests.java" | sha256sum -c
  echo "83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e  pack/core.index.json" | sha256sum -c
