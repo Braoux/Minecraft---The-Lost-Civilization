@@ -82,6 +82,7 @@ public final class Aircraft407ReferenceTests {
     private static final BlockPos LIFT=new BlockPos(0,2,0), LEFT=new BlockPos(-2,1,1), RIGHT=new BlockPos(2,1,1);
     private static final BlockPos[] LIFT_PROPS={new BlockPos(-1,3,0),new BlockPos(1,3,0)};
     private static final BlockPos[] HORIZ_PROPS={new BlockPos(-3,1,0),new BlockPos(3,1,0)};
+    private static final int LAB_LIFT_RPM=32, LAB_HORIZONTAL_RPM=16;
     private static final BlockPos[] MOTORS={new BlockPos(-1,1,0),new BlockPos(1,1,0),new BlockPos(-3,1,2),new BlockPos(3,1,2)};
     private record Rig(Object body, UUID id, BlockPos anchor, BlockPos center, Object container, MethodHandle loaded, MethodHandle occupied) {}
     private record Sample(Vec3 pos, Vec3 forward, double yaw) {}
@@ -136,7 +137,10 @@ public final class Aircraft407ReferenceTests {
             case "nonfinite horizontal witness" -> "HORIZONTAL_VALUE";
             case "requested horizontal channel not driven" -> "HORIZONTAL_DRIVE";
             case "stopped horizontal channel not isolated" -> "HORIZONTAL_STOP";
-            case "stock creative motor speed differs" -> "MOTOR";
+            case "stock creative motor speed differs", "configured lab motor speed differs" -> "MOTOR";
+            case "fresh motor knob differs", "native motor setting refused", "native motor field differs" -> "MOTOR_SETTING";
+            case "lift before setting not mechanically isolated" -> "MOTOR_ISOLATION";
+            case "early lift overshoot", "lift pulse ceiling exceeded" -> "LIFT_OVERSHOOT";
             case "nonfinite actual prop" -> "PROP_VALUE";
             case "driven prop positive thrust not observed" -> "PROP_DRIVE";
             case "stopped channel not isolated" -> "PROP_STOP";
@@ -177,6 +181,53 @@ public final class Aircraft407ReferenceTests {
         }
         return true;
     }
+    // One planned native block setting, before assembly; same 44 blocks and
+    // stock horizontal motors. No direct field writes, NBT, force or player input.
+    private static Object motorKnob(GameTestHelper h,BlockEntity motor)throws Throwable{
+        Class<?> type=Class.forName("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"),
+                 scroll=Class.forName("com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour");
+        must(h,motor!=null&&motor.getClass()==type,"native motor field differs");
+        var field=type.getField("generatedSpeed");must(h,field.getType()==scroll,"native motor field differs");
+        Object knob=field.get(motor);must(h,scroll.isInstance(knob),"native motor field differs");
+        return knob;
+    }
+    private static int knobValue(Object knob)throws Throwable{
+        Class<?> scroll=Class.forName("com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour");
+        return (int)MethodHandles.publicLookup().findVirtual(scroll,"getValue",MethodType.methodType(int.class)).invoke(knob);
+    }
+    private static void configureLift(GameTestHelper h,ServerLevel level,BlockPos origin)throws Throwable{
+        BlockPos[] controls={LIFT,LEFT,RIGHT,new BlockPos(-1,2,0),new BlockPos(1,2,0),new BlockPos(-3,1,1),new BlockPos(3,1,1)};
+        for(BlockPos cp:controls){
+            BlockState b=level.getBlockState(origin.offset(cp));
+            must(h,b.hasProperty(BlockStateProperties.POWERED)&&b.getValue(BlockStateProperties.POWERED),"lift before setting not mechanically isolated");
+        }
+        for(int i=0;i<4;i++){
+            BlockEntity p=level.getBlockEntity(origin.offset(i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2]));
+            String exact="dev.eriksonn.aeronautics.content.blocks.propeller.small."+(i<2?"smart_propeller.SmartPropellerBlockEntity":"wooden.WoodenPropellerBlockEntity");
+            must(h,p!=null&&p.getClass().getName().equals(exact)&&Math.abs(abiNumber(p,"getSpeed",float.class))<.1&&Math.abs(abiNumber(p,"getThrust",double.class))<.05,"lift before setting not mechanically isolated");
+        }
+        BlockEntity[] motors=new BlockEntity[4];Object[] knobs=new Object[4];
+        for(int i=0;i<4;i++){
+            motors[i]=level.getBlockEntity(origin.offset(MOTORS[i]));knobs[i]=motorKnob(h,motors[i]);
+            must(h,knobValue(knobs[i])==16&&Math.abs(Math.abs(abiNumber(motors[i],"getGeneratedSpeed",float.class))-16)<.1,
+                 "fresh motor knob differs");
+        }
+        Class<?> scroll=Class.forName("com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour");
+        MethodHandle set=MethodHandles.publicLookup().findVirtual(scroll,"setValue",MethodType.methodType(void.class,int.class));
+        // Real Create value-setting calls the mod's callback and synchronizes its state.
+        for(int i=0;i<2;i++)set.invoke(knobs[i],LAB_LIFT_RPM);
+        for(int i=0;i<4;i++){
+            int rpm=i<2?LAB_LIFT_RPM:LAB_HORIZONTAL_RPM;
+            must(h,knobValue(knobs[i])==rpm&&Math.abs(Math.abs(abiNumber(motors[i],"getGeneratedSpeed",float.class))-rpm)<.1,
+                 "native motor setting refused");
+        }
+        for(BlockPos cp:controls)must(h,level.getBlockState(origin.offset(cp)).getValue(BlockStateProperties.POWERED),"lift before setting not mechanically isolated");
+        for(int i=0;i<4;i++){
+            BlockEntity p=level.getBlockEntity(origin.offset(i<2?LIFT_PROPS[i]:HORIZ_PROPS[i-2]));
+            must(h,p!=null&&Math.abs(abiNumber(p,"getSpeed",float.class))<.1&&Math.abs(abiNumber(p,"getThrust",double.class))<.05,"lift before setting not mechanically isolated");
+        }
+        System.out.println("TLC_AIR407_LIFT_SETTING_32");
+    }
     private static Rig assemble(GameTestHelper h) throws Throwable {
         ServerLevel level=h.getLevel();must(h,level.players().isEmpty(),"no real or fake players");
         Class<?> base=Class.forName(SABLE+"api.sublevel.SubLevelContainer");
@@ -215,6 +266,7 @@ public final class Aircraft407ReferenceTests {
             h.setBlock(rel,expected(cell.state));blocks.add(h.absolutePos(rel));
         }
         for(Cell cell:CELLS)must(h,stateMatches(cell,level.getBlockState(anchor.offset(cell.x,cell.y,cell.z)),false),"source fixture exact state changed");
+        configureLift(h,level,anchor);
         Class<?> bci=Class.forName(SABLE+"companion.math.BoundingBox3ic");
         Object area=Class.forName(SABLE+"companion.math.BoundingBox3i")
             .getConstructor(int.class,int.class,int.class,int.class,int.class,int.class)
@@ -343,9 +395,12 @@ public final class Aircraft407ReferenceTests {
         channelControl(h,r,LIFT,lift,new BlockPos(-1,2,0),new BlockPos(1,2,0));
         channelControl(h,r,LEFT,left,new BlockPos(-3,1,1));
         channelControl(h,r,RIGHT,right,new BlockPos(3,1,1));
-        for(BlockPos motor:MOTORS){
-            Object b=blockEntity(h,r,motor,"com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity");
-            must(h,Math.abs(Math.abs(abiNumber(b,"getGeneratedSpeed",float.class))-16)<0.1,"stock creative motor speed differs");
+        for(int i=0;i<4;i++){
+            BlockEntity b=(BlockEntity)blockEntity(h,r,MOTORS[i],"com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity");
+            int rpm=i<2?LAB_LIFT_RPM:LAB_HORIZONTAL_RPM;
+            must(h,Math.abs(Math.abs(abiNumber(b,"getGeneratedSpeed",float.class))-rpm)<0.1,"configured lab motor speed differs");
+            try{must(h,knobValue(motorKnob(h,b))==rpm,"configured lab motor speed differs");}
+            catch(Throwable x){if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;if(x instanceof RuntimeException rx)throw rx;throw new IllegalStateException("motor value ABI refused",x);}
         }
         for(int i=0;i<4;i++){
             boolean requested=i<2?lift:i==2?left:right;
@@ -413,9 +468,14 @@ public final class Aircraft407ReferenceTests {
     @GameTest(template="air407_reference_pad",timeoutTicks=280)
     public static void air407NativeControls(GameTestHelper h){
         final Rig r;
-        try{r=assemble(h);}catch(Throwable x){throw new IllegalStateException("candidate assembly refused",x);}
+        try{r=assemble(h);}catch(Throwable x){
+            if(x instanceof VirtualMachineError v)throw v;if(x instanceof ThreadDeath d)throw d;
+            System.out.println("TLC_AIR407_SETUP_REFUSED gate="+(x instanceof FlightGate g?g.gate:"ABI_OR_OTHER"));
+            throw new IllegalStateException("candidate assembly refused",x);
+        }
         final Sample[] baseline={null}, forwardStart={null}, turnStart={null}, reverseStart={null}, stopStart={null};
         final double[] turn={0};
+        final int[] liftPulses={0};
         for(int t=20;t<=260;t+=2){
             final int tick=t;
             h.runAtTickTime(tick,()->{
@@ -426,6 +486,9 @@ public final class Aircraft407ReferenceTests {
                     must(h,dist(q.pos,baseline[0].pos)<0.25&&Math.abs(q.pos.y-baseline[0].pos.y)<0.25&&Math.abs(angle(q.yaw,baseline[0].yaw))<0.05,"idle body or yaw drift");
                     if(tick==40){setStopped(h,r,LIFT,false);System.out.println("TLC_AIR407_LIFT_REQUESTED");}
                 }
+                // Before the positive t60 drive witness, overshoot refuses the run
+                // and all controls are stopped by the failure cleanup.
+                if(tick>40&&tick<=60)must(h,q.pos.y-baseline[0].pos.y<=3,"early lift overshoot");
                 if(tick==60)assertDrive(h,r,true,false,false);
                 if(tick==80){
                     must(h,q.pos.y-baseline[0].pos.y>=0.5,"actual takeoff not observed");
@@ -433,11 +496,14 @@ public final class Aircraft407ReferenceTests {
                     System.out.println("TLC_AIR407_TAKEOFF");
                 }
                 // Bounded lab driver uses only the same actual lift switch; not an autopilot feature.
-                if(tick>80&&tick<190){
+                // Fixed predeclared 62..188 two-tick native lift switch window.
+                // Any excessive rise is a failed guard, not a compensating success.
+                if(tick>60&&tick<190){
                     double height=q.pos.y-baseline[0].pos.y;
-                    if(height>3&&!lever(h,r,LIFT))setStopped(h,r,LIFT,true);
-                    if(height<1&&lever(h,r,LIFT))setStopped(h,r,LIFT,false);
-                    must(h,height>0.25,"airborne movement not maintained");
+                    must(h,height<=4,"lift pulse ceiling exceeded");
+                    if(height>3&&!lever(h,r,LIFT)){setStopped(h,r,LIFT,true);liftPulses[0]++;}
+                    if(height<1&&lever(h,r,LIFT)){setStopped(h,r,LIFT,false);liftPulses[0]++;}
+                    if(tick>80)must(h,height>0.25,"airborne movement not maintained");
                 }
                 if(tick==100)horizontalState(h,r,true,true);
                 if(tick==110){
@@ -459,6 +525,7 @@ public final class Aircraft407ReferenceTests {
                     must(h,Math.abs(yaw)>=0.15&&Math.signum(yaw)!=Math.signum(turn[0]),"opposite heading change not observed");
                     setStopped(h,r,LIFT,true);setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,true);stopStart[0]=q;
                     System.out.println("TLC_AIR407_REVERSE_TURN");
+                    System.out.println("TLC_AIR407_LIFT_PULSES count="+liftPulses[0]);
                 }
                 if(tick>=230){
                     assertDrive(h,r,false,false,false);

@@ -4,16 +4,28 @@ import re,sys
 from pathlib import Path
 MAX_LOG=16<<20
 PREFIX="TLC_AIR407_"
-MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","CONVENTION_352","LIFT_REQUESTED","TAKEOFF","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
+MARKS=[PREFIX+s for s in ("NEAR_ORIGIN","LIFT_SETTING_32","CONVENTION_352","LIFT_REQUESTED","TAKEOFF","FORWARD","FIRST_TURN","REVERSE_TURN","LIFT_PULSES","STOP_AND_SETTLE","NATIVE_VERDICT passed=1 failed=0")]
 ISOLATION=PREFIX+"NETPID_LOOPBACK_ONLY"
 # Log messages may be bare stdout or Minecraft's STDOUT logger. No substring
 # matches in arbitrary exception text. Exact source markers contain no user data.
 LOGGER=re.compile(r"^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_AIR407_[A-Za-z0-9_=,. -]+)$")
-GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","OTHER_GUARD","ABI_OR_OTHER"])
+GATES=set(["PLAYERS","CONTAINER","ORIGIN","ORIGIN_LANE","ROTATION","SETUP_FLOOR","SETUP_CLEAR","SOURCE_STATE","ASSEMBLY","IDENTITY","SOURCE_AIR","MAPPED_BE","MAPPED_LEVER","LEVER","LEVER_CHANGE","CONVENTION","CONVENTION_COUNT","MAPPED_STATE","SCALE","ROLL","HULL_LANE","FLOOR","HULL_CLEAR","HULL_COUNT","POSE_VALUE","CENTER_LANE","PITCH","ENTITY","CONTROL","CLUTCH","HORIZONTAL_VALUE","HORIZONTAL_DRIVE","HORIZONTAL_STOP","MOTOR","PROP_VALUE","PROP_DRIVE","PROP_STOP","IDLE_DRIFT","TAKEOFF","HEIGHT","FORWARD","FIRST_TURN","REVERSE_TURN","STOP_SETTLE","LOW_CENTER","MOTOR_SETTING","MOTOR_ISOLATION","LIFT_OVERSHOOT","OTHER_GUARD","ABI_OR_OTHER"])
 VALUE=r"(?:NA|-?\d{1,6}\.\d{4})"
 QUAD=VALUE+r"(?:,"+VALUE+r"){3}"
 FAILURE=re.compile(r"TLC_AIR407_FAILURE tick=(\d{1,3}) gate=([A-Z_]+) lever=(NA|[0-7]) clutch=(NA|[0-9]|1[0-5]) motor=("+QUAD+r") prop=("+QUAD+r") thrust=("+QUAD+r") dy=("+VALUE+r") dxz=("+VALUE+r") up=("+VALUE+r") min_y=("+VALUE+r") max_y=("+VALUE+r")")
 FAIL_VERDICT=PREFIX+"NATIVE_VERDICT passed=0 failed=1"
+PULSE=re.compile(r"TLC_AIR407_LIFT_PULSES count=(0|[1-9]|[1-5][0-9]|6[0-4])")
+SETUP=re.compile(r"TLC_AIR407_SETUP_REFUSED gate=([A-Z_]+)")
+def normalize(mark):
+    return PREFIX+"LIFT_PULSES" if PULSE.fullmatch(mark) else mark
+def actual_pulses(raw):
+    lines=raw.decode("utf-8",errors="strict").splitlines();counts=[]
+    for line in lines:
+        if line.startswith(PREFIX):mark=line
+        elif m:=LOGGER.fullmatch(line):mark=m.group(1)
+        else:continue
+        if m:=PULSE.fullmatch(mark):counts.append(int(m[1]))
+    return counts[0] if len(counts)==1 else None
 
 def diagnostic(raw):
     if len(raw)>MAX_LOG:return None
@@ -25,7 +37,13 @@ def diagnostic(raw):
         elif m:=LOGGER.fullmatch(line):mark=m.group(1)
         elif PREFIX in line:return None
         else:continue
-        seen.append(mark)
+        seen.append(normalize(mark))
+    setup=[(i,SETUP.fullmatch(m),m) for i,m in enumerate(seen) if m.startswith(PREFIX+"SETUP_REFUSED ")]
+    if setup:
+        if len(setup)!=1:return None
+        i,m,mark=setup[0]
+        if m and m[1] in GATES and 1<=i<=3 and seen[:i]==[ISOLATION,*MARKS][:i] and seen[i+1:] in ([],[FAIL_VERDICT]):return mark
+        return None
     rows=[(i,FAILURE.fullmatch(m),m) for i,m in enumerate(seen) if m.startswith(PREFIX+"FAILURE ")]
     if len(rows)!=1:return None
     i,m,mark=rows[0]
@@ -49,7 +67,7 @@ def result(raw,rc):
         elif m:=LOGGER.fullmatch(line):mark=m.group(1)
         elif PREFIX in line:return False,"MALFORMED_MARKER",len(seen)
         else:continue
-        seen.append(mark);indices.append(i)
+        seen.append(normalize(mark));indices.append(i)
     sequence=[ISOLATION,*MARKS]
     count=0
     for a,b in zip(seen,sequence):
@@ -57,10 +75,12 @@ def result(raw,rc):
         count+=1
     if rc!=0:return False,"NATIVE_EXIT",count
     if any(PLAYER.search(l) for l in lines):return False,"PLAYER_INTERFERENCE",count
-    if seen!=sequence:return False,"STAGE_SEQUENCE",count
+    if seen!=sequence or actual_pulses(raw) is None:return False,"STAGE_SEQUENCE",count
     # Verifiable normal stop after the listener's terminal verdict, not just 0 exit.
-    if not any(STOP.search(l) for l in lines[indices[-1]+1:]):return False,"STOP_MISSING",count
-    if not any(SAVE.search(l) for l in lines[indices[-1]+1:]):return False,"SAVE_MISSING",count
+    stops=[i for i in range(indices[-1]+1,len(lines)) if STOP.search(lines[i])]
+    if len(stops)!=1:return False,"STOP_MISSING",count
+    saves=[i for i in range(stops[0]+1,len(lines)) if SAVE.search(lines[i])]
+    if len(saves)!=1:return False,"SAVE_MISSING",count
     return True,"PASS",count
 def main(path,rc):
     try:
@@ -69,7 +89,7 @@ def main(path,rc):
         ok,reason,n=result(raw,rc)
     except Exception:ok,reason,n=False,"LOG_READ_REFUSED",0
     if ok:
-        print("TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
+        print(f"TLC_AIR407_NATIVE_PASS near_origin=1 corner_checks=352 lift_vertical_rpm=32 horizontal_rpm=16 lift_pulses={actual_pulses(raw)} ascent=1 forward=1 opposite_yaw=1 low_stationary=1 players=0 explicit_player_pilot=0")
         return 0
     print(f"TLC_AIR407_NATIVE_NOT_PROVEN reason={reason} ordered_markers={n} game_exit={rc if -255<=rc<=255 else 'other'}")
     row=diagnostic(raw) if "raw" in locals() else None

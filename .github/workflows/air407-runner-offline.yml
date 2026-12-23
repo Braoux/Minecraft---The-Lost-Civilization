@@ -7,7 +7,10 @@ on:
       - "tests/gametest-harness/test_air407_prefetch.py"
       - "tests/gametest-harness/parse_air407_result.py"
       - "tests/gametest-harness/test_air407_result.py"
+      - "tests/gametest-harness/run_air407_owned.py"
+      - "tests/gametest-harness/test_air407_owned.py"
       - "tests/gametest-harness/src/air407Probe/**"
+      - "lab/playable/candidates/air407/air407-lift32-profile.json"
       - "tests/gametest-harness/build.gradle"
       - "tests/gametest-harness/generate_fixture.py"
       - ".github/workflows/air407-runner-offline.yml"
@@ -28,16 +31,20 @@ jobs:
           root=pathlib.Path('.')
           runner=(root/'tests/gametest-harness/run-air407-oneshot.sh').read_text()
           pins=re.findall(r'^([0-9a-f]{64})  ([^\r\n]+)$',runner,re.M)
-          assert len(pins)==15 and len(set(p for _,p in pins))==15
+          assert len(pins)==18 and len(set(p for _,p in pins))==18
           for h,p in pins:
            f=root/p
            assert f.is_file() and not f.is_symlink() and hashlib.sha256(f.read_bytes()).hexdigest()==h
-          for p in ('run_air407_prefetch.py','test_air407_prefetch.py','parse_air407_result.py','test_air407_result.py'):
+          for p in ('run_air407_prefetch.py','test_air407_prefetch.py','parse_air407_result.py','test_air407_result.py','run_air407_owned.py','test_air407_owned.py'):
            ast.parse((root/'tests/gametest-harness'/p).read_text())
-          assert runner.count('ulimit -f 32768')==1 and runner.index('TLC_AIR407_NETPID_LOOPBACK_ONLY')<runner.index('ulimit -f 32768')
-          assert 'runGameTestServer' not in runner and 'runAir407NearOrigin' in runner
-          assert ' -PtlcAir407Probe=true -PtlcAir407NearOrigin=true --offline --no-daemon ' in runner
+          owned=(root/'tests/gametest-harness/run_air407_owned.py').read_text()
+          assert owned.count('ulimit -f 32768')==1 and owned.index('TLC_AIR407_NETPID_LOOPBACK_ONLY')<owned.index('ulimit -f 32768')
+          assert 'runGameTestServer' not in owned and 'runAir407NearOrigin' in owned
+          assert ' -PtlcAir407Probe=true -PtlcAir407NearOrigin=true --offline --no-daemon ' in owned
+          assert 'trap ' not in runner and runner.index('python3 -B "$module/run_air407_owned.py" "$scratch"')<runner.index('rm -rf -- "$scratch"')
+          assert 'start_new_session=True' in owned and 'need(not abort and not group_exists(proc.pid))' in owned
           print('Pinned aircraft runner, syntax/profile checks only; no Gradle or Minecraft.')
           PY
           python3 -B tests/gametest-harness/test_air407_result.py
+          python3 -B tests/gametest-harness/test_air407_owned.py
           python3 -B tests/gametest-harness/test_air407_prefetch.py
