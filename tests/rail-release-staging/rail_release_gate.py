@@ -32,6 +32,10 @@ SMOKE_NS="TLC_RAIL_PLAYER_HOST_SMOKE_NAMESPACE_LOOPBACK_ONLY"
 SMOKE_READY="TLC_RAIL_PLAYER_HOST_SMOKE_READY"
 SMOKE_PASS="TLC_RAIL_PLAYER_HOST_SMOKE_PASS"
 CAP=256<<20
+# Exact UTF-8 constant from NeoForge 21.1.268 universal JAR ServerLifecycleHooks.
+SERVERCONFIG_NOTICE="serverconfig/readme.txt"
+SERVERCONFIG_NOTICE_BYTES=469
+SERVERCONFIG_NOTICE_SHA="b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186"
 class Refused(ValueError):pass
 DIAG_STAGES=frozenset(["entry","A_HOST_GUARD","A_PACK_CHECK","A_PREFETCH","A_COMPILE","A_CREATE_SOURCE","A_NATIVE","A_POST_MOD_PINS","A_POST_LIBRARY_PINS","A_POST_ORIGINAL_DIGEST","A_POST_PARSE","A_POST_PAYLOAD","A_POST_REREAD","OUTPUT_GUARD","B_HOST_BUILD","B_CLONE_SETUP","B_NATIVE","B_POST_PINS","B_RELEASE_GATE","B_ARCHIVE"])
 DIAG_STAGE="entry"
@@ -87,7 +91,7 @@ def world_allowed(name):
  # Conservative synthetic world families only. Unknown actual path => HOLD
  # and separate independent review, not dynamic wildcard extension.
  parts=safe_name(name)
- if name in {"level.dat","level.dat_old","session.lock"} or name in PACK:return True
+ if name in {"level.dat","level.dat_old","session.lock",SERVERCONFIG_NOTICE} or name in PACK:return True
  prefix=""
  p=name
  if parts[0] in ("DIM-1","DIM1") and len(parts)>1:p="/".join(parts[1:])
@@ -141,6 +145,18 @@ def world_budget(world):
  # Runtime poll intentionally checks only bounded storage/link scope.
  # Transient unapproved filenames are examined strictly after clean stop.
  return sum(1 for _p,_st in bounded_world_walk(world))
+def verify_world_member(name,raw):
+ # Exact generated public notice is inert and may be retained byte-for-byte.
+ # No generalized text exception, no arbitrary config filename added.
+ if name==SERVERCONFIG_NOTICE:
+  need(type(raw) is bytes and len(raw)==SERVERCONFIG_NOTICE_BYTES and sha(raw)==SERVERCONFIG_NOTICE_SHA,"WORLD_README_PIN")
+ if name.endswith(".toml"):
+  # Synthetic defaults only. Refuse obvious non-empty secret settings;
+  # whole world is generated closed with no credentials, not private copy.
+  for l in raw.decode("utf-8","strict").splitlines():
+   if not l.lstrip().startswith("#"):
+    need(not re.search(r'(?i)\b(?:token|secret|password|api[_-]?key)\s*=\s*(?!["\']?\s*(?:["\']|$))\S+',l),"CONFIG_SECRET")
+ return True
 def collect_world(world):
  out={};fold=set();total=0
  for p,st in bounded_world_walk(world):
@@ -148,12 +164,7 @@ def collect_world(world):
   need(world_allowed(rel),unknown_world_reason(rel))
   need(rel.casefold() not in fold,"WORLD_CASE_COLLISION");fold.add(rel.casefold())
   raw=secure_read(p,MAX_WORLD_FILE);total+=len(raw);need(total<=CAP,"WORLD_SIZE")
-  if rel.endswith(".toml"):
-   # Synthetic defaults only. Refuse obvious non-empty secret settings;
-   # whole world is generated closed with no credentials, not private copy.
-   for l in raw.decode("utf-8","strict").splitlines():
-    if not l.lstrip().startswith("#"):
-     need(not re.search(r'(?i)\b(?:token|secret|password|api[_-]?key)\s*=\s*(?!["\']?\s*(?:["\']|$))\S+',l),"CONFIG_SECRET")
+  verify_world_member(rel,raw)
   out[rel]=raw
  need("level.dat" in out and all(sha(out.get(k,b""))==v for k,v in PACK.items()),"WORLD_PACK")
  need({k for k in out if k.startswith("datapacks/")}==set(PACK),"WORLD_DATAPACKS")
