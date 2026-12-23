@@ -101,4 +101,9 @@ class Archive(unittest.TestCase):
   p=self.root/'safe.log';q=self.root/'target';q.write_text('do not read')
   p.symlink_to(q)
   self.assertIn('log=unavailable',s.native_summary(p,'cold',None,'refused'))
+ def test_native_link_stage_categories(self):
+  p=self.root/'safe.log'
+  for stage in ('fresh_link_lifecycle','stock_tire_insert','link_lookup','link_frequency_first','link_frequency_second'):
+   p.write_text(f'TLC_GROUND_PREPARE refused stage=1 step={stage} candidate=0\n')
+   self.assertIn('step_'+stage,s.native_summary(p,'prepare',0,'absent'))
 if __name__=='__main__':unittest.main()
