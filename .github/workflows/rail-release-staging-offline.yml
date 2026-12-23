@@ -1,0 +1,20 @@
+name: Rail release staging (offline only)
+on:
+  pull_request:
+    paths:
+      - "tests/rail-release-staging/**"
+      - "tests/rail-player-host/neoforge.mods.toml"
+      - ".github/workflows/rail-release-staging-offline.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile tests/rail-release-staging/rail_release_gate.py tests/rail-release-staging/rail_release_orchestrator.py
+          python3 -B tests/rail-release-staging/test_rail_release_gate.py
