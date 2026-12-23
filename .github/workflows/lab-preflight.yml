@@ -4,6 +4,7 @@ on:
     paths:
       - "server/**"
       - "tests/check-lab-compose.sh"
+      - "tests/test_alpha_lan_relay.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -17,3 +18,15 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tests/check-lab-compose.sh
+
+  alpha-lan-relay:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: python tests/test_alpha_lan_relay.py -v

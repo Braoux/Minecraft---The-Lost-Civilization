@@ -1,5 +1,12 @@
 # Journal de reprise
 
+## 2026-12-23 — Accès coopératif et prochaine expédition de l’alpha
+
+- #351 : paquet client seul remis au commanditaire, manifeste Core reconstruit octet pour octet par le build public. Choix candidat : conserver Docker loopback, relais éphémère explicite plutôt que recréer le conteneur pour le premier essai LAN.
+- #352 clos au périmètre candidat privé : transition de roster avec arrêt et relecture d'une sauvegarde TAR, retrait exact du conteneur sans volume, publication atomique du roster, aucun redémarrage ; 16 mocks locaux et revue indépendante GO. Paquet livré intact ; qualification Windows/Docker réelle reste ouverte dans #351.
+- #353 : [prototype sans listener](../server/alpha-lan-relay.md), 20 tests locaux dont socketpair, limites de contexte et invalidation ; revue indépendante GO. Aucune publication de port ni qualification LAN.
+- #354 : identité de lignée de départ 0.3.5/0.3.6 comparée sur copies privées ; 5 755 slots terrain racine Overworld hérités présents, 2 094 nouveaux slots sans entrée source aux trois index, mais 13 états de terrain hérités différents et nouvelle entrée d'entité sur slot hérité. Import global refusé. Préparer une seule fenêtre additive absente, sans remplacement de région ni sauvegarde active, aucun spoiler publié.
+
 ## 2026-12-23 — #349 Restaurer une sauvegarde TAR sur copie locale
 
 - Outil hors jeu distinct pour le TAR/empreinte exportés par le lanceur privé, avec 32 tests locaux : restauration vérifiée, refus de conflits/liens/archives tronquées et métadonnées non prises en charge, mutation détectée, aucun écrasement. Revue indépendante GO après correction des en-têtes PAX et du verrou de session. TAR GNU POSIX fabriqué hors jeu à partir de la source initiale privée : 58 fichiers, 31 210 736 octets restaurés identiques ; source inchangée. Aucun export Docker réel ni redémarrage du monde restauré, porte C #346 encore à qualifier. [Procédure](../server/alpha-tar-restore.md). Le paquet alpha déjà livré reste inchangé.
