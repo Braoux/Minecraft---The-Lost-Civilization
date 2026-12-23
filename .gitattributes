@@ -2,3 +2,4 @@
 /server/world_backup.py text eol=lf
 /server/alpha_tar_restore.py text eol=lf
 /server/alpha_backup_receipt.py text eol=lf
+/server/compare_level_identity.py text eol=lf

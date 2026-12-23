@@ -8,6 +8,7 @@ on:
       - "tests/test_alpha_lan_relay.py"
       - "tests/test_generate_marker_pack.py"
       - "tests/test_alpha_backup_receipt*.py"
+      - "tests/test_compare_level_identity.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -38,3 +39,4 @@ jobs:
         run: python -c "import hashlib,pathlib; assert hashlib.sha256(pathlib.Path('server/world_backup.py').read_bytes()).hexdigest() == '5dac02a80698313cf15242402254c93305df47f4d5fef4b0d3017f42d3da7051'; assert hashlib.sha256(pathlib.Path('server/alpha_tar_restore.py').read_bytes()).hexdigest() == '867ad7960e978374b270b7e756b9972d870b359f72aee9a25452be8bb5ca1643'"
       - run: python tests/test_alpha_backup_receipt.py -v
       - run: python tests/test_alpha_backup_receipt_disk.py -v
+      - run: python tests/test_compare_level_identity.py -v
