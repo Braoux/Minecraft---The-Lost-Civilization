@@ -8,8 +8,8 @@ class Audit(unittest.TestCase):
     def setUpClass(cls):cls.result=audit()
     def test_inventory(self):
         r=self.result;self.assertEqual(len(r['profiles']),9);self.assertEqual(len(r['projects']),10)
-        self.assertEqual(sum(v['scope']=='exact-pack-bytes' for v in r['profiles'].values()),8)
-        self.assertFalse(r['release_allowed']);self.assertIn('source-and-release',r['profiles']['civilair']['scope'])
+        self.assertEqual(sum(v['scope']=='exact-pack-bytes' for v in r['profiles'].values()),9)
+        self.assertFalse(r['release_allowed']);self.assertTrue(r['profiles']['civilair']['release_source_matches'])
     def test_side_rules(self):
         a=self.result['projects']['AANobbMI']['artifact'];self.assertEqual(a['env'],{'client':'required','server':'unsupported'})
     def test_hash_refuses(self):
