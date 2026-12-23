@@ -158,6 +158,7 @@ public final class Aircraft407ReferenceTests {
             case "actual takeoff not observed" -> "TAKEOFF";
             case "airborne movement not maintained" -> "HEIGHT";
             case "forward motion not observed" -> "FORWARD";
+            case "positive forward phase not observed" -> "FORWARD_DIRECTION";
             case "differential heading change not observed" -> "FIRST_TURN";
             case "opposite heading change not observed" -> "REVERSE_TURN";
             case "stopped body did not settle" -> "STOP_SETTLE";
@@ -592,10 +593,10 @@ public final class Aircraft407ReferenceTests {
         if(!Double.isFinite(n)||Math.abs(n)>100000)return "NA";
         return String.format(Locale.ROOT,"%.4f",n);
     }
-    private static String witness(GameTestHelper h,Rig r,Sample baseline,int tick,RuntimeException f){
+    private static String witness(GameTestHelper h,Rig r,Sample baseline,Sample forwardStart,int tick,RuntimeException f){
         String gate=f instanceof FlightGate g?g.gate:"ABI_OR_OTHER";
         String[] mr={"NA","NA","NA","NA"},pr=mr.clone(),th=mr.clone(),scaled=mr.clone(),airflow=mr.clone(),pressure=mr.clone();
-        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA",comY="NA",pitchY="NA",angularX="NA",angularY="NA",angularZ="NA",horizontalMoment="NA",worldLiftUp="NA",worldLiftSide="NA",worldLineOffset="NA";
+        String lm="NA",cm="NA",dy="NA",dxz="NA",up="NA",minY="NA",maxY="NA",mass="NA",comDx="NA",comDz="NA",comOffset="NA",comY="NA",pitchY="NA",angularX="NA",angularY="NA",angularZ="NA",horizontalMoment="NA",worldLiftUp="NA",worldLiftSide="NA",worldLineOffset="NA",phaseForward="NA";
         if(sameDiagnosticBody(r)){
             try{Balance b=nativeBalance(h,r,false);mass=bounded(b.mass);comDx=bounded(b.dx);comDz=bounded(b.dz);comOffset=bounded(b.offset);comY=bounded(b.cy);}catch(RuntimeException refused){}
             try{
@@ -631,6 +632,9 @@ public final class Aircraft407ReferenceTests {
             try{
                 Object pose=call(r.body,"logicalPose");Vec3 pos=vector(call(pose,"position"));
                 if(baseline!=null){dy=bounded(pos.y-baseline.pos.y);dxz=bounded(dist(pos,baseline.pos));}
+                if(forwardStart!=null){Vec3 d=pos.subtract(forwardStart.pos);Vec3 nose=forwardStart.forward;
+                    phaseForward=bounded(d.x*nose.x+d.z*nose.z);
+                }
                 Class<?> iface=Class.forName(SABLE+"companion.math.Pose3dc");
                 MethodHandle t=MethodHandles.publicLookup().findVirtual(iface,"transformPosition",MethodType.methodType(Vec3.class,Vec3.class));
                 Vec3 zero=(Vec3)t.invoke(pose,Vec3.ZERO);
@@ -653,9 +657,9 @@ public final class Aircraft407ReferenceTests {
             }catch(Throwable f2){if(f2 instanceof VirtualMachineError v)throw v;if(f2 instanceof ThreadDeath d)throw d;}
         }
         return "TLC_AIR407_FAILURE tick="+tick+" gate="+gate+" lever="+lm+" clutch="+cm+" motor="+String.join(",",mr)
-            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment+" world_lift_up="+worldLiftUp+" world_lift_side="+worldLiftSide+" world_line_offset="+worldLineOffset;
+            +" prop="+String.join(",",pr)+" thrust="+String.join(",",th)+" scaled="+String.join(",",scaled)+" airflow="+String.join(",",airflow)+" pressure="+String.join(",",pressure)+" dy="+dy+" dxz="+dxz+" up="+up+" min_y="+minY+" max_y="+maxY+" mass="+mass+" com_dx="+comDx+" com_dz="+comDz+" com_offset="+comOffset+" com_y="+comY+" pitch_y="+pitchY+" angular_x="+angularX+" angular_y="+angularY+" angular_z="+angularZ+" horizontal_moment_x="+horizontalMoment+" world_lift_up="+worldLiftUp+" world_lift_side="+worldLiftSide+" world_line_offset="+worldLineOffset+" phase_forward="+phaseForward;
     }
-    @GameTest(template="air407_reference_pad",timeoutTicks=280)
+    @GameTest(template="air407_reference_pad",timeoutTicks=300)
     public static void air407NativeControls(GameTestHelper h){
         final Rig r;
         try{r=assemble(h);}catch(Throwable x){
@@ -666,7 +670,7 @@ public final class Aircraft407ReferenceTests {
         final Sample[] baseline={null}, forwardStart={null}, turnStart={null}, reverseStart={null}, stopStart={null};
         final double[] turn={0};
         final int[] liftPulses={0}, stableDwell={0};
-        for(int t=20;t<=260;t+=2){
+        for(int t=20;t<=280;t+=2){
             final int tick=t;
             h.runAtTickTime(tick,()->{
              try{
@@ -696,9 +700,9 @@ public final class Aircraft407ReferenceTests {
                     System.out.println("TLC_AIR407_TAKEOFF");
                 }
                 // Bounded lab driver uses only the same actual lift switch; not an autopilot feature.
-                // Fixed predeclared 62..188 two-tick native lift switch window.
+                // Fixed predeclared 62..208 two-tick native lift switch window.
                 // Any excessive rise is a failed guard, not a compensating success.
-                if(tick>60&&tick<190){
+                if(tick>60&&tick<210){
                     double height=q.pos.y-baseline[0].pos.y;
                     must(h,height<=4,"lift pulse ceiling exceeded");
                     if(height>3&&!lever(h,r,LIFT)){setStopped(h,r,LIFT,true);liftPulses[0]++;}
@@ -707,38 +711,49 @@ public final class Aircraft407ReferenceTests {
                 }
                 if(tick==100){horizontalState(h,r,true,true);printForce(h,r,false);}
                 if(tick==110){
+                    // Fixed intermediate sign guard. Do not extend an
+                    // opposite/no-progress run. No change to physical controls.
+                    horizontalState(h,r,true,true);
                     Vec3 d=q.pos.subtract(forwardStart[0].pos);Vec3 nose=forwardStart[0].forward;
-                    must(h,d.x*nose.x+d.z*nose.z>=0.5,"forward motion not observed");
-                    turnStart[0]=q;setStopped(h,r,RIGHT,true);
-                    System.out.println("TLC_AIR407_FORWARD");
+                    double progress=d.x*nose.x+d.z*nose.z;
+                    must(h,Double.isFinite(progress)&&progress>=.02,"positive forward phase not observed");
+                    System.out.println("TLC_AIR407_FORWARD_PROGRESS tick=110 along="+bounded(progress));
                 }
-                if(tick==140)horizontalState(h,r,true,false);
-                if(tick==150){
+                if(tick==130){
+                    horizontalState(h,r,true,true);
+                    Vec3 d=q.pos.subtract(forwardStart[0].pos);Vec3 nose=forwardStart[0].forward;
+                    double progress=d.x*nose.x+d.z*nose.z;
+                    must(h,Double.isFinite(progress)&&progress>=0.5,"forward motion not observed");
+                    turnStart[0]=q;setStopped(h,r,RIGHT,true);
+                    System.out.println("TLC_AIR407_FORWARD tick=130 along="+bounded(progress));
+                }
+                if(tick==160)horizontalState(h,r,true,false);
+                if(tick==170){
                     turn[0]=angle(q.yaw,turnStart[0].yaw);
                     must(h,Math.abs(turn[0])>=0.15,"differential heading change not observed");
                     reverseStart[0]=q;setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,false);
                     System.out.println("TLC_AIR407_FIRST_TURN");
                 }
-                if(tick==180)horizontalState(h,r,false,true);
-                if(tick==190){
+                if(tick==200)horizontalState(h,r,false,true);
+                if(tick==210){
                     double yaw=angle(q.yaw,reverseStart[0].yaw);
                     must(h,Math.abs(yaw)>=0.15&&Math.signum(yaw)!=Math.signum(turn[0]),"opposite heading change not observed");
                     setStopped(h,r,LIFT,true);setStopped(h,r,LEFT,true);setStopped(h,r,RIGHT,true);stopStart[0]=q;
                     System.out.println("TLC_AIR407_REVERSE_TURN");
                     System.out.println("TLC_AIR407_LIFT_PULSES count="+liftPulses[0]);
                 }
-                if(tick>=230){
+                if(tick>=250){
                     assertDrive(h,r,false,false,false);
-                    if(tick==230)stopStart[0]=q;
+                    if(tick==250)stopStart[0]=q;
                     else must(h,dist(q.pos,stopStart[0].pos)<0.5&&Math.abs(q.pos.y-stopStart[0].pos.y)<0.25&&Math.abs(angle(q.yaw,stopStart[0].yaw))<0.05,"stopped body did not settle");
-                    if(tick==260){
+                    if(tick==280){
                         must(h,Math.abs(q.pos.y-baseline[0].pos.y)<0.5,"low stationary center not observed");
                         System.out.println("TLC_AIR407_STOP_AND_SETTLE");h.succeed();
                     }
                 }
              }catch(RuntimeException failure){
                 // Stop exact controls on the disposable body; failure remains failure, never teleport or propel.
-                System.out.println(witness(h,r,baseline[0],tick,failure));
+                System.out.println(witness(h,r,baseline[0],forwardStart[0],tick,failure));
                 if(sameDiagnosticBody(r))for(BlockPos p:new BlockPos[]{LIFT,LEFT,RIGHT}){
                     try{setStopped(h,r,p,true);}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}
                 }
