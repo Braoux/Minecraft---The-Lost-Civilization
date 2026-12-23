@@ -2,13 +2,19 @@
 """Candidate hosted orchestration for #318. No actions on import.
 Invoke only from independently reviewed exact-parent one-shot wrapper.
 """
-import os,re,resource,signal,subprocess,time,shutil,hashlib,zipfile
+import io,os,re,resource,signal,subprocess,time,shutil,hashlib,zipfile
 from pathlib import Path
 import rail_release_gate as gate
 # Pins for host Java sources must be provided by the independently reviewed
 # immutable source wrapper, NOT by user input or arbitrary log contents.
 HOST_PINS={"RailStationPlayerHost.java":"5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3","ResetWindow.java":"4de607e57c90e368d8e83f53a436af3f19238a4f4a05421b66f3139a9a99e6aa","ResetWindowTest.java":"fac80ac93a0f095357d85c54292df3449431a315b3eb606f5ec50bb1a2c2661f","neoforge.mods.toml":"41a7fe45e5cb9a70e65833c30d6890696bbf64a5be23491d6b527c654e7eb16b"}
 HOST_FILES=set(HOST_PINS)
+HOST_JAR_MEMBERS=frozenset({
+ "META-INF/neoforge.mods.toml",
+ "fr/tlc/playlab/RailStationPlayerHost.class",
+ "fr/tlc/playlab/ResetWindow.class",
+ "fr/tlc/playlab/ResetWindow$Result.class",
+})
 ARGS=Path("libraries/net/neoforged/neoforge/21.1.268/unix_args.txt")
 NS="""set -euo pipefail
 ip link set lo up
@@ -38,6 +44,18 @@ def index(root,cap=900<<20):
  return result
 def clean_env(lab,java):
  return {"HOME":str(lab/"home"),"JAVA_HOME":str(java),"PATH":str(java/"bin")+":/usr/bin:/bin","LANG":"C.UTF-8"}
+def archive_host_jar(files):
+ # The generic seed/world archive intentionally refuses the dollar character.
+ # Only exact source-pinned Java compiler output may contain the one nested name.
+ gate.need(set(files)==HOST_JAR_MEMBERS,"HOST_JAR_CLASSES")
+ gate.need(all(type(raw) is bytes and 0<len(raw)<=1<<20 for raw in files.values()),"HOST_JAR_FORMAT")
+ out=io.BytesIO()
+ with zipfile.ZipFile(out,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+  for name in sorted(HOST_JAR_MEMBERS):
+   member=zipfile.ZipInfo(name);member.create_system=3;member.external_attr=0o600<<16
+   z.writestr(member,files[name],compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)
+ jar=out.getvalue();gate.validate_host_jar(jar)
+ return jar
 def build_host(stage,host_dir,lab,java):
  host_pins=HOST_PINS
  gate.need(host_dir.resolve()==host_dir and host_dir.is_dir() and not host_dir.is_symlink() and set(host_pins)==HOST_FILES,"HOST_SOURCE_SCOPE")
@@ -64,7 +82,7 @@ def build_host(stage,host_dir,lab,java):
   gate.need(q.returncode==0,"HOST_PURE_TEST")
  out={p.relative_to(classes).as_posix():gate.secure_read(p,2<<20) for p in classes.rglob("*.class")}
  out["META-INF/neoforge.mods.toml"]=gate.secure_read(host_dir/"neoforge.mods.toml",16<<10)
- jar=gate.archive_bytes(out);gate.validate_host_jar(jar)
+ jar=archive_host_jar(out)
  gate.need(index(d/"libraries")==stage["library_index"],"HOST_LIBRARIES_CHANGED")
  return jar
 def stage_smoke(stage,lab,host_jar):

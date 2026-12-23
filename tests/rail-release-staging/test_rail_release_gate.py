@@ -151,6 +151,20 @@ def exercise(g,host_toml,orchestr=None):
  approved={"level.dat":b"synthetic",**{n:page for n in g.EMPTY_SABLE_PAGE_PATHS}}
  with patch.object(g,"proof_markers",return_value={}),patch.object(g,"collect_world",return_value=approved.copy()):
   ok("no Sable index exported",lambda:g.source_payload(Path("/tmp/world"),"a"*32)=={g.WORLD+"/level.dat":b"synthetic"})
+ if orchestr is not None:
+  host=dict(raw_members)
+  child="fr/tlc/playlab/ResetWindow$Result.class"
+  host[child]=cls
+  build=orchestr["archive_host_jar"]
+  ok("exact real compiler member set",lambda:set(zipfile.ZipFile(io.BytesIO(build(host))).namelist())==set(host))
+  ok("deterministic host nested archive",lambda:build(host)==build(dict(reversed(list(host.items())))))
+  no("generic outer/archive policy still refuses nested grammar",lambda:g.archive_bytes(host))
+  no("missing exact nested result class",lambda:build(raw_members))
+  for extra in ("fr/tlc/playlab/ResetWindow$Unexpected.class","fr/tlc/playlab/RailStationPlayerHost$1.class",
+                "fr/tlc/playlab/RESETWINDOW$RESULT.class","../ResetWindow$Result.class"):
+   no("unexpected compiler member",lambda extra=extra:build({**host,extra:cls}))
+  no("invalid nested class bytes",lambda:build({**host,child:b"not a class"}))
+  no("oversized nested class bytes",lambda:build({**host,child:bytes((1<<20)+1)}))
  # Same quantitative marker trace as the actual 51315068753 output, anonymous UUIDs.
  trace=[l.replace("signal=0 rail=0 actor=0","signal=1 rail=1 actor=0").replace("19.00000 terminal_x=220.50000","18.52100 terminal_x=220.02100").replace("ticks=65","ticks=81") for l in marks]
  ok("actual marker trace shape (redacted, not complete native log)",lambda:g.parse_proof(raw(trace),0)==A)
