@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "0.1.1",
+  "revision": "0.1.2",
   "as_of": "2026-12-23",
   "scope": "laboratoire-public-synthetique",
   "profiles": {
@@ -11,7 +11,7 @@
       "status": "laboratory"
     },
     "deep-seas": {
-      "manifest": null,
+      "manifest": "pack/optional.index.json",
       "minecraft": "1.21.1",
       "neoforge": "21.1.268",
       "status": "experimental"
@@ -191,16 +191,25 @@
       "status": "experimental",
       "blocked_by": [
         120,
-        38
+        38,
+        294
       ],
       "mechanic_evidence": [
         {
           "level": "offline",
           "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120",
           "summary": "Contrat d'équipage, profils et limites de qualification."
+        },
+        {
+          "level": "offline",
+          "source": "https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/294",
+          "summary": "Bassin et coque candidats, 33 contrôles statiques, artefact Deep Seas exact inspecté ; aucun assemblage, trajet ou contrôle authentifié."
         }
       ],
-      "fixture": null,
+      "fixture": {
+        "path": "lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json",
+        "sha256": "fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f"
+      },
       "release": null,
       "reset": null,
       "smoke": null,

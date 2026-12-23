@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 2026-12-23 — Banc naval candidat
+
+- #294 [préparation navale](../lab/playable/candidates/naval294/NAVAL-294.md), bassin générique, 18 060 gardes, 8 380 écritures disjointes dont 58 blocs d'embarcation, 80 cellules d'assemblage sèches. 33 cas statiques et recompilation indépendante exacte ; Deep Seas 3.2.0 inspecté en mémoire, profil distinct non activé. Aucun assemblage, moteur, cap, siège authentifié, arrêt, retour ou reset natif. Catalogue v0.1.2 référence l'artefact, aucune station promue. Six tests offline des candidats conservés.
+
 ## 2026-12-23 — Stations terrestres et ferroviaires candidats
 
 - #289 : [référence terrestre, PR #291](../lab/playable/candidates/ground289/GROUND-289.md), NBT réel de fixture 47×4×21, 3 948 cellules, 882 solides, zéro entité, SHA-256 vérifié. Châssis préassemblable et variante équipée documentés, test 81 échantillons de RPM candidat non compilé/exécuté. Traction, contrôle, joueur et reset restent ouverts.
