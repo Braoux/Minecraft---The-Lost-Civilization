@@ -10,8 +10,8 @@ on:
       - "tests/gametest-harness/run_air407_owned.py"
       - "tests/gametest-harness/test_air407_owned.py"
       - "tests/gametest-harness/src/air407Probe/**"
-      - "lab/playable/candidates/air407/air407-polarity-fixture.json"
-      - "lab/playable/candidates/air407/air407-polarity-profile.json"
+      - "lab/playable/candidates/air407/air407-balanced-fixture.json"
+      - "lab/playable/candidates/air407/air407-balanced-profile.json"
       - "tests/gametest-harness/build.gradle"
       - "tests/gametest-harness/generate_fixture.py"
       - ".github/workflows/air407-runner-offline.yml"
@@ -45,21 +45,21 @@ jobs:
           assert 'trap ' not in runner and runner.index('python3 -B "$module/run_air407_owned.py" "$scratch"')<runner.index('rm -rf -- "$scratch"')
           assert 'start_new_session=True' in owned and 'need(not abort and not group_exists(proc.pid))' in owned
           folder=root/'lab/playable/candidates/air407'
-          base=(folder/'air407-fixture.json').read_bytes()
-          variant=(folder/'air407-polarity-fixture.json').read_bytes()
-          profile=json.loads((folder/'air407-polarity-profile.json').read_bytes())
-          assert hashlib.sha256(base).hexdigest()=='d659c9a130ad737d9cf90464a380e08968da54b56f65d0d2857b48aa02f757ab'
+          base=(folder/'air407-polarity-fixture.json').read_bytes()
+          variant=(folder/'air407-balanced-fixture.json').read_bytes()
+          profile=json.loads((folder/'air407-balanced-profile.json').read_bytes())
+          assert hashlib.sha256(base).hexdigest()=='9b015294fab8e279c2eeb9dd961b97066dca324703a861d9b6ae11c40802cc52'
           old=json.loads(base)['blocks'];new=json.loads(variant)['blocks']
           assert len(old)==len(new)==44
           changed=0
           for a,b in zip(old,new):
            expected=dict(a)
-           if a['state'].startswith(('aeronautics:smart_propeller[','aeronautics:wooden_propeller[')):
-            assert 'reversed=false' in a['state'];expected['state']=a['state'].replace('reversed=false','reversed=true');changed+=1
+           if abs(a['x'])>=2:
+            expected['z']-=1;changed+=1
            assert b==expected
-          assert changed==4 and hashlib.sha256(variant).hexdigest()==profile['fixture_sha256']
+          assert changed==20 and hashlib.sha256(variant).hexdigest()==profile['fixture_sha256']
           assert profile['stock_motor_setting']['vertical']==[32,32] and profile['stock_motor_setting']['horizontal']==[16,16]
-          print('Pinned aircraft runner and exact 4 polarity-only block changes; no Gradle or Minecraft.')
+          print('Pinned aircraft runner and exact 20 outboard cells moved only z-1; no Gradle or Minecraft.')
           PY
           python3 -B tests/gametest-harness/test_air407_result.py
           python3 -B tests/gametest-harness/test_air407_owned.py
