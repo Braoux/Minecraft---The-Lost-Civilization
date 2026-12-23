@@ -452,18 +452,18 @@ def read_score(key):
  return int(m.group(1))
 
 def decode_spawn(raw):
- # Bounded parser for official level.dat NBT; expose only three spawn integers.
+ # Bounded parser for official level.dat NBT; expose only spawn and its persisted radius.
  need(len(raw)<=1<<20,'Taille level.dat inattendue.')
  with gzip.GzipFile(fileobj=io.BytesIO(raw)) as z:data=z.read((8<<20)+1)
  need(len(data)<=8<<20,'NBT trop volumineux.')
- f=io.BytesIO(data);out={};budget=200000
+ f=io.BytesIO(data);out={};budget=200000;rules_seen=False;radius=[]
  def take(n):
   need(0<=n<=8<<20,'Longueur NBT invalide.')
   b=f.read(n);need(len(b)==n,'NBT tronqué.');return b
  def integer(n,signed=False):return int.from_bytes(take(n),'big',signed=signed)
  def text():return take(integer(2))
- def skip(t,depth,root=False,capture=False):
-  nonlocal budget
+ def skip(t,depth,root=False,capture=False,capture_rules=False):
+  nonlocal budget,rules_seen
   budget-=1;need(depth<=64 and budget>=0,'Limite NBT.')
   if t in (1,2,3,4,5,6):take({1:1,2:2,3:4,4:8,5:4,6:8}[t])
   elif t in (7,11,12):
@@ -482,11 +482,19 @@ def decode_spawn(raw):
      need(subtype==10 and not out,'Compound Data invalide.');skip(subtype,depth+1,capture=True)
     elif capture and name in (b'SpawnX',b'SpawnY',b'SpawnZ'):
      need(subtype==3 and name not in out,'Champ spawn invalide.');out[name]=integer(4,True)
+    elif capture and name==b'GameRules':
+     need(subtype==10 and not rules_seen,'Compound GameRules invalide.');rules_seen=True
+     skip(subtype,depth+1,capture_rules=True)
+    elif capture_rules and name==b'spawnRadius':
+     # Vanilla GameRules.createTag serializes IntegerValue.toString via putString.
+     need(subtype==8 and not radius,'Champ spawnRadius invalide.')
+     raw_radius=text();need(re.fullmatch(rb'(?:0|-?[1-9][0-9]{0,9})',raw_radius),'Rayon NBT non canonique.')
+     n=int(raw_radius);need(-2147483648<=n<=2147483647,'Rayon NBT hors limites.');radius.append(n)
     else:skip(subtype,depth+1)
   else:raise Refused('Type NBT invalide.')
  need(integer(1)==10,'Racine NBT invalide.');text();skip(10,0,root=True)
  need(f.read(1)==b'' and set(out)=={b'SpawnX',b'SpawnY',b'SpawnZ'},'Spawn non attesté.')
- return tuple(out[k] for k in (b'SpawnX',b'SpawnY',b'SpawnZ'))
+ return tuple(out[k] for k in (b'SpawnX',b'SpawnY',b'SpawnZ')),radius[0] if radius else None
 
 def saved_spawn():
  global STAGE
@@ -536,12 +544,11 @@ def verify_layout():
  STAGE='hub_layout_score'
  actual=read_score('hub_layout');print(f'PLAYLAB_LAYOUT_SCORE kind=hub actual={actual} expected={HUB_LAYOUT_COUNT}',flush=True)
  need(actual==HUB_LAYOUT_COUNT,'Géométrie hub non attestée.')
- spawn=saved_spawn();print(f'PLAYLAB_SPAWN_COORDS x={spawn[0]} y={spawn[1]} z={spawn[2]}',flush=True)
+ spawn,radius=saved_spawn();print(f'PLAYLAB_SPAWN_COORDS x={spawn[0]} y={spawn[1]} z={spawn[2]}',flush=True)
  need(spawn==(0,71,0),'Spawn réel divergent.')
  STAGE='hub_spawn_radius'
- out=rcon('gamerule spawnRadius');m=re.fullmatch(r'Gamerule spawnRadius is currently set to: (\d+)',out)
- need(m is not None,'Rayon spawn illisible.')
- radius=int(m.group(1));print(f'PLAYLAB_SPAWN_RADIUS actual={radius} expected=0',flush=True)
+ need(radius is not None,'Rayon spawn NBT absent.')
+ print(f'PLAYLAB_SPAWN_RADIUS actual={radius} expected=0 source=level_dat',flush=True)
  need(radius==0,'Rayon spawn divergent.')
  signs={
   'hub_sign_1':('5 71 -1',['ATELIER CREATE','Transmission','Marche sur or','pour entrer']),
@@ -622,26 +629,37 @@ def reset():
 def smoke():
  global STAGE
  STAGE='initial_reset';zero_players()
- # Restore known baseline before and after the synthetic redstone stimulus.
+ # Restore known baseline before and after the synthetic direct signal stimulus.
  reset();verify_layout();reset_footprint()
+ source='102 73 0'
+ lever='minecraft:lever[face=floor,facing=north,powered=false]'
  try:
   STAGE='transmission_active';witness(True)
   zero_players()
-  STAGE='lever_stop_state'
-  rcon('execute in minecraft:overworld run setblock 102 73 1 minecraft:lever[face=floor,facing=north,powered=true]')
-  assert_block('102 73 1','minecraft:lever[face=floor,facing=north,powered=true]')
-  print('PLAYLAB_LEVER_STATE_PASS powered=1',flush=True)
+  STAGE='redstone_source_initial'
+  assert_block(source,'minecraft:air')
+  assert_block('102 73 1',lever)
+  STAGE='redstone_source_on'
+  # Synthetic direct signal on the clutch's top face, NOT a player lever click.
+  rcon('execute in minecraft:overworld run setblock '+source+' minecraft:redstone_block')
+  assert_block(source,'minecraft:redstone_block')
+  assert_block('102 73 1',lever)
+  print('PLAYLAB_DIRECT_SIGNAL_SOURCE_PASS powered=1 lever_powered=0',flush=True)
   STAGE='transmission_stop';witness(False)
   zero_players()
-  STAGE='lever_resume_state'
-  rcon('execute in minecraft:overworld run setblock 102 73 1 minecraft:lever[face=floor,facing=north,powered=false]')
-  assert_block('102 73 1','minecraft:lever[face=floor,facing=north,powered=false]')
-  print('PLAYLAB_LEVER_STATE_PASS powered=0',flush=True)
+  STAGE='redstone_source_off'
+  rcon('execute in minecraft:overworld run setblock '+source+' minecraft:air')
+  assert_block(source,'minecraft:air')
+  assert_block('102 73 1',lever)
+  print('PLAYLAB_DIRECT_SIGNAL_SOURCE_PASS powered=0 lever_powered=0',flush=True)
   STAGE='transmission_resume';witness(True)
  finally:
   zero_players();reset()
- STAGE='transmission_reset';witness(True)
- print('PASS serveur : roue, transmission, arrêt/reprise par signal, puis reset. Aucun joueur testé.')
+ STAGE='transmission_reset'
+ assert_block(source,'minecraft:air')
+ assert_block('102 73 1',lever)
+ witness(True)
+ print('PASS serveur : roue, transmission, arrêt/reprise par source redstone directe, puis reset. Aucun clic levier ni joueur testé.')
 def stop_checked():
  result=compose(['stop'],timeout=120,ok=False)
  need(result.returncode==0 and running_id() is None,'Arrêt non confirmé; vérifier Docker local.')
@@ -664,7 +682,7 @@ def main():
  need(not args.ci or (args.action=='smoke' and args.whitelist is None and os.environ.get('GITHUB_ACTIONS')=='true'
       and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
-      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v6-corrected-once'
+      and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v7-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
  STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
