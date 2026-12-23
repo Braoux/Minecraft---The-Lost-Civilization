@@ -9,6 +9,7 @@ on:
       - "tests/test_generate_marker_pack.py"
       - "tests/test_alpha_backup_receipt*.py"
       - "tests/test_compare_level_identity.py"
+      - "tests/test_prepare_stopped_copy.py"
       - ".github/workflows/lab-preflight.yml"
   workflow_dispatch:
 permissions:
@@ -40,3 +41,4 @@ jobs:
       - run: python tests/test_alpha_backup_receipt.py -v
       - run: python tests/test_alpha_backup_receipt_disk.py -v
       - run: python tests/test_compare_level_identity.py -v
+      - run: python tests/test_prepare_stopped_copy.py -v
