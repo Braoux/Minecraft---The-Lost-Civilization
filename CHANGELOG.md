@@ -1,5 +1,9 @@
 # Changelog
 
+## Laboratoire indépendant Vol Civil 0.1.0 — 23 décembre 2026, 20h08
+
+- #407 #461 : alternative civile Immersive Aircraft 1.7.0/NeoForge 1.21.1 distincte, jamais Core/campagne. Deux appareils stock préassemblés, 64 charbons et 21 échantillons immobiles (même deux UUID source/cold), zéro joueur. [Docker même chemin](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51413810618) réel, prêt/save/exit/cleanup sans port, pas de pilotage. ZIP privé 377 109 octets, SHA256 `f8d07fc7bc0516c388b4284da48e8161480f8bc8c889c60d3946546fac363f36`, reconstruit deux fois à l'identique, CRC/manifeste revus indépendamment et livré. Descripteur `lab/playable/releases/civilair-0.1.0-prequalification.json`. Windows, pilotage/atterrissage et vrai multijoueur non qualifiés ; aucun contenu tiers redistribué.
+
 ## Développement laboratoire — 23 décembre 2026, 19h31
 
 - #289/#443 : correction native lifecycle Create redstone-link, [run 51406178591](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51406178591) prepare/cold terminal chacune, groupe absent et save/exit0 ; 53 cases/pneus/fréquences/frein, même UUID, source intacte. TAR synthétique 274 261 B/30 fichiers, SHA256 `7ea7ef01c202cd5e6d89723a2768d10698e4e81a62ed57b6f5f695dddf2923d0`, vérifié. Pas de joueur/Docker chemin joueur ou livraison. #450 hôte distinct désactivé en CI.
