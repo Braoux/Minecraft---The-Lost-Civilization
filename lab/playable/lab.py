@@ -39,7 +39,63 @@ def cmd(args,timeout=60,ok=True,env=None):
                   text=True,timeout=timeout,env=env)
  if ok:need(p.returncode==0,'Commande en échec; consulter les logs locaux.')
  return p
+# #406: Windows path stat and descriptor identity APIs are not interchangeable.
+# Use native FileIdInfo on read-only handles, not a bypass of the identity guard.
+_WIN=None
+def win_api():
+ global _WIN
+ if _WIN is not None:return _WIN
+ import ctypes,msvcrt
+ from ctypes import wintypes
+ class Id(ctypes.Structure):
+  _fields_=[("volume",ctypes.c_uint64),("file",ctypes.c_ubyte*16)]
+ class Basic(ctypes.Structure):
+  _fields_=[("created",ctypes.c_int64),("access",ctypes.c_int64),("write",ctypes.c_int64),("changed",ctypes.c_int64),("attributes",ctypes.c_uint32)]
+ class Standard(ctypes.Structure):
+  _fields_=[("allocation",ctypes.c_int64),("size",ctypes.c_int64),("links",ctypes.c_uint32),("delete_pending",ctypes.c_ubyte),("directory",ctypes.c_ubyte)]
+ need(tuple(ctypes.sizeof(t) for t in (Id,Basic,Standard))==(24,40,24),'ABI Windows non confirmée.')
+ dll=ctypes.WinDLL("Kernel32",use_last_error=True)
+ create=dll.CreateFileW;create.argtypes=(wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,ctypes.c_void_p,wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE);create.restype=wintypes.HANDLE
+ close=dll.CloseHandle;close.argtypes=(wintypes.HANDLE,);close.restype=wintypes.BOOL
+ kind=dll.GetFileType;kind.argtypes=(wintypes.HANDLE,);kind.restype=wintypes.DWORD
+ info=dll.GetFileInformationByHandleEx;info.argtypes=(wintypes.HANDLE,ctypes.c_int,ctypes.c_void_p,wintypes.DWORD);info.restype=wintypes.BOOL
+ drive=dll.GetDriveTypeW;drive.argtypes=(wintypes.LPCWSTR,);drive.restype=wintypes.UINT
+ def open_read(path):
+  need(re.fullmatch(r"[A-Za-z]:\\",path.anchor) and drive(path.anchor) in (2,3),'Extraire le ZIP sur un disque local Windows, hors emplacement réseau.')
+  # Open leaf itself, share read only, do not allow writes or deletion during read.
+  h=create(str(path),0x80000000,1,None,3,0x00200000,None)
+  need(h not in (None,ctypes.c_void_p(-1).value),'Fichier local inaccessible sous Windows ; extraire le ZIP dans un dossier local.')
+  try:fd=msvcrt.open_osfhandle(h,os.O_RDONLY|os.O_BINARY)
+  except (OSError,ValueError,OverflowError):close(h);raise
+  try:return os.fdopen(fd,"rb")
+  except (OSError,ValueError,TypeError):os.close(fd);raise
+ def snap(fp):
+  h=wintypes.HANDLE(msvcrt.get_osfhandle(fp.fileno()));need(kind(h)==1,'Fichier Windows non ordinaire.')
+  i,b,s=Id(),Basic(),Standard()
+  for k,o in ((18,i),(0,b),(1,s)):need(info(h,k,ctypes.byref(o),ctypes.sizeof(o)),'Identité Windows non disponible.')
+  fid=bytes(i.file);need(any(fid) and s.size>=0 and s.links==1 and not s.delete_pending and not s.directory and not b.attributes&(0x400|0x10),'Lien, dossier ou fichier Windows non ordinaire.')
+  return (int(i.volume),fid,int(s.size),int(s.links),int(b.created),int(b.write),int(b.changed),int(b.attributes))
+ _WIN=(open_read,snap);return _WIN
+def windows_read(path,limit):
+ path=Path(path);need(path.is_absolute() and path.resolve()==path,'Chemin local inattendu.')
+ def path_stat():
+  for q in reversed((path,*path.parents)):
+   st=q.lstat();need(not q.is_symlink() and not getattr(st,"st_file_attributes",0)&0x400,'Lien ou jonction Windows refusé ; extraire le ZIP dans un dossier local.')
+  st=path.lstat();need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=limit,'Fichier local invalide.')
+  return (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+ before=path_stat();open_read,snap=win_api()
+ with open_read(path) as f:
+  token=snap(f);need(token[2]==before[2],'Taille de fichier locale divergente.')
+  def unchanged():
+   need(path_stat()==before and snap(f)==token,'Fichier local modifié pendant lecture.')
+   with open_read(path) as check:need(snap(check)==token,'Fichier local remplacé pendant lecture.')
+   need(path_stat()==before and snap(f)==token,'Fichier local modifié pendant lecture.')
+  unchanged();data=f.read(limit+1);need(len(data)==before[2],'Lecture de fichier local divergente.');unchanged()
+ need(path_stat()==before,'Fichier local remplacé après lecture.')
+ return data
 def readonly_public_input(path,expected,grant=False):
+ if os.name=='nt':
+  need(hashlib.sha256(windows_read(path,2<<20)).hexdigest()==expected,'Empreinte publique divergente.');return
  # Only call for exact allowlisted public input files, never .env or a world.
  need(path.resolve()==path and path.is_absolute(),'Chemin public inattendu.')
  st=path.lstat()
@@ -99,11 +155,20 @@ def prepare_public_inputs():
  print(f'PLAYLAB_PUBLIC_INPUTS_PASS files={len(exact)}',flush=True)
 
 def local_docker():
+ global STAGE
+ STAGE='docker_environment'
  need(not os.environ.get('DOCKER_HOST'),'DOCKER_HOST hérité : refus du moteur distant.')
- endpoint=json.loads(cmd(['docker','context','inspect','--format','{{json .Endpoints.docker.Host}}']).stdout)
+ STAGE='docker_context'
+ try:r=cmd(['docker','context','inspect','--format','{{json .Endpoints.docker.Host}}'],ok=False)
+ except FileNotFoundError:raise Refused('Docker Desktop est absent ou sa commande est introuvable. Installez ou ouvrez Docker Desktop.') from None
+ need(r.returncode==0,'Impossible de lire le contexte Docker. Ouvrez Docker Desktop et attendez son démarrage.')
+ endpoint=json.loads(r.stdout)
  need(isinstance(endpoint,str) and (endpoint.startswith('unix://') or endpoint.startswith('npipe:////./pipe/')),
       'Contexte Docker non local : refus.')
- ver=cmd(['docker','version','--format','{{.Server.Version}}']).stdout.strip()
+ STAGE='docker_version'
+ r=cmd(['docker','version','--format','{{.Server.Version}}'],ok=False)
+ need(r.returncode==0,'Le moteur Docker ne répond pas. Ouvrez Docker Desktop et attendez que le moteur soit prêt.')
+ ver=r.stdout.strip()
  m=re.match(r'^(\d+)\.(\d+)\.(\d+)',ver)
  need(m and tuple(map(int,m.groups()))>=(28,0,0),'Docker Engine 28.0.0 minimum.')
 def identities(raw,allow_empty=False):
@@ -113,6 +178,8 @@ def identities(raw,allow_empty=False):
       and len({n.lower() for n in names})==len(names),'Pseudos Minecraft Java invalides ou dupliqués.')
  return raw
 def configure(whitelist,ci=False):
+ global STAGE
+ STAGE='local_config_create'
  if not ENVFILE.exists():
   need(ci or whitelist is not None,'Premier lancement : --whitelist Pseudo[,AutrePseudo].')
   raw='' if ci else identities(whitelist)
@@ -120,15 +187,25 @@ def configure(whitelist,ci=False):
   fd=os.open(ENVFILE,flags,0o600)
   with os.fdopen(fd,'w',encoding='ascii') as f:
    f.write('PLAYLAB_WHITELIST='+raw+'\nPLAYLAB_RCON_PASSWORD='+secrets.token_hex(24)+'\n')
- st=ENVFILE.lstat()
- need(stat.S_ISREG(st.st_mode) and st.st_size<=2048,'Configuration locale invalide.')
- if os.name!='nt':
+ STAGE='local_config_read'
+ if os.name=='nt':
+  raw=windows_read(ENVFILE,2048)
+ else:
+  st=ENVFILE.lstat()
+  need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=2048,'Configuration locale invalide.')
   need(st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)&0o077==0,'Configuration POSIX non privée; permissions refusées.')
- fd=os.open(ENVFILE,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
- with os.fdopen(fd,'r',encoding='ascii') as f:
-  st2=os.fstat(f.fileno())
-  need((st.st_dev,st.st_ino)==(st2.st_dev,st2.st_ino),'Configuration remplacée pendant lecture.')
-  data=dict(line.split('=',1) for line in f.read(2048).splitlines())
+  fd=os.open(ENVFILE,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
+  with os.fdopen(fd,'rb') as f:
+   st2=os.fstat(f.fileno())
+   need((st.st_dev,st.st_ino)==(st2.st_dev,st2.st_ino),'Configuration remplacée pendant lecture.')
+   raw=f.read(2049);need(len(raw)==st.st_size,'Configuration modifiée pendant lecture.')
+ STAGE='local_config_validate'
+ try:
+  lines=raw.decode('ascii').splitlines()
+  pairs=[line.split('=',1) for line in lines]
+  need(len(pairs)==2 and all(len(pair)==2 for pair in pairs) and len({pair[0] for pair in pairs})==2,'Configuration locale invalide.')
+  data=dict(pairs)
+ except UnicodeError:raise Refused('Configuration locale invalide. Conservez le fichier et contactez le support.') from None
  need(set(data)=={'PLAYLAB_WHITELIST','PLAYLAB_RCON_PASSWORD'},'Configuration locale invalide.')
  identities(data['PLAYLAB_WHITELIST'],allow_empty=ci)
  need(not ci or data['PLAYLAB_WHITELIST']=='','CI refuse les identités joueur.')
@@ -817,7 +894,7 @@ def main():
       and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
       and os.environ.get('GITHUB_REF')=='refs/heads/ci/284-playlab-smoke-v8-once'
       and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'),'Mode CI non autorisé.')
- STAGE='local_config';local_docker();data=configure(args.whitelist,args.ci)
+ local_docker();data=configure(args.whitelist,args.ci)
  if args.action in ('start','smoke'):
   # Reference-only deterministic archive. Neither alpha nor experimental mods.
   STAGE='pack_build';readonly_public_input(ROOT/'pack/build.py',PACK_BUILD_SHA256);readonly_public_input(ROOT/'pack/core.index.json',CORE_INDEX_SHA256)
@@ -865,6 +942,17 @@ def main():
   print('Serveur de laboratoire joignable.' if 'players online' in rcon('list',False) else 'Serveur de laboratoire non prêt.')
 if __name__=='__main__':
  try:main()
- except Exception:
+ except Refused as exc:
   print('PLAYLAB_REFUSED stage='+STAGE,file=sys.stderr,flush=True)
+  print(str(exc),file=sys.stderr,flush=True)
+  raise SystemExit(2)
+ except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError,RecursionError):
+  print('PLAYLAB_REFUSED stage='+STAGE,file=sys.stderr,flush=True)
+  hints={'docker_environment':'Vérifiez que Docker Desktop utilise le moteur local.',
+         'docker_context':'Ouvrez Docker Desktop et attendez son démarrage.',
+         'docker_version':'Vérifiez que le moteur Docker Desktop est actif et à jour.',
+         'local_config_create':'Impossible de créer la configuration locale. Extrayez tout le ZIP dans un dossier local accessible.',
+         'local_config_read':'La configuration locale est inaccessible ou non confirmée. Ne la supprimez pas ; extrayez le ZIP dans un dossier local.',
+         'local_config_validate':'La configuration locale est invalide. Conservez-la ; contactez le support.'}
+  print(hints.get(STAGE,'Opération non confirmée. Consultez le guide ; aucun effacement automatique.'),file=sys.stderr,flush=True)
   raise SystemExit(2)
