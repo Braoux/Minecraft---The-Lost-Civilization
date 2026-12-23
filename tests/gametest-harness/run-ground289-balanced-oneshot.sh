@@ -40,9 +40,9 @@ export PATH="$JAVA_HOME/bin:/usr/bin:/bin"
 (
  cd "$scratch"
  sha256sum --strict -c <<'PINS'
-25924db2ab08e43dd73ee00bd4958d72fd2cecc4107c5fd62781fe06681df3d6  tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289BalancedTests.java
-a418f475368eed9296ea5f108841f69a01b04c9c5156560b900223c9f1d551ca  tests/gametest-harness/parse_ground289_balanced_result.py
-5b838834f243256e6efba10433bf25cbdfff05ce9f3a4b5e6dc7c0b0438a1228  tests/gametest-harness/test_ground289_balanced_result.py
+be94e69bc32eca66d73bb14842f082098becab52f34c4d0a32d047477563c740  tests/gametest-harness/src/ground289BalancedProbe/java/fr/tlc/lab/Ground289BalancedTests.java
+9ee991c5a009069f89df906d36b34f146f7f7b4899c11d7f79c5b687470a48bc  tests/gametest-harness/parse_ground289_balanced_result.py
+30ea5763131dd984d07cc5abbac209635fb75ea55f1d1b8e16473cfe546e93c2  tests/gametest-harness/test_ground289_balanced_result.py
 880f2118fe4a0d84f46e504589f15cc0bc2f622d15580c312fa9828cb69d78e4  tests/gametest-harness/check_ground289_abi.py
 2a8e06c41c51d9302c172e83b97010dc7d60d492b9548f67885692762a1ff0ff  tests/gametest-harness/stage_core_mods.py
 f74d245e9c69da81689f8d46452c9f321448a7acdaf7dd7d5d1935e96302d147  tests/gametest-harness/run_ground289_balanced_prefetch.py
