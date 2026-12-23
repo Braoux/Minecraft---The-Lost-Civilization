@@ -5,7 +5,7 @@ from pathlib import Path
 import parse_ground289_result as target
 here=Path(__file__).resolve().parent
 src=here.parent.parent/"lab/playable/candidates/ground289/Ground289ReferenceTests.java"
-if hashlib.sha256(src.read_bytes()).hexdigest()!="0c458eb7fd21a7e40aca999dda94bbd4639e1959cca99d70e57d000dea6d5c7d":
+if hashlib.sha256(src.read_bytes()).hexdigest()!="d589897e9441d3363755d70f066fcaa5d78564be31d0cacfac4031b97935a479":
  raise AssertionError("unexpected revised witness source")
 ns=vars(target)
 I="11111111-1111-1111-1111-111111111111";J="22222222-2222-2222-2222-222222222222"
@@ -14,7 +14,7 @@ class P:
  def open(self,mode):return io.BytesIO(("\n".join(self.l)+"\n").encode())
 def fixture(end=12.1,ctrl=36.0,ticks=None):
  if ticks is None:ticks=list(range(60,141))
- l=[ns['ISOLATION'],"TLC_GROUND289_STAGE PRECONTAINER","TLC_GROUND289_STAGE BUILD_PAIR","TLC_GROUND289_STAGE PAIR_IDENTIFIED"]
+ l=[ns['ISOLATION'],*ns["SETUP_OK"],"TLC_GROUND289_STAGE BUILD_PAIR","TLC_GROUND289_STAGE PAIR_IDENTIFIED"]
  l+=[f"TLC_GROUND289_STAGE SAMPLE tick={t}" for t in (20,40,60,140)]
  for t,x in [(40,10),(60,11),(140,end)]:
   for role,uid,pos in [("candidate",I,x),("control",J,ctrl if t==140 else 36.0)]:
@@ -33,6 +33,7 @@ def run(rows,ok,reason=None):
  except SystemExit as e:
   assert not ok and e.code==3,buf.getvalue()
   if reason:assert reason in buf.getvalue(),buf.getvalue()
+ return buf.getvalue()
 run(fixture(),True)
 run(fixture(ticks=list(range(60,140))),False,"POWER_WINDOW_TICKS_INVALID")
 run(fixture(ticks=list(range(60,140))+[139]),False,"POWER_WINDOW_TICKS_INVALID")
@@ -41,5 +42,12 @@ t=list(range(60,141));t[10],t[11]=t[11],t[10];run(fixture(ticks=t),False,"POWER_
 run(fixture(end=11.3),False,"POWERED_ENDPOINT")
 run(fixture(ctrl=36.3),False,"CONTROL_DRIFT")
 rows=fixture();rows.append("joined the game");run(rows,False,"PLAYER_INTERFERENCE")
-print("Ground289 parser fixture: 8 cases passed (not runtime)")
+rows=fixture();rows.remove(ns["SETUP_OK"][1]);run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();rows[3]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=1 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();rows[3]="TLC_GROUND289_STAGE CONTAINER_COUNTS loaded=0000 occupied=0";run(rows,False,"STAGE_MARKERS_INVALID")
+rows=fixture();rows.append("TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=ACCESS")
+assert "DIAGNOSTIC_ONLY TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=ACCESS" in run(rows,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+rows=fixture();rows.append("TLC_GROUND289_SETUP_REFUSED step=CONTAINER_LOADS cause=RAW_PRIVATE_SENTINEL")
+assert "RAW_PRIVATE_SENTINEL" not in run(rows,False,"UNEXPECTED_OR_MALFORMED_MARKER")
+print("Ground289 parser fixture: 13 cases passed (not runtime)")
 
