@@ -1,0 +1,23 @@
+name: Ground289 release staging (offline only)
+on:
+  pull_request:
+    paths:
+      - "lab/playable/ground289/**"
+      - "tests/ground-release-staging/**"
+      - "tests/ground-player-mode/build_activated_host.py"
+      - "tests/ground-player-mode/derive_seed_receipt.py"
+      - ".github/workflows/ground289-release-offline.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B -c 'import ast,pathlib; [ast.parse(p.read_text()) for base in ("lab/playable/ground289","tests/ground-release-staging") for p in pathlib.Path(base).glob("*.py")]'
+          python3 -B lab/playable/ground289/test_ground_launch.py
+          python3 -B tests/ground-release-staging/test_ground_docker_smoke.py
