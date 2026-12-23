@@ -154,3 +154,20 @@ if __name__ == "__main__":
         ground289_path.write_bytes(raw)
     else:
         ground289_path.unlink(missing_ok=True)
+
+    rail290 = path.with_name("rail290_pad.nbt")
+    if "--rail290-probe" in sys.argv[2:]:
+        def rail290_block(x, y, z):
+            return tag(9, "pos", seq(3, [i(x), i(y), i(z)])) + tag(3, "state", i(int(y != 0))) + b"\0"
+        rail290_payload = tag(10, "", b"".join([
+            tag(3, "DataVersion", i(3955)),
+            tag(9, "size", seq(3, [i(27), i(4), i(11)])),
+            tag(9, "palette", seq(10, [tag(8, "Name", utf(block_id)) + b"\0"
+                                      for block_id in ("minecraft:stone", "minecraft:air")])),
+            tag(9, "blocks", seq(10, [rail290_block(x, y, z)
+                                    for y in range(4) for z in range(11) for x in range(27)])),
+            tag(9, "entities", seq(10, [])),
+        ]) + b"\0")
+        rail290.write_bytes(gzip.compress(rail290_payload, mtime=0))
+    else:
+        rail290.unlink(missing_ok=True)
