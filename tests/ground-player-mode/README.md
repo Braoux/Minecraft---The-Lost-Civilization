@@ -70,3 +70,13 @@ TLC_GROUND_PLAYER_HOST_READY mode=smoke coal=8 stable_ticks=20 player=0 author=0
 Then ordinary clean stop and process absence required in trusted launcher.
 Player readiness uses same exact line with mode=player. No claim of
 interactive driving/steering/stop until actual player uses the station.
+
+
+Idle refusal correction: exact seed's persisted world bounds and
+orientation were within existing approved limits. Native startup now
+reports only a bounded idle diagnostic (fixed step/reason, capped
+linear/angular speed and translation/orientation increments, sample and
+streak counts), never position, raw error, UUID, or coordinates.
+Readback has separate body, signs, chest, spawn and ready marker stages.
+All prior idle thresholds remain unchanged. The pure idle rule reports
+specific reasons and now passes 12 assertions. No activation change.
