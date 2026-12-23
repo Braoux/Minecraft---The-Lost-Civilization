@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project internal QA candidate"
+[[mods]]
+modId="tlc_train290_seed"
+version="0.1.0"
+displayName="TLC Train290 Seed QA (not a player mod)"
+description="One-use sealed Create native train laboratory seed authoring and cold verification."
+[[dependencies.tlc_train290_seed]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_train290_seed]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_train290_seed]]
+modId="create"
+type="required"
+versionRange="[6.0.10,6.0.11)"
+ordering="AFTER"
+side="SERVER"
