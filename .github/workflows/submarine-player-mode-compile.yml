@@ -1,0 +1,22 @@
+name: Submarine player host (compile only)
+on:
+  pull_request:
+    paths:
+      - "tests/submarine-player-mode/**"
+      - "tests/submarine-player-host/Submarine415StationEntry.java"
+      - "tests/rail-station-native/run.py"
+      - ".github/workflows/submarine-player-mode-compile.yml"
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/submarine-player-mode/test_submarine415_player_host.py
+          python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("tests/submarine-player-mode/compile_only.py").read_text())'
+          python3 -B tests/submarine-player-mode/compile_only.py
