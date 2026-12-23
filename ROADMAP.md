@@ -11,7 +11,7 @@
 - v0.9.0 : qualification finale.
 - v1.0.0 : lancement du monde officiel.
 
-Aucune version de campagne durable publiée. Chaque jalon exige des preuves de validation.
+Aucune version de campagne durable publiée publiquement. Alpha privée Core 0.3.5 remise au commanditaire ; qualification sur le poste et expérience joueur à vérifier. Chaque jalon exige des preuves de validation.
 
 ## Directive de livraison anticipée — 23 décembre, 13h03
 

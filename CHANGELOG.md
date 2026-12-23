@@ -1,5 +1,11 @@
 # Changelog
 
+## Alpha privée de développement Core 0.3.5 — 23 décembre 2026
+
+- Premier candidat privé de campagne livré au commanditaire ; paquet de départ contrôlé, même lignée de monde, lanceur fermé puis loopback sur le même volume si les gardes passent. Le monde existant ne doit jamais être réimporté.
+- Deux démarrages réels et sauvegardes sur copie isolée, sans joueur ; contrôle externe d'arrêt refusé. Tests hors jeu du lanceur et relecture de l'archive réussis. Pas de qualification Windows/client, restauration du volume joueur ni partie coopérative.
+- [Contrat de livraison et évolution](docs/alpha-private-handoff.md), [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) encore ouvert. Pas de publication du paquet, du monde ou du scénario.
+
 ## Laboratoire indépendant Create 0.1.0 — préqualification, 23 décembre 2026
 
 - Hub et transmission préconstruits, scripts Windows et serveur Docker dédié au laboratoire avec pack Core exact. [Installation](lab/playable/README.md), [release épinglée](lab/playable/releases/core-0.1.0-prequalification.json).
