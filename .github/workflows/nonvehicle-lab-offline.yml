@@ -1,0 +1,42 @@
+name: Non-vehicle lab candidates (offline only)
+'on':
+  push:
+    paths:
+      - 'tests/geography-lab/**'
+      - 'tests/neutral-discovery-lab/**'
+      - '.github/workflows/nonvehicle-lab-offline.yml'
+  pull_request:
+    paths:
+      - 'tests/geography-lab/**'
+      - 'tests/neutral-discovery-lab/**'
+      - '.github/workflows/nonvehicle-lab-offline.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/geography-lab/test_geography_fixture_source.py
+      - name: Pure geography plan only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME_21_X64/bin/javac"
+          out="$(mktemp -d)"
+          "$JAVA_HOME_21_X64/bin/javac" --release 21 -d "$out" tests/geography-lab/GeographyPlan.java tests/geography-lab/GeographyPlanTest.java
+          "$JAVA_HOME_21_X64/bin/java" -cp "$out" fr.tlc.playlab.GeographyPlanTest
+      - name: Neutral host syntax and locked activation
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          root=Path('tests/neutral-discovery-lab')
+          ast.parse((root/'compile_neutral.py').read_text())
+          texts=[p.read_text() for p in (root/'src/main/java').rglob('*.java')]
+          assert any('ACTIVATION=false' in s for s in texts)
+          assert not any('ACTIVATION=true' in s for s in texts)
+          PY
