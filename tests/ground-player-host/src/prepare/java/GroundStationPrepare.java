@@ -100,6 +100,12 @@ public final class GroundStationPrepare {
                 need(level.setBlock(at(ANCHOR,c),decoded.get(c),3));
             for(var c:GroundPlan.CELLS)if(!(c.role().equals("frame")||c.role().equals("mount")||c.role().equals("engine")||c.role().equals("engine_input")||c.role().equals("rear_axle")))
                 need(level.setBlock(at(ANCHOR,c),decoded.get(c),3));
+            // Fresh direct-set Create receiver may never create deferred link
+            // behaviour by ticking: its transmitter flag already equals false.
+            // Use the native BlockEntity save/load lifecycle before first tick,
+            // changing only the exact persisted mode to match the actual block.
+            step="fresh_link_lifecycle";
+            for(var c:GroundPlan.CELLS)if(!c.channel().isEmpty())initializeFreshLink(at(ANCHOR,c),c);
             step="signs";sign(new BlockPos(20,FLOOR+1,36),"VEHICULE","Monte au poste","Frein avant depart","Relache puis dirige");
             sign(new BlockPos(20,FLOOR+1,49),"RETOUR A PIED","Freine puis sors","Retour a pied","Reset hors ligne");
             phase=1;ticks=0;
@@ -116,24 +122,47 @@ public final class GroundStationPrepare {
     }
     private static BlockPos at(BlockPos o,GroundPlan.Cell c){return o.offset(c.x(),c.y(),c.z());}
     private void checkComponents(BlockPos o)throws ReflectiveOperationException{GroundWitness.verify(level,o);}
+    private Object liveLink(BlockEntity be)throws ReflectiveOperationException{
+        need(be!=null&&be.getClass().getName().equals(LINK+"RedstoneLinkBlockEntity"));
+        var field=be.getClass().getDeclaredField("link");need(field.trySetAccessible());
+        return field.get(be);
+    }
+    private void initializeFreshLink(BlockPos p,GroundPlan.Cell c)throws ReflectiveOperationException{
+        BlockEntity be=level.getBlockEntity(p);
+        boolean transmitter=c.role().equals("transmitter");
+        Object link=liveLink(be);
+        if(link==null){
+            var tag=be.saveWithoutMetadata(level.registryAccess());
+            // Exact Create 6.0.10 RedstoneLinkBlockEntity.read consumes
+            // Transmitter before SmartBlockEntity.read creates deferred link.
+            // No signal, receive, strength, frequency or position injection.
+            tag.putBoolean("Transmitter",transmitter);
+            be.loadWithComponents(tag,level.registryAccess());
+            link=liveLink(be);
+        }
+        need(link!=null&&link.getClass().getName().equals(LINK+"LinkBehaviour")
+             &&Boolean.valueOf(!transmitter).equals(call(link,"isListening")));
+        be.setChanged();
+    }
     private void tune(BlockPos o)throws ReflectiveOperationException{
         var item=BuiltInRegistries.ITEM.get(ResourceLocation.parse("offroad:tire"));
         need(BuiltInRegistries.ITEM.getKey(item).toString().equals("offroad:tire"));
         for(var c:GroundPlan.CELLS){
             BlockEntity be=level.getBlockEntity(at(o,c));
             if(c.role().equals("mount")){
+                step="stock_tire_insert";
                 need(be!=null&&be.getClass().getName().equals(OFFROAD+"content.blocks.wheel_mount.WheelMountBlockEntity"));
                 var inv=call(be,"getInventory");var slot=inv.getClass().getField("slot").get(inv);
                 var tire=new ItemStack(item);
                 slot.getClass().getMethod("setStack",ItemStack.class).invoke(slot,tire.copy());
                 call(be,"onStackChanged");be.setChanged();need(ItemStack.matches(tire,(ItemStack)call(be,"getHeldItem")));
             }else if(!c.channel().isEmpty()){
-                need(be!=null&&be.getClass().getName().equals(LINK+"RedstoneLinkBlockEntity"));
-                var field=be.getClass().getDeclaredField("link");need(field.trySetAccessible());
-                Object link=field.get(be);need(link!=null&&link.getClass().getName().equals(LINK+"LinkBehaviour"));
-                var set=link.getClass().getMethod("setFrequency",boolean.class,ItemStack.class);
+                step="link_lookup";Object link=liveLink(be);
+                need(link!=null&&link.getClass().getName().equals(LINK+"LinkBehaviour")
+                    &&Boolean.valueOf(c.role().equals("receiver")).equals(call(link,"isListening")));
+                step="link_frequency_first";var set=link.getClass().getMethod("setFrequency",boolean.class,ItemStack.class);
                 set.invoke(link,true,new ItemStack(Items.STICK));
-                set.invoke(link,false,new ItemStack(switch(c.channel()){case "brake"->Items.RED_DYE;case "yaw-positive"->Items.LIME_DYE;case "yaw-negative"->Items.ORANGE_DYE;default->throw new IllegalStateException();}));
+                step="link_frequency_second";set.invoke(link,false,new ItemStack(switch(c.channel()){case "brake"->Items.RED_DYE;case "yaw-positive"->Items.LIME_DYE;case "yaw-negative"->Items.ORANGE_DYE;default->throw new IllegalStateException();}));
                 be.setChanged();
             }
         }
