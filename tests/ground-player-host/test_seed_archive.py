@@ -58,4 +58,13 @@ class Archive(unittest.TestCase):
   (q/'r.0.0.0.slvls').write_bytes(struct.pack('>I',1<<8|1)+bytes(4092+4096))
   with self.assertRaises(ValueError):s.sable_pages(self.src,s.inventory(self.src))
 
+ def test_non_overworld_sable_payload_refused(self):
+  for dim in ("DIM1","DIM-1","dim1"):
+   d=self.src/dim/'sublevels';d.mkdir(parents=True)
+   f=d/'r.0.0.slvlr';f.write_bytes(bytes(4096))
+   with self.assertRaises(ValueError):s.inventory(self.src)
+   f.unlink();d.rmdir();d.parent.rmdir()
+ def test_empty_dimension_sable_directory_allowed(self):
+  (self.src/'DIM1'/'sublevels').mkdir(parents=True)
+  self.assertIn('level.dat',s.inventory(self.src))
 if __name__=='__main__':unittest.main()
