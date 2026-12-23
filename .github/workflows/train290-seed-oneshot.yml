@@ -1,0 +1,141 @@
+name: Create train290 seed and cold one-shot
+on:
+  push:
+    branches: ['ci/290-create-train-seed-once-20261223']
+    paths: ['.github/workflows/train290-seed-oneshot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tlc-create-train290-seed-once-20261223
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SEALED: 'yes'
+      PIN: 1c20e91dedc4e5b47bb64769b14ee25767afc583
+      DEADLINE_UTC: '2026-12-23T19:00:00+00:00'
+      WRAPPER: .github/workflows/train290-seed-oneshot.yml
+    steps:
+      - name: Gate exact owner, host and event before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json,os,re,sys
+          from datetime import datetime,timezone,timedelta
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("REFUSED: train seed execution not armed")
+          expected={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-create-train-seed-once-20261223","GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(e.get("SEALED")=="yes" and all(e.get(k)==v for k,v in expected.items()))
+          deadline=datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==timedelta(0) and timedelta(0)<deadline-datetime.now(timezone.utc)<=timedelta(hours=1))
+          sha=e.get("GITHUB_SHA","");pin=e["PIN"]
+          need(re.fullmatch("[a-f0-9]{40}",sha) and re.fullmatch("[a-f0-9]{40}",pin) and sha!=pin)
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read(1048577)
+          need(len(raw)<=1048576);event=json.loads(raw)
+          need(event.get("ref")==e["GITHUB_REF"] and event.get("before")==pin and event.get("after")==sha
+               and event.get("repository",{}).get("id")==1505696439 and event.get("repository",{}).get("full_name")==e["GITHUB_REPOSITORY"]
+               and event.get("sender",{}).get("id")==41698399 and event.get("sender",{}).get("login")=="Braoux"
+               and all(event.get(k) is False for k in ("created","deleted","forced")))
+          commits=event.get("commits");need(isinstance(commits,list) and len(commits)==1)
+          expected_commit=(sha,"ci(#290): arm exact Create train seed and cold once")
+          need(all((c.get("id"),c.get("message"))==expected_commit for c in (commits[0],event.get("head_commit",{}))))
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact source and synthetic pure/filesystem tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git log -1 --format=%B HEAD)" = 'ci(#290): arm exact Create train seed and cold once'
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WRAPPER")"
+          test -z "$(git status --porcelain)"
+          sha256sum --strict -c <<'PINS'
+          186e6652f2eb45b92030d0ae80ae2b491bd21fc3cf5121223405e6ebcee1b08d  tests/train290-seed/src/main/java/fr/tlc/train290/Train290Seed.java
+          dd05c0ef853f1563a26c8de90ad490aec77c7b127c862af38e43485f46043091  tests/train290-seed/src/main/resources/META-INF/neoforge.mods.toml
+          e5999d5a946ed35137305ca312c570e30b5eb1edcff0489a00927041962d7f25  tests/train290-seed/train_world_gate.py
+          96e7181534ec0809411e9256d2b772d3d0eab9d01c6efd3c1dd819d72fc3d132  tests/train290-seed/run_train290_seed.py
+          4cdba076eb1e72e7019052d26a999f49393494f392dde665c97c10542241b9dc  tests/train290-seed/test_train290_seed.py
+          PINS
+          python3 -B tests/train290-seed/test_train290_seed.py
+      - name: Isolated ordinary seed, cold readback and candidate gate
+        id: checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -c 'from datetime import datetime,timezone;import os,sys;sys.exit(not(os.environ["SEALED"]=="yes" and datetime.now(timezone.utc)<datetime.fromisoformat(os.environ["DEADLINE_UTC"])))'
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-train290.XXXXXXXX")
+          test "$(realpath "$scratch")" = "$scratch"
+          # Leave private scratch to disposable hosted-runner teardown; never delete a live/refused world.
+          TLC_TRAIN290_ARMED=yes python3 -B tests/train290-seed/run_train290_seed.py "$scratch"
+          PYTHONPATH=tests/train290-seed python3 -B - "$scratch" <<'PY'
+          import hashlib,json,os,re,shutil,sys,tarfile,uuid
+          from pathlib import Path
+          import run_train290_seed as r
+          import train_world_gate as w
+          def need(v):
+              if not v:sys.exit("REFUSED: train candidate archive not proven")
+          root=Path(sys.argv[1]);p=root/"train290-private-checkpoint.json"
+          need(p.is_file() and p.resolve()==p and 0<p.stat().st_size<=2<<20)
+          d=json.loads(p.read_bytes())
+          keys={"schema","kind","seed_nonce","cold_nonce","native_uuid","original_snapshot","cold_snapshot","world_file_index","candidate_archive_sha256","host_jar_sha256","player_release","core_without_qa_smoke"}
+          need(set(d)==keys and type(d["schema"]) is int and d["schema"]==1 and d["kind"]=="private train seed checkpoint, not a release" and d["player_release"] is False and d["core_without_qa_smoke"] is False)
+          a,b=d["seed_nonce"],d["cold_nonce"];ident=d["native_uuid"]
+          need(all(isinstance(x,str) and re.fullmatch("[a-f0-9]{32}",x) for x in (a,b)) and a!=b)
+          need(isinstance(ident,str) and uuid.UUID(ident).int!=0 and str(uuid.UUID(ident))==ident)
+          need(all(isinstance(d[k],str) and re.fullmatch("[a-f0-9]{64}",d[k]) for k in ("candidate_archive_sha256","host_jar_sha256")))
+          for rootname,mode,nonce,worldkey in (("seed","build",a,"original_snapshot"),("cold","verify",b,"cold_snapshot")):
+              host=root/rootname
+              receipt=host/("."+mode+"-result")
+              need(receipt.resolve()==receipt and receipt.is_file() and receipt.stat().st_size<=128)
+              need(receipt.read_text(encoding="ascii")==f"TLC_TRAIN290_{mode.upper()} {nonce} {ident}\n")
+              log=host/"native-private.log";need(log.is_file() and log.resolve()==log and 0<log.stat().st_size<=r.LOG)
+              need(r.parse(log.read_bytes(),mode))
+              need(w.snapshot(host/(r.TRAIN+nonce),True)==d[worldkey])
+          idx=w.export_index(d["original_snapshot"])
+          need(idx==d["world_file_index"] and "data/create_tracks.dat" in idx)
+          candidate=root/"train290-candidate-world-not-playable.tar.gz"
+          need(candidate.resolve()==candidate and candidate.is_file() and 0<candidate.stat().st_size<=w.CAP and r.sha(candidate)==d["candidate_archive_sha256"])
+          seen={};total=0
+          with tarfile.open(candidate,"r:gz") as tar:
+              for m in tar:
+                  need(m.isreg() and m.name in idx and m.name not in seen and m.name!=w.LOCK)
+                  need(0<=m.size<=w.MAX_FILE and m.size==idx[m.name]["bytes"] and len(seen)<w.MAX_ENTRIES)
+                  total+=m.size;need(total<=w.CAP)
+                  with tar.extractfile(m) as f:data=f.read(w.MAX_FILE+1)
+                  need(len(data)==m.size)
+                  fam,active,hold=w.verify_member(m.name,data)
+                  need(fam!="lock" and active==0 and hold is None)
+                  seen[m.name]={"bytes":len(data),"sha256":w.sha(data)}
+          need(seen==idx and w.snapshot(root/"seed"/(r.TRAIN+a),True)==d["original_snapshot"])
+          out=Path(os.environ["RUNNER_TEMP"]).resolve()/"train290-reviewed-upload"
+          need(not out.exists() and not out.is_symlink());out.mkdir(mode=0o700)
+          dest=out/"train290-candidate-world-not-playable.tar.gz"
+          with candidate.open("rb") as source,dest.open("xb") as target:shutil.copyfileobj(source,target,1<<20)
+          need(r.sha(dest)==d["candidate_archive_sha256"])
+          receipt={"schema":1,"kind":"checked synthetic candidate, not playable","archive_sha256":r.sha(dest),"world_files":len(idx),"source_unchanged":True,"native_parked":True,"same_uuid":True,"players":0,"player_files":0,"qa_jars":0,"native_driving":False,"core_without_qa_smoke":False,"playable":False}
+          with (out/"aggregate-receipt.json").open("x",encoding="utf-8") as f:json.dump(receipt,f,sort_keys=True);f.write("\n")
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as f:f.write("approved=yes\n")
+          print("TLC_TRAIN290_CHECKED_CANDIDATE player=0 playable=0 archive_sha256="+receipt["archive_sha256"])
+          PY
+      - name: Preserve checked synthetic candidate and aggregate only
+        if: success() && steps.checked.outputs.approved == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: train290-cold-checked-candidate-not-playable
+          path: |
+            ${{ runner.temp }}/train290-reviewed-upload/train290-candidate-world-not-playable.tar.gz
+            ${{ runner.temp }}/train290-reviewed-upload/aggregate-receipt.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
