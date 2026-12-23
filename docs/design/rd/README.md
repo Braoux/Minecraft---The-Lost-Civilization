@@ -1,6 +1,6 @@
-# R&D Game Design — premier lot public (#124)
+# R&D Game Design — bibliothèque publique (#124, #305)
  
-16 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+21 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -28,3 +28,6 @@ Ces choix ne sont ni des validations humaines ni des conditions en jeu. Limiter 
 
 ## Archivage
 Chaque modification de fiche augmente son numéro de version et est liée à un commit Git. Un résultat infirmé reste dans le dépôt (rapport de preuve négatif et raison de l'état « écartée » ou « à-retravailler »), jamais remplacé par un faux succès. Les révisions antérieures restent accessibles par l'historique Git ; seules les données non révélatrices sont autorisées. Relecture lors des reprises du mainteneur, avec index régénéré à chaque changement.
+
+## Incrément #305 — transfert et coopération
+Trois fiches nouvelles, [comparaison critique](TRANSFERT-COOPERATION.md). Aucune validation humaine ou adoption ; utiliser ces hypothèses comme plan de test quand les stations seront fiables.
