@@ -1,0 +1,117 @@
+name: Rail station 290 exact native one-shot (authorized project QA)
+on:
+  push:
+    branches:
+      - qa/290-station-native-once-20261223-1008
+    paths:
+      - ".github/workflows/rail-station-native-oneshot.yml"
+permissions:
+  contents: read
+concurrency:
+  group: tlc-rail-station-native-once-20261223-1008
+  cancel-in-progress: false
+jobs:
+  station-once:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Validate exact event before checkout
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import json,os,re,sys
+          from datetime import datetime,timezone
+          from pathlib import Path
+          repo="Braoux/Minecraft---The-Lost-Civilization"
+          ref="refs/heads/qa/290-station-native-once-20261223-1008"
+          before="2cabb794a0c2c0c060da8fb31305989ea21f29f0"
+          message="qa: arm exact rail station once TLC-RAILSTATION290-20261223T1008Z"
+          path=".github/workflows/rail-station-native-oneshot.yml"
+          def allowed(e,p):
+           if datetime.now(timezone.utc)>=datetime.fromisoformat("2026-12-23T11:15:00+00:00"):return False
+           if p.get("repository",{}).get("id")!=1505696439:return False
+           keys=("GITHUB_ACTIONS","GITHUB_EVENT_NAME","GITHUB_REPOSITORY","GITHUB_REF","GITHUB_ACTOR","GITHUB_TRIGGERING_ACTOR","GITHUB_REPOSITORY_OWNER","GITHUB_RUN_ATTEMPT","RUNNER_ENVIRONMENT","RUNNER_OS")
+           if tuple(e.get(k) for k in keys)!=("true","push",repo,ref,"Braoux","Braoux","Braoux","1","github-hosted","Linux"):return False
+           sha=e.get("GITHUB_SHA","")
+           if not re.fullmatch(r"[a-f0-9]{40}",sha) or sha==before:return False
+           if (p.get("ref"),p.get("before"),p.get("after"),p.get("head_commit",{}).get("id"),p.get("repository",{}).get("full_name"),p.get("sender",{}).get("login"),p.get("sender",{}).get("id"))!=(ref,before,sha,sha,repo,"Braoux",41698399):return False
+           if not all(p.get(k) is False for k in ("created","deleted","forced")):return False
+           h=p["head_commit"]
+           cs=p.get("commits")
+           if not isinstance(cs,list) or len(cs)!=1:return False
+           # Actions push payload omits added/modified/removed by design.
+           # Actual sole A delta remains required from exact Git tree after checkout.
+           expected=(sha,message)
+           return all(tuple(c.get(key) for key in ("id","message"))==expected for c in (h,cs[0]))
+          try:
+           with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as f:raw=f.read(1048577)
+           if len(raw)>1048576 or not allowed(os.environ,json.loads(raw)):raise ValueError("unapproved event")
+          except (AttributeError,OSError,KeyError,ValueError,TypeError):
+           print("TLC_RAILSTATION290_EVENT_REFUSED",file=sys.stderr);sys.exit(2)
+          PY
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify sole added workflow, immutable parent and execute exact isolated proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          reviewed=2cabb794a0c2c0c060da8fb31305989ea21f29f0
+          workflow=.github/workflows/rail-station-native-oneshot.yml
+          message='qa: arm exact rail station once TLC-RAILSTATION290-20261223T1008Z'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $reviewed"
+          test "$(git log -1 --format=%B HEAD)" = "$message"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$workflow")"
+          test "$(git status --porcelain --untracked-files=no)" = ""
+          test "$(id -u)" != 0
+          test -n "$RUNNER_TEMP"
+          test -n "$JAVA_HOME_21_X64"
+          test "$(realpath "$RUNNER_TEMP")" = "$RUNNER_TEMP"
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-rail-station290.XXXXXXXX")
+          test "$(realpath "$scratch")" = "$scratch"
+          test -O "$scratch"
+          trap 'rm -rf -- "$scratch"' EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          paths=(
+            tests/rail-station-native/RailStationNativeProof.java
+            tests/rail-station-native/run.py
+            tests/rail-station-native/neoforge.mods.toml
+            tests/rail-station-native/test_parse_rail_station_result.py
+            lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction
+            lab/playable/candidates/rail290/datapack/pack.mcmeta
+          )
+          # Extract only reviewed files. No campaign/private state or other code is copied.
+          git archive "$reviewed" "${paths[@]}" | tar -x -C "$scratch"
+          (
+            cd "$scratch"
+            sha256sum --strict -c <<'PINS'
+          eae3c4f8835a481fc2fe52d7deeb3daf5c725e40f8030eaa67d86aaf5ea59a19  tests/rail-station-native/RailStationNativeProof.java
+          430161a4eed0828caffc0a3ae2b4d9b759e233936cb1c5b258d1d38314960b8c  tests/rail-station-native/run.py
+          62335755bab3de2b612a245218996b4e237fc9b017cf9ec4492c6a1c937addc6  tests/rail-station-native/neoforge.mods.toml
+          e0d8369ad606d30e83e56822572f78a24e19b89e6343414a73833089d2b889af  tests/rail-station-native/test_parse_rail_station_result.py
+          2f4b889b9e72c65ba7ed071fcfeea6cfd1655944133c209f7785083823c79a86  lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction
+          8b11b6b59e1761f962b52f58bb3fb39533f8c5c970279c9592b4488d255d8abf  lab/playable/candidates/rail290/datapack/pack.mcmeta
+          PINS
+            test "$(find . -type f | wc -l)" = 6
+            test -z "$(find . ! -type f ! -type d -print -quit)"
+          )
+          mkdir "$scratch/home" "$scratch/tmp" "$scratch/lab"
+          java=$(realpath "$JAVA_HOME_21_X64")
+          test -x "$java/bin/java"
+          test -x "$java/bin/javac"
+          cd "$scratch"
+          env -i HOME="$scratch/home" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            /usr/bin/python3 -B tests/rail-station-native/test_parse_rail_station_result.py
+          # Original reviewed runner prefetches the pinned official installer and exact Core mods;
+          # javac has annotation processing disabled. Real mod execution only via closed net+PID,
+          # loopback only, no capabilities, no account, whitelist empty, ephemeral fresh flat world.
+          # Explicitly scrub all GitHub credentials and inherited runner environment.
+          env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            JAVA_HOME_21_X64="$java" GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted \
+            GITHUB_REPOSITORY=Braoux/Minecraft---The-Lost-Civilization TLC_RAILSTATION290_ARMED=yes \
+            /usr/bin/python3 -B tests/rail-station-native/run.py "$scratch/lab"
