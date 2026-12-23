@@ -14,12 +14,12 @@ if hashlib.sha256(HELPER.read_bytes()).hexdigest()!='679c163fc6586efa371f28ecb9d
 spec=importlib.util.spec_from_file_location('rail_native_compile_helpers',HELPER)
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 WORLD='tlc-weather-lab'
-BRANCH='refs/heads/ci/516-weather-native-smoke-clean-once-20261223'
-WORKFLOW='.github/workflows/weather516-native-smoke-clean-once.yml'
+BRANCH='refs/heads/ci/516-weather-native-host-diagnostic-once-20261223'
+WORKFLOW='.github/workflows/weather516-native-host-diagnostic-once.yml'
 SRC=B/'src/main/java/fr/tlc/weather/lab'
 META=B/'src/main/resources/META-INF/neoforge.mods.toml'
-PINS={SRC/'WeatherLab.java':'034f36755b5ba52d736407bf00f60ba4482f1b4289bc896f8b67d3cfc89eb98d',
-      SRC/'WeatherLabMod.java':'25d1d2789eb42bd3699c7c38a080e4f399fe5afdb540587e247a4500ea557dba',
+PINS={SRC/'WeatherLab.java':'b47dc3af28f29f587a38613fc1dd75a567dd439d0aef05ed9cd0818b8fef769d',
+      SRC/'WeatherLabMod.java':'e2d6f219415ee62f1988607d953ddbbab783ae0dc1c08b1d98e9d119847b63ed',
       META:'913f5a3ab83cdc2c0e488d1187f8d458dfbd4f7c88276d035674c463e24da507'}
 STAGES={'host_gate','source_pins','prefetch','compile','seed_root','native_launch','native_poll','native_cleanup','native_log','native_parse','seed_inventory','clean_copy','cold_root','cold_extract','post_integrity','source_recheck','checkpoint'}
 REASONS={'guard_or_io','native_launch','poll_error','log_limit','runtime_deadline','world_root','world_link','world_race','world_entries','world_size','world_file_size','world_depth','world_io','group_remaining','cleanup_permission','cleanup_refused','log_read','parser_refused','native_abort','prefetch_launch','prefetch_timeout','prefetch_log_limit','prefetch_scratch','prefetch_cleanup','prefetch_exit'}
@@ -171,7 +171,7 @@ def prefetch(lab,java):
         r.exclusive(mods/name,raw);r.need(r.sha(mods/name)==h)
     return d,mods
 
-ACTIVATED='faefa9bea171b5afb2721859dec1c2c01ba0a256ffe1513e99b42665ad5573c3'
+ACTIVATED='aba660afe8395d003cee9aa63a16fb78c3f7605c92cacc5a9f03b5be994e07a4'
 def git(*args):
     return subprocess.run(['git',*args],cwd=REPO,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
         text=True,check=True,timeout=10).stdout.rstrip('\n')
