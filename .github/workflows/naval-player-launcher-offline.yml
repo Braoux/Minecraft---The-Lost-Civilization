@@ -1,0 +1,21 @@
+name: Naval player launcher (offline only)
+on:
+  pull_request:
+    paths:
+      - "lab/playable/naval294/**"
+      - "tests/naval-player-host/naval_player_docker_smoke.py"
+      - "tests/naval-player-host/test_naval_player_launcher.py"
+      - ".github/workflows/naval-player-launcher-offline.yml"
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B tests/naval-player-host/test_naval_player_launcher.py
+          python3 -I -B -c 'import ast,pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("lab/playable/naval294/naval294-launch.py","tests/naval-player-host/naval_player_docker_smoke.py")]'
