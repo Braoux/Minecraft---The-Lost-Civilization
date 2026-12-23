@@ -1,0 +1,239 @@
+name: Rail318 exact seed one-shot (Stage A / Stage B, no players)
+'on':
+  push:
+    branches: [qa/rail318-seed-ab-diagnostic-once-20261223]
+    paths: [.github/workflows/rail318-seed-ab-diagnostic-oneshot.yml]
+permissions:
+  contents: read
+concurrency:
+  group: rail318-seed-ab-diagnostic-once-20261223
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.ref == 'refs/heads/qa/rail318-seed-ab-diagnostic-once-20261223' && github.event.before == 'aa3a09e3b8e64538021c3ba34a701d5e71720514' && github.run_attempt == 1 && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout only reviewed sole-addition commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Guard, rerun exact proof, smoke separate clone, verify seed
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          timeout --kill-after=30s 22m python3 -I -B - <<'PY'
+          import datetime, hashlib, io, json, os, re, stat, subprocess, sys, tarfile, zipfile
+          from pathlib import Path, PurePosixPath
+          
+          PARENT="aa3a09e3b8e64538021c3ba34a701d5e71720514"
+          REPO="Braoux/Minecraft---The-Lost-Civilization"
+          OWNER="Braoux"
+          BRANCH="refs/heads/qa/rail318-seed-ab-diagnostic-once-20261223"
+          WF=".github/workflows/rail318-seed-ab-diagnostic-oneshot.yml"
+          MESSAGE="qa(#318): arm exact stage A/B rail seed diagnostic"
+          DEADLINE=datetime.datetime(2026,12,23,12,45,0,tzinfo=datetime.timezone.utc)
+          PINS={
+              "tests/rail-station-native/run.py": "679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116",
+              "tests/rail-station-native/RailStationNativeProof.java": "b39a0700f7a3a6fc9a9cc568397f23c25aecc19a162b60c4403bb290fd8413cb",
+              "tests/rail-station-native/neoforge.mods.toml": "62335755bab3de2b612a245218996b4e237fc9b017cf9ec4492c6a1c937addc6",
+              "tests/rail-player-host/RailStationPlayerHost.java": "5ab4ed74cb7fbc18579ffc4b6010518c317eb276e2947b8670d12ea2c22101a3",
+              "tests/rail-player-host/ResetWindow.java": "4de607e57c90e368d8e83f53a436af3f19238a4f4a05421b66f3139a9a99e6aa",
+              "tests/rail-player-host/ResetWindowTest.java": "fac80ac93a0f095357d85c54292df3449431a315b3eb606f5ec50bb1a2c2661f",
+              "tests/rail-player-host/neoforge.mods.toml": "41a7fe45e5cb9a70e65833c30d6890696bbf64a5be23491d6b527c654e7eb16b",
+              "tests/rail-release-staging/rail_release_gate.py": "f6854f3b05d2533a18d17a34d2e3acf85dbd180d8202626c04f6a4ca92a784e4",
+              "tests/rail-release-staging/rail_release_orchestrator.py": "1e41c4a8bcb9adcb3b730b6121ce04611dd53fbeafd2d681b8e665acf4213464",
+              "lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction": "2f4b889b9e72c65ba7ed071fcfeea6cfd1655944133c209f7785083823c79a86",
+              "lab/playable/candidates/rail290/datapack/pack.mcmeta": "8b11b6b59e1761f962b52f58bb3fb39533f8c5c970279c9592b4488d255d8abf"
+          }
+          class Refused(Exception):pass
+          def need(test):
+              if not test:raise Refused()
+          def sha(raw):return hashlib.sha256(raw).hexdigest()
+          def scalar(x):return type(x) is str
+          def event_ok(event,env,now,head,parent_row,diff,message,clean):
+              need(now.tzinfo is not None and now<=DEADLINE)
+              need(env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted" and env.get("RUNNER_OS")=="Linux" and env.get("GITHUB_EVENT_NAME")=="push")
+              need(env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REPOSITORY_OWNER")==OWNER and env.get("GITHUB_ACTOR")==OWNER and env.get("GITHUB_TRIGGERING_ACTOR")==OWNER)
+              need(env.get("GITHUB_REF")==BRANCH and env.get("GITHUB_RUN_ATTEMPT")=="1" and re.fullmatch(r"[1-9]\d{0,13}",env.get("GITHUB_RUN_ID","")) is not None)
+              need(re.fullmatch(r"[0-9a-f]{40}",head) is not None and head!=PARENT and env.get("GITHUB_SHA")==head)
+              need(event.get("ref")==BRANCH and event.get("before")==PARENT and event.get("after")==head)
+              need(event.get("created") is False and event.get("deleted") is False and event.get("forced") is False)
+              need(event.get("repository",{}).get("full_name")==REPO and event.get("repository",{}).get("owner",{}).get("login")==OWNER and event.get("sender",{}).get("login")==OWNER)
+              need(type(event["repository"].get("id")) is int and event["repository"]["id"]==1505696439 and type(event["sender"].get("id")) is int and event["sender"]["id"]==41698399)
+              cs=event.get("commits");need(type(cs) is list and len(cs)==1)
+              for c in (cs[0],event.get("head_commit")):
+                  need(type(c) is dict and c.get("id")==head and c.get("message")==MESSAGE and c.get("distinct") is True)
+                  # Actions omits added/modified/removed arrays; checked-out Git below is authoritative.
+                  ts=datetime.datetime.fromisoformat(c["timestamp"].replace("Z","+00:00"))
+                  need(ts.tzinfo is not None and ts<=DEADLINE and ts<=now)
+              need(parent_row==head+" "+PARENT and diff=="A\t"+WF and message==MESSAGE and clean=="")
+              return True
+          def git(*args):
+              out=subprocess.run(["git",*args],check=True,capture_output=True,text=True,timeout=30)
+              need(len(out.stdout)<=131072 and not out.stderr)
+              return out.stdout.rstrip("\n")
+          def extract_exact(raw,source):
+              need(type(raw) is bytes and 0<len(raw)<=1<<20)
+              dirs={str(d) for n in PINS for d in PurePosixPath(n).parents if str(d)!="."}
+              seen=set();dseen=set();files={}
+              with tarfile.open(fileobj=io.BytesIO(raw),mode="r:") as tar:
+                  for i in tar:
+                      name=i.name.rstrip("/") if i.isdir() else i.name
+                      need(name not in seen and not name.startswith("/") and all(q not in ("",".","..") for q in name.split("/")))
+                      seen.add(name)
+                      if i.isdir():
+                          need(name in dirs);dseen.add(name);continue
+                      need(i.isfile() and name in PINS and 0<=i.size<=128<<10)
+                      f=tar.extractfile(i);need(f is not None)
+                      v=f.read((128<<10)+1);need(len(v)==i.size and sha(v)==PINS[name]);files[name]=v
+              need(set(files)==set(PINS))
+              # Verify all bytes before creating any source file. No tar.extractall.
+              if source is not None:
+                  need(source.is_dir() and source.resolve()==source and not list(source.iterdir()))
+                  for name,v in sorted(files.items()):
+                      p=source.joinpath(*PurePosixPath(name).parts);p.parent.mkdir(parents=True,exist_ok=True)
+                      need(p.parent.resolve()==p.parent and p.is_relative_to(source))
+                      with p.open("xb") as f:f.write(v)
+                      need(p.is_file() and not p.is_symlink() and sha(p.read_bytes())==PINS[name])
+              return files
+          def verify_release(path,gate,returned,runid):
+              need(path.resolve()==path and path.is_file() and not path.is_symlink() and path.stat().st_nlink==1 and path.stat().st_size<=gate.CAP+(8<<20))
+              blob=path.read_bytes();need(len(blob)==path.stat().st_size)
+              with zipfile.ZipFile(io.BytesIO(blob)) as z:
+                  names=z.namelist()
+                  need(names==sorted(names) and len(names)==len(set(names)) and len({n.casefold() for n in names})==len(names) and len(names)<=4100)
+                  need("RAIL-PROVENANCE.json" in names and "tlc-rail-player-host.jar" in names)
+                  need(z.getinfo("RAIL-PROVENANCE.json").file_size<=2<<20)
+                  manifest_raw=z.read("RAIL-PROVENANCE.json");need(len(manifest_raw)<=2<<20)
+                  m=json.loads(manifest_raw);need(m==returned and gate.canon(m)==manifest_raw)
+                  need(set(m)=={"schema","kind","source_run","historical_native_proof","proof_runner_sha256","proof_java_sha256","host_source_sha256","host_jar_sha256","nonce","cart_uuid","source_payload","members","smoke","player_qualification","runtime_modrinth_reference_only","runtime"})
+                  need(m["schema"]==1 and m["kind"]=="rail290-prequalification-candidate" and m["source_run"]==runid and m["historical_native_proof"]=="51307288555")
+                  need(m["proof_runner_sha256"]==gate.PROOF_RUNNER and m["proof_java_sha256"]==gate.PROOF_JAVA and m["host_source_sha256"]==PINS["tests/rail-player-host/RailStationPlayerHost.java"])
+                  need(gate.nonce_ok(m["nonce"]) and gate.proper_uuid(m["cart_uuid"]) and m["smoke"]=="closed_no_player_clone_pass" and m["player_qualification"]=="unverified" and m["runtime_modrinth_reference_only"] is True)
+                  need(set(names)==set(m["members"])|{"RAIL-PROVENANCE.json"})
+                  need(set(m["source_payload"])==set(m["members"])-{"tlc-rail-player-host.jar"})
+                  payload={};all_bytes={};total=0
+                  for i in z.infolist():
+                      gate.safe_name(i.filename);need(not i.flag_bits&1 and stat.S_IFMT(i.external_attr>>16) in (0,stat.S_IFREG))
+                      total+=i.file_size;need(total<=gate.CAP+(8<<20) and i.file_size<=64<<20)
+                      data=z.read(i);need(len(data)==i.file_size)
+                      if i.filename=="RAIL-PROVENANCE.json":continue
+                      all_bytes[i.filename]=data
+                      if i.filename!="tlc-rail-player-host.jar":payload[i.filename]=data
+                  need(z.testzip() is None and gate.manifest_hashes(all_bytes)==m["members"] and gate.manifest_hashes(payload)==m["source_payload"])
+                  need(set(payload)==set(m["source_payload"]))
+                  for name in payload:
+                      if name in (".attempt-consumed",".tlc-rail-station-290-proof"):continue
+                      need(name.startswith(gate.WORLD+"/"))
+                      relative=name.removeprefix(gate.WORLD+"/")
+                      need(relative!="session.lock" and gate.world_allowed(relative))
+                  need(payload[".attempt-consumed"]==b"ONE EXACT RAIL INSTALL ATTEMPT\n")
+                  need(payload[".tlc-rail-station-290-proof"]==f"TLC_RAIL_STATION_290_V1\n{m['nonce']}\n".encode())
+                  need(gate.WORLD+"/level.dat" in payload and all(sha(payload[gate.WORLD+"/"+k])==v for k,v in gate.PACK.items()))
+                  need(gate.validate_host_jar(all_bytes["tlc-rail-player-host.jar"])==m["host_jar_sha256"])
+                  rt=m["runtime"]
+                  need(set(rt)=={"minecraft","neoforge","java","installer_url","installer_sha256","client_core_mrpack_sha256","libraries_sha256","core_artifacts"})
+                  need(rt["minecraft"]=="1.21.1" and rt["neoforge"]=="21.1.268" and rt["java"]==21 and rt["installer_sha256"]=="6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff")
+                  need(rt["installer_url"]=="https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-installer.jar" and rt["client_core_mrpack_sha256"]=="bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e")
+                  need(rt["core_artifacts"]=={k:{"bytes":v[0],"sha1":v[1],"sha512":v[2],"sha256":v[3]} for k,v in gate.CORE.items()})
+                  libs=rt["libraries_sha256"];need(type(libs) is dict and 1<=len(libs)<=4096)
+                  for k,v in libs.items():gate.safe_name(k);need(re.fullmatch(r"[0-9a-f]{64}",v) is not None)
+              need(path.read_bytes()==blob)
+              return sha(blob),len(blob)
+          def main():
+              os.umask(0o077)
+              need(os.getuid()!=0)
+              env=dict(os.environ);runid=env.get("GITHUB_RUN_ID","")
+              f=Path(env["GITHUB_EVENT_PATH"]);need(f.resolve()==f and f.is_file() and f.stat().st_size<=1<<20)
+              event=json.loads(f.read_bytes())
+              head=git("rev-parse","HEAD")
+              event_ok(event,env,datetime.datetime.now(datetime.timezone.utc),head,git("rev-list","--parents","-n","1","HEAD"),
+                git("diff-tree","--no-commit-id","--name-status","-r","HEAD"),git("show","-s","--format=%B","HEAD"),git("status","--porcelain","--untracked-files=no"))
+              # No checkout credential retained in repo configuration.
+              cfg=subprocess.run(["git","config","--local","--get-regexp",r"^(http\..*\.extraheader|credential\.)"],capture_output=True,timeout=10)
+              need(cfg.returncode==1 and not cfg.stdout and not cfg.stderr)
+              root=Path(env["RUNNER_TEMP"]);need(root.is_absolute() and root.resolve()==root and root.is_dir() and re.fullmatch(r"/[A-Za-z0-9._/-]+",str(root)) is not None)
+              base=root/("tlc-rail318-"+runid+"-1");base.mkdir(mode=0o700)
+              # Exclusive ownership marker; always-cleanup is restricted to this root.
+              with (base/".wrapper-owned").open("xb") as out:out.write((runid+"\n").encode())
+              source=base/"source";source.mkdir();lab=base/"lab";lab.mkdir();export=base/"export";export.mkdir()
+              raw=subprocess.run(["git","archive",PARENT,*PINS],check=True,capture_output=True,timeout=30);need(not raw.stderr)
+              extract_exact(raw.stdout,source)
+              java=Path(env["JAVA_HOME_21_X64"]).resolve()
+              need(java.is_dir() and (java/"bin/java").is_file() and (java/"bin/javac").is_file())
+              fixed={"HOME":str(base),"PATH":str(java/"bin")+":/usr/bin:/bin","LANG":"C.UTF-8"}
+              ver=subprocess.run([str(java/"bin/javac"),"-version"],capture_output=True,text=True,timeout=15,env=fixed)
+              need(ver.returncode==0 and re.fullmatch(r"javac 21(?:\.\d+)*(?:[-+][\w.-]+)?\n?",ver.stdout.strip()) is not None)
+              # Strip all inherited credentials before importing any exact source or
+              # issuing artifact dependency requests. Only guarded CI identity fields.
+              output_file=Path(env["GITHUB_OUTPUT"])
+              need(output_file.is_absolute() and output_file.is_file() and not output_file.is_symlink())
+              os.environ.clear();os.environ.update({**fixed,"JAVA_HOME":str(java),"JAVA_HOME_21_X64":str(java),
+                  "GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_REPOSITORY":REPO,
+                  "GITHUB_RUN_ATTEMPT":"1","GITHUB_RUN_ID":runid,"TLC_RAIL318_ARMED":"yes","RUNNER_TEMP":str(root)})
+              sys.path.insert(0,str(source/"tests/rail-release-staging"))
+              import rail_release_gate as gate
+              import rail_release_orchestrator as stage
+              output=export/"rail290-source-host.zip"
+              need(datetime.datetime.now(datetime.timezone.utc)<=DEADLINE)
+              returned=stage.orchestrate(source,lab,java,output,runid)
+              need(list(export.iterdir())==[output])
+              digest,count=verify_release(output,gate,returned,runid)
+              # Exact inner seed ZIP hash independent of outer Actions artifact hash.
+              print(f"TLC_RAIL318_UPLOAD_AUTHORIZED sha256={digest} bytes={count} players=0",flush=True)
+              with output_file.open("a",encoding="ascii") as f:
+                  f.write(f"artifact_path={output}\nartifact_sha256={digest}\nartifact_bytes={count}\nresult=pass\n")
+          
+          if __name__=="__main__":
+              try:main()
+              except Exception:
+                  print("TLC_RAIL318_WRAPPER_REFUSED",file=sys.stderr,flush=True)
+                  raise SystemExit(2) from None
+          PY
+      - name: Upload only exact verified synthetic seed ZIP
+        if: success() && steps.stage.outputs.result == 'pass'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-rail290-seed-${{ github.run_id }}
+          path: ${{ steps.stage.outputs.artifact_path }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: false
+          include-hidden-files: false
+      - name: Clean only owned hosted scratch after upload
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import os,re,stat,shutil,sys
+          from pathlib import Path
+          try:
+              runid=os.environ.get("GITHUB_RUN_ID","")
+              if not re.fullmatch(r"[1-9]\d{0,13}",runid) or os.environ.get("GITHUB_RUN_ATTEMPT")!="1":
+                  raise RuntimeError()
+              root=Path(os.environ["RUNNER_TEMP"])
+              if root.resolve()!=root or not root.is_dir():raise RuntimeError()
+              base=root/("tlc-rail318-"+runid+"-1")
+              if not base.exists() and not base.is_symlink():raise SystemExit(0)
+              marker=base/".wrapper-owned"
+              if base.resolve()!=base or not base.is_dir() or base.is_symlink() or marker.is_symlink():
+                  raise RuntimeError()
+              st=marker.lstat()
+              if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or st.st_size>32 or marker.read_bytes()!=(runid+"\n").encode():
+                  raise RuntimeError()
+              # Hosted Linux: fd-based rmtree avoids symlink attacks. Never touch
+              # another scratch root, volume or a pre-existing directory.
+              if not shutil.rmtree.avoids_symlink_attacks:raise RuntimeError()
+              shutil.rmtree(base)
+              print("TLC_RAIL318_WRAPPER_CLEANED")
+          except Exception:
+              print("TLC_RAIL318_CLEANUP_REFUSED",file=sys.stderr,flush=True)
+              raise SystemExit(2) from None
+          PY
