@@ -1,0 +1,43 @@
+name: Unified local player candidate - Docker smoke
+on:
+  push:
+    branches:
+      - ci/unified-player-prequalification-20261224
+permissions:
+  contents: read
+jobs:
+  isolated:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -B lab/playable/unified/player/test_player.py
+          python3 -B lab/playable/unified/player/package.py "$RUNNER_TEMP/tlc-player-dist"
+          docker build --tag tlc-candidate "$RUNNER_TEMP/tlc-player-dist"
+      - name: Isolated fresh seed
+        run: |
+          docker volume create tlc-ci-only
+          docker run --rm --network none --mount type=volume,source=tlc-ci-only,target=/data -e TLC_EULA=accepted tlc-candidate seed
+      - name: Start and stop without players
+        run: |
+          timeout 300s docker run --name tlc-ci-smoke --network none --mount type=volume,source=tlc-ci-only,target=/data -e TLC_EULA=accepted tlc-candidate smoke
+          docker cp tlc-ci-smoke:/data/session-report.json "$RUNNER_TEMP/session-report.json"
+          python3 - "$RUNNER_TEMP/session-report.json" <<'PY'
+          import json,sys
+          report=json.load(open(sys.argv[1]))
+          assert report['clean_shutdown'] is True,report
+          assert report['scoreboard_error'] is None,report
+          assert len(report['stations'])==19
+          assert sum(s['installed'] for s in report['stations'])==10
+          assert all(s['observations']['visits']==0 for s in report['stations'] if s['installed'])
+          print('TLC_SMOKE_REPORT_VALIDATED')
+          PY
+      - name: Clean up owned synthetic volume and container
+        if: always()
+        run: |
+          docker rm -f tlc-ci-smoke 2>/dev/null || true
+          docker volume rm tlc-ci-only 2>/dev/null || true
