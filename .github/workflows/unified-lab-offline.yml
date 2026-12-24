@@ -49,6 +49,7 @@ jobs:
       - run: python3 -B lab/playable/unified/player/test_local_owner.py
       - run: python3 -B lab/playable/unified/player/test_package_native.py
       - run: python3 -B lab/playable/unified/native/weather/test_weather_stock.py
+      - run: python3 -B lab/playable/unified/native/geography/test_geography_stock.py
       - run: python3 -B lab/playable/unified/native/player/transport/test_transport.py
       - run: python3 -B lab/playable/unified/native/test_seed_export.py
       - run: python3 -B lab/playable/unified/native/test_seed_export_eleven.py
