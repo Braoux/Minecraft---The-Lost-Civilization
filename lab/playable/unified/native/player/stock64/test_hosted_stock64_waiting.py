@@ -17,8 +17,8 @@ class Locked(unittest.TestCase):
         # Actual new local synthetic commit graph, not mocked git responses.
         # This regression is pure gate execution; never runs a JVM or Docker.
         self.assertEqual(h.BRANCH,dl.BRANCH)
-        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-receipt-once.yml')
-        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-receipt-once-20261224')
+        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-postimage-once.yml')
+        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-postimage-once-20261224')
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve();repo=root/'repo';repo.mkdir();lab=root/'tlc-native-waiting.fixture';lab.mkdir(mode=0o700)
             (lab/'artifact').mkdir();(lab/'active-orchestrator.py').write_bytes(b'locked synthetic')
@@ -59,6 +59,16 @@ class Locked(unittest.TestCase):
                 ok,line=capture(data);self.assertFalse(ok);self.assertIn(expected,line)
             ok,line=capture(raw,Path(td)/'absent');self.assertFalse(ok);self.assertIn('iid=missing',line)
             self.assertNotIn(str(iid),line)
+    def test_bounded_post_image_failure_types_and_stage(self):
+        for error,kind in ((FileNotFoundError('/private/path'),'missing_file'),(PermissionError('/private/path'),'permission'),
+                (subprocess.CalledProcessError(1,['private-token']),'subprocess_exit'),(KeyError('private'),'key'),
+                (AttributeError('private'),'attribute'),(ImportError('private'),'import'),(RuntimeError('private'),'runtime')):
+            self.assertEqual(h.failure_label(error),(kind,'unknown'))
+        self.assertEqual(h.failure_label(h.Refused('owner_image_receipt')),('refused','owner_image_receipt'))
+        self.assertEqual(h.failure_label(h.Refused('/private/path')),('refused','unknown'))
+        with patch.object(h,'stage','gate'):
+            h.step('extract_libraries');self.assertEqual(h.stage,'extract_libraries')
+            with self.assertRaises(RuntimeError):h.step('/private/path')
     def test_exact_private_preflight_and_no_owner_activation(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t)/'source';h.source_copy(ROOT,p);native=h.activate_build(p);v=native/'stock64';owner=p/h.P/'stock64'
@@ -76,6 +86,8 @@ class Locked(unittest.TestCase):
             h.activate_waiting(p,'sha256:'+'1'*64)
             bridge=(native/'bridge_waiting.py').read_bytes()
             self.assertIn(b'stockRoutes=no',bridge);self.assertIn(h.PREFLIGHT,bridge)
+            compile(bridge,'private_bridge_waiting.py','exec')
+            for k in (b'create',b'inspect',b'start',b'waiting_verified',b'final_stop'):self.assertIn(b'TLC_NATIVE_STOCK64_BRIDGE_STAGE '+k,bridge)
             self.assertNotIn(b'whitelist add',bridge.replace(b'No account login, whitelist add, port or relay.',b''))
     def test_foundation_exact_tail(self):
         raw=(ROOT/h.P/'foundation/Dockerfile.native').read_bytes();candidate=h.stock_dockerfile(raw)
