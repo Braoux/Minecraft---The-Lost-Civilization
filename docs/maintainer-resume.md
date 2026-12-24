@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 24 décembre 22h23 Paris — contenu d’auteur de transition (#56 / #373 / #390)
+
+[Lot privé, compte rendu sans spoiler](design/campaign-transition-author-v01.md). Nouveau petit lot privé de transition issu de sources d’auteur exactes, deux observations liées et une aide méthodologique, reprises et retour libres, collaboration facultative ; structure relative NBT Minecraft 1.21.1 fabriquée, 12 placements inertes et 5 états de palette, aucun acteur/écriture en monde. Relecture créative indépendante GO de conception, revision éditoriale v0.1.2 séparée de la version matérielle v0.1.1. Source et paquets privés conservés, aucune localisation ni indice/solution publié, aucune implantation ou qualification. Pause essais maintenue, alpha Core0.3.5 intacte.
+
+
 ## 24 décembre 22h13 Paris — carnet, chantier et bivouac (#521/#123/#519/#520)
 
 [Journal](../runtime/expedition-core/EXPEDITION-NOTEBOOK.md), [tableau](../runtime/expedition-core/WORK-FUNDING-BOARD.md), [guide](../runtime/expedition-core/CAMP-PREPARATION.md), [carnet physique](design/expedition-notebook-pack.md). Trois fonctionnalités de préparation d’expédition, au périmètre source : carnet d’observations personnel volontaire (relecture/effacement, partage distinct ; pas de persistance cross-session), tableau des chantiers à partir des registres existants (devis, propres reçus et agrégat sous consentement actuel, aucune pose ni débit) et guide de bivouac lisant uniquement l’inventaire réel de l’acteur (sortie courte/bivouac/terrain exposé, aucun buff ni mutation). Interfaces désactivées/non enregistrées ; compilation Java21 ciblée et revue statique, aucune session Minecraft ou QA ajoutée. Le premier CI hors jeu 51667940384 a refusé la substitution de la source historique neutre : elle est restaurée byte-identique, le carnet devient un overlay `src/notebook` optionnel non compilé simultanément ; aucun repin ni nouveau test natif. Carnet physique distinct : une recette et quatre pages éditables, pack privé 1033 B produit sans monde ni installation ni canon secret. Alpha et sauvegardes intactes, tous critères de jeu restent ouverts.
