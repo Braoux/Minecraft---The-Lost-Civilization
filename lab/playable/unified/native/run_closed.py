@@ -148,7 +148,7 @@ def train_compile_refs(lab,mods):
             raw=z.read(member);need(len(raw)==size and hashlib.sha256(raw).hexdigest()==pin)
             r.exclusive(nested/name,raw)
     return sorted(nested.iterdir())
-GROUND_SOURCES={'GroundPlan.java': 'd916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f', 'GroundWitness.java': '45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01'}
+GROUND_SOURCES={'GroundPlan.java': '16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5', 'GroundWitness.java': '45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01'}
 def ground_sources(lab):
     target=lab/'ground-source';target.mkdir()
     for name,pin in GROUND_SOURCES.items():

@@ -30,6 +30,11 @@ SOURCE_PINS={
  'tests/ground-player-mode/src/main/java/GroundPlan.java':'d916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f',
  'tests/ground-player-mode/src/main/java/GroundWitness.java':'45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01',
 }
+# Source-only product correction. Active source lineage remains historical
+# until an exact fresh corrected seed/cold export and player owner are reviewed.
+LOCKED_SOURCE_PINS=dict(SOURCE_PINS,**{
+ 'tests/ground-player-mode/src/main/java/GroundPlan.java':'16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5'})
+CORRECTED_GROUND_EXPORT=None
 ROSTER=frozenset({
  'fr/tlc/unified/EmergencyEscape$Result.class',
  'fr/tlc/unified/EmergencyEscape.class',
@@ -68,7 +73,10 @@ ROSTER=frozenset({
 def sources(active=False):
     need(not active or (STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_EXPORT.get('schema')==2),'stock_activation')
     result={}
-    for rel,pin in SOURCE_PINS.items():
+    # Do not let an old archive approval authorize a corrected active build.
+    # This candidate deliberately has no corrected release authority.
+    need(not active or (CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT),'corrected_ground_export_hold')
+    for rel,pin in (SOURCE_PINS if active else LOCKED_SOURCE_PINS).items():
         path=ROOT/rel;need(path.resolve()==path and path.is_relative_to(ROOT) and not path.is_symlink(),'stock_source_scope')
         raw=path.read_bytes();need(digest(path)==pin,'stock_source_pin');name=path.name;need(name not in result,'stock_source_alias')
         if rel.startswith('tests/ground-player-mode/src/main/java/'):
@@ -87,6 +95,7 @@ def compile_candidate(build,java,installed,mods,entries,lib,active=False):
     Locked build is default; active output stays in disposable private work only.
     """
     need(not active or (STOCK_BUILD_ARMED and s.ARMED),'stock_activation')
+    need(not active or (CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT),'corrected_ground_export_hold')
     need(build.is_absolute() and build.resolve()==build and not build.exists(),'build_scope')
     need(digest(installed/'installer.jar')==r.INSTALLER_HASH,'installer')
     need(r.index(installed/'libraries',900<<20)==lib,'libraries')
@@ -119,6 +128,7 @@ def compile_candidate(build,java,installed,mods,entries,lib,active=False):
 
 def prepare_waiting(root,archive,proof,client,host,build_receipt,installed,mods,entries,lib,approved_names):
     need(STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_EXPORT.get('schema')==2,'stock_activation')
+    need(CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT,'corrected_ground_export_hold')
     need(build_receipt['mode']=='active_private' and build_receipt['jar_sha256']==digest(host) and build_receipt['source_sha256']=={n:sha(b) for n,b in sources(True).items()} and build_receipt['libraries_sha256']==sha(canonical(lib)),'host_provenance')
     need(digest(client)==s.PROFILE,'client_profile');names=s.scoped_names(approved_names)
     need(root.is_absolute() and root.resolve()==root and not root.exists(),'root_scope')
