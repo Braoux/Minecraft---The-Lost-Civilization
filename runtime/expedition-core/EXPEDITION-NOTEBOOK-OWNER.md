@@ -45,3 +45,9 @@ dans ce lot.
 Le prédicat de présence peut invalider une connexion : identité de profil,
 réciprocité joueur/listener et lien exact du PlayerList sont revérifiés
 avant **et après** son appel.
+
+Incrément suivant : [autorité POSIX concrète](EXPEDITION-NOTEBOOK-POSIX.md)
+préparée pour des répertoires déjà provisionnés et une restauration séparée.
+Ce candidat n'est pas branché à l'hôte et n'a jamais ouvert de stockage réel.
+Les limites de crash et de suppression dans les sauvegardes demeurent ; ne pas
+activer en se fondant sur la compilation ou une simple relecture statique.
