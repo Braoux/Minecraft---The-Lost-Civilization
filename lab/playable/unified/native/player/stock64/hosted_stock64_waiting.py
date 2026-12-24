@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-once-20261224'
-WORKFLOW='.github/workflows/unified546-eleven-stock-owner-waiting-once.yml'
+BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-path-once-20261224'
+WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-path-once.yml'
 EXPORT={'schema':5,'stations':11,'source_commit':'9db30402e9539ae92463231c18591e5ab4d6893c','source_run':'51605554455',
  'proof_sha256':'317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd'}
 ARCHIVE_SHA='af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3'
