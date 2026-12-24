@@ -7,8 +7,8 @@ from parse_habitat import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent
 WORLD='tlc-habitat-proof'
-BRANCH='refs/heads/ci/558-habitat-native-once-20261224'
-WORKFLOW='.github/workflows/habitat-native-once.yml'
+BRANCH='refs/heads/ci/558-habitat-native-v2-once-20261224'
+WORKFLOW='.github/workflows/habitat-native-v2-once.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 LOCK=B.parent/'astronautics.lock.json'
 VERIFY=B.parent/'verify_candidate.py'
@@ -16,6 +16,12 @@ CORE=ROOT/'pack/core.index.json'
 ASTRO='astronautics-0.6.jar'
 ASTRO_SHA='6d29580f6c9f1f948ff863d1e05ceeee7a6925ddb914ac667a04497d77214757'
 ASTRO_URL='https://cdn.modrinth.com/data/TD1MS21Z/versions/KHxWSf3i/astronautics-0.6.jar'
+CREATE_NAME='create-1.21.1-6.0.10.jar'
+CREATE_SHA='ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a'
+PONDER_ENTRY='META-INF/jarjar/ponder-neoforge-1.0.82+mc1.21.1.jar'
+PONDER_SHA='0cf4611ad853042b689ac386184c5bbe02950efcffddb49e5f604e82baddb0dc'
+PONDER_SIZE=820109
+MAX_COMPILE_LOG=65536
 PINS={B/'HabitatProof.java':'afdd2d49326387a9549e32a6a05d9f4b7265d12139eb37b22c230ca92eabe2e4',
       B/'neoforge.mods.toml':'87ca050f9490ac4ecc753846699f59a3ec943f70ab0b1543c707d5a2949d2cf4',
       LOCK:'e8610884f56ec5805a8591bbd4b3753799f5b6dbe22cf9ff8c2adb67fb1ceef8',
@@ -59,13 +65,42 @@ def activate(raw):
     data=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true');need(hashlib.sha256(data).hexdigest()==ACTIVE);return data
 def helpers():
     sys.path.insert(0,str(CAMP.parent));spec=importlib.util.spec_from_file_location('habitat_reviewed_helpers',CAMP);c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);return c,c.r
+def ponder_bytes(create):
+    # Native Create already provides this dependency at runtime through JarJar.
+    # Only the compiler needs its interface superclass available separately.
+    need(create.is_file() and create.resolve()==create and create.stat().st_nlink==1 and digest(create)==CREATE_SHA)
+    with ZipFile(create) as z:
+        names=z.namelist();need(names.count(PONDER_ENTRY)==1);info=z.getinfo(PONDER_ENTRY)
+        need(info.file_size==PONDER_SIZE)
+        with z.open(info) as f:raw=f.read(PONDER_SIZE+1)
+    need(len(raw)==PONDER_SIZE and hashlib.sha256(raw).hexdigest()==PONDER_SHA)
+    return raw
+
+def compile_category(raw):
+    # Bounded closed vocabulary. Do not print compiler messages, paths or snippets.
+    if len(raw)>MAX_COMPILE_LOG:return 'log_limit'
+    if b'net.createmod.ponder.api.VirtualBlockEntity' in raw:return 'ponder_classpath'
+    if b'class file for' in raw or b'package ' in raw and b'does not exist' in raw:return 'classpath'
+    if b'cannot find symbol' in raw:return 'symbol'
+    if b'incompatible types' in raw:return 'type'
+    if b'has private access' in raw or b'has protected access' in raw:return 'access'
+    if b'release version' in raw and b'not supported' in raw:return 'java_release'
+    return 'other'
+
 def compile_host(lab,java,d,mods,r):
     src=lab/'HabitatProof.java';r.exclusive(src,activate((B/src.name).read_bytes()));lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='));fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar','libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar'];refs=[d/x for x in fixed+(module+':'+legacy).split(':')];need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
     for name,pin in r.CORE.values():p=mods/name;need(digest(p)==pin);refs.append(p)
     p=mods/ASTRO;need(digest(p)==ASTRO_SHA);refs.append(p)
+    ponder=lab/'ponder-compile-only.jar';r.exclusive(ponder,ponder_bytes(mods/CREATE_NAME));need(digest(ponder)==PONDER_SHA);refs.append(ponder)
+    print('TLC_HABITAT_COMPILE_STAGE embedded_ponder=1',flush=True)
     out=lab/'classes';out.mkdir()
     with (lab/'compile-private.log').open('xb') as f:q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(src)],stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
-    need(q.returncode==0);cs=r.files(out,8<<20);need(set(cs)==CLASS_NAMES);jar=lab/'tlc-habitat-proof.jar'
+    if q.returncode!=0:
+        with (lab/'compile-private.log').open('rb') as f:raw=f.read(MAX_COMPILE_LOG+1)
+        print('TLC_HABITAT_COMPILE_REFUSED category='+compile_category(raw),flush=True);need(False)
+    cs=r.files(out,8<<20)
+    if set(cs)!=CLASS_NAMES:print('TLC_HABITAT_COMPILE_REFUSED category=class_roster',flush=True);need(False)
+    jar=lab/'tlc-habitat-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),(B/'neoforge.mods.toml').read_bytes(),compress_type=ZIP_DEFLATED)

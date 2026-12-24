@@ -1,5 +1,5 @@
 """No runtime, download, or activation. Native output is not fabricated as proof."""
-import hashlib,pathlib,unittest
+import hashlib,os,pathlib,tempfile,unittest
 import parse_habitat as p
 import run_habitat as r
 HERE=pathlib.Path(__file__).parent
@@ -19,8 +19,18 @@ class RunnerContract(unittest.TestCase):
  def test_exact_activation(self):
   raw=(HERE/'HabitatProof.java').read_bytes();self.assertEqual(hashlib.sha256(r.activate(raw)).hexdigest(),r.ACTIVE)
   with self.assertRaises(RuntimeError):r.activate(raw+b'\n')
+ def test_compile_categories(self):
+  for raw,expected in [(b'class file for net.createmod.ponder.api.VirtualBlockEntity not found','ponder_classpath'),(b'class file for any.other.Class not found','classpath'),(b'cannot find symbol','symbol'),(b'incompatible types','type'),(b'has private access','access'),(b'release version 21 not supported','java_release'),(b'unknown compiler output','other'),(b'x'*(r.MAX_COMPILE_LOG+1),'log_limit')]:self.assertEqual(r.compile_category(raw),expected)
+ def test_ponder_reject(self):
+  with tempfile.TemporaryDirectory() as d:
+   q=pathlib.Path(d)/r.CREATE_NAME;q.write_bytes(b'wrong')
+   with self.assertRaises(RuntimeError):r.ponder_bytes(q)
+ def test_ponder_exact_when_available(self):
+  q=os.environ.get('TLC_HABITAT_TEST_CREATE')
+  if not q:self.skipTest('exact local artifact not yet prefetched')
+  raw=r.ponder_bytes(pathlib.Path(q));self.assertEqual(len(raw),r.PONDER_SIZE);self.assertEqual(hashlib.sha256(raw).hexdigest(),r.PONDER_SHA)
  def test_scope_and_material(self):
-  self.assertEqual(r.WORLD,'tlc-habitat-proof');self.assertEqual(r.BRANCH,'refs/heads/ci/558-habitat-native-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2)
+  self.assertEqual(r.WORLD,'tlc-habitat-proof');self.assertEqual(r.BRANCH,'refs/heads/ci/558-habitat-native-v2-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2)
   for x in ('--no-new-privs','--bounding-set=-all','env -i','ip -o -4 route show default','ip -o -6 route show default'):self.assertIn(x,r.NS)
   self.assertIn('TLC_HABITAT '+ '{mode} {nonce}',(HERE/'run_habitat.py').read_text());self.assertNotIn('TLC_CREW_AIRSHIP',(HERE/'run_habitat.py').read_text())
   self.assertTrue(all(hashlib.sha256(path.read_bytes()).hexdigest()==digest for path,digest in r.PINS.items()))
