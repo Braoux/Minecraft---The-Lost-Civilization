@@ -23,9 +23,9 @@ class EvidenceTest(unittest.TestCase):
         self.assertFalse(data['client']['account']);self.assertFalse(data['client']['connection'])
     def test_latest_client_failure_is_not_readiness(self):
         c=read('evidence.json')['client']
-        self.assertEqual(c['latest_render_run'],51567116564)
+        self.assertEqual(c['latest_render_run'],51568240066)
         self.assertEqual(c['latest_render_exit'],0)
-        self.assertEqual(c['latest_render_result'],'stable_other_screen_refusal')
+        self.assertEqual(c['latest_render_result'],'deep_seas_safety_screen_refusal')
         self.assertFalse(c['onboarding_observed'])
         self.assertIn('render_thread',c['latest_render_phases'])
         self.assertFalse(c['title_proven'])

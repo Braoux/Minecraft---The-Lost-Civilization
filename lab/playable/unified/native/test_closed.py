@@ -198,9 +198,10 @@ class ClosedTest(unittest.TestCase):
         cart=b'TLC_UNIFIED_CORE_CART_TICK_GAP phase=6 prior=101 actual=103 post_prior=100 post_actual=102 same_game_tick=1'
         self.assertEqual(diagnostics(cart),[cart.decode()])
         host=(HERE/'UnifiedCoreHost.java').read_text()
-        self.assertIn('phase==6&&observed==lastCartTick&&cartPosts==lastCartPosts',host)
-        self.assertIn('++idleGaps<=8&&++idleConsecutiveGaps<=2',host)
-        self.assertIn('if(!cartTick)return;',host)
+        self.assertIn('level.resetEmptyTime()',host)
+        self.assertIn('stage="tick_guard";guard();',host)
+        self.assertIn('observed!=lastCartTick+1||cartPosts!=lastCartPosts+1',host)
+        self.assertNotIn('idleGaps',host)
         self.assertIsNone(parse(self.raw('seed').replace(b'samples=45 gaps=0',b'samples=45 gaps=9'),0,'seed','union'))
         self.assertIsNone(parse(self.raw('seed').replace(b'samples=45 gaps=0',b'samples=44 gaps=0'),0,'seed','union'))
         self.assertIsNone(parse(self.raw('seed')+b'\n'+raw,0,'seed','union'))

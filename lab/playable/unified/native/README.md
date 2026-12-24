@@ -189,3 +189,12 @@ tick may be observed (maximum 8 total, 2 consecutive) without counting it as
 a witness. Geometry, identity and parked checks still apply every server tick.
 After all stocks are ready, require 45 real witnessed cart ticks, log gap count
 and refuse larger/mismatched gaps. No manual entity ticks and no player proof.
+
+Run 51568855105 still refused in cart_tick phase 6 after the bounded-gap
+experiment. The closed host was crossing the native empty-world idle
+threshold (hypothesis to verify); 1.21.1 ServerLevel exposes resetEmptyTime().
+Restore the strict contiguous tick oracle, including all 45 parked actual
+ticks, and reset the native idle timer once per bounded QA server tick after
+the full guard. No fake player, forced chunks, direct entity tick, modification
+of player server or world, or weaker gap acceptance. The next run must prove
+native entity work actually continues.

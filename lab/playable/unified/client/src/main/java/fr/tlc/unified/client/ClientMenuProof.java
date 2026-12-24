@@ -5,6 +5,7 @@ import java.lang.management.ThreadInfo;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -17,7 +18,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Official ModDevGradle development client only; no account or server interaction. */
 @Mod("tlc_unified_client_proof")
 public final class ClientMenuProof {
-    private int frames,onboardingFrames,otherFrames;
+    private int frames,onboardingFrames,otherFrames,safetyFrames;
+    private boolean safetyClosed;
     private long otherSince;
     private Screen otherScreen;
     private final Set<String> screenTuples=new HashSet<>();
@@ -79,7 +81,7 @@ public final class ClientMenuProof {
         if(s==null)return "none";
         if(s.getTitle().getContents() instanceof TranslatableContents t){
             String key=t.getKey();
-            if(key.length()<=100&&key.matches("(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|sodium|veil|sable)\\.[A-Za-z0-9_.-]+"))return key;
+            if(key.length()<=100&&key.matches("(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|create_submarine|sodium|veil|sable)\\.[A-Za-z0-9_.-]+"))return key;
         }
         return "other";
     }
@@ -87,14 +89,17 @@ public final class ClientMenuProof {
         if(done)return;
         boolean onboarding=e.getScreen() instanceof AccessibilityOnboardingScreen;
         boolean title=e.getScreen() instanceof TitleScreen;
-        screen=title?"title":onboarding?"onboarding":"other";
+        boolean safety=e.getScreen().getClass().getName().equals("com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen")
+            &&titleKey(e.getScreen()).equals("create_submarine.safety.title");
+        screen=title?"title":onboarding?"onboarding":safety?"safety":"other";
         if(!title)frames=0;
         if(!onboarding)onboardingFrames=0;
+        if(!safety)safetyFrames=0;
         Minecraft mc=Minecraft.getInstance();
         String tuple="event="+identity(e.getScreen())+" actual="+identity(mc.screen)+" overlay="+identity(mc.getOverlay())+" key="+titleKey(mc.screen);
         if(screenTuples.size()<8&&screenTuples.add(tuple))System.out.println("TLC_CLIENT_SCREEN "+tuple);
         if(mc.screen!=e.getScreen())return;
-        if(!title&&!onboarding){
+        if(!title&&!onboarding&&!safety){
             if(otherScreen!=mc.screen){otherScreen=mc.screen;otherFrames=0;otherSince=System.nanoTime();}
             // Do not click or dismiss unknown UI. A stable real screen is
             // a diagnostic refusal, not a successful menu or loading proof.
@@ -120,6 +125,29 @@ public final class ClientMenuProof {
             if(!onboardingClosed&&++onboardingFrames==20){
                 onboardingClosed=true;
                 System.out.println("TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1");
+                e.getScreen().onClose();
+            }
+            return;
+        }
+        // The exact 3.4.8 screen interrupts TitleScreen on first launch.
+        // In the disposable, non-human software-rendered test only, choose
+        // the native reduced-effects checkbox, then exercise the native
+        // close callback. Never ship this QA mod or any seen/config state.
+        if(safety){
+            if(!safetyClosed&&++safetyFrames==20){
+                Checkbox option=null;
+                for(var entry:e.getScreen().children()){
+                    if(entry instanceof Checkbox box&&box.getMessage().getContents() instanceof TranslatableContents t
+                        &&t.getKey().equals("create_submarine.safety.checkbox")){
+                        if(option!=null){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget");mc.stop();return;}
+                        option=box;
+                    }
+                }
+                if(option==null){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget");mc.stop();return;}
+                if(!option.selected())option.onPress();
+                if(!option.selected()){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget");mc.stop();return;}
+                safetyClosed=true;
+                System.out.println("TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1");
                 e.getScreen().onClose();
             }
             return;
