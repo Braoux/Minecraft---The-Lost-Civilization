@@ -20,7 +20,16 @@ personnelle. Il ne modifie aucun laboratoire existant.
   l'empreinte native; l'archive de carte ici en stocke 11. Le menu du
   candidat client a été observé en vrai (51582181085), sans connexion
   à un serveur, sans joueur ni validation GPU.
-- Source native et scripts Windows figés au commit 8cb0d1c. Les anciennes
+- Source native et scripts Windows figés au commit exact
+  `3354a9df7cb99f71752afe5b4fe55fac19081915` (#627), 59 fichiers
+  source pinés depuis les blobs Git de ce commit; manifeste de pins SHA256
+  `a07e96529123b91a6a7ad2535a5b5798cc3588dae250c8fa808ab0ec5fb8dc83`.
+  La révision précédente du paquet, source `8cb0d1c`, reste historique :
+  ZIP verrouillé SHA256
+  `aa566937d3f0485d1b81b29ad6698256743b35eabfeef4e214ec510934a72b39`.
+  Le reçu de l'export 11, son archive et les empreintes profil/fondation
+  restent exactement les mêmes; seul le lot source du paquet est révisé.
+  Les anciennes
   références .mrpack.base64 sous source/ sont exclusivement des
   métadonnées d'audit nécessaires aux pins; ne jamais les importer.
   Aucun autre fichier .mrpack à utiliser.
@@ -29,7 +38,8 @@ personnelle. Il ne modifie aucun laboratoire existant.
   complète n'a pas été construite ou exécutée par le présent assembleur.
 - Empreintes du contenu, manifeste source exact, reçu export conservé
   intégralement, verrou de release `release-lock.json` explicitement
-  inactif. Deux constructions indépendantes en octets identiques.
+  inactif. Le constructeur exige deux constructions indépendantes en
+  octets identiques avant toute livraison du nouveau fichier.
 
 ## Ce qui reste à qualifier avant diffusion jouable
 
@@ -43,7 +53,12 @@ personnelle. Il ne modifie aucun laboratoire existant.
    désactivation de l'authentification, clés fictives, proxy arbitraire,
    ni simulation assimilée à la preuve. Le NAT Docker standard n'est pas
    un filtrage des destinations : revue distincte nécessaire.
-3. Vérifier réellement le transport Docker Desktop Linux / Windows :
+3. Le transport synthétique Linux Docker hosted a réellement passé
+   le chemin loopback avec arrêt explicite (51589385824) puis expiration
+   de bail indépendante (51590669825), avec logger json-file borné.
+   Les tests PowerShell 5.1/7 hors ligne du code de ce lot sont passés
+   (51591143976), sans Docker/Prism. Ces preuves ne remplacent pas la
+   vérification réelle du transport Docker Desktop Linux / Windows :
    bind Java IPv4 loopback, relais seul publié loopback hôte, aucun autre
    pair, fermeture du relais avant arrêt JVM, aucune exposition LAN.
    Vérifier la vraie admission Prism authentifiée, whitelist exacte,
