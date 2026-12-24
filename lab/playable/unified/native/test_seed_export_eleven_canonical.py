@@ -34,7 +34,7 @@ class TestCanonical(unittest.TestCase):
     def test_locked_helper_and_clean(self):
         self.assertFalse(runner.ACTIVATION)
         with self.assertRaises(e.Refused):
-            runner.after_proofs(lab=None,nonce=None,java=None,d=None,mods=None,host=None,lib=None,entries=None,source=None,cold=None,original=None,expected=None)
+            runner.after_proofs(runner=None,authority=None,lab=None,nonce=None,java=None,d=None,mods=None,host=None,lib=None,entries=None,source=None,cold=None,original=None,expected=None)
         before=self.f.index()
         self.assertIsNone(c.prepare_canonical(self.source,before,self.donor,self.f.mark))
         self.assertFalse(self.donor.exists());self.assertEqual(self.f.index(),before)
