@@ -20,6 +20,8 @@
 
 - [Démarrage Docker exact sur fixture synthétique](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51622599845) : image réelle épinglée et trois mods exacts, UID1000/caps0/no-new-privs, online et whitelist activés (vide), profil sécurisé configuré, zéro OP/joueur/port publié ; save flush, exit0 et cleanup exact. Le diagnostic précédent refusait uniquement l'encadrement RCON ; la terminaison reset documentée de rcon-cli1.10.0 a été observée et contrôlée, sans élargir le test identité/compte. Correctif minimal du vérificateur Playit V2 uniquement, 21 tests mock, paquet alpha inchangé ; ni preuve de clés Authlib effectives, ni du démarrage sur le PC hôte, ni de la campagne en Docker. Le garde additif #357 a été répété sur la restauration du TAR natif du jour : trois couches, fenêtre fictive absente et emplacement occupé détectés, session.lock résiduel refusé, source et copie inchangées. Aucun placement ni coordonnées publiées.
 
+- [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) : [contrôle de sauvegarde en un clic](../server/alpha-backup-check.md) remis séparément, [CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte et archive native privée historique relue. Contrôle strict du couple le plus récent, aucune restauration/promotion. Premier TAR réel de l'hôte toujours absent.
+
 ## Portes d'acceptation restantes (ordre)
 
 | Porte | Critère positif | Refus / suite |

@@ -1,5 +1,11 @@
 # Reprendre le développement
 
+## 24 décembre 17h37 Paris — ordre de reprise actuel (lundi / véhicules)
+
+- P0-LIVRAISON #346/#75/#351 : reprendre le PC hôte lorsque disponible, garder le ZIP 0.3.5 et son identité, connexion locale réelle avant tunnel Playit Minecraft Java unique. Ne pas répéter [Docker Core 51622599845](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51622599845), le TAR Docker fictif ou la restauration native privée déjà attestés ; ces essais sans acteur ne sont pas un démarrage Windows réel de la campagne.
+- [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) : vérification en lecture seule du dernier couple de sauvegarde, [CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte, batch Windows réellement exercé sur fixture, paquet séparé remis ; test avec une vraie sauvegarde utilisateur encore nécessaire. Le vérificateur Playit V2 reste distinct et ne doit pas être remplacé par celui-ci.
+- P0-PRODUIT #120/#289/#290/#407 : prochaine session courte voiture/train sur paquet expérimental déjà remis ; pas de blocage de l'alpha, marche/commandes authentifiées encore inconnues. Priorités anciennes ci-dessous conservées comme historique. Aucun remplacement de sauvegarde, accès de laboratoire public ou diffusion de canon.
+
 ## 24 décembre 12h40 — reprise P0 #546
 
 **24/12 12h40 Paris — dernier essai du client commun** : [51570742112](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51570742112/job/159388601679) a vérifié les mêmes dix JAR et index, atteint le thread de rendu, puis dépassé le budget privé de 24 MiB (25 165 825 octets, 38 s, arrêt contrôlé exit 143). Aucun rendu de titre ni callback pression confirmé dans cette tentative. Les catégories linkage/dependency/graphics et ModLoadingException ne suffisent pas à établir une cause. Conserver le plafond, isoler une signature répétée bornée et les étapes du vrai callback ; l'ancien écran PressureModelScreen reste une observation du run précédent, pas le dernier. **Une seule instance Prism et une seule carte restent la cible**, 10/19 stations prouvées côté serveur fermé, aucun accès joueur ni rapport gameplay unifié validés. Pas de ZIP unifié jouable et pas de demande de test des anciens profils.
@@ -22,7 +28,7 @@
 4. Mettre à jour le journal, le ticket et le jalon avec lien vers résultat, erreur, décision ou reste à faire. Fusionner seulement si le périmètre et les critères sont atteints et que le diff de la révision relue ne présente pas une autre surprise. Ne pas écraser l’historique ; conserver la révision précédente et le retour arrière.
 5. Enchaîner sur un autre travail utile. Si un axe est bloqué, ne pas bloquer les autres. Ne jamais prétendre qu’il y a un travail en arrière-plan si aucun acteur, workflow ou reprise programmée ne peut travailler. Si une seule action humaine est indispensable, préciser la condition et la regrouper avec les autres essais humains utiles.
 
-## Directive active — laboratoire jouable de véhicules (23 décembre, 17h02)
+## Historique — laboratoire jouable de véhicules (23 décembre, 17h02, priorité révisée)
 
 **Priorité absolue : #282 et ses dépendances.** Le commanditaire veut rejoindre un laboratoire et sélectionner/piloter immédiatement chaque véhicule préassemblé, sans construction, recherche de composants, configuration, commandes admin ni déblocage. Les acquis de la campagne, l'alpha privée et la carte sont préservés intégralement, temporairement au second plan. La progression se mesure d'abord par ce que le joueur peut réellement faire en jeu, pas par le nombre de diagnostics verts.
 

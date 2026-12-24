@@ -11,6 +11,8 @@
 
 [Décision d'accès Playit](docs/alpha-playit-access.md) : hôte seul installe l'agent, pas de port box, aucun autre endpoint ni abonnement, aucune activation avant les gardes réelles. Sara locale et amis distants, confirmé par le commanditaire.
 
+**17h37 — preuves préparatoires :** [Docker Core 51622599845](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51622599845) vert sur fixture, monde privé natif sauvegardé/restauré et redémarré séparément, préflight Playit V2 remis et [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) vérificateur de sauvegarde en un clic ([CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte). Aucune opération supplémentaire requise avant la première connexion locale ; tunnel uniquement après les gardes.
+
 Le lancement d'une première session n'attend pas l'intégralité des arcs, véhicules ou mécanismes futurs. Le monde canonique et les données joueur doivent conserver leur identité ; les futures versions sont additives, réversibles avec sauvegarde. Aucun test non réalisé ne sera qualifié. Les règles de priorité ci-dessous restent applicables aux chantiers produit qui ne bloquent pas cette livraison. Le contenu narratif reste confidentiel.
 
 ## Directive active — véhicules collectifs habitables (24 décembre, après session joueur)
