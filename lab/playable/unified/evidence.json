@@ -3,18 +3,18 @@
   "scope": "unified-lab-closed-evidence-not-release",
   "server": {
     "status": "native_proven",
-    "run": 51543708740,
-    "source": "a59fad937f0e12476de0d00f7f445875ed9146b2",
+    "run": 51545049311,
+    "source": "5884d8390ffd2b7551e134926207abb2ffd0ed72",
     "jars": 9,
     "loaded_mod_ids": 10,
     "space_dimensions": 11,
     "cold_source_unchanged": true,
     "players": 0,
-    "files": 113,
-    "entity_chunks": 82
+    "files": 122,
+    "entity_chunks": 98
   },
   "client": {
-    "status": "exact_candidate_render_unproven",
+    "status": "exact_candidate_client_unproven",
     "sodium_modrinth_version": "S3DUMfBo",
     "index_sha256": "19878fdb3cc71b81566270623810df06f2c5167d7cf7c0ac7fbbfb51e8cdc588",
     "run": 51540153283,
@@ -23,7 +23,8 @@
     "account": false,
     "connection": false,
     "render_seconds": 375,
-    "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process"
+    "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
+    "display_tool_preflight_refusal": 51545081180
   },
   "release": {
     "ready": false,
@@ -37,13 +38,13 @@
     {
       "id": "create",
       "state": "native_mechanical",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "native RPM stop/resume + reset isolated; seed/cold"
     },
     {
       "id": "rail",
       "state": "native_mechanical",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "native Vanilla minecart 18.521 blocks, same UUID reset + cold"
     },
     {
@@ -58,8 +59,9 @@
     },
     {
       "id": "train",
-      "state": "reserved",
-      "proof": "historical independent stationary Create train only"
+      "state": "native_stock",
+      "proof": "native Create assembly, 128 track, 2 stations, 21-block carriage, 2 seats and 2 controls, same train UUID and parking after cold; no pilot",
+      "run": 51545049311
     },
     {
       "id": "crew120",
@@ -79,13 +81,13 @@
     {
       "id": "civilair",
       "state": "native_stock",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "biplane + airship stationary, 32 coal each, same UUID and native ticks after cold; no pilot"
     },
     {
       "id": "space",
       "state": "native_stock",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "tier 1 rocket parked, 3000 mB actual fuel, same UUID and native ticks after cold; no launch"
     },
     {
@@ -96,13 +98,13 @@
     {
       "id": "discovery",
       "state": "native_fixture",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "8 neutral native blocks, original spawn preserved and cold readback; no player interaction or consent"
     },
     {
       "id": "camp",
       "state": "native_fixture",
-      "run": 51543708740,
+      "run": 51545049311,
       "proof": "307 blocks, 4 containers, 2 same untamed persistent animal UUIDs, native tick progression and cold; no animal interaction"
     },
     {

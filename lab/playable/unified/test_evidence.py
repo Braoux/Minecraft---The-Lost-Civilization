@@ -29,6 +29,6 @@ class EvidenceTest(unittest.TestCase):
             if s['state'].startswith('native_'):
                 self.assertIsInstance(s['run'],int)
         self.assertEqual({i for i,s in states.items() if s['state']=='native_mechanical'},{'create','rail'})
-        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space'})
+        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space','train'})
         self.assertEqual({i for i,s in states.items() if s['state']=='native_fixture'},{'camp','discovery'})
 if __name__=='__main__':unittest.main()
