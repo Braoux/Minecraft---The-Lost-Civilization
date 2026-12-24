@@ -1,12 +1,25 @@
 # Roadmap
 
+## Directive active — véhicules collectifs habitables (24 décembre, après session joueur)
+
+| Rang | Ticket | Prochain résultat observable |
+|---|---|---|
+| P0-00 | #120 | premier voyage collectif sur plateforme/cabine marchable en mouvement, quatre fonctions interchangeables et préparation utile |
+| P0-01 | #407 | prototype premier grand aéronef/dirigeable habitable : décollage, déplacement relatif/interaction et atterrissage, conserver biplan stock |
+| P0-02 | #289 | diagnostic/correction du braquage réel, puis vitesse/accélération mesurées |
+| P0-03 | #290 | train Create : marche à pied et interactions pendant mouvement sans casser feeling |
+| P1-01 | #339 / #558 | vaisseau habitable, vie à bord/oxygène/énergie/conservation interdimensionnelle après fondation collective |
+| P1 transversal | #546 / #282 / #32 | lab unique et QA au service des incréments, retour joueur ciblé, hub/rapport/reset, pas d'exhaustivité avant produit |
+
+Le vrai bateau #294 sert de référence de sensations. Les versions individuelles restent. Les 10 stocks réellement joués dans ancienne archive ne qualifient pas les candidats 11/12. Ni la campagne ni ses lieux/secrets ne sont exposés. Clôturer seulement sur critères réels. Cette directive prévaut sur les rangs de la feuille de route historisés ci-dessous.
+
 **24/12 13h47 — laboratoire commun :** [douze stocks](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51585140070) présents dans la même sauvegarde et vérifiés au démarrage puis à froid (météo ambiante, aucun contrôle global). [Export onze](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51585870517) : 165 fichiers, 3 corps Sable, troisième cold après 6 pages normalisées, import strict réussi. [27 points sûrs](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51587582972) vérifiés seed/cold, sans acteur ni déplacement. Paquet uniforme onze reproductible (70 entrées, un .mrpack, ZIP **verrouillé**), source de lanceur #614 et base JDK/Python #616. **Pas encore de release jouable, pas de test Prism authentifié ni pilotage.**
 
 **24/12 13h24 — deux verrous levés :** le [client graphique de développement](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51582181085) a atteint le menu pendant 40 trames avec dix JAR exacts, après les écrans Deep Seas, puis s'est arrêté proprement. La [sauvegarde commune dix stations](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51583246332) a été exportée après contrôle natif du clone canonique : 156 fichiers, archive 2 137 242 octets et empreintes relues. La source onze stations est intégrée (#602), export onze et intégration du lanceur/rapport en cours. **Aucune qualification Windows/Prism, connexion authentifiée, conduite ni ZIP joueur encore.**
 
 **24/12 13h04 — 11 stations sur la carte commune (source intégrée #602).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #602 fusionnée, #594 remplacée : les sources natives des 11 stations sont sur main ; la preuve seed/cold vient de la branche exacte et l’export 11 reste HOLD. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](lab/playable/unified/progress-2026-12-24.md).
 
-## Directive active — laboratoire unifié #546 (23 décembre 2026, reprise autonome)
+## Historique — ancienne directive laboratoire unifié #546 (23 décembre 2026, désormais secondaire)
 
 Le commanditaire confirme : un seul profil client, une seule instance serveur et un seul monde synthétique, hub en jeu et dimensions natives si nécessaires. Le sélecteur externe et les neuf ZIP de préqualification sont des livraisons historiques distinctes, pas le résultat final.
 
