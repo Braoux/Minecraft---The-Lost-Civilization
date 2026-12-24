@@ -83,7 +83,7 @@ class ClosedTest(unittest.TestCase):
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();}',source)
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
@@ -112,7 +112,7 @@ class ClosedTest(unittest.TestCase):
             for forbidden in ('setDefaultSpawnPos','getGameRules()','addRegionTicket','.teleport','setTame('):
                 self.assertNotIn(forbidden,src)
         source=(HERE/'UnifiedCoreHost.java').read_text();self.assertEqual(source.count('ancillary.seed()'),1)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();}',source)
         for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
     def test_bounded_stock_diagnostics(self):
@@ -127,4 +127,20 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('if(phase==0&&++settle<3)return;',src)
         for mode in ('seed','cold'):
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'ENTITY_CHUNKS_READY' not in x),0,mode,'union'))
+    def test_native_train_relocated_and_guarded(self):
+        src=(HERE/'TrainStockStation.java').read_text()
+        for required in ('X=768,Z=1024','TRACK.size()==128&&CARRIAGE.size()==21','st.assemble(null)',
+            'cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==2',
+            't.graph==station(SA).edgePoint.determineGraphLocation().graph','t.getCurrentStation()==station(SA).getStation()',
+            'Math.abs(t.speed)<.0001','pos.distanceTo(parked)<.05','level.areEntitiesLoaded(cp.toLong())'):
+            self.assertIn(required,src)
+        for forbidden in ('setDefaultSpawnPos','setChunkForced','addRegionTicket','getGameRules()','@Mod','@SubscribeEvent','halt(false)','saveEverything','FakePlayer','teleportTo'):
+            self.assertNotIn(forbidden,src)
+        self.assertEqual(src.count('st.assemble(null)'),1)
+        self.assertIn('if(++idle>=21)',src)
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertEqual(host.count('trainStock.begin()'),1)
+        self.assertIn('if(!trainStock.ready())return;',host)
+        raw=self.raw('seed')
+        self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'TRAIN_SEED_VALIDATED' not in x),0,'seed','union'))
 if __name__=='__main__':unittest.main()

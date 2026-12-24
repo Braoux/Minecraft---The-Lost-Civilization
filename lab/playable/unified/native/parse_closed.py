@@ -5,11 +5,12 @@ PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
 MARKS={
  'seed':[
- 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=82 players=0',
- 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=82 samples=3',
+ 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=98 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=98 samples=3',
  'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
  'TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000',
  'TLC_UNIFIED_CORE_ANCILLARY_INSTALLED camp_blocks=307 containers=4 animals=2 discovery_blocks=8 spawn_preserved=1',
+ 'TLC_UNIFIED_CORE_TRAIN_TRACK track=128 stations_expected=2',
  'TLC_UNIFIED_CORE_CREATE_ACTIVE rail_parked=1 samples=21',
  'TLC_UNIFIED_CORE_CREATE_STOP rail_preserved=1',
  'TLC_UNIFIED_CORE_CREATE_RESUME rail_preserved=1',
@@ -18,20 +19,23 @@ MARKS={
  'TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1',
  'TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2',
+ 'TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21',
  'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
- 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0'],
+ 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=7 players=0 routes=0'],
  'cold':[
- 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=82 players=0',
- 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=82 samples=3',
+ 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=98 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=98 samples=3',
  'TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1',
+ 'TLC_UNIFIED_CORE_TRAIN_COLD_FIRST same_train=1 parked=1',
  'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
  'TLC_UNIFIED_CORE_STOCK_COLD_SECOND same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_SECOND same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2',
+ 'TLC_UNIFIED_CORE_TRAIN_COLD_SECOND same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2',
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
- 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0']
+ 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=7 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
@@ -51,6 +55,7 @@ def parse(raw,code,mode,profile="core"):
     return marks
 
 TRANSIT_DIAGS=[
+ r'TLC_UNIFIED_CORE_TRAIN_REFUSAL phase_gate=[A-Z_]{1,48}',
  r'TLC_UNIFIED_CORE_ROCKET_VISIBILITY count=[012] identity_lookup=[01] entities_loaded=[01] entity_ticking=[01]',
  r'TLC_UNIFIED_CORE_STOCK_REFUSAL gate=(?:guard|air_preflight|space_clear|space_floor|space_seed|air_seed|receipt|space_verify|air_verify) detail=[a-z_]{1,32}',
  r'TLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase=[A-Z_]{1,40}', 
