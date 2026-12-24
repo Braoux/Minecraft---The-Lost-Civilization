@@ -1,0 +1,48 @@
+"""Fail closed on missing, reordered, duplicate or unrecognized native markers."""
+import re
+MAX_LOG=8<<20
+PREFIX=b'TLC_UNIFIED_CORE_'
+TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
+MARKS={
+ 'seed':[
+ 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=28 players=0',
+ 'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
+ 'TLC_UNIFIED_CORE_CREATE_ACTIVE rail_parked=1 samples=21',
+ 'TLC_UNIFIED_CORE_CREATE_STOP rail_preserved=1',
+ 'TLC_UNIFIED_CORE_CREATE_RESUME rail_preserved=1',
+ 'TLC_UNIFIED_CORE_CREATE_RESET rail_preserved=1 hub_preserved=1',
+ TRAVEL,
+ 'TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1',
+ 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0'],
+ 'cold':[
+ 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=28 players=0',
+ 'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
+ 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0']
+}
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|save|cleanup) phase=[0-6]'
+
+def parse(raw,code,mode):
+    if mode not in MARKS or len(raw)>MAX_LOG or code!=0 or b'joined the game' in raw or b'logged in with entity id' in raw:
+        return None
+    if raw.splitlines().count(b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY')!=1:return None
+    try:
+        marks=[line[line.index(PREFIX):].strip().decode('ascii','strict') for line in raw.splitlines() if PREFIX in line and line!=b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY']
+    except UnicodeError:return None
+    want=MARKS[mode]
+    if len(marks)!=len(want):return None
+    for actual,pattern in zip(marks,want,strict=True):
+        m=re.fullmatch(pattern,actual)
+        if not m:return None
+        if pattern==TRAVEL and not 15<=float(m[1])<=23:return None
+    return marks
+
+def diagnostics(raw):
+    out=[]
+    try:
+        for line in raw[:MAX_LOG].splitlines():
+            if PREFIX in line:
+                mark=line[line.index(PREFIX):].strip().decode('ascii','strict')
+                if re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
+                    out.append(mark)
+    except UnicodeError:pass
+    return out[:20]

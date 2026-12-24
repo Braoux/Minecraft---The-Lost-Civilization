@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""One-shot common-world proof; only the exact owned hosted branch may run this.
+No releases, ports published, campaign input, actors, or public raw logs."""
+import hashlib,importlib.util,json,os,re,resource,secrets,shutil,subprocess,sys,time
+from pathlib import Path
+from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
+from closed_pack import ROOT,build as pack_build,install as pack_install
+from parse_closed import parse,diagnostics,MAX_LOG
+
+B=Path(__file__).resolve().parent
+BRANCH='refs/heads/ci/546-unified-core-once-20261224'
+WORKFLOW='.github/workflows/unified546-core-once.yml'
+WORLD='tlc-unified-core'
+CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
+def need(v):
+    if not v:raise RuntimeError('refused')
+def digest(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+# Import only the reviewed generic prefetch, strict budget and cleanup helpers;
+# do not use the older bank's entrypoint, activation, host or release routines.
+need(digest(CAMP)=='8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb')
+sys.path.insert(0,str(CAMP.parent))
+spec=importlib.util.spec_from_file_location('camp_reviewed_helpers',CAMP)
+c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
+r=c.r
+JAVA=B/'UnifiedCoreHost.java'
+META=B/'neoforge.mods.toml'
+JAVA_PIN='4a8f44f382f558e622acdeabca00b43b917716f0da38bb307a0913b82bebc459'
+ACTIVE_PIN='0e23d9e3a949f81dd2aa8477dcbae7baef8b81b232d845e01c80dc32940b1b03'
+META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
+NS='''set -euo pipefail
+ip link set lo up
+test "$(ip -o link show | wc -l)" -eq 1
+test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
+test -z "$(ip -o -4 route show default)"
+test -z "$(ip -o -6 route show default)"
+cd "$5"
+echo TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY
+ulimit -f 65536
+ulimit -c 0
+exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+  --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+  env -i HOME="$3" JAVA_HOME="$4" PATH="$4/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+  "$4/bin/java" -Xms1G -Xmx4G -Dtlc.unified.qa.armed=true -Dtlc.unified.qa.mode="$7" \
+  -Dtlc.unified.qa.nonce="$6" -Dtlc.unified.qa.root="$5" \
+  @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
+'''
+stage='gate'
+def gate(lab):
+    e=os.environ
+    need(e.get('TLC_UNIFIED_CORE_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
+        and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
+        and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
+        and e.get('GITHUB_EVENT_NAME')=='push' and e.get('GITHUB_REF')==BRANCH and os.getuid()!=0)
+    pin=e.get('TLC_UNIFIED_CORE_SOURCE','');head=e.get('GITHUB_SHA','')
+    need(re.fullmatch(r'[0-9a-f]{40}',pin) and re.fullmatch(r'[0-9a-f]{40}',head) and pin!=head)
+    need(c.git('rev-parse','HEAD')==head and c.git('rev-list','--parents','-n1','HEAD')==head+' '+pin
+         and c.git('diff-tree','--no-commit-id','--name-status','--no-renames','-r','HEAD')=='A\t'+WORKFLOW
+         and not c.git('status','--porcelain'))
+    temp=Path(e['RUNNER_TEMP']).resolve()
+    need(lab.is_absolute() and lab.resolve()==lab and lab.parent==temp and lab.name.startswith('tlc-unified-core.') and lab.is_dir() and not list(lab.iterdir()))
+def activate(raw):
+    need(hashlib.sha256(raw).hexdigest()==JAVA_PIN and raw.count(b'ACTIVATION=false')==1)
+    result=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true')
+    need(hashlib.sha256(result).hexdigest()==ACTIVE_PIN);return result
+def compile_host(lab,java,d):
+    need(digest(META)==META_PIN)
+    source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
+    lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
+    fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar',
+          'libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar']
+    refs=[d/x for x in fixed+(module+':'+legacy).split(':')]
+    need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
+    out=lab/'classes';out.mkdir()
+    with (lab/'compile-private.log').open('xb') as f:
+        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source)],
+                         stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,
+                         env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
+    if q.returncode!=0:
+        # Only diagnostics in own synthetic source; do not emit raw tool paths, env, or dependencies.
+        raw=(lab/'compile-private.log').read_text(errors='replace')[:65536]
+        for line in raw.splitlines():
+            m=re.search(r'UnifiedCoreHost\.java:(\d+): error: (.+)',line)
+            if m:
+                msg=m[2];kind=next((x for x in ('cannot find symbol','incompatible types','has private access','no suitable method','is already defined','does not exist') if x in msg),'other')
+                print(f'TLC_UNIFIED_COMPILE_DIAGNOSTIC line={m[1]} kind={kind}',flush=True)
+                # Java identifiers only, never arbitrary log/paths.
+            elif re.fullmatch(r'\s*symbol:\s+(?:method|variable|class) [A-Za-z0-9_$.(), <>\[\]?]+',line):
+                print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
+    need(q.returncode==0)
+    cs=r.files(out,8<<20)
+    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class'})
+    jar=lab/'tlc-unified-core-proof.jar'
+    with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
+        for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
+        z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
+    with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml'})
+    print('TLC_UNIFIED_CORE_COMPILED classes=1 minecraft=0',flush=True)
+    return jar
+def properties():
+    p=c.properties('0'*32)
+    p.update({'level-name':WORLD,'level-seed':'5462026','view-distance':'4','simulation-distance':'4'})
+    return p
+def mk(parent,nonce,d,mods,host,mode):
+    root=parent/(WORLD+'-'+nonce);root.mkdir(mode=0o700)
+    shutil.copytree(d/'libraries',root/'libraries')
+    (root/'mods').mkdir();(root/'home').mkdir()
+    for name,pin in r.CORE.values():
+        need(digest(mods/name)==pin);shutil.copyfile(mods/name,root/'mods'/name)
+    shutil.copyfile(host,root/'mods'/host.name)
+    for n,raw in {'server.properties':''.join(f'{k}={v}\n' for k,v in properties().items()),
+                  'ops.json':'[]\n','whitelist.json':'[]\n','eula.txt':'eula=true\n',
+                  '.tlc-unified-seal':f'TLC_UNIFIED_CORE {mode} {nonce}\n'}.items():r.exclusive(root/n,raw.encode('ascii'))
+    need(not (root/WORLD).exists())
+    if mode=='seed':pack_install(root/WORLD/'datapacks'/'tlc_unified_closed')
+    return root
+def run(root,nonce,java,mode):
+    cmd=['timeout','--kill-after=15s','240s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
+      '/bin/bash','-c',NS,'isolated-unified546',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce,mode]
+    log=root/'unified-private.log';began=time.monotonic();abort=None;seen_world=False
+    def limit():
+        resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    with log.open('xb') as out:
+        proc=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,close_fds=True,start_new_session=True,preexec_fn=limit,
+          env={'HOME':str(root/'home'),'JAVA_HOME':str(java),'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+        try:
+            while proc.poll() is None:
+                if log.stat().st_size>MAX_LOG:abort='log_limit';break
+                if time.monotonic()-began>260:abort='deadline';break
+                w=root/WORLD
+                if w.exists() or w.is_symlink():seen_world=True;c.live_world_budget(w)
+                elif seen_world:abort='world_root';break
+                time.sleep(.5)
+        except Exception:abort='budget'
+        finally:
+            if proc.poll() is None or c.group_exists(proc.pid):
+                if abort is None:abort='group_remaining'
+                c.stop_group(proc)
+            need(not c.group_exists(proc.pid) and proc.poll() is not None)
+    need(log.is_file() and log.resolve()==log and log.stat().st_nlink==1)
+    with log.open('rb') as f:raw=f.read(MAX_LOG+1)
+    marks=parse(raw,proc.returncode,mode)
+    if abort or marks is None:
+        for mark in diagnostics(raw):print('TLC_UNIFIED_DIAGNOSTIC '+mark,flush=True)
+        print(f'TLC_UNIFIED_CORE_NOT_PROVEN mode={mode} reason={abort or "parser"} exit={proc.returncode}',flush=True)
+        need(False)
+    for marker in marks:print(marker,flush=True)
+def inventory(root):
+    world=root/WORLD;files=r.index(world)
+    need('level.dat' in files and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in files))
+    pack=world/'datapacks'/'tlc_unified_closed'
+    need(r.index(pack,2<<20)=={n:hashlib.sha256(b).hexdigest() for n,b in pack_build().items()})
+    return files
+def main(lab):
+    global stage
+    gate(lab);os.umask(0o077);java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
+    stage='prefetch';(lab/'home').mkdir();d,mods=c.prefetch(lab,java)
+    stage='compile';host=compile_host(lab,java,d);lib=r.index(d/'libraries',900<<20)
+    stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed');c.check_runtime(source,host,lib)
+    run(source,nonce,java,'seed');c.check_runtime(source,host,lib)
+    stage='seed_inventory';original=inventory(source);need(any(n.startswith('entities/') and n.endswith('.mca') for n in original))
+    attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
+    cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
+    stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold');c.check_runtime(cold,host,lib)
+    shutil.copytree(source/WORLD,cold/WORLD);need(inventory(cold)==original)
+    r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart)
+    stage='cold';run(cold,nonce,java,'cold')
+    stage='final';c.check_runtime(source,host,lib);c.check_runtime(cold,host,lib)
+    need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
+    inventory(cold);need(digest(JAVA)==JAVA_PIN and digest(META)==META_PIN)
+    print(f'TLC_UNIFIED_CORE_COMPLETE stations=2 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0',flush=True)
+if __name__=='__main__':
+    try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
+    except Exception:
+        print(f'TLC_UNIFIED_CORE_NATIVE_REFUSED stage={stage}',file=sys.stderr);raise SystemExit(2)
