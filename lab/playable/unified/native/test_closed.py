@@ -1,0 +1,39 @@
+import sys,unittest,tempfile,hashlib
+from pathlib import Path
+from closed_pack import ROOT,build,install
+from parse_closed import MARKS,TRAVEL,parse,diagnostics
+HERE=Path(__file__).resolve().parent
+class ClosedTest(unittest.TestCase):
+    def raw(self,mode):
+        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else x for x in MARKS[mode])+'\n').encode()
+    def test_seed_cold(self):
+        for mode in MARKS:self.assertEqual(len(parse(self.raw(mode),0,mode)),len(MARKS[mode]))
+    def test_missing_reordered_duplicate(self):
+        raw=self.raw('seed');lines=raw.splitlines()
+        for bad in (lines[:-1],lines+[lines[-1]],lines[:2]+[lines[3],lines[2]]+lines[4:]):self.assertIsNone(parse(b'\n'.join(bad),0,'seed'))
+    def test_nonzero_and_actor_and_low_travel(self):
+        raw=self.raw('seed')
+        for bad,code in [(raw,1),(raw+b'joined the game',0),(raw.replace(b'18.52100',b'14.99999'),0),(raw.replace(b'18.52100',b'30.00000'),0)]:self.assertIsNone(parse(bad,code,'seed'))
+    def test_diagnostics(self):
+        raw=b'TLC_UNIFIED_CORE_REFUSED stage=hub phase=0\nTLC_UNIFIED_CORE_REFUSED stage=unknown phase=0\nSECRET /path\n'
+        self.assertEqual(diagnostics(raw),['TLC_UNIFIED_CORE_REFUSED stage=hub phase=0'])
+    def test_pack_exact_and_inert(self):
+        files=build();self.assertEqual(len(files),5)
+        self.assertEqual(set(files),{'pack.mcmeta','data/tlc_unified/function/install_hub.mcfunction','data/tlc_playlab/function/build_station.mcfunction','data/tlc_playlab/function/smoke.mcfunction','data/tlc_rail_lab/function/install.mcfunction'})
+        self.assertFalse(any('tags/function' in k or 'return_' in k or 'enter_' in k or 'reset' in k for k in files))
+        self.assertEqual(build(),files)
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'pack';install(p);self.assertEqual({x.relative_to(p).as_posix():x.read_bytes() for x in p.rglob('*') if x.is_file()},files)
+            with self.assertRaises(ValueError):install(p)
+    def test_source_pins(self):
+        import run_closed
+        raw=(HERE/'UnifiedCoreHost.java').read_bytes();self.assertEqual(hashlib.sha256(raw).hexdigest(),run_closed.JAVA_PIN)
+        active=run_closed.activate(raw);self.assertEqual(raw.count(b'ACTIVATION=false'),1);self.assertIn(b'ACTIVATION=true',active)
+        with self.assertRaises(RuntimeError):run_closed.activate(raw+b'\n')
+    def test_no_access_or_respawn(self):
+        source=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertNotIn('teleport',source);self.assertNotIn('FakePlayer',source)
+        self.assertEqual(source.count('function tlc_rail_lab:install'),1)
+        self.assertIn('cold',source);self.assertIn('elapsed!=40&&elapsed!=80',source)
+        self.assertIn('createActive(true)',source);self.assertIn('resetLane(c)',source);self.assertIn('foreign.getBoundingBox().intersects(LANE)',source)
+if __name__=='__main__':unittest.main()

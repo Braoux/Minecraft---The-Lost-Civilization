@@ -3,6 +3,11 @@ on:
   push:
     paths:
       - 'lab/playable/unified/**'
+      - 'lab/playable/datapack/**'
+      - 'lab/playable/candidates/rail290/datapack/**'
+      - 'tests/camp-home519-520/**'
+      - 'tests/rail-station-native/run.py'
+      - 'tests/weather-lab/weather_archive.py'
       - 'lab/playable/selector/profiles.json'
       - 'lab/playable/stations.json'
       - 'lab/playable/**/*mrpack.base64'
@@ -13,6 +18,11 @@ on:
   pull_request:
     paths:
       - 'lab/playable/unified/**'
+      - 'lab/playable/datapack/**'
+      - 'lab/playable/candidates/rail290/datapack/**'
+      - 'tests/camp-home519-520/**'
+      - 'tests/rail-station-native/run.py'
+      - 'tests/weather-lab/weather_archive.py'
       - 'lab/playable/selector/profiles.json'
       - 'lab/playable/stations.json'
       - 'lab/playable/**/*mrpack.base64'
@@ -31,5 +41,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B lab/playable/unified/test_unified.py
+      - run: python3 -B lab/playable/unified/native/test_closed.py
       - run: python3 -B lab/playable/unified/audit.py > /tmp/tlc-unified-inventory.json
       - run: python3 -B lab/playable/unified/hub.py --out /tmp/tlc-unified-hub.zip
