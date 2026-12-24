@@ -1,80 +1,77 @@
 # TLC #546 — Qualification du transport Docker Linux (fixture synthétique, proposition)
 
-**Révision diagnostic bridge étagée source seulement**, relue contre main
-`e1208d90fc97d8711c953958c5f8ab5bbd59b5a3` et le relais exact inchangé
+**Révision ciblée journalisation JSON, source seulement**, relue contre main
+`5de824a17f3fe9c687053dd25363460525cbee3c` et le relais exact inchangé
 SHA-256 `97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564`.
 
-### Résultats réels et délimitation du blocage
+### Blocage isolé par épreuve réelle
 
-[Run 51584076928 / job 159433003917](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51584076928/job/159433003917)
-a vérifié le wrapper, les pins et les six tests offline, puis refusé
-`image_python_echo` avant écho/transport. Le probe Python en réseau none
-et la création du bridge/conteneur avaient passé leurs portes.
-[Run 51585506100 / job 159437766792](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51585506100/job/159437766792)
-a refusé le probe diagnostic avec montage, après validation de l'image;
-le probe sans montage de la première tentative avait réussi.
-La version suivante élimine les montages hôte, transmet les deux sources
-publiques exactes via bootstrap SHA en mémoire, et conserve les tmpfs
-bornés et tous les verrous.
+Les [runs antérieurs 51584076928](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51584076928),
+[51585506100](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51585506100)
+et [51587057663](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51587057663)
+ont progressivement établi l'image exacte, la sonde Python en réseau none,
+puis un refus au démarrage avant processus malgré création bridge/conteneur.
+La transmission des sources publiques en mémoire élimine les montages hôte.
 
-[Run 51587057663 / job 159442964327](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51587057663/job/159442964327)
-a validé l'image exacte, le probe Python en mémoire/network-none
-`python_inline_loopback_verified`, puis créé le bridge à 12:41:01.172Z
-et le conteneur à 12:41:01.186Z. Démarrage refusé à 12:41:01.212Z,
-**26 ms après création**, `echo_start_cli1_procnostart_exec_or_runtime_hint`.
-Le processus n'a jamais démarré, donc ce n'est pas une preuve d'erreur
-dans le code de l'écho, d'accès joueur ou de passage réseau. Le classement
-générique OCI/runtime précédent ne permet pas de trancher bridge,
-publication, driver de logs ou autre configuration runtime. **Cause
-racine exacte inconnue; ne pas relancer identiquement.**
+[Run 51588579554 / job 159448004128](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51588579554/job/159448004128)
+a établi l'image exacte, le driver daemon par défaut **json-file**, le probe
+loopback en mémoire, puis **bridge_default PASS** à 12:50:27.335Z :
+bridge dédié sans publication, démarrage de l'écho, namespace et listener
+exacts, véritable écho loopback et nettoyage. La phase suivante, même
+configuration hors driver `local` et ses options, a refusé au démarrage
+à 12:50:27.476Z, `echo_start_cli1_procnostart_logging_hint`.
+Le processus n'a pas démarré. Le bridge lui-même est donc établi, et le
+delta de journalisation `local`/options est isolé dans ce runner.
+La publication 127.0.0.1 n'a pas encore été tentée dans ce run.
+Cela n'établit pas que le driver local serait incompatible universellement,
+ni laquelle de ses options est en cause.
 
-### Épreuve étagée, une seule nouvelle exécution future
+### Révision minimale : json-file explicite et borné
 
-Un probe network-none sans publication et l'image/bootstraps vérifiés
-restent le préalable déjà démontré. Chaque phase suivante crée son
-propre bridge/conteneur, mêmes image, sources et arguments de sécurité,
-uid, limites CPU/mémoire/PID, tmpfs exclusivement, read-only, cap-drop,
-no-new-privileges, aucun healthcheck, aucun montage hôte. Les tests purs
-comparent les vecteurs argv : seuls les paramètres de logs ou publication
-prévus diffèrent. On s'arrête au **premier échec** avec phase/étape fixe,
-nettoyage contrôlé avant le résultat positif.
+La [documentation officielle Docker JSON File logging driver](https://docs.docker.com/engine/logging/drivers/json-file/)
+autorise le choix par conteneur et les options positives de rotation
+`max-size` (suffixe m) et `max-file` (avec max-size; valeur 1 admise).
+On utilise donc uniquement :
 
-1. `bridge_default` : bridge dédié exact, aucun port publié, driver de
-   logs par défaut du daemon (json-file ou local seulement; le nom fixe
-   est imprimé). Le vrai namespace et le listener loopback 25565 sont
-   contrôlés avec les fonctions exactes du relais chargées sans l'activer;
-   un vrai écho synthétique par 127.0.0.1 à l'intérieur du conteneur est
-   vérifié. Aucun relais sur eth0. Refus de chemins hôte vers 25565/25566
-   et absence de publication, un seul pair, contrôle à nouveau après test.
-2. `bridge_local` : même preuve, aucun port publié, mais driver local et
-   options bornées exactes actuellement utilisées pour le chemin joueur.
-   Si le driver default est déjà local, cette étape isole ses options
-   explicites, pas un changement de famille. Si le premier passe et le
-   second échoue, l'écart de logging/configuration est isolé.
-3. `published_explicit` : uniquement après succès propre des phases
-   précédentes, mêmes options local et publication exclusive
+```
+--log-driver json-file --log-opt max-size=1m --log-opt max-file=1
+```
+
+Aucun changement de la configuration du daemon, aucun fallback vers un
+driver par défaut non borné, aucun driver local, aucune lecture des fichiers
+internes Docker. Les options effectives exactes sont revalidées dans
+`HostConfig.LogConfig`; un driver ou option différent, supplémentaire,
+non borné, de tags ou d'environnement est refusé. Les sorties de diagnostic
+restent bornées à 64 Kio par flux, les logs ne sont lus qu'au travers du CLI
+et aucun texte/paquet brut n'est transmis.
+
+La sonde réseau none et les trois phases suivantes utilisent la même
+configuration JSON bornée. Aucun nouveau test de diagnostic du driver local :
+
+1. `bridge_bounded_json` : bridge dédié sans publication, même preuve
+   namespace/listener/loopback synthétique que le V4 positif, mais avec
+   le driver et les limites exacts inspectés. Aucun relais sur eth0.
+2. `published_explicit` : seulement après succès et nettoyage de la phase
+   précédente, ajouter **uniquement** la publication exclusive
    127.0.0.1:25565:25566/tcp. Preuve transport originale (source gateway,
    roundtrip local, chemins refusés, 8 connexions, neuvième refusée,
    arrêt explicite).
-4. `published_expiry` : même preuve puis expiration réelle du bail.
-   Rapport global positif seulement après les quatre phases nettoyées.
+3. `published_expiry` : même preuve puis expiration réelle du bail.
+   Rapport global positif seulement après les trois phases nettoyées.
 
-Si le bridge non publié du premier stade refuse avant démarrage, le
-runtime hébergé n'a pas établi ce bridge avec les options exactes et
-aucune publication n'est alors tentée. Si les deux bridges non publiés
-passent mais la publication échoue avant démarrage, le delta exact est la
-publication loopback. Aucune conclusion de compatibilité Windows/joueur
-dans ces cas. Ne pas assouplir les protections, utiliser un port
-public/wildcard ni chercher un autre daemon par contournement.
+Les sources, l'image OCI/config, les permissions, l'isolation, les caps,
+le réseau, les propriétés de port, le contrôle du pair gateway, les
+limites et le nettoyage sont inchangés. Le test purement hors ligne
+compare les argv des phases : la seule différence no-publish/publication
+est la paire d'arguments de publication loopback. Aucun fallback si un
+stade échoue; conserver l'étape et la preuve partielle. Aucune conclusion
+Windows/Prism/authentification ou gameplay à partir de ce test.
 
-Les diagnostics sont des indices bornés sur les erreurs OCI create,
-shim/runc init, endpoint/veth, iptables/nftables, cgroup/sysctl, montage,
-permission, log driver, port, exec ou syntaxe; un indice ne constitue
-pas à lui seul une cause confirmée. Code CLI séparé de l'état réel du
-processus (StartedAt/ExitCode/OOM). Les étapes de topology sont nommées
-sans valeur brute (réseau/pairs/conteneur/sécurité/logging/tmpfs/
-publication/endpoint/IPv4). Les flux stdout/stderr restent limités à
-64 Kio chacun et leur contenu n'est jamais publié.
+**Recommandation conditionnelle pour le futur lanceur** : seulement après
+un résultat terminal positif de cette révision, reprendre les trois
+options JSON bornées au niveau du conteneur possédé (pas au niveau du
+daemon). Le lanceur Windows et son chemin effectif restent à qualifier
+séparément. Aucun lanceur joueur n'est modifié ou activé ici.
 
 ### Armement distinct
 
@@ -82,12 +79,12 @@ Le workflow `.github/workflows/unified-transport-docker-offline.yml`
 exécute uniquement les tests purs. **Aucun workflow runtime ni dispatch manuel
 permanent n'est livré.** Les exemples/branches antérieurs sont historiques,
 ne jamais les réarmer ni relancer leurs jobs. Le nouveau wrapper
-`tests/unified-transport-docker/unified-transport-docker-bridge-staged-once.yml.example`
+`tests/unified-transport-docker/unified-transport-docker-json-once.yml.example`
 reste inerte. Après intégration et revue du lot, une opération distincte
 réserve la branche fixe et jamais utilisée
-`ci/unified-transport-docker-bridge-staged-once-20261224` sur le parent exact relu.
+`ci/unified-transport-docker-json-once-20261224` sur le parent exact relu.
 Le commit d'armement doit être le seul child immédiat du parent et ajouter
-**uniquement** `.github/workflows/unified-transport-docker-bridge-staged-once.yml`
+**uniquement** `.github/workflows/unified-transport-docker-json-once.yml`
 comme fichier régulier 100644. Avant la création de ce child, substituer
 **les deux** parents all-zero par le SHA du parent relu, une échéance UTC
 future de moins de 2 h et `UNSEALED` par `SEALED`; aucune autre mutation
@@ -139,10 +136,10 @@ non une dépendance des utilisateurs ou une nouvelle infrastructure.
   Utilisateur 10000:10000, read-only, cap-drop ALL, no-new-privileges,
   mémoire 256 Mio, 64 PID, 0,5 CPU; logs bornés; aucune variable utilisateur,
   aucun téléchargement de Minecraft, aucun réseau hôte et aucun secret.
-- Quatre passages séquentiels étagés, chacun nouveau bridge local IPv4, ICC=false,
+- Trois passages séquentiels étagés, chacun nouveau bridge local IPv4, ICC=false,
   gateway_mode_ipv4=nat, masquerade=true, bind host default 127.0.0.1,
   label unique, exactement un conteneur/endpoint contrôlé, aucun IPv6 ni
-  interface hôte de confiance. Les deux premiers n'ont aucune publication;
+  interface hôte de confiance. Le premier n'a aucune publication;
   dans les deux suivants, port publié exclusivement
   `127.0.0.1:25565:25566/tcp`. Le 25565 du listener synthetic interne n'est jamais publié;
   aucun port d'image préexposé.
@@ -181,9 +178,10 @@ Python local avec source publique synthétique/argv et refus de digest
 modifié, compilation des sources et invocation du relais exact avec une
 fausse adresse (refus avant bind), répertoire config privé et capture de
 flux bornée/délai en vrai subprocess. Le test supplémentaire compare les
-argv exacts des trois modes (seuls deltas autorisés), refuse les mappings
-indus et vérifie le probe bridge localement sur un namespace faux (refus
-avant socket). Aucun Docker local. Le vrai script refuse hors contexte
+argv exacts des modes bornés (seule différence de publication), refuse le
+driver local, les options absentes/excessives ou susceptibles de transmettre
+des variables, refuse les mappings indus et vérifie le probe bridge
+localement sur un namespace faux (refus avant socket). Aucun Docker local. Le vrai script refuse hors contexte
 avant Docker. La réalisation proposée exige Docker local sur un runner
 GitHub hébergé et ne peut pas être exécutée dans notre environnement courant.
 Le succès terminal éventuel

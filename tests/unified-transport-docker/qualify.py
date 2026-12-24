@@ -27,8 +27,8 @@ IMAGE='docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff25
 IMAGE_CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
 IMAGE_DIGEST=IMAGE.split('@')[1]
 REPO='Braoux/Minecraft---The-Lost-Civilization'
-REF='refs/heads/ci/unified-transport-docker-bridge-staged-once-20261224'
-WRAPPER='.github/workflows/unified-transport-docker-bridge-staged-once.yml'
+REF='refs/heads/ci/unified-transport-docker-json-once-20261224'
+WRAPPER='.github/workflows/unified-transport-docker-json-once.yml'
 SEALED='SEALED'
 LABEL='org.tlc.transport.fixture'
 HOST=('127.0.0.1',25565)
@@ -212,27 +212,28 @@ def strict_private(value):
     need(str(addr)==value and any(addr in n for n in PRIVATE))
     return addr
 
-MODES={'bridge_default':(False,False),'bridge_local':(False,True),
-       'published_explicit':(True,True),'published_expiry':(True,True)}
+# Actual hosted V4: default json-file bridge passed, explicit local
+# driver combination failed before process. Use only explicit bounded
+# json-file, not a fallback or a daemon configuration change.
+MODES={'bridge_bounded_json':False,'published_explicit':True,'published_expiry':True}
+LOG_ARGS=['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1']
 
-def container_args(nid,name,nonce,echo_command,published,local_log):
-    need(type(published) is bool and type(local_log) is bool and (not published or local_log))
+def container_args(nid,name,nonce,echo_command,published):
+    need(type(published) is bool)
     args=['container','create','--platform','linux/amd64','--name',name,'--label',LABEL+'='+nonce,
           '--network',nid,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
           '--no-healthcheck','--user','10000:10000','--memory','256m','--pids-limit','64','--cpus','0.5',
           '--tmpfs','/data:rw,noexec,nosuid,nodev,size=16m','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m']
     if published:args+=['--publish','127.0.0.1:25565:25566/tcp']
-    if local_log:args+=['--log-driver','local','--log-opt','max-size=1m','--log-opt','max-file=1']
-    return args+['--entrypoint','python3',IMAGE,*echo_command]
+    return args+LOG_ARGS+['--entrypoint','python3',IMAGE,*echo_command]
 
-def log_config(cfg,driver,local_log):
-    need(driver in ('json-file','local') and cfg['LogConfig']['Type']==driver)
-    if local_log:need(driver=='local' and cfg['LogConfig']['Config']=={'max-size':'1m','max-file':'1'})
+def log_config(cfg):
+    need(cfg['LogConfig']['Type']=='json-file' and cfg['LogConfig']['Config']=={'max-size':'1m','max-file':'1'})
 
 def scope_need(condition,reason):
     if not condition:raise FixtureRefusal(reason)
 
-def topology(network,container,nid,cid,nonce,image_id,echo_command,published=True,driver='local',local_log=True):
+def topology(network,container,nid,cid,nonce,image_id,echo_command,published=True):
     # Pure check of exact own Docker inspect structures; no auth claims.
     name='tlc-tx-'+nonce
     try:
@@ -255,7 +256,7 @@ def topology(network,container,nid,cid,nonce,image_id,echo_command,published=Tru
              and cfg['SecurityOpt'] in (['no-new-privileges'],['no-new-privileges=true'])
              and not cfg.get('Devices') and not cfg.get('PidMode')
              and cfg['Memory']==256<<20 and cfg['PidsLimit']==64 and cfg['NanoCpus']==500000000,'topology_security')
-        try:log_config(cfg,driver,local_log)
+        try:log_config(cfg)
         except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_logging')
         try:tmpfs_only(cfg,container['Mounts'])
         except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_tmpfs')
@@ -404,10 +405,9 @@ def host_port_scope():
     need(all(x==('/proc/net/tcp','0100007F:63DD') for x in host_listeners()))
 
 class Fixture:
-    def __init__(self,docker,image_id,relay,echo,phase,default_driver):
-        need(phase in MODES and default_driver in ('json-file','local'))
-        self.phase=phase;self.published,self.local_log=MODES[phase]
-        self.driver='local' if self.local_log else default_driver
+    def __init__(self,docker,image_id,relay,echo,phase):
+        need(phase in MODES)
+        self.phase=phase;self.published=MODES[phase]
         self.d=docker;self.image_id=image_id;self.relay=relay
         self.echo_command=inline_args(echo,ECHO_SHA,'echo.py')
         self.nonce=uuid.uuid4().hex;self.name='tlc-tx-'+self.nonce;self.nid=None;self.cid=None;self.proc=None
@@ -422,7 +422,7 @@ class Fixture:
         net=self.d.inspect('network',self.nid);need(owned(net,self.nid,self.name,self.nonce,'network') and not net.get('Containers'))
         print('TLC_CLOSED_TRANSPORT_PROGRESS network_created',flush=True)
         self.stage='container'
-        args=container_args(self.nid,self.name,self.nonce,self.echo_command,self.published,self.local_log)
+        args=container_args(self.nid,self.name,self.nonce,self.echo_command,self.published)
         self.cid=self.d.call(args).decode('ascii').strip();need(HEX64.fullmatch(self.cid))
         print('TLC_CLOSED_TRANSPORT_PROGRESS container_created',flush=True)
         self.stage='echo_start'
@@ -459,7 +459,7 @@ class Fixture:
             self.stage='host_listener_scope';raise
         try:
             return topology(self.d.inspect('network',self.nid),self.d.inspect('container',self.cid),
-                            self.nid,self.cid,self.nonce,self.image_id,self.echo_command,self.published,self.driver,self.local_log)
+                            self.nid,self.cid,self.nonce,self.image_id,self.echo_command,self.published)
         except FixtureRefusal as refused:self.stage=refused.reason;raise
     def renew(self):
         need(self.check()==(self.ip,self.gateway))
@@ -634,7 +634,7 @@ def python_probe(d,image_id,relay,echo):
               '--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--no-healthcheck',
               '--user','10000:10000','--memory','128m','--pids-limit','32','--cpus','0.5',
               '--tmpfs','/data:rw,noexec,nosuid,nodev,size=16m','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m',
-              '--entrypoint','python3',IMAGE,*command]
+              *LOG_ARGS,'--entrypoint','python3',IMAGE,*command]
         cid=d.call(args).decode('ascii').strip();need(HEX64.fullmatch(cid))
         c=d.inspect('container',cid);need(owned(c,cid,name,nonce,'container') and c['Image']==image_id
              and c['HostConfig']['NetworkMode']=='none' and not c['HostConfig']['PortBindings']
@@ -642,6 +642,8 @@ def python_probe(d,image_id,relay,echo):
              and c['Config']['Entrypoint']==['python3'] and c['Config']['User']=='10000:10000'
              and c['Config']['Cmd']==command and c['Config'].get('Healthcheck',{}).get('Test')==['NONE'])
         tmpfs_only(c['HostConfig'],c['Mounts'])
+        try:log_config(c['HostConfig'])
+        except (ValueError,KeyError,TypeError):raise FixtureRefusal('python_probe_logging')
         result=d.capture(['container','start','-a',cid],timeout=20)
         state=d.inspect('container',cid)['State']
         if result.returncode or state['ExitCode']!=0:
@@ -685,11 +687,11 @@ def main():
             try:python_probe(d,iid,relay,echo)
             except FixtureRefusal as refused:stage=refused.reason;raise
             print('TLC_CLOSED_TRANSPORT_PROGRESS python_inline_loopback_verified',flush=True)
-            for phase in ('bridge_default','bridge_local','published_explicit','published_expiry'):
+            for phase in ('bridge_bounded_json','published_explicit','published_expiry'):
                 stage='one_shot_deadline'
                 gate(os.environ,event_payload(os.environ))
                 print('TLC_CLOSED_TRANSPORT_PHASE_BEGIN '+phase,flush=True)
-                fixture=Fixture(d,iid,relay,echo,phase,default_driver)
+                fixture=Fixture(d,iid,relay,echo,phase)
                 try:
                     if fixture.published:fixture.prove(phase=='published_expiry')
                     else:fixture.prove_bridge()
