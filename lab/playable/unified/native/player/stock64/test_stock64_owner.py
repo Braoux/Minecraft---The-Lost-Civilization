@@ -45,6 +45,36 @@ class Contract(unittest.TestCase):
         self.assertIn(b'tlc_ground_control.mixins.json',s['neoforge.mods.toml'])
         self.assertNotIn(b'tlc_ground_control.mixins.json',old.sources()['neoforge.mods.toml'])
         self.assertTrue(json.loads(s['tlc_ground_control.mixins.json'])['required'])
+    def test_ground64_real_ignition_and_native_ratio_before_release(self):
+        src=new.sources();policy=src['Ground64InteractionPolicy.java']
+        engine=policy.split(b'private PortableEngineBlockEntity engine(',1)[1].split(b'private boolean emptyEngine(',1)[0]
+        self.assertIn(b'actual.hasProperty(BlockStateProperties.LIT)',engine)
+        self.assertIn(b'actual.getValue(BlockStateProperties.LIT)',engine)
+        self.assertIn(b'facing=east,lit="+lit+',engine)
+        self.assertIn(b'lit!=(e.getCurrentBurnTime()>0)',engine)
+        self.assertIn(b'e.isCurrentFuelInfinite()||e.isSuperHeated()',engine)
+        native=policy.split(b'private boolean native64StressReady(',1)[1].split(b'private boolean oneCoalEngine(',1)[0]
+        for exact in (b'e.hasNetwork()',b'getDeclaredField("capacity")',b'getDeclaredField("stress")',
+                      b'capacity.getFloat(e)',b'stress.getFloat(e)',b'cap==2048f&&load==2048f',
+                      b'IRotate.StressImpact.isEnabled()',b'!native64StressReady(e)',b'Math.abs(speed)!=32f',
+                      b'e.getSpeed()!=speed',b'i.getSpeed()!=speed',b'a.getSpeed()!=-2f*speed',
+                      b'e.isOverStressed()||i.isOverStressed()||a.isOverStressed()',
+                      b'create:large_cogwheel[axis=x]',b'create:cogwheel[axis=x]',
+                      b'offroad:wheel_mount[facing=',b'k.isOverStressed()',b'k.getSpeed()!=(z==2?a.getSpeed():0f)'):
+            self.assertIn(exact,native)
+        for forbidden in (b'getOrCreateNetwork(',b'calculateStress(',b'updateFromNetwork(',b'.setSpeed(',b'.setBlock(',
+                          b'.setDeltaMovement(',b'.setFloat(',b'.setAccessible(',b'.invoke('):
+            self.assertNotIn(forbidden,policy)
+        coal=policy.split(b'private boolean oneCoalEngine(',1)[1].split(b'BlockAction groundClick(',1)[0]
+        self.assertIn(b'(fuel.isEmpty()||stockCoal(fuel,1))&&e.getCurrentBurnTime()>0&&native64Ready(rig,e)',coal)
+        self.assertNotIn(b'e.getCurrentBurnTime()>0||stockCoal(fuel,1)',coal)
+        # Native lever application remains available without fuel/steady drive.
+        self.assertIn(b'(!powered||brakes(rig)&&seatedDriver(p,rig)&&oneCoalEngine(rig))',policy)
+        for guard in (b'owner.live(level)',b'owner.admitted(p)',b'owner.stockId(kind)',b'owner.operator(kind)',
+                      b'owner.nativePacketHooksReady(kind)',b'owner.motionEnvelopeReady(kind)',b'list.getOps().getUserList().length!=0'):
+            self.assertIn(guard,policy)
+        for lock in (b'GROUND_CONTROLS_ACTIVE=false;',b'NATIVE_HOOK_PROVEN=false;',b'MENU_PROVEN=false;',b'MOTION_AND_EXIT_PROVEN=false;'):
+            self.assertIn(lock,src['GroundControlAdapter.java'])
     def test_active_build_and_owner_refuse_before_world(self):
         with self.assertRaises(new.s.Refused):new.sources(True)
         sys.path.insert(0,str(ROOT.parents[2]/'player'/'stock64'))

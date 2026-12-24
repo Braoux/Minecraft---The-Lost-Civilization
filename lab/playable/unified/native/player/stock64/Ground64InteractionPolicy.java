@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.contraptions.actors.seat.SeatEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -125,8 +127,11 @@ final class Ground64InteractionPolicy {
     }
     private PortableEngineBlockEntity engine(ServerSubLevel rig){
         BlockPos at=mapped(rig,ENGINE);
-        if(!state(at,"simulated:white_portable_engine[facing=east]")||!(level.getBlockEntity(at) instanceof PortableEngineBlockEntity e)
-            ||e.isCurrentFuelInfinite()||e.isSuperHeated())return null;
+        var actual=level.getBlockState(at);
+        if(!actual.hasProperty(BlockStateProperties.LIT))return null;
+        boolean lit=actual.getValue(BlockStateProperties.LIT);
+        if(!state(at,"simulated:white_portable_engine[facing=east,lit="+lit+"]")||!(level.getBlockEntity(at) instanceof PortableEngineBlockEntity e)
+            ||e.isCurrentFuelInfinite()||e.isSuperHeated()||lit!=(e.getCurrentBurnTime()>0))return null;
         return e;
     }
     private boolean emptyEngine(ServerSubLevel rig){
@@ -135,12 +140,41 @@ final class Ground64InteractionPolicy {
         if(inv==null||inv.getSlots()!=1)return false;
         return inv.getStackInSlot(0).isEmpty();
     }
+    private boolean native64StressReady(PortableEngineBlockEntity e){
+        // Exact pinned Create 6.0.10 native fields also read by the F proof.
+        // No network creation, recalculation, mutation or stress bypass.
+        try{
+            if(!e.hasNetwork())return false;
+            var capacity=KineticBlockEntity.class.getDeclaredField("capacity");
+            var stress=KineticBlockEntity.class.getDeclaredField("stress");
+            if(capacity.getType()!=float.class||stress.getType()!=float.class
+                ||!capacity.trySetAccessible()||!stress.trySetAccessible())return false;
+            float cap=capacity.getFloat(e),load=stress.getFloat(e);
+            return Float.isFinite(cap)&&Float.isFinite(load)&&cap==2048f&&load==2048f;
+        }catch(ReflectiveOperationException|RuntimeException refused){return false;}
+    }
+    private boolean native64Ready(ServerSubLevel rig,PortableEngineBlockEntity e){
+        BlockPos input=mapped(rig,new BlockPos(1,1,1)),axle=mapped(rig,new BlockPos(1,0,2));
+        if(!state(input,"create:large_cogwheel[axis=x]")||!state(axle,"create:cogwheel[axis=x]")
+            ||!(level.getBlockEntity(input) instanceof KineticBlockEntity i)
+            ||!(level.getBlockEntity(axle) instanceof KineticBlockEntity a))return false;
+        float speed=e.getGeneratedSpeed();
+        if(!IRotate.StressImpact.isEnabled()||!native64StressReady(e)||Math.abs(speed)!=32f||e.getSpeed()!=speed||i.getSpeed()!=speed||a.getSpeed()!=-2f*speed
+            ||e.isOverStressed()||i.isOverStressed()||a.isOverStressed())return false;
+        for(int x:new int[]{0,2})for(int z:new int[]{-2,2}){
+            BlockPos pos=mapped(rig,new BlockPos(x,0,z));
+            if(!state(pos,"offroad:wheel_mount[facing="+(x==0?"west":"east")+"]")
+                ||!(level.getBlockEntity(pos) instanceof KineticBlockEntity k)||k.isOverStressed()
+                ||k.getSpeed()!=(z==2?a.getSpeed():0f))return false;
+        }
+        return true;
+    }
     private boolean oneCoalEngine(ServerSubLevel rig){
         var e=engine(rig);if(e==null)return false;
         var inv=level.getCapability(Capabilities.ItemHandler.BLOCK,mapped(rig,ENGINE),null);
         if(inv==null||inv.getSlots()!=1)return false;
         ItemStack fuel=inv.getStackInSlot(0);
-        return (fuel.isEmpty()||stockCoal(fuel,1))&&(e.getCurrentBurnTime()>0||stockCoal(fuel,1));
+        return (fuel.isEmpty()||stockCoal(fuel,1))&&e.getCurrentBurnTime()>0&&native64Ready(rig,e);
     }
     BlockAction groundClick(ServerPlayer p,InteractionHand hand,BlockHitResult hit){
         try{

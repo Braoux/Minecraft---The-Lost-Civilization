@@ -33,7 +33,7 @@ SOURCE_PINS={
  'tests/ground-speed-64-native/src/main/java/GroundPlan.java':'8145a46416e81d293873122e53d8f2baf439619e35a76ecc57bd78bf0f5e9059',
  'tests/ground-player-mode/src/main/java/GroundWitness.java':'45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01',
  'tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitablePlan.java':'9d7a306a8c22b1a6f9bef469f88e56cab7c56a0a1ccc296b35f923312b22adca',
- 'lab/playable/unified/native/player/stock64/Ground64InteractionPolicy.java':'f87061f123347e387462e387c9b8daeae1b8f6f98ae2993884f74d6ca5ab7fb3',
+ 'lab/playable/unified/native/player/stock64/Ground64InteractionPolicy.java':'9655aca4cd2588f80b853beed4cc00e665c92b7e6829198632c2e0ab43928931',
  'lab/playable/unified/native/player/stock64/GroundControlAdapter.java':'b8756304411d570bfa77cc1dfd848d6d8b9551546d4d1e7f53ea1b290a5e363d',
  'lab/playable/unified/native/player/stock64/GroundSteeringWitness.java':'bef115f0b891b99f9527fcb8480fb558499e12edad3d89ba3e5ae0d0b99fa554',
  'lab/playable/unified/native/player/stock64/SteeringWheelGuardMixin.java':'ca14f581218225b2d1d6d69e4a57678ec3c6371fc783859f6535d738efc81c54',
