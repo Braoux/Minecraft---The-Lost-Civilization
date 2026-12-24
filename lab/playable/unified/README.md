@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 20h55 — construction et monde préparé du propriétaire #546 :** [stage privé fermé](native/player/stock7/README.md), JAR cible 52 classes, restauration du même monde et propriétés sécurisées, deuxième écriture refusée. Aucun serveur lancé ni livraison joueur ; raccord entrypoint/transport et test réel restent à faire. Alpha inchangée.
+
 **24/12 20h51 — nouveau readback natif réussi #546/#289/#407 :** [preuve réelle](native/player/stock7/README.md) après deux refus ciblés, correction API typée à gardes identiques ; sol64/train/dirigeable au repos vérifiés dans la même carte restaurée. Aucun joueur ni accès activé ; protocole propriétaire source-only renforcé. Alpha inchangée.
 
 **24/12 20h42 — propriétaire schéma7, source verrouillée #546/#289/#407 :** [roster/readback et compilation](native/player/stock7/README.md), 12 UUID/4 slots, seal provenance distinct, 52 classes exactes. Sept tests hors jeu, aucun joueur ni route activée ; preuve native du readback et raccord lanceur à suivre. Alpha inchangée.
