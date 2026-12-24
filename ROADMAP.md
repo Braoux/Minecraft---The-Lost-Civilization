@@ -20,7 +20,7 @@ Le lancement d'une première session n'attend pas l'intégralité des arcs, véh
 | Rang | Ticket | Prochain résultat observable |
 |---|---|---|
 | P0-00 | #120 | premier voyage collectif sur plateforme/cabine marchable en mouvement, quatre fonctions interchangeables et préparation utile |
-| P0-01 | #407 | prototype premier grand aéronef/dirigeable habitable : décollage, déplacement relatif/interaction et atterrissage, conserver biplan stock |
+| P0-01 | #407 | [698 cellules, commandes de cabine et virages natifs](tests/airship-pilot407-native/README.md) : deux directions, ligne droite et trois arrêts réels ; amarrage froid sur variante 692 distincte. Reste commande progressive, approche horizontale, atterrissage, vitesse 6, marche/authentification ; conserver biplan stock. |
 | P0-02 | #289 | diagnostic/correction du braquage réel, puis vitesse/accélération mesurées |
 | P0-03 | #290 | train Create : marche à pied et interactions pendant mouvement sans casser feeling |
 | P1-01 | #339 / #558 | vaisseau habitable, vie à bord/oxygène/énergie/conservation interdimensionnelle après fondation collective |

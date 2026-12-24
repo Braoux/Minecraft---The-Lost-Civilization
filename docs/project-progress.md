@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 24 décembre 19h19 Paris — commandes de cabine et virages natifs #407
+
+- [Banc réel 698 cellules](../tests/airship-pilot407-native/README.md) : exact Core/Java21 isolé, deux leviers cabine et deux paires de liens Create, hover100, translation16,8842 blocs /160 ticks, 2,1105 blocs/s, align.0,9999, arrêt40 ticks stables, deux virages distincts (−10,4095° puis −30,0920° après arrêt ; +10,2405° puis +29,8787°). Arrêt propre, zéro acteur, Forced vide, source intacte. Premier échec mode deferred et réglage des liens, corrigés par initialisation native fresh avant tick ; deux refus raw rotor dt20 malgré RPM/force0, puis borne propagation sur virage. Correctif stock audité : cinétique et force mesurées à zéro/tolérance dès20, rotor décroit à 0,85, individuel, inactif dès80 et 40 stables, seuils physiques inchangés. Cinq tests parseur synthétiques, revue indépendante GO. Aucun joueur, flux créatif de test, ni 6 blocs/s, touchdown, confort de pilotage ou marche à bord. Alpha inchangée ; #407 ouvert.
+
 ## 24 décembre 18h58 Paris — relock natif et départ après sauvegarde #407
 
 - [Banc froid](../tests/airship-dock407-cold-native/README.md) réel, deux JVM NeoForge/Core exact sur monde jetable : seed sauvegardé encore verrouillé avec portance sûre, copie de la sauvegarde fermée vérifiée en octets, même corps UUID/slot et serrure native relock sur clone, position drift0,000004 et base orientation delta0 à l'arrondi, maintien40 puis libération et hover. Deux arrêts propres, Forced vide, original et runtime source inchangés, 0 acteur. Revue indépendante P1 pose et défense listener corrigées ; P2 phase diagnostic 10/11 corrigé hors jeu après réussite, sans modifier exécution. Aucun handle forcé/sérialisé, aucun acteur/monde réel, pas de réattribution d'équipage.
