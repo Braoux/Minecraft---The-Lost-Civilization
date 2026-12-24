@@ -15,6 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.ModList;
@@ -156,8 +158,24 @@ final class CrewAirshipStockStation {
             BlockPos p=new BlockPos(x,y,z),rel=p.subtract(ANCHOR);BlockState expected=y==MIN.getY()?Blocks.STONE.defaultBlockState():quay.get(rel);
             if(expected==null)must(level.getBlockState(p).isAir()&&level.getBlockEntity(p)==null);else must(level.getBlockState(p).equals(expected));
         }
+        // Exact Sable plot ownership, including padded +8 border. A null holder
+        // in an owned plot is unallocated, not an invitation to load a chunk.
+        var ownerPlot=call(body,"getPlot");must(call(ownerPlot,"getSubLevel")==body&&plot.equals(call(ownerPlot,"getCenterBlock")));
+        Map<ChunkPos,LevelChunk> chunks=new HashMap<>();Set<ChunkPos> absent=new HashSet<>();
+        for(int x=-8;x<=8;x++)for(int z=-8;z<=8;z++){
+            ChunkPos global=new ChunkPos(plot.offset(x,0,z));if(chunks.containsKey(global)||absent.contains(global))continue;
+            must(Boolean.TRUE.equals(call(ownerPlot,"contains",ChunkPos.class,global)));
+            ChunkPos local=(ChunkPos)call(ownerPlot,"toLocal",ChunkPos.class,global);Object holder=call(ownerPlot,"getChunkHolder",ChunkPos.class,local);Object chunk=call(ownerPlot,"getChunk",ChunkPos.class,local);
+            if(holder==null){must(chunk==null);absent.add(global);continue;}
+            must(chunk instanceof LevelChunk&&((LevelChunk)chunk).getPos().equals(global)&&((LevelChunk)chunk).getLevel()==level);chunks.put(global,(LevelChunk)chunk);
+        }
+        must(chunks.containsKey(new ChunkPos(plot)));
+        must(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class,new AABB(plot.getX()-8,plot.getY()-1,plot.getZ()-8,plot.getX()+9,plot.getY()+15,plot.getZ()+9)).isEmpty());
         for(int x=-8;x<=8;x++)for(int z=-8;z<=8;z++)for(int y=-1;y<=14;y++){
-            BlockPos rel=new BlockPos(x,y,z),p=plot.offset(rel);if(!hull.containsKey(rel))must(level.getBlockState(p).isAir()&&level.getBlockEntity(p)==null);
+            BlockPos rel=new BlockPos(x,y,z),p=plot.offset(rel);ChunkPos key=new ChunkPos(p);LevelChunk chunk=chunks.get(key);
+            if(chunk==null){must(absent.contains(key)&&!hull.containsKey(rel));continue;}
+            if(!hull.containsKey(rel))must(chunk.getBlockState(p).isAir()&&chunk.getBlockEntity(p,LevelChunk.EntityCreationType.CHECK)==null);
+            else must(chunk.getBlockState(p).equals(hull.get(rel)));
         }
         for(BlockPos p:List.of(ENTRY,EXIT))must(level.getBlockState(p.below()).is(Blocks.STONE)&&level.getBlockState(p).isAir()&&level.getBlockState(p.above()).isAir());
         for(int x:new int[]{-7,7}){var motor=level.getBlockEntity(plot.offset(x,5,1));var prop=level.getBlockEntity(plot.offset(x,5,-1));must(motor!=null&&motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity")&&num(motor,"getGeneratedSpeed")==-RPM&&num(motor.getClass().getField("generatedSpeed").get(motor),"getValue")==RPM);must(prop!=null&&prop.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.propeller.small.wooden.WoodenPropellerBlockEntity")&&Boolean.FALSE.equals(call(prop,"isActive"))&&num(prop,"getSpeed")==0&&num(prop,"getThrust")==0&&num(prop,"getScaledThrust")==0&&num(prop,"getAirflow")==0&&prop.getClass().getField("rotationSpeed").getFloat(prop)==0);}

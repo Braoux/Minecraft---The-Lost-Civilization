@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 20h15 — sauvegarde commune avec grand dirigeable :** [preuve locale réelle et export privé schéma6](native/crew_airship/README.md), 216 chunks, 19 pads, 12 stocks, 4 corps Sable, 29 points vérifiés seed/cold puis troisième froid après 8 pages normalisées. Archive candidate 2 798 992 B SHA08cab6..., aucune route activée, zéro joueur. Import schéma6, lanceur unique et clients authentifiés restent à qualifier. Les anciennes archives gardent leurs propres preuves.
+
 **24/12 19h54 — dirigeable collectif #407 :** [adaptateur civilair inactif](native/crew_airship/README.md) préassemblé 698+11, plan déterministe à six nouveaux chunks, registre Sable 3→4 prévu, compilation exacte Core et cinq tests hors jeu. Aucun changement de sauvegarde ou de routes. La prochaine preuve commune devra conserver les 27 points antérieurs et ajouter deux points locaux, vérifier les quatre identités et l'export de la même sauvegarde.
 
 **14h15 — réorientation produit après session joueur.** [Véhicules collectifs habitables #120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120) devient P0. Grand aéronef/dirigeable habitable en premier (#407), braquage terrestre (#289) et locomotion à bord du train (#290) en parallèle. Le laboratoire unique #546/#282 redevient outil de validation, pas priorité absolue. Les acquis de carte/campagne sont préservés. [Décision et critères](../../../docs/product-priority-2026-12-24.md).
