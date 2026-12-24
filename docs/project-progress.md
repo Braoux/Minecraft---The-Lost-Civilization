@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 24 décembre 18h50 Paris — dirigeable habitable amarré sous portance #407
+
+- [Banc grandeur nature](../tests/airship-dock407-native/README.md) : V1 réel 692 cellules, montée native, refus hover_quay_clearance avant mise sous tension du connecteur ; commit V1 1360fe54f09ed84a45dd95106144b651c0f50090 préservé. V2 quai et mât +1 bloc, seuil clearance relatif inchangé, diagnostics bornés, pas de déplacement forcé ni variation du seuil stock. V7 historique et 687 cellules base intacts.
+- V2 réel Core/Java21 exact : préconstruction fixe, ascension et hover ≥100 ticks en absence de liaison, témoin quai seul négatif, véritable handle native valide non-virtuel, tenue 40 ticks sous-portance et impulsion native positive, ratio min filled/lift0,9256, dérive max0,000008, impulsion3,475694 ; portance restaurée puis libération, handle invalidé, hover indépendant. Arrêt propre, source et Forced vide, zéro acteur, namespace lo-only. Revue indépendante P1 corrigés (roof EXTENDED, charge dans la même fenêtre, 8 coins, ordre des marqueurs) avant essai.
+- Prochain incrément #407 : même amarrage stable conservé jusqu'à sauvegarde et relock natif après froid, puis arrivée horizontale et accès authentifié. Aucun claim de touchdown, vitesse6, pilotage, marche, rôles joueur ou alpha modifiée. #120/#407 restent ouverts.
+
 ## 24 décembre 18h36 Paris — primitive native d'amarrage #407
 
 - #689 a identifié les connecteurs Simulated stock ; le [banc natif minimal](../tests/docking407-native/README.md) est maintenant exécuté : un seul corps mobile de 13 cellules face à un quai statique, témoin unilatéral négatif, vrais deux extendeurs/paire réciproque, FixedConstraintHandle valide non virtuel lu sur corps mobile, maintien 40 ticks et max drift 0, invalidation après coupure de redstone et rétraction, même UUID, arrêt propre et Forced vide. Exact Core/Java21 dans namespace isolé, zéro joueur et source runtime intacte. Aucune injection de force/constraint ni appel direct à setDock/pairTo. Revue indépendante GO sous correctif chargeur Python pin bytes appliqué.

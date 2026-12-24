@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 18h50 Paris — amarrage vertical grandeur nature
+
+[Dirigeable habitable 692](../tests/airship-dock407-native/README.md) a réellement décollé, tenu 100 ticks, amarré puis supporté une vraie réduction de portance 40 ticks, retrouvé la portance, libéré le handle et tenu le hover. V2 quai +1 (V1 refus clearance, garder preuve V7), 0 joueur. Ne pas requalifier le même cas ; prochaine preuve froide du corps amarré ou arrivée horizontale, puis authentification. Alpha lundi inchangée.
+
 ## 24 décembre 18h36 Paris — amarrage #407
 
 [Primitive native exécutée](../tests/docking407-native/README.md) : corps de 13 blocs supporté sur plancher + quai statique, verrou réel et libération redstone, zéro joueur ; source et chunks propres. Ne pas refaire ce même essai. Prochain risque à lever : intégrer aux 687 blocs du dirigeable lent et prouver approche/capture et tenue sous portance, froid séparé. Aucun claim touchdown ou vol complet. Priorité P0-LIVRAISON reste première connexion PC.

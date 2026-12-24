@@ -30,7 +30,7 @@ CLEANUP_SHA="c35afdffdd93085071cb3bb8854f8d2df8a64f921d654dbed27ed5897d9d9b0e"
 SIMULATED_SHA="6a7d67e29029836ee366bd5d7d8a67e2581923975ad00e8fa478cad9dcb624c8"
 MAX_LOG=16*1024*1024
 MARKERS=(
-    b"TLC_AIRDOCK_QUAY_PREBUILT fixed=1 powered=0",
+    b"TLC_AIRDOCK_QUAY_PREBUILT fixed=1 powered=0 height_variant=2",
     b"TLC_AIRDOCK_CONFIG_STOCK angle=20 distance=0.5 strength=1000",
     b"TLC_AIRDOCK_HULL_ASSEMBLED cells=692 original=687 roof_delta=5 actors=0",
     b"TLC_AIRDOCK_SINGLE_POWER_PASS pair=0",

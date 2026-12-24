@@ -50,7 +50,7 @@ public final class CrewAirshipDockNative {
     private static final BlockPos ANCHOR=new BlockPos(0,80,40);
     private static final ChunkPos FORCED=new ChunkPos(ANCHOR);
     private static final BlockPos ROOF_DOCK=new BlockPos(0,13,0), ROOF_LEVER=new BlockPos(1,13,0);
-    private static final BlockPos QUAY=new BlockPos(0,99,40), QUAY_LEVER=new BlockPos(0,100,41);
+    private static final BlockPos QUAY=new BlockPos(0,100,40), QUAY_LEVER=new BlockPos(0,101,41);
     private static final ResourceLocation DOCK=ResourceLocation.parse("simulated:docking_connector");
     private static final ResourceLocation PAIRED=ResourceLocation.parse("simulated:paired_docking_connector");
     private static final int LAB_RPM=256;
@@ -177,12 +177,12 @@ public final class CrewAirshipDockNative {
         stage="setup_floor";for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)must(level.setBlockAndUpdate(new BlockPos(x,YMIN,z),Blocks.STONE.defaultBlockState()));
         // Fixed overhead mast placed before the hull exists or its pose is sampled.
         stage="fixed_quay";
-        for(int y=80;y<=100;y++)set(new BlockPos(13,y,40),Blocks.SPRUCE_PLANKS.defaultBlockState());
-        for(int x=0;x<13;x++)set(new BlockPos(x,100,40),Blocks.SPRUCE_PLANKS.defaultBlockState());
+        for(int y=80;y<=101;y++)set(new BlockPos(13,y,40),Blocks.SPRUCE_PLANKS.defaultBlockState());
+        for(int x=0;x<13;x++)set(new BlockPos(x,101,40),Blocks.SPRUCE_PLANKS.defaultBlockState());
         set(QUAY,expected("simulated:docking_connector[facing=down,powered=false]"));
         var lever=expected("minecraft:lever[face=wall,facing=south,powered=false]");
         must(lever.canSurvive(level,QUAY_LEVER));set(QUAY_LEVER,lever);
-        System.out.println("TLC_AIRDOCK_QUAY_PREBUILT fixed=1 powered=0");
+        System.out.println("TLC_AIRDOCK_QUAY_PREBUILT fixed=1 powered=0 height_variant=2");
     }
     private boolean matches(Cell c,BlockState actual){if(!actual.is(c.exact.getBlock()))return false;for(var p:c.exact.getProperties()){if(c.powerMutable&&p==BlockStateProperties.POWERED)continue;
         // Exact stock connector tick changes EXTENDED only; do not make other
@@ -315,8 +315,8 @@ public final class CrewAirshipDockNative {
         must(roof.getBlockState().getValue(BlockStateProperties.FACING)==net.minecraft.core.Direction.UP
             &&quay.getBlockState().getValue(BlockStateProperties.FACING)==net.minecraft.core.Direction.DOWN
             &&level.getBlockState(QUAY_LEVER).is(Blocks.LEVER));
-        for(int y=80;y<=100;y++)must(level.getBlockState(new BlockPos(13,y,40)).is(Blocks.SPRUCE_PLANKS));
-        for(int x=0;x<13;x++)must(level.getBlockState(new BlockPos(x,100,40)).is(Blocks.SPRUCE_PLANKS));
+        for(int y=80;y<=101;y++)must(level.getBlockState(new BlockPos(13,y,40)).is(Blocks.SPRUCE_PLANKS));
+        for(int x=0;x<13;x++)must(level.getBlockState(new BlockPos(x,101,40)).is(Blocks.SPRUCE_PLANKS));
     }
     private FixedConstraintHandle roofHandle()throws IllegalAccessException{return (FixedConstraintHandle)dockHandle.get(roof);}
     private static boolean valid(FixedConstraintHandle h){return h!=null&&h.isValid();}
@@ -352,15 +352,24 @@ public final class CrewAirshipDockNative {
     }
     /** Conservative transformed 8-corner enclosure of the complete original
      * source roster (x=-7..7, y=0..13, z=-7..7). No source-solid cell can touch
-     * the fixed tower at x=13, static connector at y=99 or beam at y=100.
+     * the fixed tower at x=13, static connector at y=100 or beam at y=101.
      * The separately verified native paired extension is the only allowed
      * contact; in suspended phases all source-solid bottom faces clear floor.
      */
     private void quayClearance(boolean suspended)throws Exception{
+        double maxX=-Double.MAX_VALUE,maxY=-Double.MAX_VALUE,minY=Double.MAX_VALUE;
         for(int x:new int[]{-7,8})for(int y:new int[]{0,14})for(int z:new int[]{-7,8}){
             Vec3 w=transform(new Vec3(plot.getX()+x,plot.getY()+y,plot.getZ()+z));
-            must(Double.isFinite(w.x)&&Double.isFinite(w.y)&&Double.isFinite(w.z)
-                &&w.x<12.97&&w.y<97.97&&(!suspended||w.y>YMIN+1.5));
+            must(Double.isFinite(w.x)&&Double.isFinite(w.y)&&Double.isFinite(w.z));
+            maxX=Math.max(maxX,w.x);maxY=Math.max(maxY,w.y);minY=Math.min(minY,w.y);
+        }
+        // Clearance relative to the actual relocated fixed paired-extension
+        // voxel at QUAY.below(). Same 0.03 block clearance as V1.
+        double freeBelow=QUAY.getY()-1-maxY;
+        if(!(maxX<12.97&&freeBelow>.03&&(!suspended||minY>YMIN+1.5))){
+            System.out.printf(Locale.ROOT,"TLC_AIRDOCK_CLEARANCE_DIAG free_below=%.4f free_tower=%.4f floor_clear=%.4f tip_delta_y=%.4f%n",
+                freeBelow,13-maxX,minY-(YMIN+1),transform(roof.getTipPosition()).y-quay.getTipPosition().y);
+            must(false);
         }
     }
     private double dockHold(Frame f)throws Exception{

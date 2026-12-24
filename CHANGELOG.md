@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 18h50 Paris — amarrage vertical grandeur nature
+
+- #407 : [variante 692 cellules](tests/airship-dock407-native/README.md) à base V7 stock. V1 refus de dégagement, source conservée ; V2 quai +1 bloc, seuil inchangé, vrai ascension/hover, capture native/pair, 40 ticks sous portance à 0,9256 du neutre, dérive max0,000008, impulsion provider3,475694, libération et hover après reprise flottabilité. Core exact, arrêt propre, zéro joueur, source intacte. Aucune substitution au touchdown, vitesse6, trajet horizontal ni gameplay.
+
 ## 24 décembre 18h36 Paris — primitive native d'amarrage
 
 - #407 : [banc local réel](tests/docking407-native/README.md) Core exact, 13 blocs, témoin quai seul négatif ; verrou fixe natif et réel, maintien 40 ticks, dérive zéro, désamarrage réel par coupure redstone, même corps. Nettoyage/arrêt propre, source intacte, aucun joueur ni vol. Ne pas traiter la coque supportée comme un aéronef amarré.

@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 18h50 — dirigeable habitable et amarrage réel #407 :** [banc 692 blocs](tests/airship-dock407-native/README.md) : vraie ascension verticale, hover, amarrage natif à quai prédéfini et tenue sous portance réduite, libération après reprise de portance et hover indépendant. Dérive 0,000008 bloc pendant maintien, zéro joueur. Reste route horizontale au quai, froideur/persistance, pilotage et marche réelle à bord. Aucun changement de l'alpha.
+
 **24/12 18h36 — amarrage natif #407 :** [banc réel de connecteurs](tests/docking407-native/README.md) : corps Sable mobile face à quai fixe, verrouillage natif réciproque non virtuel, maintien 40 ticks (dérive mesurée nulle), libération redstone et arrêt propre, zéro joueur. Petite coque supportée seulement ; approche/tenue en vol et marche à bord du dirigeable restent ouvertes. Aucun nouveau mod, alpha inchangée.
 
 **24/12 18h19 — équipage persistant #120 :** [#687](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/687) modèle de checkpoint et reprise sûre intégrés ; [banc SavedData natif](tests/crew-checkpoint-native/README.md) : trois vrais serveurs isolés, écriture, lecture à froid, refus d'une copie altérée, zéro joueur. Autorité de poste non restaurée ; raccord aux actions réelles et checkpoint de monde restent à faire. La livraison alpha de lundi reste prioritaire et inchangée.
