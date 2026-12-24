@@ -41,3 +41,7 @@ Nouvelle fiche non adoptée sur le réemploi volontaire d'un ouvrage pour un bes
 ## Benchmark #646 — voyage habitable et quatre postes
 
 [SpaceCraft (Oxilac), benchmark et plan d'expédition Aeronauten](SPACECRAFT-ET-EQUIPAGE.md) : comparaison sourcée, NO-GO adoption directe 26.2/Fabric, principes de logistique, navigation et habitat, trois incréments P1 sans détourner le P0. Les concepts poste-causal et marge-commune restent les références ; aucune nouvelle fonctionnalité déclarée qualifiée sur ce benchmark.
+
+## Piste P0 #407 — quai et amarrage natif
+
+[Amarrer par connecteur natif](AMARRAGE-NATIF.md) : analyse exacte des classes Simulated/Sable déjà installées, critères de contrainte physique et libération, alternative réversible au touchdown non qualifié. Aucun nouveau mod ni essai réel encore.
