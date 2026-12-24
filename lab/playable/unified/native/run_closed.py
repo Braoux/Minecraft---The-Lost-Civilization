@@ -13,6 +13,9 @@ BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
 UNION_BRANCH='refs/heads/ci/546-unified-naval-idle-once-20261224'
 UNION_WORKFLOW='.github/workflows/unified546-naval-idle-once.yml'
+EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-once-20261224'
+EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-once.yml'
+
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -54,7 +57,11 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
 stage='gate'
 def gate(lab,profile):
     e=os.environ
-    need(profile=="union");branch,workflow=UNION_BRANCH,UNION_WORKFLOW
+    need(profile=="union")
+    # Two distinct exact owned branches. A normal native proof cannot export;
+    # a new export-only push must carry the separately reviewed sole workflow.
+    flag=e.get('TLC_UNIFIED_CORE_EXPORT','');need(flag in ('','yes'))
+    branch,workflow=(EXPORT_BRANCH,EXPORT_WORKFLOW) if flag=='yes' else (UNION_BRANCH,UNION_WORKFLOW)
     need(e.get('TLC_UNIFIED_CORE_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
         and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
         and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
@@ -249,6 +256,22 @@ def main(lab):
     need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks and c.bounded_marker(source,'.camp-stock')==animals and c.bounded_marker(cold,'.camp-stock')==animals and c.bounded_marker(source,'.train-stock')==train and c.bounded_marker(cold,'.train-stock')==train and c.bounded_marker(source,'.crew-train-stock')==crew and c.bounded_marker(cold,'.crew-train-stock')==crew);inventory(cold);need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
     need(c.bounded_marker(source,'.ground-stock')==ground and c.bounded_marker(cold,'.ground-stock')==ground)
     need(c.bounded_marker(source,'.naval-stock')==naval and c.bounded_marker(cold,'.naval-stock')==naval)
+    if os.environ.get('TLC_UNIFIED_CORE_EXPORT')=='yes':
+        # The existing checks above have proved both native lifecycle runs,
+        # exact runtime/source pins, source inventory and cold fixture markers.
+        # Export is not a new game mode and cannot activate a player host.
+        stage='seed_export';from seed_export import export,Refused
+        expected={'.attempt':attempt,'.cart':cart,'.stocks':stocks,'.camp-stock':animals,
+                  '.train-stock':train,'.crew-train-stock':crew,'.ground-stock':ground,'.naval-stock':naval}
+        try:
+            proof=export(source=source,cold=cold,original=original,expected_markers=expected,
+                destination=lab/'seed-export',source_commit=os.environ['TLC_UNIFIED_CORE_SOURCE'],
+                source_run=os.environ['GITHUB_RUN_ID'])
+        except Refused as exc:
+            why=str(exc);print('TLC_UNIFIED_EXPORT_REFUSED gate='+why if re.fullmatch(r'[a-z_]{1,48}',why) else 'TLC_UNIFIED_EXPORT_REFUSED gate=unknown',flush=True)
+            raise
+        need(proof['stations']==10 and proof['players']==0 and proof['routes']==0 and not proof['player_release'])
+        print('TLC_UNIFIED_EXPORT_COMPLETE archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0',flush=True)
     print(f'TLC_UNIFIED_CORE_COMPLETE stations=10 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
