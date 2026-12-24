@@ -83,7 +83,7 @@ class ClosedTest(unittest.TestCase):
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();}',source)
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
@@ -112,7 +112,7 @@ class ClosedTest(unittest.TestCase):
             for forbidden in ('setDefaultSpawnPos','getGameRules()','addRegionTicket','.teleport','setTame('):
                 self.assertNotIn(forbidden,src)
         source=(HERE/'UnifiedCoreHost.java').read_text();self.assertEqual(source.count('ancillary.seed()'),1)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();}',source)
         for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
     def test_bounded_stock_diagnostics(self):
@@ -129,8 +129,8 @@ class ClosedTest(unittest.TestCase):
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'ENTITY_CHUNKS_READY' not in x),0,mode,'union'))
     def test_native_train_relocated_and_guarded(self):
         src=(HERE/'TrainStockStation.java').read_text()
-        for required in ('X=768,Z=1024','TRACK.size()==128&&CARRIAGE.size()==21','st.assemble(null)',
-            'cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==2',
+        for required in ('X=crew?1792:768;Z=1024','TRACK.size()==128&&CARRIAGE.size()==(crew?25:21)','st.assemble(null)',
+            'cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==(crew?4:2)',
             't.graph==station(SA).edgePoint.determineGraphLocation().graph','t.getCurrentStation()==station(SA).getStation()',
             'Math.abs(t.speed)<.0001','pos.distanceTo(parked)<.05','level.areEntitiesLoaded(cp.toLong())'):
             self.assertIn(required,src)
@@ -140,7 +140,23 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('if(++idle>=21)',src)
         host=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(host.count('trainStock.begin()'),1)
-        self.assertIn('if(!trainStock.ready())return;',host)
+        self.assertIn('if(!trainStock.ready()||!crewStock.ready())return;',host)
         raw=self.raw('seed')
         self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'TRAIN_SEED_VALIDATED' not in x),0,'seed','union'))
+    def test_crew_distinct_native_contract(self):
+        src=(HERE/'TrainStockStation.java').read_text()
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        for required in ('!ZONE.intersects(other.ZONE)','trains.keySet().equals(expected)','other.graph!=t.graph',
+            'peer.ready()&&peer.trainId!=null','crew?".crew-train-stock":".train-stock"',
+            'cc.getStorage()==t.carriages.get(0).storage','all.size()==2','t.fuelTicks==0',
+            'count(barrel(p(0,0,6)),Items.COAL)==2','empty==1&&loaded==1','gc.graph==ga.graph'):
+            self.assertIn(required,src)
+        self.assertIn('addChunks(1760,1887,1016,1031)',host)
+        self.assertIn('trainStock.pairWith(crewStock)',host)
+        self.assertEqual(host.count('crewStock.begin()'),1)
+        for mode,marker in [('seed',b'CREW_SEED_VALIDATED'),('cold',b'CREW_COLD_SECOND')]:
+            raw=self.raw(mode)
+            self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'distinct_graphs=2',b'distinct_graphs=1'),0,mode,'union'))
 if __name__=='__main__':unittest.main()
+
