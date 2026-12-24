@@ -1,5 +1,21 @@
 # Roadmap
 
+## Directive active — 24 décembre 22h01 : développement produit, pause des essais
+
+Décision du commanditaire : suspendre les essais techniques au profit des autres priorités de développement. La priorité de livraison de lundi 28 décembre reste inchangée. Aucun nouveau banc/essai technique, serveur ou client, qualification de mod, ou investigation dédiée aux tests ne sera lancé jusqu'à nouvelle instruction. Les sources et preuves précédentes sont conservées ; les critères non remplis restent ouverts. La vérification statique minimale et les CI ordinaires du code/documentation publiés ne sont pas un nouveau chantier de qualification. Ne solliciter aucun test joueur pendant cette pause.
+
+| Rang de travail exécutable | Tickets | Livrable concret avant reprise des essais |
+|---|---|---|
+| P0-LIVRAISON | #346 / #75 / #351 | Préserver alpha privée Core 0.3.5 ; poursuivre le contenu et la préparation d'extensions additives. Préflight et fichiers déjà remis, ne pas réitérer une demande de démarrage ou activer Playit. |
+| P0-CAMPAGNE | #354 / #373 / #390 / #56 | Prolonger la première expédition et construire des lots d'auteur privés, cohérents avec le canon déjà établi ; ne pas modifier la sauvegarde livrée ni divulguer de contenu. Distinguer prêts à fabriquer et réellement implantés. |
+| P0-PRODUIT | #123 / #120 / #521 | Géographie, reconstruction et coopération : vrais objectifs et choix d'expédition, suivi des matériaux, carnet et continuité après absence. Réutiliser les contrats existants, préparer interfaces/source non activées tant que la preuve réelle manque. |
+| P1-PRODUIT | #505 / #514 / #519 / #520 / #517 / #512 | Archéologie active, foyer, bivouacs, centre de contrôle, entraide et vie libre : construire des incréments jouables, articulés avec les arcs et l'ingénierie sans RPG linéaire. |
+| En pause technique | #407 / #289 / #290 / #546 / #282 / #32 / #38, autres qualifications | Préserver preuves natives et banc vapeur compilé/verrouillé ; aucun lancement, requalification, test humain ou statut vert artificiel. La conception fonctionnelle des véhicules reste autorisée. |
+
+Le reste du backlog demeure ouvert. Cet ordre est un ordre de travail pendant la pause, non une suppression d'exigences. Les lieux, la carte, les textes d'auteur, énigmes et développements canoniques restent exclusivement privés. Les documents publics n'exposent que contrats, résultats agrégés et éléments factices. Le sous-sol matériel et le réseau de reconstruction s'enrichissent sans remplacement des chunks habités ni réinitialisation de la sauvegarde. Les précédentes directives restent historisées, mais ne déclenchent plus d'essais techniques.
+
+
+
 ## Priorité de livraison — lundi 28 décembre 2026
 
 | Rang | Ticket | Prochain résultat observable |

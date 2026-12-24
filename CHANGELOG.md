@@ -1,5 +1,8 @@
 # Changelog
 
+**24/12 22h01 — [pause des essais techniques](ROADMAP.md)** : les acquis sont préservés (six PR #707–712, vapeur source verrouillée sans run). Priorité aux contenus de campagne privés, extensions additives Core0.3.5, géographie/reconstruction et fonctionnalités collectives/carnet. Aucun test natif, qualification de mod ou demande de test joueur avant nouvelle instruction ; critères non remplis ouverts. Alpha lundi indépendante.
+
+
 ## 24 décembre 21h53 Paris — propulsion de survie et vol #407/#120
 
 [Point de reprise et preuves](docs/progress-2026-12-24-2151-airship.md). Tranche produit : #707 renfort natif 4,49 b/s (+79 % même coque724, cible6 ouverte), #708 adaptateur de présence géométrique inactif (45 tests purs et quatre CI success), #709 deux réseaux de propulsion à charbon 256 RPM, 2048/1024 SU et arrêt 56 ticks, #710 premier vol natif coque710 avec deux charbons après assemblage Sable : 100 ticks hover, 16,6499 blocs/160 ticks, fenêtre finale2,4842 b/s et arrêt stable40. Combustion continue après débrayage ; chauffage de survie, vol humain, retour/atterrissage et marche/coopération non qualifiés. Pas d’intégration au stock698/boost724 ni de changement alpha. CI #709 51664522743 et #710 51664870685 vertes ; preuves natives distinctes, revue indépendante GO. Prochaine brique : économie réelle carburant/portance, arrêt sûr puis contrôle joueur. Alpha lundi indépendante.
