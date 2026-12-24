@@ -5,6 +5,8 @@
 - [Coque 710 #710 fusionnée](../tests/airship-fuel-hull407-native/README.md) : Premier vol natif de propulsion au charbon sur coque habitable 710 : 2 charbons insérés par capability après assemblage Sable, accès ports géométrique source+plot, moteurs −32/engrenages +256, deux réseaux 2048 SU/1024 charge, 100 ticks hover puis 16,6499 blocs/160 ticks (2,4842 b/s dernière fenêtre, native fin 2,4696), up0,9848, altitude0,9489, arm0,084, arrêt stable40. Le débrayage n’arrête pas la combustion (1561→863→744 par moteur, inventaire0). Core105/Java21 exact, zéro acteur/net isolé/arrêt/save/Forced vide, source intacte. Chauffage survie, virage, atterrissage, joueur, autonomie et cible 6 b/s non qualifiés. Coques 698/724 intactes. Quatre classes Java, 4 tests purs et CI 51664870685 verte.
 - [Scénario d’équipage factice](design/crew-airship-trial-fr.md) : quatre postes complémentaires, aucun canon/publication joueur. #708 présence verrouillée fusionnée (quatre CI vertes après séparation source set Sable), tracking Sable client non preuve indépendante de contact, jamais de crédit de rôle.
 
+- [Audit exact énergie et chauffe](design/airship-survival-lift-audit.md) : le brûleur réglable ne consomme aucune ressource en fonctionnement, le moteur portable brûle jusqu’à épuisement même débrayé ; préparer la portance avant de charger le moteur. Vent vapeur Create + chaudière réellement alimentée = piste à qualifier sur banc fini avant intégration, pas un résultat natif.
+
 ## Prochains pas, dans l’ordre
 
 1. Ne pas remplacer le stock698/schéma7 ni la preuve 724. Garde physique et carburant de la nouvelle coque validés indépendamment, mais pas de retour/atterrissage ni de vol joueur. La commande de secours doit rester disponible sans rôle.
