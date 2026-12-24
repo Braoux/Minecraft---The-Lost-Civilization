@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51569620918,
-    "latest_render_seconds": 82,
-    "latest_render_exit": 0,
-    "latest_render_log_bytes": 139240,
+    "latest_render_run": 51570742112,
+    "latest_render_seconds": 38,
+    "latest_render_exit": 143,
+    "latest_render_log_bytes": 25165825,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -41,6 +41,7 @@
     ],
     "latest_render_categories": [
       "linkage",
+      "dependency",
       "graphics"
     ],
     "title_proven": false,
@@ -74,18 +75,48 @@
         "reason": "unknown"
       }
     ],
-    "latest_render_result": "deep_seas_pressure_choice_refusal",
-    "latest_render_screen": {
-      "event": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
-      "actual": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
-      "overlay": "none",
-      "key": "create_submarine.pressure_choice.title"
-    },
+    "latest_render_result": "log_limit_refusal",
+    "latest_render_screen": null,
     "onboarding_run": 51564951459,
     "onboarding_observed": false,
     "safety_source_commit": "f477fee3a95553e1a3d231b6a699f75515a8c4b1",
     "safety_screen_proven": true,
-    "safety_qa_checkbox_selected": true
+    "safety_qa_checkbox_selected": true,
+    "previous_pressure_screen": {
+      "run": 51569620918,
+      "render_seconds": 82,
+      "exit": 0,
+      "screen": {
+        "event": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
+        "actual": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
+        "overlay": "none",
+        "key": "create_submarine.pressure_choice.title"
+      },
+      "safety_checkbox_callback_proven": true,
+      "pressure_selection_proven": false
+    },
+    "latest_render_title_frames": 0,
+    "pressure_selection_proven": false,
+    "latest_render_fingerprints": [
+      {
+        "source": "console",
+        "level": "UNKNOWN",
+        "kind": "ModLoadingException",
+        "symbol": null
+      },
+      {
+        "source": "console",
+        "level": "UNKNOWN",
+        "kind": "UnsatisfiedLinkError",
+        "symbol": null
+      },
+      {
+        "source": "console",
+        "level": "WARN",
+        "kind": "ClassNotFoundException",
+        "symbol": null
+      }
+    ]
   },
   "release": {
     "ready": false,
