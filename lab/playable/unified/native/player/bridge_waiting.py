@@ -132,10 +132,21 @@ def inspect_listeners(raw,port=s.PORT):
         if int(p,16)==port:matches.append((is_v4,addr))
     need(matches==[(True,b'0100007F')],'java_listener')
 
+def bound_export_info(info,approved):
+    # prepare_waiting returned these from the exact validated pinned proof;
+    # reject drift independently before creating any runtime container.
+    schema,source,run,proof=s.lineage(info)
+    need(type(approved) is dict and approved.get('source_commit')==source
+      and approved.get('source_run')==run and approved.get('proof_sha256')==proof
+      and str(approved.get('schema',1))==schema
+      and ((schema=='1' and set(approved)=={'proof_sha256','source_commit','source_run'})
+        or (schema=='2' and set(approved)=={'proof_sha256','source_commit','source_run','schema','stations'} and approved['stations']==11)),'export_lineage')
+
 def run_bridge_waiting(root,info,host,entries,lib,network):
     """Owned already-created bridge only. No account login, whitelist add, port or relay."""
     need(BRIDGE_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_IMAGE is not None
       and APPROVED_EGRESS_SCOPE==EGRESS_SCOPE,'activation')
+    bound_export_info(info,s.APPROVED_EXPORT)
     # Only from a fresh owned hosted runner/wrapper, not a personal daemon.
     need(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
       and os.environ.get('RUNNER_OS')=='Linux' and os.environ.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
