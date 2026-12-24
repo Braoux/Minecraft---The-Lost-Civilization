@@ -1,0 +1,279 @@
+name: Unified546 exact schema5 stock64 Mixin WAITING once
+'on':
+  push:
+    branches: [ci/546-unified-ground64-stock-owner-waiting-path-once-20261224]
+    paths: [.github/workflows/unified546-ground64-stock-owner-waiting-path-once.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tlc-unified546-ground64-stock-owner-waiting-path-once-20261224
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '1c160fbf6223b4366f2b39e37953fe864ff95cc6' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PIN: '1c160fbf6223b4366f2b39e37953fe864ff95cc6'
+      TREE: '16789fa81522ae6542fd5dad1dead0a7f533cf2f'
+      DEADLINE_UTC: '2026-12-24T15:36:49.197Z'
+      SEALED: 'yes'
+      EGRESS_REVIEWED: 'yes'
+      BRANCH: refs/heads/ci/546-unified-ground64-stock-owner-waiting-path-once-20261224
+      WORKFLOW: .github/workflows/unified546-ground64-stock-owner-waiting-path-once.yml
+      MESSAGE: 'qa(#546): arm stock64 exact path native WAITING once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes" and e["EGRESS_REVIEWED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$PIN^{tree}")" = "$TREE"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          bfd7f2a3f4be9a0da7ad42050f4965dc3c062cf2daac124a5fb4b2aa69afeab2  lab/playable/adastra-stock/tlc-ad-astra-stock.mrpack.base64
+          2f4b889b9e72c65ba7ed071fcfeea6cfd1655944133c209f7785083823c79a86  lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction
+          72681d9c37ba4f74971906f78936a75f37dfd5cccd8f8b0997d425366ee82a14  lab/playable/civilair/CIVILAIR-INPUTS.json
+          8eb75255a68e1c5b83af0bbbe26ad4364c79b2a5934fb4ad27a532d22113a8f6  lab/playable/civilair/tlc-civilair.mrpack.base64
+          edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960  lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction
+          dafc2950263547ec04ba8569dcf3779a5d8f0e09e84930a19baed1224483c532  lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction
+          9ca2fc48b1d59fc88cfb6fb1451802069d3dea676247f9af7f0da377637ff4d4  lab/playable/naval294/tlc-naval294.mrpack.base64
+          27242a76a5da78052a35bc790596f11829fb3526285fe6b5c4189f0ff36d3d74  lab/playable/selector/profiles.json
+          ee14aff156acbd42dfded881008d07796c1b24d9d36e5ffdded2d385bf6963c8  lab/playable/stations.json
+          9ca2fc48b1d59fc88cfb6fb1451802069d3dea676247f9af7f0da377637ff4d4  lab/playable/submarine415/tlc-sub415.mrpack.base64
+          b103e2cbf79ae0d8c378b7faca816513cbbf31bfa4d62c603485c1dac549d4a7  lab/playable/unified/audit.py
+          4d333e9fc950b2d102263f96cbe096da73c4aa1130065cee999084cab7b86405  lab/playable/unified/client/client_candidate.py
+          d5eda9f42b3c8d62e3902e5649adaad07e3b9f447de0107e0c3aaf08a2132a92  lab/playable/unified/hub.py
+          4fd964318400210f270ebf21fceaa54a7268bec70d12df9c97cdd32c820b9d15  lab/playable/unified/native/SessionJournal.java
+          49d7cc7871056b7baec7f5d753b2cf748a37529d17e8c461bb949e2f50863f53  lab/playable/unified/native/SessionJournalTest.java
+          2fdc06dd6891a07b90803ca8b7bf22f28cb3037bd41eca159389468531aeffe1  lab/playable/unified/native/StockTransitWitness.java
+          95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e  lab/playable/unified/native/TransitSafety.java
+          883b0ed9b960ca24bc7e94bd4753b3d611b67482a733eff57378c9196c376cac  lab/playable/unified/native/UnifiedCoreHost.java
+          cc880ed6e2fc4625cdc01eef99992ec243f6c19a6f1ff120411a5ca0b9d21d04  lab/playable/unified/native/closed_pack.py
+          2432538abff3e1903556c8156eb7a25490df207e26e53941a6263a2ec3ad570a  lab/playable/unified/native/ground64_export_contract.py
+          30624677969305cca30bbf3bc91af555d3d92eb032e194e705499f0b4ead0149  lab/playable/unified/native/joint_export_contract.py
+          09bb9bcf998401a554290c646ae2680aa9bbc5aed3045755f8b05ea9bd918126  lab/playable/unified/native/joint_inventory.py
+          f5423da9e566b4bbe0214dbbc15120d66f1178368974ecc9daa41d76da88585a  lab/playable/unified/native/parse_closed.py
+          51f64a2cb10ad4d8eb202e1db8351f52ad3e615689492ed815d5ed9366dcbb5b  lab/playable/unified/native/player/BRIDGE-WAITING.md
+          b81deed443a4143705ccba188f79848846aeb2fd753a4215474bee2ce726816c  lab/playable/unified/native/player/EmergencyEscape.java
+          aee930efe6333af29648e461f307bd484feeed306512bbb93cce1f208e196731  lab/playable/unified/native/player/FINALIZE.md
+          271db45cb96272baac41919484bf50f3d246d72c2d893cabfe54e6538a470265  lab/playable/unified/native/player/PlayerPins.java
+          b343cfe88ac755cf7a3574026d9d2817b1d754463229bead3558571f3558882f  lab/playable/unified/native/player/README.md
+          09d677ed6d073187674458b44195b2cf081800f1da2483afaa66a8acb5018618  lab/playable/unified/native/player/SMOKE-BUILD.md
+          9ca3cad0960647f299e435318ec0deea1f33dd04121a5f55eda06c3945f328df  lab/playable/unified/native/player/UnifiedPlayerHost.java
+          ab5a6ea8021318e7dccb92956308a96676379bf0b59ec102ed69c3301aab50bc  lab/playable/unified/native/player/UnifiedPlayerStations.java
+          75e5e945a72b5428af3203863438afc65c12d404d5a15fd3c81772dc73e5f7db  lab/playable/unified/native/player/bridge_waiting.py
+          3acf6d8c216bed62c6dd375ba25136a5787c1f3629619db4cc3c3c5a484493f1  lab/playable/unified/native/player/finalize_session.py
+          606240cd08101ff2f7364cd7f5d6c353544c1cd627669c5581184a007a1ca662  lab/playable/unified/native/player/neoforge.mods.toml
+          5c80b3efa9098607dafb683abb6bd0685bcb41de44a6dc2679e3e71f443ebbff  lab/playable/unified/native/player/seed_import11.py
+          88a68a3673ed5a557d315fb83cacc5f3a7c220b38167bebfb3a1a368cf3c3624  lab/playable/unified/native/player/seed_import_ground64.py
+          9be6da95229bf76e01ce10ec0b3c472d28f6e3a2c8944287761267d1f466b211  lab/playable/unified/native/player/seed_import_joint.py
+          c817b498ea85b952b6ff00081384ebbe96c2123db3838ee97dcbe20371766456  lab/playable/unified/native/player/smoke_build.py
+          f0161b46de7c20e60f655c25f04a0fb76356e5417bf2204f0c78f66fffbd65dc  lab/playable/unified/native/player/stock/STOCK-ACCESS-INTEGRATION.md
+          e251d1433b11bf36bf8a5a2a9186138a47501e2fea6f38ac29ec2964bc414173  lab/playable/unified/native/player/stock/StockPlayerAccess.java
+          54def3459a71e8264146d3aad8127a74ffecb607410901e3dd919d5407c47744  lab/playable/unified/native/player/stock/StockReadback.java
+          71911d6dc1837f12e9090465411f540c4dd208e23a7a65f5f90a5bbcdc360014  lab/playable/unified/native/player/stock/TrainContraptionPacketMixin.java
+          032d445cb77df228248d4a45c1df5c45b28a48cca9e9133da286936db13cb6e2  lab/playable/unified/native/player/stock/TrainControlsPacketMixin.java
+          da8a36f843d2ddb79695078ac3dc0d0c05e79a55faf972e63496e51307250320  lab/playable/unified/native/player/stock/TrainInteractionGate.java
+          1a6fc0f76e94df4a38af6fcb9b4e6d4e2a61ffc4c1d8bfaea4a5c28d4014a90d  lab/playable/unified/native/player/stock/UnifiedPlayerHost.java
+          428c561bfbc362beba8baf165fc0428f32753475cbf2cbafee239df43ed9cedb  lab/playable/unified/native/player/stock/joint_stock_lineage.py
+          25632031401892bfcf72274aabaa51dbe68a7ab884b2ba41dcd308a06c41781b  lab/playable/unified/native/player/stock/neoforge.stock.mods.toml
+          cfdc2b83ab1ea5022b9219f187b8b00dc64347e9ec5f615657831ded0f393638  lab/playable/unified/native/player/stock/stock_access_roster.py
+          262bdeb866d4efe44622de7df205232ae33d4e9c4f777f2258cb4ab0aa511e32  lab/playable/unified/native/player/stock/stock_build.py
+          52398ba495040518d10dba4a9de3f61e6b65df23ea34aef3df09f554347f9cfd  lab/playable/unified/native/player/stock/test_stock_player_access.py
+          b7bd40df1bd744896e92ff9d1e020c3bda68591454ef5cc8ddd26f8b2d44b5df  lab/playable/unified/native/player/stock/tlc_unified_stock_train.mixins.json
+          f87061f123347e387462e387c9b8daeae1b8f6f98ae2993884f74d6ca5ab7fb3  lab/playable/unified/native/player/stock64/Ground64InteractionPolicy.java
+          b8756304411d570bfa77cc1dfd848d6d8b9551546d4d1e7f53ea1b290a5e363d  lab/playable/unified/native/player/stock64/GroundControlAdapter.java
+          bef115f0b891b99f9527fcb8480fb558499e12edad3d89ba3e5ae0d0b99fa554  lab/playable/unified/native/player/stock64/GroundSteeringWitness.java
+          ca14f581218225b2d1d6d69e4a57678ec3c6371fc783859f6535d738efc81c54  lab/playable/unified/native/player/stock64/SteeringWheelGuardMixin.java
+          cbd062c151af469aaa7d4ac595a89f869f9d468c382476ebee0b4d746b42eabb  lab/playable/unified/native/player/stock64/StockPlayerAccess.java
+          082471fd387ef2e067b9ac2f9bf3735c778ba0e14a12258bbad3260a236b4c17  lab/playable/unified/native/player/stock64/StockReadback.java
+          1a6f1bd4bc81660164ec50f8bc16a47ef2c0a97eac31550d822f5dd0611bea52  lab/playable/unified/native/player/stock64/UnifiedPlayerHost.java
+          5e38df74169b766b296e2c059f3f3eb59adf45018c5badf3261011b170e17a40  lab/playable/unified/native/player/stock64/download_ground64.py
+          02427f86e40600d90ca0bfd64882053133aed4de4c1c0cad83e1a782665f690b  lab/playable/unified/native/player/stock64/foundation_diagnostics.py
+          bb6b2e0441933989205f166ee7cf844c9b9961a8f9f467f3d44cabef35f0384b  lab/playable/unified/native/player/stock64/ground64_lineage.py
+          a106294e1e579b15213fd122684d4875f51d99412dfbf141af129a9d9426c706  lab/playable/unified/native/player/stock64/hosted_stock64_source_pins.sha256
+          3322389ebfdfaab1f55f74589b42b73b67e8a698b335611f5d62d9f0ccb30029  lab/playable/unified/native/player/stock64/hosted_stock64_waiting.py
+          48444970442b151c51d2fb760f63876124080af970d1fe14247927d424334130  lab/playable/unified/native/player/stock64/neoforge.stock64.mods.toml
+          68ded721f65531864ff21a4c05d67a192440d7864b0dc08e9443bdf76fdd4e87  lab/playable/unified/native/player/stock64/stock64_access_roster.py
+          4b23b880d27ccb01644a77b3ff492eecf04b46d70448dc1d263d0719ae86af73  lab/playable/unified/native/player/stock64/stock_build64.py
+          bae5ef4f2918263daf3f74120fe232a1aef80f53eb0043f0f7a545cf1b159f99  lab/playable/unified/native/player/stock64/test_hosted_stock64_waiting.py
+          9735ee69213fa3779da8ac9d39bad0a3907b11779d38cce76d65703aa2220a25  lab/playable/unified/native/player/stock64/test_stock64_owner.py
+          03aa92628d148f5252789ac9d38252e448306c635d812dd8b1f0794ad5baa9d9  lab/playable/unified/native/player/stock64/tlc_ground_control.mixins.json
+          594aa648ee43e0565574a81f46a1146dd840e2a019f3079cbb9f719433472632  lab/playable/unified/native/player/test_bridge_waiting.py
+          78efa2fa91027c2517ce20c6ef5c443f888a33ae8c35701093a35f6d3c6bc22b  lab/playable/unified/native/player/test_finalize_session.py
+          65d76b51a6fe30f921d620e467f04b625065421276ca2982f19ad2dcc343bc5c  lab/playable/unified/native/player/test_player_host.py
+          b675431b152b58fa0b7f4a8d30d0b0ceb9fbc98253688c735aa33bd472217dcd  lab/playable/unified/native/player/test_seed_import11.py
+          8771f535f293d759dd6e0ad76fc60c16b342b5808e7fbf1d49811b7d00d0e476  lab/playable/unified/native/player/test_smoke_build.py
+          6f1b693f4d52b325c3bdc261120c6993e98322719bd0bb980990b57a6f0390c8  lab/playable/unified/native/player/transport/TRANSPORT.md
+          f51887dac30df528e8a50fac433c4e91954954da8005df4f265c77db145025ee  lab/playable/unified/native/player/transport/Transport.ps1
+          97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564  lab/playable/unified/native/player/transport/relay.py
+          4228c6db489cf54232341f8a499aa9df6168751dd5b2b58c71c82425e528dba7  lab/playable/unified/native/player/transport/test_transport.py
+          8cbfddd6b11b615858e50b493cba50ee759a8a72093c286d80098a7da4ae16b0  lab/playable/unified/native/player/vehicles/VehicleInputBounds.java
+          3ff089304ed8ab0bef0287440172e8e4d23d6aff94dd9bd5235b683d1fc13382  lab/playable/unified/native/run_closed.py
+          cbbbc6bbf1bbd7a624fe5da3db61ff8e2db5cb0f19cbfdadab49ada1d13b9328  lab/playable/unified/native/sable_roster.py
+          590ae4b16ccdb40343ad9e01f7327451f4871a8bbd86b548c8d47eea449d7850  lab/playable/unified/native/seed_export.py
+          46ea9f6e005a204f245a3c22bb77567c6b09b256a792d542e153a33b71e234c3  lab/playable/unified/native/seed_export11_canonical.py
+          eacb59ff75aab10694def70177a8f8098a926d3cfa1f5ce80e4ab21ae58a23f0  lab/playable/unified/native/test_joint_inventory.py
+          69255314bb54af097d8f6ca43944fbcc317cf5b0a878fbe4c7d0731570f8b0ba  lab/playable/unified/native/test_seed_export.py
+          fb00ff4e5ea894fd32c1dc7e7ac747c23ac35eb76907b0753ac40221c5ee9a38  lab/playable/unified/native/test_seed_export_eleven.py
+          fcbdef11cfa30be4fd9fd5797b0420848da3747ffabed0e4f872e2d9326ce9fc  lab/playable/unified/native/test_seed_export_eleven_canonical.py
+          cc482ddea732878e9b646968fdd2518d6386d42271fe39afdc8dfddf1513c73d  lab/playable/unified/native/test_seed_export_ground64.py
+          908cb6481830d776d5a1416a7adfaefe50077ac56729609ba41d8d057b2aa93d  lab/playable/unified/native/test_seed_export_joint.py
+          e409af5c55416deac9ebffa496a8fc5512c9652899b68f9efb8df20a20208c09  lab/playable/unified/native/union_profile.py
+          a0245af7a570ed58d2ab5004f06e2e58e413ad802399b0f50537880bb404f1ab  lab/playable/unified/plan.json
+          03887bf5ce30dca76d7ad20dbcd0131524eb6854bf7c8e294fd2ab649294e6cc  lab/playable/unified/player/ARRETER.bat
+          3e414c72e63d2182c8fcc582f07ae1c20be3a10b281b61453bc90252ae3804f7  lab/playable/unified/player/Arreter.ps1
+          e68f27b9267c4e6b2b19d6273e9b9e592211683186e72955617fa3386286bfdf  lab/playable/unified/player/DEMARRER.bat
+          4d968ee2eab715f5a3b39eaced213332ca0d103c516adc59ca0d2f9a93ccb62e  lab/playable/unified/player/Demarrer.ps1
+          dcec6c7258ed343651dc30dde56deb68ed5b7db1e336499e3a9efc43fc0d86e3  lab/playable/unified/player/OWNER-INTEGRATION.md
+          02bc87ec27872aeebd7a1f63e9ee01d30e79fed396b9136db0e6b71de9d9d47b  lab/playable/unified/player/foundation/Dockerfile.native
+          1083728135a57377dbafe7775f7f09cd54719a22d4e6e654ab3c3cc298f36df7  lab/playable/unified/player/foundation/foundation-install.sh
+          af519a87183317e5c61078e1effd553ed0c5d9452a4ebf5bfffaf64e034f2716  lab/playable/unified/player/foundation/foundation-lock.json
+          0b3582a4a1146ffdb7b1796c5f942c3fe4f1d51ba5d5e520ce94aea043ef16ed  lab/playable/unified/player/local_owner.py
+          1ff56616807f779026b63de601321ec7dd9f635a16ed8e7dddbe64d78f7e67b0  lab/playable/unified/player/owner_entrypoint.py
+          6974d48befb24b8fe56967da15dad5bc037b2232efbab503550bc38d3e1c4f96  lab/playable/unified/player/prepare_image.py
+          0c89deba5a3d4e7a65aa4bcfe9d65e6c95cb02b4c10480491c22d1d8db55b331  lab/playable/unified/player/prepare_stock_image.py
+          872cc344320797f4f0e27d881251ab1fe72d0fc598f97a7f55fb35b05537e970  lab/playable/unified/player/stock64/prepare_stock64_image.py
+          6a55df1af55b6ec9e357b1f38c9d930a2f2a94b9fe0a95d42ebbfabdab9ed73c  lab/playable/unified/player/stock64/stock64_local_owner.py
+          82d068baa4ea50cd5b0d44cd2d601f31aa0fa3d102f1d9b62dbb431663a5ac07  lab/playable/unified/player/stock64/stock64_owner_entrypoint.py
+          c79b8179b9153230b4562a89b19db2aa800f90bfc79db5f7b397be80ade47cfa  lab/playable/unified/player/stock_local_owner.py
+          6a694266869cf15192b13caf5f89dfb14048b7ee6041865557a99d25e1918147  lab/playable/unified/player/stock_owner_entrypoint.py
+          d49d67fbf29e629c9f2aa4be6252f673349f5e7722731c6d0ec0adca3e0606b9  lab/playable/unified/player/test_local_owner.py
+          cce555d0c7ab10894b97cc20da9b7201856eec9f6b6a9c721b5153afc690899a  lab/playable/unified/session_report.py
+          e70f2399f30f4e19f30ae8f84b8f01ee9f65d3a23980d5166a7b7a1f2acaae70  lab/playable/unified/test_session_report.py
+          24f0454eacd867c3805e19ad4cda1899d5afd9ea495ec8b9b15aa205cf66ba8b  lab/playable/unified/test_session_report_native.py
+          2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d  tests/adastra-stock/stock_world_gate.py
+          900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72  tests/camp-home519-520/camp_fixture.py
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          e6e69b5428700c46a4d82810e50d0215bf7a2d72cf423490d1b35cb38819bb14  tests/civilair-player-release/modrinth.index.json
+          8b7fdbdbab7ac85240841518f78f3a0ec3c4655bdc6bb8b9c48983012cfe5a6f  tests/crew120-train-seed/player-docker/tlc-lab-core.mrpack.base64
+          16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5  tests/ground-player-mode/src/main/java/GroundPlan.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-player-mode/src/main/java/GroundWitness.java
+          8145a46416e81d293873122e53d8f2baf439619e35a76ecc57bd78bf0f5e9059  tests/ground-speed-64-native/src/main/java/GroundPlan.java
+          aa9f6fc0bbdda79879ef17547435d1a1c6eb85e22aa218cbf8567d9429377a3e  tests/naval-player-host/naval_sable_canonical.py
+          549686397ba40f01cdabf69dce0170af48a9931a40b87894335655c2f6d40715  tests/naval-player-host/naval_world_gate.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          9d7a306a8c22b1a6f9bef469f88e56cab7c56a0a1ccc296b35f923312b22adca  tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitablePlan.java
+          65b69a72513fab68562614a5605f9020a33c68a47c419f03b3bdd34e4cb35c15  tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitableSchedule.java
+          8b7fdbdbab7ac85240841518f78f3a0ec3c4655bdc6bb8b9c48983012cfe5a6f  tests/train290-seed/player-docker/tlc-lab-core.mrpack.base64
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Review locked exact source behavior offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B lab/playable/unified/native/player/stock64/test_stock64_owner.py
+          python3 -B lab/playable/unified/native/player/stock64/test_hosted_stock64_waiting.py
+          python3 -B lab/playable/unified/native/player/stock/test_stock_player_access.py
+          python3 -B lab/playable/unified/native/player/test_player_host.py
+          python3 -B lab/playable/unified/native/player/test_bridge_waiting.py
+          python3 -B lab/playable/unified/native/test_seed_export_ground64.py
+      - name: Read exact existing schema5 artifact (token isolated)
+        id: artifact
+        shell: bash
+        env:
+          TLC_ACTIONS_READ_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-native-waiting.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          success=0
+          cleanup() {
+            local rc=$?
+            if [[ "$success" != 1 ]]; then
+              if [[ -d "$lab" && ! -L "$lab" && "$(realpath "$lab")" == "$lab" && "$(dirname "$lab")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$lab")" =~ ^tlc-native-waiting[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a' "$lab")" == "$(id -u):700" ]]; then
+                rm -rf --one-file-system -- "$lab" || rc=2
+              else
+                echo TLC_NATIVE_WAITING_WRAPPER_REFUSED stage=cleanup_scope;rc=2
+              fi
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          python3 -B lab/playable/unified/native/player/stock64/download_ground64.py "$lab/artifact"
+          unset TLC_ACTIONS_READ_TOKEN
+          printf 'lab=%s\n' "$lab" >> "$GITHUB_OUTPUT"
+          success=1
+      - name: Exact owned no-actor secure WAITING and clean stop
+        shell: bash
+        env:
+          LAB: ${{ steps.artifact.outputs.lab }}
+        run: |
+          set -euo pipefail
+          umask 077
+          unset GITHUB_TOKEN GH_TOKEN TLC_ACTIONS_READ_TOKEN
+          test -z "$(git status --porcelain)"
+          python3 -I -B - "$LAB" <<'PY_ACTIVATE'
+          import datetime as dt,hashlib,os,sys,stat
+          from pathlib import Path
+          def need(v):
+              if not v:sys.exit("TLC_NATIVE_WAITING_WRAPPER_REFUSED stage=private_activation")
+          env=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(env["DEADLINE_UTC"])
+          need(env["SEALED"]=="yes" and env["EGRESS_REVIEWED"]=="yes" and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          lab=Path(sys.argv[1])
+          need(lab.is_absolute() and lab.resolve()==lab and lab.parent==Path(env["RUNNER_TEMP"]).resolve()
+               and lab.name.startswith("tlc-native-waiting.") and lab.stat().st_uid==os.getuid() and stat.S_IMODE(lab.stat().st_mode)==0o700
+               and {p.name for p in lab.iterdir()}=={"artifact"})
+          source=Path('lab/playable/unified/native/player/stock64/hosted_stock64_waiting.py').read_bytes()
+          need(hashlib.sha256(source).hexdigest()=="3322389ebfdfaab1f55f74589b42b73b67e8a698b335611f5d62d9f0ccb30029" and source.count(b"ACTIVATION=False")==1 and source.count(b"EGRESS_REVIEWED=False")==1)
+          out=source.replace(b"ACTIVATION=False",b"ACTIVATION=True").replace(b"EGRESS_REVIEWED=False",b"EGRESS_REVIEWED=True")
+          need(hashlib.sha256(out).hexdigest()=="6e01765b48aa3538ab531767e50691486b4c46fcccd5b189ab021eaf90a1bc10")
+          with os.fdopen(os.open(lab/"active-orchestrator.py",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),"wb") as f:f.write(out)
+          PY_ACTIVATE
+          python3 -I -B "$LAB/active-orchestrator.py" "$(realpath "$GITHUB_WORKSPACE")" "$LAB"
+      - name: Remove exact owned private lab (no artifact upload)
+        if: always() && steps.artifact.outputs.lab != ''
+        shell: bash
+        env:
+          LAB: ${{ steps.artifact.outputs.lab }}
+        run: |
+          set -euo pipefail
+          p="$LAB"
+          if [[ -d "$p" && ! -L "$p" && "$(realpath "$p")" == "$p" && "$(dirname "$p")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$p")" =~ ^tlc-native-waiting[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a' "$p")" == "$(id -u):700" ]]; then
+            rm -rf --one-file-system -- "$p"
+          elif [[ -e "$p" || -L "$p" ]]; then
+            echo TLC_NATIVE_WAITING_WRAPPER_REFUSED stage=cleanup_scope
+            exit 2
+          fi
