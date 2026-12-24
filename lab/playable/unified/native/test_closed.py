@@ -313,5 +313,36 @@ class ClosedTest(unittest.TestCase):
                 with patch.dict(os.environ,{'TLC_UNIFIED_ELEVEN_EXPORT':'','GITHUB_REF':run_closed.UNION_BRANCH}),patch.object(run_closed.c,'git',side_effect=lambda *a:'A\t'+run_closed.UNION_WORKFLOW if a[0]=='diff-tree' else git(*a)):
                     run_closed.gate(lab,'union')
                     self.assertIsNone(run_closed._EXPORT_AUTHORITY)
+    def test_exact_joint_gate_distinct_authority_and_helper(self):
+        import os
+        from unittest.mock import patch
+        import run_closed
+        raw=(HERE/'run_export_joint.py').read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),run_closed.JOINT_HELPER_PIN)
+        active=run_closed.activate_joint_export_helper(raw)
+        self.assertEqual(hashlib.sha256(active).hexdigest(),run_closed.JOINT_HELPER_ACTIVE_PIN)
+        with self.assertRaises(RuntimeError):run_closed.activate_joint_export_helper((HERE/'run_export_eleven.py').read_bytes())
+        with tempfile.TemporaryDirectory() as td:
+            temp=Path(td).resolve();lab=temp/'tlc-unified-core.fixture';lab.mkdir()
+            env={'TLC_UNIFIED_CORE_ARMED':'yes','TLC_UNIFIED_JOINT_EXPORT':'yes','GITHUB_ACTIONS':'true',
+              'RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+              'GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux','GITHUB_RUN_ATTEMPT':'1','GITHUB_EVENT_NAME':'push',
+              'GITHUB_REF':run_closed.JOINT_EXPORT_BRANCH,'TLC_UNIFIED_CORE_SOURCE':'a'*40,'GITHUB_SHA':'b'*40,'RUNNER_TEMP':str(temp)}
+            def git(*args):
+                if args==('rev-parse','HEAD'):return 'b'*40
+                if args==('rev-list','--parents','-n1','HEAD'):return 'b'*40+' '+'a'*40
+                if args[0]=='diff-tree':return 'A\t'+run_closed.JOINT_EXPORT_WORKFLOW
+                if args==('status','--porcelain'):return ''
+                raise AssertionError(args)
+            with patch.dict(os.environ,env,clear=True),patch.object(run_closed.os,'getuid',return_value=1000),patch.object(run_closed.c,'git',side_effect=git),patch.object(run_closed,'_EXPORT_AUTHORITY',None),patch.object(run_closed,'stage','gate'):
+                run_closed.gate(lab,'union');authority=run_closed._EXPORT_AUTHORITY[0]
+                self.assertFalse(run_closed.export_authorized(authority,lab))
+                with patch.object(run_closed,'stage','final'):
+                    self.assertTrue(run_closed.export_authorized(authority,lab))
+                    self.assertFalse(run_closed.export_authorized(object(),lab))
+                    self.assertFalse(run_closed.export_authorized(authority,lab/'other'))
+                    with patch.dict(os.environ,{'GITHUB_REF':run_closed.ELEVEN_EXPORT_BRANCH}):
+                        self.assertFalse(run_closed.export_authorized(authority,lab))
+                self.assertEqual(list(lab.iterdir()),[])
 if __name__=='__main__':unittest.main()
 

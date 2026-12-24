@@ -11,6 +11,7 @@ import sys
 import uuid
 import seed_export
 import seed_export11_canonical
+import joint_export_contract as joint
 # Schema 2 is the historical 178-chunk native lineage, not today's parser.
 # Exact old canonical export 39486b5b... / run 51585870517 recorded this
 # SHA256 of canonical JSON ([historical UNION_MARK] + historical cold MARKS).
@@ -42,49 +43,59 @@ PROOF_KEYS={'schema','source_commit','source_run','native_seed_cold','source_unc
 MANIFEST_KEYS={'schema','kind','source_commit','source_run','minecraft','neoforge','java','profile','players','clients','routes','player_release',
  'native_seed_cold','original_unchanged','files','stations','sable_bodies','marker_files','canonical_cold','canonical_receipt','directories'}
 PERSONAL=('playerdata','advancements','stats')
-def proof_receipt(proof,expected):
+JOINT_KEYS={'fixture','chunks','landing_points','sable_overlap','foreign_overlap','inventory_run','inventory_source'}
+def joint_fields(p):
+    return (p['fixture']==joint.FIXTURE and uint(p['chunks'],joint.CHUNKS,joint.CHUNKS)
+      and uint(p['landing_points'],joint.LANDINGS,joint.LANDINGS) and uint(p['sable_overlap'],joint.SABLE_OVERLAP,joint.SABLE_OVERLAP)
+      and uint(p['foreign_overlap'],joint.FOREIGN_OVERLAP,joint.FOREIGN_OVERLAP)
+      and run(joint.INVENTORY_RUN) and commit(joint.INVENTORY_SOURCE)
+      and p['inventory_run']==joint.INVENTORY_RUN and p['inventory_source']==joint.INVENTORY_SOURCE)
+
+def proof_receipt(proof,expected,*,schema=2):
     need(type(proof) is bytes and 0<len(proof)<=16384 and type(expected) is dict
         and set(expected)=={'proof_sha256','source_commit','source_run','schema','stations'}
-        and expected['schema']==2 and expected['stations']==11 and type(expected['schema']) is type(expected['stations']) is int
+        and schema in (2,joint.SCHEMA) and expected['schema']==schema and expected['stations']==11 and type(expected['schema']) is type(expected['stations']) is int
         and hex64(expected['proof_sha256']) and sha(proof)==expected['proof_sha256']
         and commit(expected['source_commit']) and run(expected['source_run']),'proof_pin')
     p=exact(proof)
-    need(type(p) is dict and set(p)==PROOF_KEYS and canonical(p)==proof and uint(p['schema'],2,2)
+    need(type(p) is dict and set(p)==(PROOF_KEYS|JOINT_KEYS if schema==joint.SCHEMA else PROOF_KEYS) and canonical(p)==proof and uint(p['schema'],schema,schema)
       and p['source_commit']==expected['source_commit'] and p['source_run']==expected['source_run']
       and p['native_seed_cold'] is True and p['source_unchanged'] is True and uint(p['stations'],11,11)
       and uint(p['marker_files'],9,9) and uint(p['sable_bodies'],3,3) and zeros(p) and p['player_release'] is False
       and ((p['canonical_cold'] is False and uint(p['normalization_pages'],0,0)) or (p['canonical_cold'] is True and uint(p['normalization_pages'],1,seed_export.MAX_ENTRIES)))
       and uint(p['world_files'],1,seed_export.MAX_ENTRIES-9) and uint(p['directory_count'],1,seed_export.MAX_ENTRIES)
       and hex64(p['archive_sha256']) and hex64(p['manifest_sha256']) and uint(p['archive_bytes'],1,seed_export.CAP),'proof_contract')
+    if schema==joint.SCHEMA:need(joint_fields(p) and p['world_files']==joint.SEED_FILES-1,'joint_proof')
     return p
 def private_name(rel):return rel.split('/')[0] in PERSONAL
 def parent_paths(rel):
     x=rel.split('/')
     return {'/'.join(x[:i]) for i in range(1,len(x))}
-def family(n,dir=False):
-    try:return seed_export.family(n,dir,schema=2)
+def family(n,dir=False,*,schema=2):
+    try:return seed_export.family(n,dir,schema=schema)
     except seed_export.Refused:raise Refused('member_scope') from None
-def manifest(raw,p):
+def manifest(raw,p,*,schema=2):
     m=exact(raw)
-    need(type(m) is dict and set(m)==MANIFEST_KEYS and canonical(m)==raw and uint(m['schema'],2,2) and m['kind']=='closed synthetic seed candidate only'
+    need(type(m) is dict and set(m)==(MANIFEST_KEYS|JOINT_KEYS if schema==joint.SCHEMA else MANIFEST_KEYS) and canonical(m)==raw and uint(m['schema'],schema,schema) and m['kind']=='closed synthetic seed candidate only'
       and m['source_commit']==p['source_commit'] and m['source_run']==p['source_run'] and m['minecraft']=='1.21.1'
       and m['neoforge']=='21.1.268' and uint(m['java'],21,21) and m['profile']=='union' and zeros(m)
       and m['player_release'] is False and m['native_seed_cold'] is True and m['original_unchanged'] is True
       and m['canonical_cold'] is p['canonical_cold']
       and uint(m['stations'],11,11) and uint(m['sable_bodies'],3,3) and uint(m['marker_files'],9,9),'manifest_contract')
+    if schema==joint.SCHEMA:need(joint_fields(m) and all(m[k]==p[k] for k in JOINT_KEYS),'joint_manifest')
     entries=m['files'];dirs=m['directories']
     need(type(entries) is dict and len(entries)==p['world_files']+9 and type(dirs) is list and len(dirs)==p['directory_count']
       and all(type(n) is str for n in dirs) and dirs==sorted(set(dirs)) and len(entries)+len(dirs)<=seed_export.MAX_ENTRIES+9,'inventory')
     dirset=set(dirs)
     for n in dirs:
-        need(not private_name(n) and family(n,True)=='dir' and parent_paths(n)<=dirset,'directory_scope')
+        need(not private_name(n) and family(n,True,schema=schema)=='dir' and parent_paths(n)<=dirset,'directory_scope')
     names=set(entries);need({n for n in names if n.startswith('markers/')}=={'markers/'+n for n in seed_export.ELEVEN_MARKERS},'markers')
     worlds=set()
     for n,item in entries.items():
         need(type(n) is str and type(item) is dict and set(item)=={'bytes','sha256'} and hex64(item['sha256'])
           and uint(item['bytes'],0,seed_export.MAX_FILE),'entry')
         if n.startswith('world/'):
-            rel=n[6:];fam=family(rel)
+            rel=n[6:];fam=family(rel,schema=schema)
             need(not private_name(rel) and fam!='lock' and parent_paths(rel)<=dirset and rel not in dirset,'world_member')
             need(item['bytes']>0 or fam in ('entities','poi'),'empty_member')
             worlds.add(rel)
@@ -94,10 +105,10 @@ def manifest(raw,p):
     receipt=m['canonical_receipt']
     if p['canonical_cold']:
         need(type(receipt) is dict and set(receipt)=={'original_inventory_sha256','pages','third_cold_markers_sha256'}
-            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==HISTORICAL_COLD_MARKERS_SHA256
+            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==(joint.COLD_MARKERS_SHA256 if schema==joint.SCHEMA else HISTORICAL_COLD_MARKERS_SHA256)
             and type(receipt['pages']) is dict and len(receipt['pages'])==p['normalization_pages'],'canonical_receipt')
         for rel,page in receipt['pages'].items():
-            need(rel in worlds and family(rel) in ('slvlr','slvls') and type(page) is dict
+            need(rel in worlds and family(rel,schema=schema) in ('slvlr','slvls') and type(page) is dict
                  and set(page)=={'before_sha256','after_sha256','bytes','zeroed_nonzero_bytes','records','live_sha256'}
                  and hex64(page['before_sha256']) and hex64(page['after_sha256']) and page['before_sha256']!=page['after_sha256']
                  and hex64(page['live_sha256']) and page['after_sha256']==entries['world/'+rel]['sha256']
@@ -124,8 +135,8 @@ def publish_no_replace(stage,world):
         except AttributeError:raise Refused('publish_unavailable') from None
     else:raise Refused('publish_unavailable')
 
-def extract_seed(archive,proof,world,expected):
-    p=proof_receipt(proof,expected)
+def extract_seed(archive,proof,world,expected,*,schema=2):
+    p=proof_receipt(proof,expected,schema=schema)
     need(archive.stat().st_size==p['archive_bytes'] and digest(archive)==p['archive_sha256'],'archive_pin')
     need(world.is_absolute() and world.resolve()==world and world.parent.resolve()==world.parent and world.parent.is_dir()
          and not world.exists() and not world.is_symlink(),'world_scope')
@@ -135,7 +146,7 @@ def extract_seed(archive,proof,world,expected):
         with tarfile.open(archive,'r:gz') as t:
             first=t.next();need(first is not None and uint(first.size,1,1<<20) and member(first,'manifest.json',first.size),'manifest_first')
             raw=t.extractfile(first).read(first.size+1);need(len(raw)==first.size and sha(raw)==p['manifest_sha256'],'manifest_pin')
-            m,entries=manifest(raw,p)
+            m,entries=manifest(raw,p,schema=schema)
             for n in m['directories']:(stage/n).mkdir(mode=0o700,parents=True,exist_ok=True)
             names=set(entries);seen=set();marker_data={}
             while (item:=t.next()) is not None:
@@ -148,16 +159,16 @@ def extract_seed(archive,proof,world,expected):
                 seen.add(n)
             need(seen==names,'tar_inventory')
         try:
-            seed_export.validate_markers(marker_data,schema=2)
+            seed_export.validate_markers(marker_data,schema=schema)
             result,dirs=seed_export.scan(stage,{n[6:]:x['sha256'] for n,x in entries.items() if n.startswith('world/')},
-                                          schema=2,marker_data=marker_data,lock=False)
+                                          schema=schema,marker_data=marker_data,lock=False)
         except seed_export.Refused as exc:raise Refused(str(exc)) from None
         need(result=={n[6:]:x for n,x in entries.items() if n.startswith('world/')} and dirs==set(m['directories']),'extract_inventory')
         if p['canonical_cold']:
             algorithm,validator=seed_export11_canonical.canonical_algorithm()
             for rel,page in m['canonical_receipt']['pages'].items():
                 raw=seed_export.secure_read(stage/rel)
-                try:count,live,_,_,_=algorithm.live_signature(raw,family(rel))
+                try:count,live,_,_,_=algorithm.live_signature(raw,family(rel,schema=schema))
                 except validator.Refused:raise Refused('canonical_live_format') from None
                 need(count==page['records'] and live==page['live_sha256'] and sha(raw)==page['after_sha256'],'canonical_live_changed')
         try:
