@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 18h36 Paris — primitive native d'amarrage
+
+- #407 : [banc local réel](tests/docking407-native/README.md) Core exact, 13 blocs, témoin quai seul négatif ; verrou fixe natif et réel, maintien 40 ticks, dérive zéro, désamarrage réel par coupure redstone, même corps. Nettoyage/arrêt propre, source intacte, aucun joueur ni vol. Ne pas traiter la coque supportée comme un aéronef amarré.
+
 ## 24 décembre 18h19 Paris — première persistance native de l'équipage
 
 - #687 : codec v1, incarnation d'autorité nouvelle et reprise suspendue, aucun rôle automatiquement restauré ; quatre CI vertes, deux JVM de test distinctes.

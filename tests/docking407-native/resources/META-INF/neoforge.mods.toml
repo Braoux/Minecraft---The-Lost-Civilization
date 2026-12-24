@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_docking407_proof"
+version="0.1.0"
+displayName="TLC Internal Native Docking Proof"
+description="Disposable native docking fixture only; never in a player pack."
+[[dependencies.tlc_docking407_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_docking407_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
