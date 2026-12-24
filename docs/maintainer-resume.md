@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 24 décembre 21h53 Paris — propulsion de survie et vol #407/#120
+
+[Point de reprise et preuves](progress-2026-12-24-2151-airship.md). Tranche produit : #707 renfort natif 4,49 b/s (+79 % même coque724, cible6 ouverte), #708 adaptateur de présence géométrique inactif (45 tests purs et quatre CI success), #709 deux réseaux de propulsion à charbon 256 RPM, 2048/1024 SU et arrêt 56 ticks, #710 premier vol natif coque710 avec deux charbons après assemblage Sable : 100 ticks hover, 16,6499 blocs/160 ticks, fenêtre finale2,4842 b/s et arrêt stable40. Combustion continue après débrayage ; chauffage de survie, vol humain, retour/atterrissage et marche/coopération non qualifiés. Pas d’intégration au stock698/boost724 ni de changement alpha. CI #709 51664522743 et #710 51664870685 vertes ; preuves natives distinctes, revue indépendante GO. Prochaine brique : économie réelle carburant/portance, arrêt sûr puis contrôle joueur. Alpha lundi indépendante.
+
+
 ## 24 décembre 21h44 Paris — présence à bord #120
 
 [Adaptateur Sable source-only](../runtime/expedition-core/CREW-SABLE-PRESENCE.md). Audit du Sable exact : tracking depuis paquet client et retour anticipé de collision ServerPlayer (pas de contact indépendant). Candidat verrouillé géométrie seule : AABB serveur inverse du corps chargé, lecture de pont/air sans chargement ni promotion de BE, bornes, identités internes et même tick/fence, `presentForModel=null` ; aucune autorité de poste. Java21 compile 18 classes/105 fichiers exacts, 45 contrôles purs après revue et correction de promotion BE. Premier CI 51663645488 refuse la compilation NeoForge nue (Sable absent du classpath de financement) ; source native déplacée byte-identique dans src/sable, compilation Core exacte et 45 checks de nouveau réussis, aucune dépendance ajoutée ni CI affaiblie. Pas de joueur ni Minecraft lancé ; prochain contrôle véritable client/marche et causalité, ne pas déduire une preuve anti-triche. Alpha indépendante.
