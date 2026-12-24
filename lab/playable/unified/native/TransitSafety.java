@@ -40,26 +40,30 @@ public final class TransitSafety {
             &&body.minX>=zone.minX&&body.minY>=zone.minY&&body.minZ>=zone.minZ
             &&body.maxX<=zone.maxX&&body.maxY<=zone.maxY&&body.maxZ<=zone.maxZ;
     }
-    static boolean safe(ServerLevel level,Point point,Entity except,AABB body){
+    enum Check { OK, SCOPE, BODY, CHUNK, FLOOR, OBSTRUCTION, COLLISION, FOREIGN }
+    static boolean safe(ServerLevel level,Point point,Entity except,AABB body){return check(level,point,except,body)==Check.OK;}
+    static Check check(ServerLevel level,Point point,Entity except,AABB body){
         if(level==null||point==null||body==null||!level.getServer().isSameThread()
-            ||!"minecraft:overworld".equals(level.dimension().location().toString())
-            ||!inside(point.zone(),body)||Math.abs(body.minY-point.block.getY())>1e-6)return false;
+            ||!"minecraft:overworld".equals(level.dimension().location().toString()))return Check.SCOPE;
+        if(!inside(point.zone(),body)||Math.abs(body.minY-point.block.getY())>1e-6)return Check.BODY;
         int x0=(int)Math.floor(body.minX),x1=(int)Math.floor(Math.nextDown(body.maxX));
         int y0=(int)Math.floor(body.minY),y1=(int)Math.floor(Math.nextDown(body.maxY));
         int z0=(int)Math.floor(body.minZ),z1=(int)Math.floor(Math.nextDown(body.maxZ));
         for(int x=(x0-1)>>4;x<=(x1+1)>>4;x++)for(int z=(z0-1)>>4;z<=(z1+1)>>4;z++){
-            if(level.getChunkSource().getChunkNow(x,z)==null||!level.getChunkSource().isPositionTicking(ChunkPos.asLong(x,z)))return false;
+            if(level.getChunkSource().getChunkNow(x,z)==null||!level.getChunkSource().isPositionTicking(ChunkPos.asLong(x,z)))return Check.CHUNK;
         }
         for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++){
             var base=new BlockPos(x,y0-1,z);var floor=level.getBlockState(base);
-            if(!floor.equals(point.floor)||!floor.isFaceSturdy(level,base,Direction.UP)||!level.getFluidState(base).isEmpty())return false;
+            if(!floor.equals(point.floor)||!floor.isFaceSturdy(level,base,Direction.UP)||!level.getFluidState(base).isEmpty())return Check.FLOOR;
             for(int y=y0;y<=y1;y++){
-                var at=new BlockPos(x,y,z);if(!level.getBlockState(at).isAir()||!level.getFluidState(at).isEmpty())return false;
+                var at=new BlockPos(x,y,z);if(!level.getBlockState(at).isAir()||!level.getFluidState(at).isEmpty())return Check.OBSTRUCTION;
             }
         }
         // Native shape/body checks, including a foreign body whose origin
         // is outside the destination cell, and all protruding block shapes.
-        return level.noCollision(except,body)&&level.getEntities((Entity)null,body).stream().allMatch(e->e==except);
+        if(!level.getEntities((Entity)null,body).stream().allMatch(e->e==except))return Check.FOREIGN;
+        if(!level.noCollision(except,body))return Check.COLLISION;
+        return Check.OK;
     }
     static boolean validPair(Point from,Point to,boolean stationReady){
         if(from==null||to==null)return false;

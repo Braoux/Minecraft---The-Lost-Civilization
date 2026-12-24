@@ -40,13 +40,17 @@ def parse(raw,code,mode,profile="core"):
         if pattern==TRAVEL and not 15<=float(m[1])<=23:return None
     return marks
 
+TRANSIT_DIAGS=[
+ r'TLC_UNIFIED_CORE_TRANSIT_REFUSAL step=(?:point|floor|floor_restore|head|head_restore|foreign|foreign_restore|oversize) point=(?:HUB|CREATE_ENTRY|CREATE_RETURN|RAIL_ENTRY|RAIL_RETURN|CREATE_PAD|RAIL_PAD) expected=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN) actual=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN)',
+ r'TLC_UNIFIED_CORE_TRANSIT_FOREIGN_SETUP outside=[01] overlap=[01]'
+]
 def diagnostics(raw):
     out=[]
     try:
         for line in raw[:MAX_LOG].splitlines():
             if PREFIX in line:
                 mark=line[line.index(PREFIX):].strip().decode('ascii','strict')
-                if mark==UNION_MARK or re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
+                if mark==UNION_MARK or re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for x in TRANSIT_DIAGS) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
                     out.append(mark)
     except UnicodeError:pass
     return out[:20]
