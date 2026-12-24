@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "scope": "unified-lab-closed-evidence-not-release",
+  "server": {
+    "status": "native_proven",
+    "run": 51543708740,
+    "source": "a59fad937f0e12476de0d00f7f445875ed9146b2",
+    "jars": 9,
+    "loaded_mod_ids": 10,
+    "space_dimensions": 11,
+    "cold_source_unchanged": true,
+    "players": 0,
+    "files": 113,
+    "entity_chunks": 82
+  },
+  "client": {
+    "status": "exact_candidate_render_unproven",
+    "sodium_modrinth_version": "S3DUMfBo",
+    "index_sha256": "19878fdb3cc71b81566270623810df06f2c5167d7cf7c0ac7fbbfb51e8cdc588",
+    "run": 51540153283,
+    "render_exit": -9,
+    "diagnostic_run": 51542266879,
+    "account": false,
+    "connection": false,
+    "render_seconds": 375,
+    "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process"
+  },
+  "release": {
+    "ready": false,
+    "player_routes_active": false,
+    "authenticated_player_test": false,
+    "four_player_test": false,
+    "windows_prism_test": false,
+    "campaign_touched": false
+  },
+  "stations": [
+    {
+      "id": "create",
+      "state": "native_mechanical",
+      "run": 51543708740,
+      "proof": "native RPM stop/resume + reset isolated; seed/cold"
+    },
+    {
+      "id": "rail",
+      "state": "native_mechanical",
+      "run": 51543708740,
+      "proof": "native Vanilla minecart 18.521 blocks, same UUID reset + cold"
+    },
+    {
+      "id": "ground",
+      "state": "reserved",
+      "proof": "historical independent fixture only"
+    },
+    {
+      "id": "ground-crew",
+      "state": "reserved",
+      "proof": "crew implementation and fixture required"
+    },
+    {
+      "id": "train",
+      "state": "reserved",
+      "proof": "historical independent stationary Create train only"
+    },
+    {
+      "id": "crew120",
+      "state": "reserved",
+      "proof": "historical independent crew fixture only"
+    },
+    {
+      "id": "naval",
+      "state": "reserved",
+      "proof": "historical independent fixture only"
+    },
+    {
+      "id": "sub415",
+      "state": "reserved",
+      "proof": "historical independent fixture; client HOLD"
+    },
+    {
+      "id": "civilair",
+      "state": "native_stock",
+      "run": 51543708740,
+      "proof": "biplane + airship stationary, 32 coal each, same UUID and native ticks after cold; no pilot"
+    },
+    {
+      "id": "space",
+      "state": "native_stock",
+      "run": 51543708740,
+      "proof": "tier 1 rocket parked, 3000 mB actual fuel, same UUID and native ticks after cold; no launch"
+    },
+    {
+      "id": "engineering",
+      "state": "reserved",
+      "proof": "Create transmission is separate; logistics fixture required"
+    },
+    {
+      "id": "discovery",
+      "state": "native_fixture",
+      "run": 51543708740,
+      "proof": "8 neutral native blocks, original spawn preserved and cold readback; no player interaction or consent"
+    },
+    {
+      "id": "camp",
+      "state": "native_fixture",
+      "run": 51543708740,
+      "proof": "307 blocks, 4 containers, 2 same untamed persistent animal UUIDs, native tick progression and cold; no animal interaction"
+    },
+    {
+      "id": "weather",
+      "state": "reserved",
+      "proof": "historical independent seed/cold; unified isolation required"
+    },
+    {
+      "id": "roles",
+      "state": "reserved",
+      "proof": "native gameplay fixture required"
+    },
+    {
+      "id": "director",
+      "state": "reserved",
+      "proof": "native gameplay fixture required"
+    },
+    {
+      "id": "persistence",
+      "state": "reserved",
+      "proof": "cross-station cold proof exists; dedicated scenario required"
+    },
+    {
+      "id": "audio",
+      "state": "reserved",
+      "proof": "native proximity/radio/audio fixture required"
+    },
+    {
+      "id": "environment",
+      "state": "reserved",
+      "proof": "native visual/performance scenario required"
+    }
+  ]
+}
