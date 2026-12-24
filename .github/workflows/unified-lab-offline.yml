@@ -43,6 +43,7 @@ jobs:
       - run: python3 -B lab/playable/unified/test_unified.py
       - run: python3 -B lab/playable/unified/native/test_closed.py
       - run: python3 -B lab/playable/unified/native/player/test_player_host.py
+      - run: python3 -B lab/playable/unified/native/player/test_finalize_session.py
       - run: python3 -B lab/playable/unified/native/player/test_smoke_build.py
       - run: python3 -B lab/playable/unified/native/weather/test_weather_stock.py
       - run: python3 -B lab/playable/unified/native/player/transport/test_transport.py
