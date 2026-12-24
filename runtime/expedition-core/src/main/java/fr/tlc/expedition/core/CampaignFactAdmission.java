@@ -134,6 +134,32 @@ final class CampaignFactAdmission {
         finally{admitting=false;}
     }
 
+    /** Same owner instance, store and catalogue; no independent event latch
+     * that could continue appending after this instance enters UNCERTAIN. */
+    boolean companionMatches(CampaignSnapshotStore candidateStore,Catalog candidateCatalog,Scope scope) {
+        return Thread.currentThread()==ownerLane&&!blocked&&!admitting
+                &&store==candidateStore&&catalog==candidateCatalog&&same(expected,scope);
+    }
+    boolean enterCompanion(CampaignSnapshotStore candidateStore,Catalog candidateCatalog,Scope scope) {
+        if(!companionMatches(candidateStore,candidateCatalog,scope))return false;
+        admitting=true;
+        try {
+            if(live())return true;
+        }catch(RuntimeException|LinkageError refused){/* fail closed */}
+        admitting=false;
+        return false;
+    }
+    boolean companionLive(CampaignSnapshotStore candidateStore,Catalog candidateCatalog,Scope scope) {
+        return Thread.currentThread()==ownerLane&&!blocked&&admitting
+                &&store==candidateStore&&catalog==candidateCatalog&&same(expected,scope)&&live();
+    }
+    void leaveCompanion(boolean ambiguousSave) {
+        if(Thread.currentThread()!=ownerLane||!admitting)
+            throw new IllegalStateException("campaign owner lane");
+        if(ambiguousSave)blocked=true;
+        admitting=false;
+    }
+
     private Decision admitOnce(Object nativeAttempt) {
         final Permit permit;
         final Reading reading;
@@ -179,11 +205,21 @@ final class CampaignFactAdmission {
 
         // All authority checks and CAS run synchronously on the trusted owner
         // lane; native/author revocation must not race outside that contract.
+        boolean ambiguousSave=true;
         try {
             var committed=store.save(Optional.of(loaded.digest()),next);
-            return committed.snapshot().equals(next)?result(Status.APPLIED,attempted):uncertain(attempted);
-        }catch(CampaignSnapshotStore.Conflict conflict){return result(Status.CONFLICT);}
-        catch(IOException|RuntimeException|LinkageError ambiguous){return uncertain(attempted);}
+            if(!committed.snapshot().equals(next))return uncertain(attempted);
+            ambiguousSave=false; // known exact commit/readback
+            return result(Status.APPLIED,attempted);
+        }catch(CampaignSnapshotStore.Conflict conflict){
+            ambiguousSave=false; // known no commit
+            return result(Status.CONFLICT);
+        }catch(IOException|RuntimeException|LinkageError ambiguous){return uncertain(attempted);}
+        finally {
+            // Do not catch fatal Errors, but never let a surviving JVM
+            // resume either owner after an unclassified save outcome.
+            if(ambiguousSave)blocked=true;
+        }
     }
 
     private Decision uncertain(Attempted attempted) {

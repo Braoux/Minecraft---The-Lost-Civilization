@@ -74,3 +74,5 @@ représentation textuelle expurgée (seul le statut générique de Decision
 peut apparaître, jamais identifiant de fait/témoin/autorisation, UUID,
 digest ou identité du monde). Compilation Java minimale uniquement; aucun test,
 dépôt exécuté ou résultat fonctionnel/natif revendiqué.
+
+Incrément complémentaire : [intentions et règlements d’événement](CAMPAIGN-EVENT-INTENT-OWNER.md) réutilisent désormais cette instance exacte, son store et le verrou commun d’incertitude, y compris si une erreur fatale survient pendant une écriture. Aucun effet n'est autorisé par cette source, aucun registre ouvert ou exécuté. Les hôtes de confiance et preuves natives restent nécessaires avant activation.
