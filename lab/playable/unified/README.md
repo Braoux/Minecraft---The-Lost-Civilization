@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 20h34 — voiture 64 + dirigeable dans une carte #289/#407/#546 :** [preuve native et export schéma7](native/crew_airship/README.md), trois vrais démarrages, 12 stocks, quatre corps, 29 points, stock terrestre F à géométrie vérifiée et huit pages normalisées. Aucun joueur ni nouvelle mesure de conduite ; provenance, import et lanceur restent à relier. Alpha inchangée.
+
 **24/12 20h24 — import schéma6 et froid depuis archive :** [lecteur strict](native/crew_airship/README.md) : 173 fichiers/10 reçus, quatre corps vérifiés, extraction non-écrasante et vrai nouveau démarrage 12 stocks/4 corps/29 points. Aucun déploiement joueur. Prochaine porte : lanceur unique, accès et rapports réels.
 
 **24/12 20h15 — sauvegarde commune avec grand dirigeable :** [preuve locale réelle et export privé schéma6](native/crew_airship/README.md), 216 chunks, 19 pads, 12 stocks, 4 corps Sable, 29 points vérifiés seed/cold puis troisième froid après 8 pages normalisées. Archive candidate 2 798 992 B SHA08cab6..., aucune route activée, zéro joueur. Import schéma6, lanceur unique et clients authentifiés restent à qualifier. Les anciennes archives gardent leurs propres preuves.

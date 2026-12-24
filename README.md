@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 20h34 — voiture 64 + dirigeable dans une carte #289/#407/#546 :** [preuve native et export schéma7](lab/playable/unified/native/crew_airship/README.md), trois vrais démarrages, 12 stocks, quatre corps, 29 points, stock terrestre F à géométrie vérifiée et huit pages normalisées. Aucun joueur ni nouvelle mesure de conduite ; provenance, import et lanceur restent à relier. Alpha inchangée.
+
 **24/12 20h24 — import et redémarrage du TAR commun #407/#546 :** [lecteur schéma6](lab/playable/unified/native/crew_airship/README.md), vérification des 173 fichiers et 10 reçus, restauration dans un nouveau dossier, vrai redémarrage des 12 stocks et 4 corps. Aucune route/partie joueur, lanceur unique en prochaine étape.
 
 **24/12 20h15 — dirigeable dans la sauvegarde commune #407/#546 :** [preuve réelle et export privé](lab/playable/unified/native/crew_airship/README.md), 12 stocks, 4 corps Sable, 29 points, deux seed/cold réussis et troisième cold sur archive canonique. Aucun joueur ni accès activé ; import/lanceur restent à faire. Alpha inchangée.

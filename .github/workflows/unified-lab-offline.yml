@@ -60,6 +60,12 @@ jobs:
       - run: python3 -B lab/playable/unified/native/test_joint_inventory.py
       - run: python3 -B lab/playable/unified/native/test_seed_export_joint.py
       - run: python3 -B lab/playable/unified/native/player/test_seed_import11.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_plan.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_joint.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_export.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_import6.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_joint_ground64.py
+      - run: python3 -B lab/playable/unified/native/crew_airship/test_ground64_export.py
       - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/test_evidence.py
       - run: python3 -B lab/playable/unified/test_session_report.py
