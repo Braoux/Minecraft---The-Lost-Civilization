@@ -1,5 +1,11 @@
 # Changelog
 
+## 24 décembre 17h37 Paris — alpha 0.3.5, outils de livraison séparés
+
+- [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) vérification du dernier couple TAR/empreinte en un clic, sans Docker, extraction ou lecture du monde actif ; [CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte, y compris vrai batch Windows en dossier éphémère. ZIP d'installation original inchangé.
+- [Docker Core 51622599845](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51622599845) preuve synthétique native côté serveur : arrêt/sauvegarde, zéro acteur, aucune ouverture de port. Préflight Playit V2 corrigé (#684) ; le tunnel approuvé reste inactif en attente de connexion hôte réelle.
+- Paquet expérimental unifié voiture/train séparé remis (#678/#679), aucune qualification joueur. [État et limites](docs/alpha-private-handoff.md).
+
 ## 24 décembre 12h40 — reprise P0 #546
 
 **24/12 12h40 Paris — dernier essai du client commun** : [51570742112](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51570742112/job/159388601679) a vérifié les mêmes dix JAR et index, atteint le thread de rendu, puis dépassé le budget privé de 24 MiB (25 165 825 octets, 38 s, arrêt contrôlé exit 143). Aucun rendu de titre ni callback pression confirmé dans cette tentative. Les catégories linkage/dependency/graphics et ModLoadingException ne suffisent pas à établir une cause. Conserver le plafond, isoler une signature répétée bornée et les étapes du vrai callback ; l'ancien écran PressureModelScreen reste une observation du run précédent, pas le dernier. **Une seule instance Prism et une seule carte restent la cible**, 10/19 stations prouvées côté serveur fermé, aucun accès joueur ni rapport gameplay unifié validés. Pas de ZIP unifié jouable et pas de demande de test des anciens profils.
