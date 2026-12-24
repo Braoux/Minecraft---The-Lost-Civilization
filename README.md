@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 22h43 — contenu et persistance :** [premier paquet matériel d’auteur #720](docs/design/author-structure-pack.md) et [nouveau module matériel privé](docs/design/campaign-daily-use-author-v01.md) fabriqués séparément, sans installation. [Tranche d’enquête et modèles de documents](docs/design/campaign-local-conclusion-author-v01.md) également fabriqués en privé. [Persistance du carnet #718](runtime/expedition-core/EXPEDITION-NOTEBOOK-PERSISTENCE.md), [raccord propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md) et [aperçu de chantier #719](runtime/expedition-core/WORK-PREPARATION-PREVIEW.md) fusionnés ; pas de stockage actif. [R&D : reprise choisie](docs/design/rd/README.md) actualisée. Alpha inchangée, pas de test de jeu.
+
+
 **24/12 22h25 — équipage et continuité produit :** [pupitre privé des quatre postes #715](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) fusionné, choix et échange volontaires préparés sans attribution native. [Intégration des fonctionnalités](docs/product-integration-2026-12-24.md) ordonnée pour les prochaines versions ; aucun essai technique ni alpha changé.
 
 
