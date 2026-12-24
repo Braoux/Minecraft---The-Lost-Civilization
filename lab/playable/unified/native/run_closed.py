@@ -6,10 +6,13 @@ from pathlib import Path
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 from closed_pack import ROOT,build as pack_build,install as pack_install
 from parse_closed import parse,diagnostics,MAX_LOG
+import union_profile
 
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-allmods-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-allmods-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -25,8 +28,8 @@ c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 META=B/'neoforge.mods.toml'
-JAVA_PIN='4a8f44f382f558e622acdeabca00b43b917716f0da38bb307a0913b82bebc459'
-ACTIVE_PIN='0e23d9e3a949f81dd2aa8477dcbae7baef8b81b232d845e01c80dc32940b1b03'
+JAVA_PIN='731f65eeed96dbabe044d0c01162d4c4831350ad561488906fc47abe1a792859'
+ACTIVE_PIN='bcdd09603a1a98a4709804e6a370c4c382ca2ee3d0d3a85c9582fc3621cda72f'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
 ip link set lo up
@@ -42,20 +45,21 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
   env -i HOME="$3" JAVA_HOME="$4" PATH="$4/bin:/usr/bin:/bin" LANG=C.UTF-8 \
   "$4/bin/java" -Xms1G -Xmx4G -Dtlc.unified.qa.armed=true -Dtlc.unified.qa.mode="$7" \
-  -Dtlc.unified.qa.nonce="$6" -Dtlc.unified.qa.root="$5" \
+  -Dtlc.unified.qa.nonce="$6" -Dtlc.unified.qa.root="$5" -Dtlc.unified.qa.profile="$8" \
   @libraries/net/neoforged/neoforge/21.1.268/unix_args.txt nogui
 '''
 stage='gate'
-def gate(lab):
+def gate(lab,profile):
     e=os.environ
+    need(profile in ("core","union"));branch,workflow=(BRANCH,WORKFLOW) if profile=="core" else (UNION_BRANCH,UNION_WORKFLOW)
     need(e.get('TLC_UNIFIED_CORE_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
         and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
         and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
-        and e.get('GITHUB_EVENT_NAME')=='push' and e.get('GITHUB_REF')==BRANCH and os.getuid()!=0)
+        and e.get('GITHUB_EVENT_NAME')=='push' and e.get('GITHUB_REF')==branch and os.getuid()!=0)
     pin=e.get('TLC_UNIFIED_CORE_SOURCE','');head=e.get('GITHUB_SHA','')
     need(re.fullmatch(r'[0-9a-f]{40}',pin) and re.fullmatch(r'[0-9a-f]{40}',head) and pin!=head)
     need(c.git('rev-parse','HEAD')==head and c.git('rev-list','--parents','-n1','HEAD')==head+' '+pin
-         and c.git('diff-tree','--no-commit-id','--name-status','--no-renames','-r','HEAD')=='A\t'+WORKFLOW
+         and c.git('diff-tree','--no-commit-id','--name-status','--no-renames','-r','HEAD')=='A\t'+workflow
          and not c.git('status','--porcelain'))
     temp=Path(e['RUNNER_TEMP']).resolve()
     need(lab.is_absolute() and lab.resolve()==lab and lab.parent==temp and lab.name.startswith('tlc-unified-core.') and lab.is_dir() and not list(lab.iterdir()))
@@ -101,22 +105,22 @@ def properties():
     p=c.properties('0'*32)
     p.update({'level-name':WORLD,'level-seed':'5462026','view-distance':'4','simulation-distance':'4'})
     return p
-def mk(parent,nonce,d,mods,host,mode):
+def mk(parent,nonce,d,mods,host,mode,profile,entries):
     root=parent/(WORLD+'-'+nonce);root.mkdir(mode=0o700)
     shutil.copytree(d/'libraries',root/'libraries')
     (root/'mods').mkdir();(root/'home').mkdir()
-    for name,pin in r.CORE.values():
-        need(digest(mods/name)==pin);shutil.copyfile(mods/name,root/'mods'/name)
+    for name in entries:
+        shutil.copyfile(mods/name,root/'mods'/name)
     shutil.copyfile(host,root/'mods'/host.name)
     for n,raw in {'server.properties':''.join(f'{k}={v}\n' for k,v in properties().items()),
                   'ops.json':'[]\n','whitelist.json':'[]\n','eula.txt':'eula=true\n',
-                  '.tlc-unified-seal':f'TLC_UNIFIED_CORE {mode} {nonce}\n'}.items():r.exclusive(root/n,raw.encode('ascii'))
+                  '.tlc-unified-seal':f'TLC_UNIFIED_CORE {mode} {nonce} {profile}\n'}.items():r.exclusive(root/n,raw.encode('ascii'))
     need(not (root/WORLD).exists())
     if mode=='seed':pack_install(root/WORLD/'datapacks'/'tlc_unified_closed')
     return root
-def run(root,nonce,java,mode):
+def run(root,nonce,java,mode,profile):
     cmd=['timeout','--kill-after=15s','240s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc',
-      '/bin/bash','-c',NS,'isolated-unified546',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce,mode]
+      '/bin/bash','-c',NS,'isolated-unified546',str(os.getuid()),str(os.getgid()),str(root/'home'),str(java),str(root),nonce,mode,profile]
     log=root/'unified-private.log';began=time.monotonic();abort=None;seen_world=False
     def limit():
         resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0))
@@ -139,7 +143,7 @@ def run(root,nonce,java,mode):
             need(not c.group_exists(proc.pid) and proc.poll() is not None)
     need(log.is_file() and log.resolve()==log and log.stat().st_nlink==1)
     with log.open('rb') as f:raw=f.read(MAX_LOG+1)
-    marks=parse(raw,proc.returncode,mode)
+    marks=parse(raw,proc.returncode,mode,profile)
     if abort or marks is None:
         for mark in diagnostics(raw):print('TLC_UNIFIED_DIAGNOSTIC '+mark,flush=True)
         print(f'TLC_UNIFIED_CORE_NOT_PROVEN mode={mode} reason={abort or "parser"} exit={proc.returncode}',flush=True)
@@ -151,24 +155,34 @@ def inventory(root):
     pack=world/'datapacks'/'tlc_unified_closed'
     need(r.index(pack,2<<20)=={n:hashlib.sha256(b).hexdigest() for n,b in pack_build().items()})
     return files
+def check_runtime(root,host,lib,entries,profile):
+    if profile=='core':c.check_runtime(root,host,lib);return
+    need(r.index(root/'libraries',900<<20)==lib)
+    need({p.name for p in (root/'mods').iterdir()}==set(entries)|{host.name})
+    need(digest(root/'mods'/host.name)==digest(host))
+    for name,e in entries.items():
+        f=root/'mods'/name;need(f.is_file() and f.resolve()==f and f.stat().st_nlink==1)
+        union_profile.verify_bytes(name,e,f.read_bytes())
+
 def main(lab):
     global stage
-    gate(lab);os.umask(0o077);java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
-    stage='prefetch';(lab/'home').mkdir();d,mods=c.prefetch(lab,java)
+    profile=os.environ.get("TLC_UNIFIED_CORE_PROFILE","core");gate(lab,profile);os.umask(0o077);java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
+    stage='prefetch';(lab/'home').mkdir();d,mods=c.prefetch(lab,java);entries={name:None for name,_ in r.CORE.values()}
+    if profile=='union':entries,_=union_profile.prefetch(lab/'hold',r,mods)
     stage='compile';host=compile_host(lab,java,d);lib=r.index(d/'libraries',900<<20)
-    stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed');c.check_runtime(source,host,lib)
-    run(source,nonce,java,'seed');c.check_runtime(source,host,lib)
+    stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed',profile,entries);check_runtime(source,host,lib,entries,profile)
+    run(source,nonce,java,'seed',profile);check_runtime(source,host,lib,entries,profile)
     stage='seed_inventory';original=inventory(source);need(any(n.startswith('entities/') and n.endswith('.mca') for n in original))
     attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
     cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
-    stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold');c.check_runtime(cold,host,lib)
+    stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold',profile,entries);check_runtime(cold,host,lib,entries,profile)
     shutil.copytree(source/WORLD,cold/WORLD);need(inventory(cold)==original)
     r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart)
-    stage='cold';run(cold,nonce,java,'cold')
-    stage='final';c.check_runtime(source,host,lib);c.check_runtime(cold,host,lib)
+    stage='cold';run(cold,nonce,java,'cold',profile)
+    stage='final';check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
     need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
     inventory(cold);need(digest(JAVA)==JAVA_PIN and digest(META)==META_PIN)
-    print(f'TLC_UNIFIED_CORE_COMPLETE stations=2 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0',flush=True)
+    print(f'TLC_UNIFIED_CORE_COMPLETE stations=2 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Exception:

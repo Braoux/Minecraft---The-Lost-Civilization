@@ -21,14 +21,16 @@ MARKS={
 }
 REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|save|cleanup) phase=[0-6]'
 
-def parse(raw,code,mode):
-    if mode not in MARKS or len(raw)>MAX_LOG or code!=0 or b'joined the game' in raw or b'logged in with entity id' in raw:
+UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
+
+def parse(raw,code,mode,profile="core"):
+    if profile not in ("core","union") or mode not in MARKS or len(raw)>MAX_LOG or code!=0 or b'joined the game' in raw or b'logged in with entity id' in raw:
         return None
     if raw.splitlines().count(b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY')!=1:return None
     try:
         marks=[line[line.index(PREFIX):].strip().decode('ascii','strict') for line in raw.splitlines() if PREFIX in line and line!=b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY']
     except UnicodeError:return None
-    want=MARKS[mode]
+    want=([UNION_MARK] if profile=="union" else [])+MARKS[mode]
     if len(marks)!=len(want):return None
     for actual,pattern in zip(marks,want,strict=True):
         m=re.fullmatch(pattern,actual)
@@ -42,7 +44,7 @@ def diagnostics(raw):
         for line in raw[:MAX_LOG].splitlines():
             if PREFIX in line:
                 mark=line[line.index(PREFIX):].strip().decode('ascii','strict')
-                if re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
+                if mark==UNION_MARK or re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
                     out.append(mark)
     except UnicodeError:pass
     return out[:20]

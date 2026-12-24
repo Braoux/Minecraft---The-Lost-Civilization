@@ -35,3 +35,21 @@ The prior rail and camp helper source is reused at its exact hash; the runner
 never invokes the earlier bank's entrypoint. No artifact release from this
 proof. A successful result qualifies only the two banks on an isolated
 server, not interaction, safety of player routes or all-mod compatibility.
+
+## 24 décembre — preuve Core réussie
+[Run 51537757583](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51537757583)
+(socle 0e3e81a26f865bcda892a827d1f240d25f4e5964) : **seed/cold natif
+réussi**, rail 18,521 blocs (21 ticks stables), Create actif pendant trajet,
+arrêt/reprise/les deux resets, refus du corps étranger, même UUID, hub intact,
+37 fichiers, origine inchangée, 0 joueur/client/routes/release.
+Le test d'union est le prochain incrément, pas une promotion joueur.
+
+union_profile.py tire les neuf JAR serveur des références exactes auditées.
+Sodium est exclu uniquement du serveur (déclaré unsupported) et examiné
+séparément, jamais effacé d'un ancien profil. Métadonnées de dépendances
+Sodium et JAR imbriqués bornées ; candidat client sans Sodium reste
+expérimental et non autorisé si une dépendance client le requiert. Le
+profil natif union exige en plus les versions Deep Seas + High Seas,
+Immersive Aircraft, Ad Astra + trois bibliothèques et onze dimensions
+Ad Astra chargées. Le même test Create/rail doit réussir avec l'union.
+Aucun test serveur ne prouve un client graphique compatible.
