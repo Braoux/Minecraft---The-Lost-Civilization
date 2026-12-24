@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 13h04 — 11 stations sur la carte commune (branche candidate).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #594 en intégration ; main conserve actuellement les 10 stations qualifiées. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](progress-2026-12-24.md).
+
 La livraison cible est **un profil Prism, un serveur Docker, un monde synthétique**, et non un menu Windows qui ouvre neuf serveurs. Ce sous-répertoire est distinct des releases préqualifiées : aucune d'elles n'est modifiée. Aucun fichier de campagne ou monde joueur n'est utilisé.
 
 ## Résultat de l'audit hors jeu
