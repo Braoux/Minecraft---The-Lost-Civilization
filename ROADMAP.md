@@ -1,5 +1,7 @@
 # Roadmap
 
+**24/12 13h04 — 11 stations sur la carte commune (branche candidate).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #594 en intégration ; main conserve actuellement les 10 stations qualifiées. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](lab/playable/unified/progress-2026-12-24.md).
+
 ## Directive active — laboratoire unifié #546 (23 décembre 2026, reprise autonome)
 
 Le commanditaire confirme : un seul profil client, une seule instance serveur et un seul monde synthétique, hub en jeu et dimensions natives si nécessaires. Le sélecteur externe et les neuf ZIP de préqualification sont des livraisons historiques distinctes, pas le résultat final.
