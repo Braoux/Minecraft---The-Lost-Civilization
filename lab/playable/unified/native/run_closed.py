@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-transit-landing-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-transit-landing-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-stocks-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-stocks-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -29,8 +29,9 @@ r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-JAVA_PIN='cf4a9e4a3056b14d8c0483b1189c56fb2a9182f98eeac76677d3e85e67e84190'
-ACTIVE_PIN='1c7e363eea0144042004086125938e540f5882526eebbcb244dbcb8d9df5a485'
+STOCK_PINS={'StockStations.java': 'd7775688bb8cce705085835af510699e441be1bc2aeb651e36f58c8b53843d92', 'AirStockStation.java': '956034d08b3efbb6b534c939621180d59e9be04057e6cffa438c95bdbfa1bf64', 'SpaceStockStation.java': '061ff60427d673a20e855f49e72c3a3995b77967a536c036131713fc9c3d30a7'}
+JAVA_PIN='3dfaac59a5c6eab222440caebde410216693d9d8cdeeb2d267d86e312f821b62'
+ACTIVE_PIN='f036dd8110d80d68a23cee830873da4485ed532fe155bea4da78af2b4ad34549'
 TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
@@ -53,7 +54,7 @@ exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
 stage='gate'
 def gate(lab,profile):
     e=os.environ
-    need(profile in ("core","union"));branch,workflow=(BRANCH,WORKFLOW) if profile=="core" else (UNION_BRANCH,UNION_WORKFLOW)
+    need(profile=="union");branch,workflow=UNION_BRANCH,UNION_WORKFLOW
     need(e.get('TLC_UNIFIED_CORE_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
         and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
         and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
@@ -69,24 +70,27 @@ def activate(raw):
     need(hashlib.sha256(raw).hexdigest()==JAVA_PIN and raw.count(b'ACTIVATION=false')==1)
     result=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true')
     need(hashlib.sha256(result).hexdigest()==ACTIVE_PIN);return result
-def compile_host(lab,java,d):
-    need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
+def compile_host(lab,java,d,mods,entries):
+    need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and all(digest(B/n)==pin for n,pin in STOCK_PINS.items()))
     source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
     lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
     fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar',
           'libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar']
     refs=[d/x for x in fixed+(module+':'+legacy).split(':')]
     need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
+    need(len(entries)==9)
+    for name,e in entries.items():
+        f=mods/name;union_profile.verify_bytes(name,e,f.read_bytes());need(f.is_file() and f.resolve()==f);refs.append(f)
     out=lab/'classes';out.mkdir()
     with (lab/'compile-private.log').open('xb') as f:
-        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT)],
+        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT),*(str(B/n) for n in STOCK_PINS)],
                          stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,
                          env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
     if q.returncode!=0:
         # Only diagnostics in own synthetic source; do not emit raw tool paths, env, or dependencies.
         raw=(lab/'compile-private.log').read_text(errors='replace')[:65536]
         for line in raw.splitlines():
-            m=re.search(r'(?:UnifiedCoreHost|TransitSafety)\.java:(\d+): error: (.+)',line)
+            m=re.search(r'(?:UnifiedCoreHost|TransitSafety|StockStations|AirStockStation|SpaceStockStation)\.java:(\d+): error: (.+)',line)
             if m:
                 msg=m[2];kind=next((x for x in ('cannot find symbol','incompatible types','has private access','no suitable method','is already defined','does not exist') if x in msg),'other')
                 print(f'TLC_UNIFIED_COMPILE_DIAGNOSTIC line={m[1]} kind={kind}',flush=True)
@@ -95,13 +99,13 @@ def compile_host(lab,java,d):
                 print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
     need(q.returncode==0)
     cs=r.files(out,8<<20)
-    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class'})
+    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class','fr/tlc/unified/StockStations.class','fr/tlc/unified/AirStockStation.class','fr/tlc/unified/AirStockStation$Spec.class','fr/tlc/unified/SpaceStockStation.class'})
     jar=lab/'tlc-unified-core-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml'})
-    print('TLC_UNIFIED_CORE_COMPILED classes=4 minecraft=0',flush=True)
+    print('TLC_UNIFIED_CORE_COMPILED classes=8 minecraft=0',flush=True)
     return jar
 def properties():
     p=c.properties('0'*32)
@@ -171,20 +175,21 @@ def main(lab):
     profile=os.environ.get("TLC_UNIFIED_CORE_PROFILE","core");gate(lab,profile);os.umask(0o077);java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
     stage='prefetch';(lab/'home').mkdir();d,mods=c.prefetch(lab,java);entries={name:None for name,_ in r.CORE.values()}
     if profile=='union':entries,_=union_profile.prefetch(lab/'hold',r,mods)
-    stage='compile';host=compile_host(lab,java,d);lib=r.index(d/'libraries',900<<20)
+    stage='compile';host=compile_host(lab,java,d,mods,entries);lib=r.index(d/'libraries',900<<20)
     stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed',profile,entries);check_runtime(source,host,lib,entries,profile)
     run(source,nonce,java,'seed',profile);check_runtime(source,host,lib,entries,profile)
     stage='seed_inventory';original=inventory(source);need(any(n.startswith('entities/') and n.endswith('.mca') for n in original))
     attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
     cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
+    stocks=c.bounded_marker(source,'.stocks');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){3}',stocks) is not None and len(set(stocks.splitlines()))==3)
     stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold',profile,entries);check_runtime(cold,host,lib,entries,profile)
     shutil.copytree(source/WORLD,cold/WORLD);need(inventory(cold)==original)
-    r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart)
+    r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart);r.exclusive(cold/'.stocks',stocks)
     stage='cold';run(cold,nonce,java,'cold',profile)
     stage='final';check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
     need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
-    inventory(cold);need(digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
-    print(f'TLC_UNIFIED_CORE_COMPLETE stations=2 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
+    need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks);inventory(cold);need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
+    print(f'TLC_UNIFIED_CORE_COMPLETE stations=4 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Exception:
