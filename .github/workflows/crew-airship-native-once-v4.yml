@@ -1,0 +1,121 @@
+# Inert until the exact reviewed source parent and deadline are substituted, SEALED=yes.
+name: Habitable airship exact closed seed cold and native cruise once
+'on':
+  push:
+    branches: [ci/120-407-crew-airship-once-20261224-v4]
+    paths: [.github/workflows/crew-airship-native-once-v4.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-crew-airship-native-once-20261224-v4
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.repository.owner.id == 41698399 && github.event.sender.id == 41698399 && github.event.before == '8aca4f5e3e4625615f3bf4fc00e1fe1816f82160' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PIN: '8aca4f5e3e4625615f3bf4fc00e1fe1816f82160'
+      DEADLINE_UTC: '2026-12-24T14:33:19.245Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/120-407-crew-airship-once-20261224-v4
+      WORKFLOW: .github/workflows/crew-airship-native-once-v4.yml
+      MESSAGE: 'qa(#120 #407): arm exact habitable airship native v4 once'
+    steps:
+      - name: Gate exact push before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY_GATE'
+          import datetime as dt,json,os,re,sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_CREWAIR_WRAPPER_REFUSED gate=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_REPOSITORY_ID":"1505696439","GITHUB_REPOSITORY_OWNER_ID":"41698399","GITHUB_ACTOR":"Braoux","GITHUB_ACTOR_ID":"41698399","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"]) and e["PIN"]!=e["GITHUB_SHA"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux" and j["repository"]["owner"]["id"]==41698399 and j["repository"]["id"]==1505696439 and j["sender"]["login"]=="Braoux" and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY_GATE
+          test "$(id -u)" != 0
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify sole trigger and exact source closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          cf6893929227019690bad74420a0e70b178aa2c3e14874c50a8f467d41d692d3  experiments/crew-airship/native/CrewAirshipNative.java
+          56c4736586048738e4f3ec26915cbd45d8467e5e079089e20f880b0201f6729c  experiments/crew-airship/native/neoforge.mods.toml
+          dfacdbf62cde493cd10d4cdf4f15838d6b608884c063ab1fe7f1fb6b6e89b470  experiments/crew-airship/native/parse_crewair.py
+          30fa102948e406b3218950948b46e159dc795ff99970b38ec51d8fee12267df4  experiments/crew-airship/native/run_crewair.py
+          b8bafdcdc2a4c4550e449231b6f4bf4e0c2849430bbaf5c1712d19a0e218032b  experiments/crew-airship/native/test_native_source.py
+          14dab990e6dd7f04666329c009322e272436f64aaa3b253083ae74ed99ba81b2  experiments/crew-airship/native/NATIVE-PROOF.md
+          3278aebc2b37c95bd96aa5a724808eadfebbdebf62364cf3e396e255de50da7d  experiments/crew-airship/README.md
+          a4f7f549f35a6072f1b22334c91ee3d87625a45e58ad178d5412242e0ad26615  experiments/crew-airship/crew_airship.py
+          cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7  experiments/crew-airship/crew-airship-fixture.json
+          484fb047df6acda22f826773d72167b0d96582c05a72bf025361a51ea5248803  experiments/crew-airship/test_crew_airship.py
+          a346e04bb4d316ab9bf5a5c67c67d39d745db57ba09b28a56b436ac4db721c1c  experiments/crew-airship/CrewAirshipOracle.java
+          bfb03ce06b39f394e043533a814d553619dd4da46f59429f0fe4d2ac7d894400  experiments/crew-airship/CrewAirshipOracleTest.java
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302  experiments/crew-airship/native/HeatTrim.java
+          b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4  experiments/crew-airship/native/HeatTrimTest.java
+          PINS
+      - name: Offline protocol and exact native proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          unset GITHUB_TOKEN GH_TOKEN GITHUB_ENTERPRISE_TOKEN GH_ENTERPRISE_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL PYTHONPATH PYTHONHOME
+          test "$(id -u)" != 0
+          python3 -I -B - <<'PY_DEADLINE'
+          import datetime as dt,os,sys
+          e=os.environ
+          deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if not (e["SEALED"]=="yes" and deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-dt.datetime.now(dt.timezone.utc)<=dt.timedelta(hours=1)):
+              sys.exit("TLC_CREWAIR_WRAPPER_REFUSED gate=deadline")
+          PY_DEADLINE
+          python3 -B experiments/crew-airship/test_crew_airship.py
+          python3 -B experiments/crew-airship/native/test_native_source.py
+          classes=$(mktemp -d "$RUNNER_TEMP/tlc-crewair-oracle.XXXXXXXX")
+          "$JAVA_HOME_21_X64/bin/javac" --release 21 -d "$classes" experiments/crew-airship/CrewAirshipOracle.java experiments/crew-airship/CrewAirshipOracleTest.java
+          "$JAVA_HOME_21_X64/bin/java" -cp "$classes" CrewAirshipOracleTest
+          trim_classes=$(mktemp -d "$RUNNER_TEMP/tlc-crewair-trim.XXXXXXXX")
+          "$JAVA_HOME_21_X64/bin/javac" --release 21 -d "$trim_classes" experiments/crew-airship/native/HeatTrim.java experiments/crew-airship/native/HeatTrimTest.java
+          "$JAVA_HOME_21_X64/bin/java" -cp "$trim_classes" fr.tlc.crewair.HeatTrimTest
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-crewair.XXXXXXXX")
+          python3 -I -B - <<'PY_DEADLINE'
+          import datetime as dt,os,sys
+          e=os.environ
+          deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if not (e["SEALED"]=="yes" and deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-dt.datetime.now(dt.timezone.utc)<=dt.timedelta(hours=1)):
+              sys.exit("TLC_CREWAIR_WRAPPER_REFUSED gate=deadline")
+          PY_DEADLINE
+          env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            GITHUB_ACTOR="$GITHUB_ACTOR" GITHUB_TRIGGERING_ACTOR="$GITHUB_TRIGGERING_ACTOR" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" \
+            RUNNER_TEMP="$RUNNER_TEMP" JAVA_HOME_21_X64="$JAVA_HOME_21_X64" TLC_CREWAIR_ARMED=yes TLC_CREWAIR_SOURCE="$PIN" \
+            python3 -B experiments/crew-airship/native/run_crewair.py "$scratch"
