@@ -25,7 +25,7 @@ class TestSmoke(unittest.TestCase):
             with self.assertRaises(s.Refused):s.scoped_names(bad)
         with tempfile.TemporaryDirectory() as td,patch.object(s.os,'getuid',return_value=1000):
             root=Path(td).resolve();image='sha256:'+'1'*64
-            spec=s.docker_spec(root,{'world':str(uuid.uuid4()),'session':str(uuid.uuid4()),'names':'FixtureOnly','host_sha256':'2'*64},image)
+            spec=s.docker_spec(root,{'world':str(uuid.uuid4()),'session':str(uuid.uuid4()),'names':'FixtureOnly','host_sha256':'2'*64,'export_schema':2,'export_commit':'a'*40,'export_run':'123','export_proof_sha256':'b'*64},image)
             self.assertIn('--network=none',spec);self.assertIn('--read-only',spec);self.assertIn('--pull=never',spec);self.assertIn('--cap-drop=ALL',spec)
             self.assertNotIn('--publish',spec);self.assertNotIn('--privileged',spec);self.assertNotIn('whitelist add',spec)
     def test_inspect_scope_rejects_host_network_and_mount(self):
@@ -65,4 +65,11 @@ class TestSmoke(unittest.TestCase):
             self.assertEqual((root/'world'/'level.dat').read_bytes(),b'placeholder')
             with self.assertRaises(s.Refused):s.extract_seed(archive,raw,root/'other',dict(expected,source_run='124'))
             with self.assertRaises(s.Refused):s.extract_seed(archive,raw,root/'world',expected)
+    def test_exact_seed_provenance_seal(self):
+        world=str(uuid.uuid4());cart=str(uuid.uuid4())
+        receipt={'schema':2,'source_commit':'c'*40,'source_run':'456'}
+        seal=s.seal_text(world,cart,receipt,'d'*64)
+        self.assertEqual(seal,f'TLC_NATIVE_PLAYER_2 {world} {s.PROFILE} 2 '+('c'*40)+' 456 '+('d'*64)+' '+cart+'\n')
+        self.assertNotIn('ee496cf',seal)
+        with self.assertRaises(s.Refused):s.seal_text(world,cart,dict(receipt,source_commit='unknown'),'d'*64)
 if __name__=='__main__':unittest.main()

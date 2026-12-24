@@ -1,6 +1,7 @@
 """Offline-only exporter guards; synthetic byte fixtures, not a game test."""
 import gzip
 import json
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -40,8 +41,11 @@ class TestSeedExport(unittest.TestCase):
         self.put("level.dat",NBT);self.put("session.lock",bytes.fromhex("e29883"))
         self.put("data/sable_sub_level_occupancy.dat",NBT)
         for n,state in e.COMMAND_NBT.items():self.put(n,command_nbt(state))
-        self.put("sublevels/r.0.0.slvlr",page(128,[0,1]))
-        self.put("sublevels/r.0.0.0.slvls",page(4096,[0,1]))
+        self.put("sublevels/r.1.0.slvlr",page(128,[0]))
+        self.put("sublevels/r.1.0.0.slvls",page(4096,[0]))
+        self.put("sublevels/r.1.-3.slvlr",page(128,[0]))
+        self.put("sublevels/r.1.-3.0.slvls",page(4096,[0]))
+        for n in ('r.1.0.r','r.1.0.0.s','r.1.-3.r','r.1.-3.0.s'):(self.world/'sublevels'/n).mkdir()
         self.put("entities/r.0.0.mca",b"");self.put("region/r.-10.20.mca",bytes(8192))
         for dim in e.DIMS:(self.world/"dimensions"/"ad_astra"/dim).mkdir(parents=True)
         for dim in ("DIM1","DIM-1"):(self.world/dim/"sublevels").mkdir(parents=True)
@@ -126,14 +130,57 @@ class TestSeedExport(unittest.TestCase):
         for p in (self.source,self.cold):(p/".naval-stock").write_bytes(bad[".naval-stock"])
         with self.assertRaisesRegex(e.Refused,"marker_identity"):self.export(expected=bad)
     def test_sable_stale(self):
-        p=self.world/"sublevels/r.0.0.slvlr";raw=bytearray(p.read_bytes());raw[-1]=1;p.write_bytes(raw)
+        p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[-1]=1;p.write_bytes(raw)
         with self.assertRaisesRegex(e.Refused,"sable_stale_hold"):self.export()
     def test_sable_corrupt(self):
-        p=self.world/"sublevels/r.0.0.slvlr";raw=bytearray(p.read_bytes());raw[0:4]=bytes([0,0,1,1]);p.write_bytes(raw)
+        p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[0:4]=bytes([0,0,1,1]);p.write_bytes(raw)
         with self.assertRaisesRegex(e.Refused,"world_native_format"):self.export()
     def test_sable_missing_rig(self):
-        self.put("sublevels/r.0.0.slvlr",page(128,[0]))
+        self.put("sublevels/r.1.0.slvlr",bytes(4096))
         with self.assertRaisesRegex(e.Refused,"sable_occupied"):self.export()
+    def test_exact_finite_region_projection(self):
+        source=(e.ROOT/'lab/playable/unified/native/UnifiedCoreHost.java').read_text()
+        rectangles=[tuple(map(int,m)) for m in re.findall(r'addChunks\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\);',source)]
+        # On the reconciled source the historical ten rectangles are retained
+        # byte-identically as the first eleven, followed only by exact sub415.
+        self.assertEqual(len(rectangles),12)
+        self.assertEqual(rectangles[-1],(1760,1823,-1056,-993))
+        rectangles=rectangles[:-1]
+        self.assertIn('TICKET_RADIUS=2;',source)
+        for halo in range(9):
+            projected={(x>>5,z>>5) for a,b,c,d in rectangles
+                for x in range((a>>4)-halo,(b>>4)+halo+1)
+                for z in range((c>>4)-halo,(d>>4)+halo+1)}
+            self.assertEqual(projected,e.SABLE_REGIONS)
+        self.assertEqual(len(e.SABLE_REGIONS),22)
+    def test_projected_empty_region_metadata(self):
+        self.put('sublevels/r.8.0.slvlr',bytes(4096))
+        (self.world/'sublevels/r.8.0.r').mkdir()
+        self.export()
+        with tarfile.open(self.base/'out'/'seed.tar.gz','r:gz') as tar:
+            self.assertIn('world/sublevels/r.8.0.slvlr',tar.getnames())
+            self.assertNotIn('world/sublevels/r.8.0.r',tar.getnames())
+    def test_unknown_region_pair_directory_diagnostic(self):
+        n='sublevels/r.8.2.r';(self.world/n).mkdir()
+        with self.assertRaisesRegex(e.Refused,'unknown_directory') as ctx:self.export()
+        self.assertEqual(ctx.exception.category,'overworld_sable_directory')
+        self.assertEqual(ctx.exception.path_sha256,e.sha(n.encode('ascii')))
+        self.assertNotIn(n,str(ctx.exception))
+    def test_unknown_region_pair_file(self):
+        self.put('sublevels/r.8.2.slvlr',bytes(4096))
+        with self.assertRaisesRegex(e.Refused,'unknown_file'):self.export()
+    def test_nonfixture_occupied_region(self):
+        self.put('sublevels/r.1.0.slvlr',bytes(4096));self.put('sublevels/r.1.0.0.slvls',bytes(4096))
+        self.put('sublevels/r.8.0.slvlr',page(128,[0]));self.put('sublevels/r.8.0.0.slvls',page(4096,[0]))
+        with self.assertRaisesRegex(e.Refused,'sable_active_region'):self.export()
+    def test_external_directory_reject_children(self):
+        self.put('sublevels/r.1.0.r/0',b'no')
+        with self.assertRaisesRegex(e.Refused,'unknown_file'):self.export()
+    def test_foreign_dimension_directory_diagnostic(self):
+        n='DIM1/sublevels/r.1.0.r';(self.world/n).mkdir()
+        with self.assertRaisesRegex(e.Refused,'unknown_directory') as ctx:self.export()
+        self.assertEqual(ctx.exception.category,'vanilla_dimension_sable_directory')
+        self.assertEqual(ctx.exception.path_sha256,e.sha(n.encode('ascii')))
     def test_foreign_dimension_sable(self):
         self.put("DIM1/sublevels/r.0.0.slvlr",page(128,[0]))
         with self.assertRaisesRegex(e.Refused,"unknown_file"):self.export()

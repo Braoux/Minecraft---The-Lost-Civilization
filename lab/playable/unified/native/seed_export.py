@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import stat
 import tarfile
+import sable_roster
 
 from closed_pack import ROOT, build as pack_build
 
@@ -45,7 +46,21 @@ COMMAND_NBT={
 }
 REG=r"(?:0|-?[1-9][0-9]{0,4})"
 MCA=re.compile(r"(region|entities|poi)/r\.("+REG+r")\.("+REG+r")\.mca")
-SREG=r"(?:-1|0)"
+# Sable 2.0.6 uses the physical holding ChunkPos, not plot storage coordinates.
+# Exact 11 addChunks rectangles of ten-station UnifiedCoreHost and 2-chunk
+# ticket radius produce these 22 region pairs (unchanged for halo 0..8).
+# Ground and naval logical poses lie in separate exact bounded station regions.
+# Empty native pages elsewhere in the whitelist may exist; occupied records
+# may only belong to one region per corresponding ground/naval group.
+SABLE_REGIONS=frozenset(((-4,1),(-4,2),(-2,-3),(-2,-2),(-2,-1),(-2,0),
+ (-1,-1),(-1,0),(0,-1),(0,0),(1,-3),(1,-2),(1,-1),(1,0),(1,1),(1,2),
+ (3,1),(3,2),(7,-1),(7,0),(8,-1),(8,0)))
+SABLE_ACTIVE_REGIONS=(frozenset(((1,-1),(1,0))),frozenset(((1,-3),(1,-2))))
+# Exact #594 translated submarine rectangle adds two holding regions only.
+# Allocation slots are independently verified from NBT, not region coordinates.
+ELEVEN_REGIONS=SABLE_REGIONS|frozenset(((3,-3),(3,-2)))
+ELEVEN_ACTIVE_REGIONS=sable_roster.BODY_REGIONS
+SREG=REG
 IDX=r"(?:0|[1-9][0-9]{0,3})"
 SLVR=re.compile(r"sublevels/r\.("+SREG+r")\.("+SREG+r")\.slvlr")
 SLVS=re.compile(r"sublevels/r\.("+SREG+r")\.("+SREG+r")\.("+IDX+r")\.slvls")
@@ -54,6 +69,7 @@ PACK_NAMES=frozenset(("pack.mcmeta","data/tlc_unified/function/install_hub.mcfun
  "data/tlc_playlab/function/build_station.mcfunction","data/tlc_playlab/function/smoke.mcfunction",
  "data/tlc_rail_lab/function/install.mcfunction"))
 MARKERS=(".attempt",".cart",".stocks",".camp-stock",".train-stock",".crew-train-stock",".ground-stock",".naval-stock")
+ELEVEN_MARKERS=MARKERS+(".sub415-stock",)
 UUID=rb"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 FLOAT=rb"-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+"
 SLOT=rb"(?:0|[1-9][0-9]{0,9})"
@@ -85,6 +101,24 @@ def command_state(n,raw,parser):
     expected={"data":(10,{"contents":(10,{"state":(10,COMMAND_NBT[n])})}),"DataVersion":(3,3955)}
     need(doc==expected,"command_state_content")
 
+def scope_label(dim):
+    return 'overworld' if not dim else 'vanilla_dimension' if dim in ('DIM1','DIM-1') else 'adastra_dimension'
+
+def unknown_directory(n,dim,rel):
+    # Path has passed scoped ASCII and dimension gates. Only a fixed scope,
+    # family category and the relative path digest are emitted, never its
+    # actual name, file contents or names of directory descendants.
+    exc=Refused('unknown_directory')
+    exc.category=scope_label(dim)+('_sable_directory' if rel.startswith('sublevels/') else '_directory')
+    exc.path_sha256=sha(n.encode('ascii'))
+    return exc
+
+def scope_contract(schema):
+    need(type(schema) is int and schema in (1,2),"export_schema")
+    return (SABLE_REGIONS,SABLE_ACTIVE_REGIONS,MARKERS,10,2) if schema==1 else (ELEVEN_REGIONS,ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3)
+def in_sable_regions(m,regions=SABLE_REGIONS):
+    return bool(m) and (int(m[1]),int(m[2])) in regions
+
 def unknown_data(n,dim):
     # Fixed category and digest of the *relative path only*, not its name or
     # bytes. Paths have already passed scoped ASCII and exact dimension gates.
@@ -105,7 +139,8 @@ def scoped(n):
         return "/".join(x[:3]),"/".join(x[3:])
     need(x[0].casefold() not in ("dim1","dim-1","dimensions"),"dimension")
     return "","/".join(x)
-def family(n,is_dir):
+def family(n,is_dir,*,schema=1):
+    regions,_,_,_,_=scope_contract(schema)
     dim,rel=scoped(n)
     if is_dir:
         if dim and not rel:return "dir"
@@ -114,8 +149,8 @@ def family(n,is_dir):
             if rel in ("serverconfig","datapacks","playerdata","advancements","stats",PACK.rstrip("/")):return "dir"
             if rel.startswith(PACK) and any(k.startswith(rel[len(PACK):]+"/") for k in PACK_NAMES):return "dir"
             m=EXTDIR.fullmatch(rel)
-            if m and (m[3] is None or int(m[3])<=1023):return "dir"
-        raise Refused("unknown_directory")
+            if in_sable_regions(m,regions) and (m[3] is None or int(m[3])<=1023):return "dir"
+        raise unknown_directory(n,dim,rel)
     if not dim and rel in ("level.dat","level.dat_old"):return "nbt"
     if not dim and rel==LOCK:return "lock"
     if not dim and rel==NOTICE:return "notice"
@@ -125,9 +160,9 @@ def family(n,is_dir):
         if rel.split("/",1)[1] not in DAT:raise unknown_data(n,dim)
         return "nbt"
     if MCA.fullmatch(rel):return MCA.fullmatch(rel)[1]
-    if not dim and SLVR.fullmatch(rel):return "slvlr"
+    if not dim and in_sable_regions(SLVR.fullmatch(rel),regions):return "slvlr"
     m=SLVS.fullmatch(rel)
-    if not dim and m and int(m[3])<=1023:return "slvls"
+    if not dim and in_sable_regions(m,regions) and int(m[3])<=1023:return "slvls"
     raise Refused("unknown_file")
 def secure_read(path,cap=MAX_FILE):
     st=path.lstat()
@@ -139,28 +174,41 @@ def secure_read(path,cap=MAX_FILE):
     after=path.lstat()
     need(len(b)==st.st_size and (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)==(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns),"file_race")
     return b
-def markers(root,expected):
-    need(type(expected) is dict and set(expected)==set(MARKERS),"marker_set")
-    data={n:secure_read(root/n,128) for n in MARKERS}
-    need(data==expected and data[".attempt"]==b"ONE CLOSED INSTALL\n","marker_bytes")
+def markers(root,expected,*,schema=1):
+    _,_,names,stations,bodies=scope_contract(schema)
+    need(type(expected) is dict and set(expected)==set(names),"marker_set")
+    data={n:secure_read(root/n,128) for n in names}
+    need(data==expected,"marker_bytes")
+    return validate_markers(data,schema=schema)
+def validate_markers(data,*,schema=1):
+    _,_,names,stations,bodies=scope_contract(schema)
+    need(type(data) is dict and set(data)==set(names) and all(type(b) is bytes and 0<len(b)<=128 for b in data.values()),"marker_set")
+    need(data[".attempt"]==b"ONE CLOSED INSTALL\n","marker_bytes")
     ids=[];slots=[]
-    for n,count,tail in ((".cart",1,b""),(".stocks",3,b""),(".camp-stock",2,b""),
+    roster=((".cart",1,b""),(".stocks",3,b""),(".camp-stock",2,b""),
        (".train-stock",1,(FLOAT+b"\n")*3),(".crew-train-stock",1,(FLOAT+b"\n")*3),
-       (".ground-stock",1,SLOT+b"\n"),(".naval-stock",1,SLOT+b"\n"+(FLOAT+b"\n")*3)):
+       (".ground-stock",1,SLOT+b"\n"),(".naval-stock",1,SLOT+b"\n"+(FLOAT+b"\n")*3))
+    if schema==2:roster+=((".sub415-stock",1,SLOT+b"\n"),)
+    for n,count,tail in roster:
         raw=data[n];need(re.fullmatch((UUID+b"\n")*count+tail,raw),"marker_format")
         lines=raw.splitlines();ids+=lines[:count]
-        if n in (".ground-stock",".naval-stock"):
-            slot=int(lines[count]);need(slot<1048576,"marker_slot");slots.append(slot)
+        if n in (".ground-stock",".naval-stock",".sub415-stock"):
+            slot=int(lines[count]);need(slot<(1048576 if schema==1 else sable_roster.PLOT_SIDE**2),"marker_slot");slots.append(slot)
         if n in (".train-stock",".crew-train-stock",".naval-stock"):
             try:valid=all(math.isfinite(float.fromhex(x.decode("ascii"))) for x in lines[-3:])
             except (ValueError,OverflowError):valid=False
             need(valid,"marker_pose")
-    need(len(ids)==len(set(ids))==10 and b"00000000-0000-0000-0000-000000000000" not in ids and len(set(slots))==2,"marker_identity")
+    need(len(ids)==len(set(ids))==stations and b"00000000-0000-0000-0000-000000000000" not in ids and len(set(slots))==bodies,"marker_identity")
     return data
-def scan(world,original):
+def scan(world,original,*,schema=1,marker_data=None,lock=True,stale=None):
+    _,active_regions,_,_,body_count=scope_contract(schema)
+    need((schema==1 and marker_data is None and lock is True or schema==2 and type(marker_data) is dict) and type(lock) is bool,"scan_contract")
+    need(stale is None or schema==2 and lock is True and type(stale) is dict and not stale,"canonical_scan_contract")
     need(world.is_absolute() and world.resolve()==world and world.is_dir(),"world_root")
     need(type(original) is dict and all(type(k) is str and type(v) is str and re.fullmatch(r"[a-f0-9]{64}",v) for k,v in original.items()),"original_inventory")
     validator=pinned_naval();parser=pinned_stock_nbt();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
+    try:observer=sable_roster.Observer(marker_data,parser) if schema==2 else None
+    except sable_roster.Refused as exc:raise Refused(str(exc)) from None
     files={};dirs=set();seen=set();total=0;activeR=set();activeS=set();countR=0
     # The owned runner has already stopped both processes. Explicit walk
     # errors are fatal; Path.rglob may silently suppress inaccessible paths.
@@ -183,15 +231,15 @@ def scan(world,original):
                 seen.add(n.casefold());stamp=dir_stamp(p)
                 need(stamp[:2] not in dir_ids,"directory_alias")
                 dir_ids.add(stamp[:2]);registered[p]=stamp
-                need(family(n,True)=="dir","directory_family");dirs.add(n)
+                need(family(n,True,schema=schema)=="dir","directory_family");dirs.add(n)
             for name in names:
                 p=here/name;n=p.relative_to(world).as_posix()
                 need(len(seen)<MAX_ENTRIES and n.casefold() not in seen and p.resolve()==p,"entry_bound")
                 seen.add(n.casefold());st=p.lstat()
                 need(stat.S_ISREG(st.st_mode) and st.st_nlink==1,"entry_type")
-                fam=family(n,False)
+                fam=family(n,False,schema=schema)
                 raw=secure_read(p);total+=len(raw);need(total<=CAP and original.get(n)==sha(raw),"world_inventory")
-                if fam=="lock":need(raw==bytes.fromhex("e29883"),"lock")
+                if fam=="lock":need(lock and raw==bytes.fromhex("e29883"),"lock")
                 elif fam=="notice":need(len(raw)==469 and sha(raw)==NOTICE_HASH,"notice")
                 elif fam=="pack":need(raw==pack[n[len(PACK):]],"pack_content")
                 elif fam=="command_nbt":command_state(n,raw,parser)
@@ -204,24 +252,38 @@ def scan(world,original):
                             count,clean=validator.verify_page(raw,fam)
                             # No stale/deallocated bytes exported. A canonicalized copy
                             # would need its own qualified cold proof, not this exporter.
-                            need(clean,"sable_stale_hold")
+                            if not clean:
+                                need(stale is not None,"sable_stale_hold")
+                                stale[n]={"bytes":len(raw),"sha256":sha(raw)}
                             if count:
                                 if fam=="slvlr":activeR.add(n.removesuffix(".slvlr"));countR+=count
                                 else:activeS.add(n.rsplit(".",2)[0])
                     except validator.Refused:raise Refused("world_native_format") from None
+                if observer is not None:
+                    try:observer.observe(n,fam,raw)
+                    except sable_roster.Refused as exc:raise Refused(str(exc)) from None
                 files[n]={"bytes":len(raw),"sha256":sha(raw)}
         need(visited==set(registered) and len(registered)==len(dirs)+1 and all(dir_stamp(p)==v for p,v in registered.items()),"directory_changed")
     except OSError:raise Refused("world_traversal") from None
-    need(set(files)==set(original) and {"level.dat",LOCK,"data/sable_sub_level_occupancy.dat"}<=set(files),"required_files")
+    need(set(files)==set(original) and {"level.dat","data/sable_sub_level_occupancy.dat"}<=set(files) and (LOCK in files)==lock,"required_files")
     need(set(COMMAND_NBT)<=set(files),"command_state_missing")
     need({PACK+x for x in PACK_NAMES}=={n for n in files if n.startswith(PACK)},"pack_set")
     need({n.split("/")[2] for n in dirs if n.count("/")==2 and n.startswith("dimensions/ad_astra/")}==DIMS,"dimensions_missing")
-    need(countR==2 and activeS and activeS<=activeR,"sable_occupied")
+    need(countR==body_count and len(activeR)==body_count and activeS==activeR,"sable_occupied")
+    need(all(len(activeR & {f'sublevels/r.{x}.{z}' for x,z in group})==1
+        for group in active_regions),"sable_active_region")
+    if observer is not None:
+        try:observer.finish()
+        except sable_roster.Refused as exc:raise Refused(str(exc)) from None
     for d in dirs:
         m=EXTDIR.fullmatch(d)
         if m:need(d[:-2]+(".slvls" if m[3] is not None else ".slvlr") in files,"sable_orphan")
     return files,dirs
 def export(*,source,cold,original,expected_markers,destination,source_commit,source_run):
+    return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=1)
+def export_eleven(*,source,cold,original,expected_markers,destination,source_commit,source_run,canonical_context=None):
+    return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=2,canonical_context=canonical_context)
+def _export(*,source,cold,original,expected_markers,destination,source_commit,source_run,schema,canonical_context=None):
     """Only call after verified native seed+cold and exact runner identity checks.
 
     destination is a new, empty-by-construction path under the owned runner
@@ -230,14 +292,31 @@ def export(*,source,cold,original,expected_markers,destination,source_commit,sou
     need(re.fullmatch(r"[a-f0-9]{40}",source_commit) and re.fullmatch(r"[1-9][0-9]{0,13}",source_run),"receipt")
     need(all(p.is_absolute() and p.resolve()==p for p in (source,cold,destination)) and source!=cold
          and not any(destination.is_relative_to(p) or p.is_relative_to(destination) for p in (source,cold)),"output_scope")
-    before,dirs=scan(source/WORLD,original)
-    marker_data=markers(source,expected_markers);markers(cold,marker_data)
+    _,_,_,stations,bodies=scope_contract(schema)
+    # Preserve the historical ten call sequence and result. For 11 read exact
+    # seed/cold markers first, so storage roster is bound during scan.
+    if schema==1:
+        before,dirs=scan(source/WORLD,original)
+        marker_data=markers(source,expected_markers);markers(cold,marker_data)
+    else:
+        marker_data=markers(source,expected_markers,schema=2);markers(cold,marker_data,schema=2)
+        before,dirs=scan(source/WORLD,original,schema=2,marker_data=marker_data)
+    canonical_receipt=None
+    need(canonical_context is None or schema==2,"canonical_schema")
+    if canonical_context is not None:
+        from seed_export11_canonical import verified_receipt
+        canonical_receipt=verified_receipt(canonical_context,source,cold,original,marker_data)
     entries={"world/"+k:v for k,v in before.items() if k!=LOCK}
     entries.update({"markers/"+k:{"bytes":len(v),"sha256":sha(v)} for k,v in marker_data.items()})
-    manifest={"schema":1,"kind":"closed synthetic seed candidate only","source_commit":source_commit,
+    manifest={"schema":schema,"kind":"closed synthetic seed candidate only","source_commit":source_commit,
       "source_run":source_run,"minecraft":"1.21.1","neoforge":"21.1.268","java":21,"profile":"union",
       "players":0,"clients":0,"routes":0,"player_release":False,"native_seed_cold":True,
       "original_unchanged":True,"files":entries}
+    if schema==2:
+        # Exact scoped empty/parent directories needed for post-import scan,
+        # excluding empty personal-use directories (no playerdata in export).
+        public_dirs=sorted(dirs-{"playerdata","advancements","stats"})
+        manifest.update(stations=stations,sable_bodies=bodies,marker_files=len(marker_data),canonical_cold=canonical_receipt is not None,canonical_receipt=canonical_receipt,directories=public_dirs)
     body=json_bytes(manifest)
     need(not destination.exists() and not destination.is_symlink(),"output_exists")
     destination.mkdir(mode=0o700)
@@ -260,13 +339,20 @@ def export(*,source,cold,original,expected_markers,destination,source_commit,sou
                 if n=="manifest.json":need(raw==body,"archive_manifest")
                 else:need(entries[n]=={"bytes":len(raw),"sha256":sha(raw)},"archive_content")
             need(seen==set(entries)|{"manifest.json"},"archive_inventory")
-        need(scan(source/WORLD,original)==(before,dirs),"source_changed")
-        markers(source,marker_data);markers(cold,marker_data)
+        if schema==1:
+            need(scan(source/WORLD,original)==(before,dirs),"source_changed")
+            markers(source,marker_data);markers(cold,marker_data)
+        else:
+            need(scan(source/WORLD,original,schema=2,marker_data=marker_data)==(before,dirs),"source_changed")
+            markers(source,marker_data,schema=2);markers(cold,marker_data,schema=2)
+            if canonical_context is not None:
+                need(verified_receipt(canonical_context,source,cold,original,marker_data)==canonical_receipt,"canonical_receipt")
         with tarpath.open("rb") as f:archive_sha=hashlib.file_digest(f,"sha256").hexdigest()
-        proof={"schema":1,"source_commit":source_commit,"source_run":source_run,"native_seed_cold":True,
-          "source_unchanged":True,"stations":10,"world_files":len(before)-1,"marker_files":len(marker_data),
+        proof={"schema":schema,"source_commit":source_commit,"source_run":source_run,"native_seed_cold":True,
+          "source_unchanged":True,"stations":stations,"world_files":len(before)-1,"marker_files":len(marker_data),
           "players":0,"clients":0,"routes":0,"player_release":False,"archive_bytes":tarpath.stat().st_size,
           "archive_sha256":archive_sha,"manifest_sha256":sha(body)}
+        if schema==2:proof.update(sable_bodies=bodies,canonical_cold=canonical_receipt is not None,normalization_pages=len(canonical_receipt["pages"]) if canonical_receipt else 0,directory_count=len(public_dirs))
         with (destination/"proof.json").open("xb") as f:f.write(json_bytes(proof))
         return proof
     except Exception:

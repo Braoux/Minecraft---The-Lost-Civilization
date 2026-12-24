@@ -122,9 +122,14 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner {
         // Marker produced only by reviewed closed-seed copy. UUID of rail captured from .cart, never recaptured by player server.
         var marker=ROOT.resolve(".tlc-native-player-seal");
         worldId=v4(value("world"));sessionId=v4(value("session"));must(!worldId.equals(sessionId));
-        String text=new String(readBounded(marker,300),StandardCharsets.US_ASCII);String[] line=text.split(" ",-1);
-        must(line.length==5&&line[0].equals("TLC_NATIVE_PLAYER_1")&&line[1].equals(worldId.toString())&&line[2].equals(PlayerPins.PROFILE)&&line[3].equals("ee496cf31c266628099691e324d90650a2ab28f4")&&line[4].endsWith("\n"));
-        railId=v4(line[4].strip());must(text.equals("TLC_NATIVE_PLAYER_1 "+worldId+" "+PlayerPins.PROFILE+" ee496cf31c266628099691e324d90650a2ab28f4 "+railId+"\n"));
+        // The separately reviewed launcher pins the actual export proof and
+        // source/run. Historical seed proof is not substituted for provenance.
+        String schema=value("exportSchema"),source=value("exportSource"),run=value("exportRun"),proof=value("exportProof");
+        must(Set.of("1","2").contains(schema)&&source.matches("[a-f0-9]{40}")&&run.matches("[1-9][0-9]{0,13}")&&proof.matches("[a-f0-9]{64}"));
+        String text=new String(readBounded(marker,320),StandardCharsets.US_ASCII);String[] line=text.split(" ",-1);
+        must(line.length==8&&line[0].equals("TLC_NATIVE_PLAYER_2")&&line[1].equals(worldId.toString())&&line[2].equals(PlayerPins.PROFILE)
+            &&line[3].equals(schema)&&line[4].equals(source)&&line[5].equals(run)&&line[6].equals(proof)&&line[7].endsWith("\n"));
+        railId=v4(line[7].strip());must(text.equals("TLC_NATIVE_PLAYER_2 "+worldId+" "+PlayerPins.PROFILE+" "+schema+" "+source+" "+run+" "+proof+" "+railId+"\n"));
         port=Integer.parseInt(value("port"));must(port>=1024&&port<=65535);
         var names=new HashSet<String>();for(String n:value("whitelist").split(",",-1))must(n.matches("[A-Za-z0-9_]{3,16}")&&names.add(n.toLowerCase(Locale.ROOT)));
         must(names.size()>=1&&names.size()<=4);expectedWhitelist=Set.copyOf(names);

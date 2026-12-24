@@ -11,12 +11,12 @@ sys.path.insert(0,str(NATIVE))
 import run_closed as q
 import union_profile
 import seed_export
+import seed_import11
 r=q.r
 ARMED=False  # Never arm by environment alone. Requires reviewed source + wrapper.
-# Populate only from a reviewed exact 10-station export, not an arbitrary supplied digest.
+# Populate only from a reviewed exact 10 or explicitly schema-2 11-station proof.
 APPROVED_EXPORT=None
 APPROVED_IMAGE=None
-ORIGIN='ee496cf31c266628099691e324d90650a2ab28f4'
 PROFILE='f8f32961ace5525997aa931095831e7581b008888a5b0506b0ebd58de51df7cd'
 HOST='tlc-unified-player-host.jar'
 WORLD='tlc-unified-core'
@@ -26,7 +26,7 @@ ARCHIVE_CAP=256<<20
 SOURCE_PINS={
  'EmergencyEscape.java':'b81deed443a4143705ccba188f79848846aeb2fd753a4215474bee2ce726816c',
  'PlayerPins.java':'271db45cb96272baac41919484bf50f3d246d72c2d893cabfe54e6538a470265',
- 'UnifiedPlayerHost.java':'61c793c557fac67a3e5a7c3e62e233760e213ea29cdce7c01aa155f248802b9c',
+ 'UnifiedPlayerHost.java':'9ca3cad0960647f299e435318ec0deea1f33dd04121a5f55eda06c3945f328df',
  'UnifiedPlayerStations.java':'ab5a6ea8021318e7dccb92956308a96676379bf0b59ec102ed69c3301aab50bc',
  '../SessionJournal.java':'5f2deb92a7e803b3f1f12dac34e94bdc28337084b1b5d88f33c944527c773e1d',
  '../TransitSafety.java':'95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e',
@@ -113,6 +113,9 @@ def compile_candidate(build,java,installed,mods,entries,lib,active=False):
     return host,receipt
 
 def proof_receipt(proof,expected):
+    if type(expected) is dict and expected.get('schema')==2:
+        try:return seed_import11.proof_receipt(proof,expected)
+        except seed_import11.Refused as exc:raise Refused(str(exc)) from None
     need(isinstance(expected,dict) and set(expected)=={'proof_sha256','source_commit','source_run'} and sha(proof)==expected['proof_sha256'],'proof_pin')
     p=exact_json(proof)
     need(canonical(p)==proof and p['schema']==1 and p['source_commit']==expected['source_commit'] and p['source_run']==expected['source_run']
@@ -125,6 +128,9 @@ def proof_receipt(proof,expected):
 def extract_seed(archive,proof,world,expected):
     """Only exact reviewed exported archive, manually written members, no archive extract()."""
     p=proof_receipt(proof,expected)
+    if p['schema']==2:
+        try:return seed_import11.extract_seed(archive,proof,world,expected)
+        except seed_import11.Refused as exc:raise Refused(str(exc)) from None
     need(archive.stat().st_size==p['archive_bytes'] and digest(archive)==p['archive_sha256'],'archive_pin')
     need(world.is_absolute() and world.resolve()==world and not world.exists(),'world_scope')
     with tarfile.open(archive,'r:gz') as t:
@@ -138,10 +144,10 @@ def extract_seed(archive,proof,world,expected):
         entries=m['files'];need(type(entries) is dict and 0<len(entries)<=4096 and len(entries)==p['world_files']+8,'inventory')
         names=set(entries);need({n for n in names if n.startswith('markers/')}=={'markers/'+n for n in EXPECTED_MARKERS},'markers')
         for n,e in entries.items():
-            need(type(e) is dict and set(e)=={'bytes','sha256'} and type(e['bytes']) is int and 0<e['bytes']<=64<<20 and re.fullmatch(r'[a-f0-9]{64}',e['sha256']),'entry')
+            need(type(e) is dict and set(e)=={'bytes','sha256'} and type(e['bytes']) is int and 0<=e['bytes']<=64<<20 and re.fullmatch(r'[a-f0-9]{64}',e['sha256']),'entry')
             if n.startswith('world/'):
-                rel=n[6:];need(not rel.startswith(('playerdata/','advancements/','stats/')) and seed_export.family(rel,False)!='lock','world_member')
-            else:need(n.startswith('markers/') and e['bytes']<=128,'marker_member')
+                rel=n[6:];fam=seed_export.family(rel,False);need(not rel.startswith(('playerdata/','advancements/','stats/')) and fam!='lock' and (e['bytes']>0 or fam in ('entities','poi')),'world_member')
+            else:need(n.startswith('markers/') and 0<e['bytes']<=128,'marker_member')
         need('world/level.dat' in entries and sum(e['bytes'] for e in entries.values())<=ARCHIVE_CAP,'inventory')
         world.mkdir(mode=0o700);seen=set();cart=None
         while (item:=t.next()) is not None:
@@ -154,6 +160,15 @@ def extract_seed(archive,proof,world,expected):
         need(seen==names and cart is not None,'tar_inventory')
     need(r.index(world)=={n[6:]:e['sha256'] for n,e in entries.items() if n.startswith('world/')} and digest(archive)==p['archive_sha256'],'extract_inventory')
     return cart,p
+
+def lineage(info):
+    schema=info.get('export_schema');source=info.get('export_commit');run=info.get('export_run');proof=info.get('export_proof_sha256')
+    need(type(schema) is int and schema in (1,2) and type(source) is str and re.fullmatch(r'[a-f0-9]{40}',source)
+      and type(run) is str and re.fullmatch(r'[1-9][0-9]{0,13}',run) and type(proof) is str and re.fullmatch(r'[a-f0-9]{64}',proof),'export_lineage')
+    return str(schema),source,run,proof
+def seal_text(world,cart,receipt,proof_sha256):
+    schema,source,run,proof=lineage({'export_schema':receipt['schema'],'export_commit':receipt['source_commit'],'export_run':receipt['source_run'],'export_proof_sha256':proof_sha256})
+    return f'TLC_NATIVE_PLAYER_2 {v4(world)} {PROFILE} {schema} {source} {run} {proof} {v4(cart)}\n'
 
 def prepare_waiting(root,archive,proof,client,host,build_receipt,installed,mods,entries,lib,approved_names):
     need(ARMED and APPROVED_EXPORT is not None,'activation')
@@ -168,8 +183,8 @@ def prepare_waiting(root,archive,proof,client,host,build_receipt,installed,mods,
     world,session=str(uuid.uuid4()),str(uuid.uuid4())
     props=q.properties();props.update({'server-port':str(PORT),'gamemode':'adventure','max-players':'4','force-gamemode':'true','online-mode':'true','enforce-secure-profile':'true'})
     for n,raw in {'server.properties':''.join(f'{k}={v}\n' for k,v in props.items()),'ops.json':'[]\n','whitelist.json':'[]\n','eula.txt':'eula=true\n',
-      '.tlc-native-player-seal':f'TLC_NATIVE_PLAYER_1 {world} {PROFILE} {ORIGIN} {cart}\n'}.items():r.exclusive(root/n,raw.encode('ascii'))
-    return {'world':world,'session':session,'names':names,'host_sha256':digest(host),'export_commit':receipt['source_commit'],'export_run':receipt['source_run']}
+      '.tlc-native-player-seal':seal_text(world,cart,receipt,APPROVED_EXPORT['proof_sha256'])}.items():r.exclusive(root/n,raw.encode('ascii'))
+    return {'world':world,'session':session,'names':names,'host_sha256':digest(host),'export_schema':receipt['schema'],'export_commit':receipt['source_commit'],'export_run':receipt['source_run'],'export_proof_sha256':APPROVED_EXPORT['proof_sha256']}
 
 def native_marks(raw,partial=False):
     if len(raw)>CAP or any(x in raw for x in (b'joined the game',b'logged in with entity id')):return None
@@ -185,6 +200,7 @@ def native_marks(raw,partial=False):
 def waiting_pass(raw,exit_code,stop_sent):
     return exit_code==0 and stop_sent is True and native_marks(raw)==[WAITING] and STOP in raw and SAVE in raw and raw.index(WAITING)<raw.index(STOP)<raw.index(SAVE)
 def docker_spec(root,info,image):
+    schema,source,run,proof=lineage(info)
     need(re.fullmatch(r'sha256:[a-f0-9]{64}',image) is not None and ',' not in str(root),'docker_scope')
     need(os.getuid()!=0 and root.is_absolute() and root.resolve()==root and re.fullmatch(r'[a-f0-9]{64}',info['host_sha256']),'docker_scope')
     return ['docker','create','--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges',
@@ -193,6 +209,7 @@ def docker_spec(root,info,image):
       '--entrypoint','java',image,'-Xms1G','-Xmx4G','-Dtlc.unified.player.armed=true',
       '-Dtlc.unified.player.world='+v4(info['world']),'-Dtlc.unified.player.session='+v4(info['session']),'-Dtlc.unified.player.port='+str(PORT),
       '-Dtlc.unified.player.whitelist='+scoped_names(info['names'].split(',')),'-Dtlc.unified.player.hostSha256='+info['host_sha256'],
+      '-Dtlc.unified.player.exportSchema='+schema,'-Dtlc.unified.player.exportSource='+source,'-Dtlc.unified.player.exportRun='+run,'-Dtlc.unified.player.exportProof='+proof,
       '@libraries/net/neoforged/neoforge/21.1.268/unix_args.txt','nogui']
 def inspect_scope(doc,root,image):
     h=doc['HostConfig'];m=doc['Mounts'];binds=[v for v in m if v['Type']=='bind'];other=[v for v in m if v['Type']!='bind']

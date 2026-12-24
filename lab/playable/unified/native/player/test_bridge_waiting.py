@@ -43,10 +43,16 @@ class Bridge(unittest.TestCase):
  def test_container_exact_scope_and_no_publish(self):
     with tempfile.TemporaryDirectory() as td,patch.object(s.os,'getuid',return_value=1000),patch.object(s.os,'getgid',return_value=1000):
         root=Path(td).resolve();image='sha256:'+'1'*64
-        info={'world':str(uuid.uuid4()),'session':str(uuid.uuid4()),'names':'FixtureOnly','host_sha256':'2'*64}
+        info={'world':str(uuid.uuid4()),'session':str(uuid.uuid4()),'names':'FixtureOnly','host_sha256':'2'*64,'export_schema':2,'export_commit':'a'*40,'export_run':'123','export_proof_sha256':'b'*64}
+        approved={'schema':2,'stations':11,'source_commit':'a'*40,'source_run':'123','proof_sha256':'b'*64}
+        b.bound_export_info(info,approved)
+        for key,value in [('export_schema',1),('export_commit','c'*40),('export_run','124'),('export_proof_sha256','d'*64)]:
+            with self.assertRaises(s.Refused):b.bound_export_info(dict(info,**{key:value}),approved)
         args=b.docker_spec(root,info,image,self.receipt)
         self.assertIn('--network='+self.receipt['id'],args);self.assertNotIn('--network=none',args)
         self.assertNotIn('--publish',args);self.assertNotIn('--privileged',args);self.assertIn('-Djava.net.preferIPv4Stack=true',args)
+        self.assertIn('-Dtlc.unified.player.exportSchema=2',args);self.assertIn('-Dtlc.unified.player.exportSource='+'a'*40,args)
+        self.assertIn('-Dtlc.unified.player.exportRun=123',args);self.assertIn('-Dtlc.unified.player.exportProof='+'b'*64,args)
         cmd=args[args.index(image)+1:];r=self.receipt
         doc={'Image':image,'HostConfig':{'NetworkMode':r['id'],'PortBindings':{},'PublishAllPorts':False,'Privileged':False,
           'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=64m'}},
