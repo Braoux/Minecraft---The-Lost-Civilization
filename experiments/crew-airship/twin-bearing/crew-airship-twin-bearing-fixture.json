@@ -1,0 +1,4649 @@
+{
+  "activation": false,
+  "balance_after_rotor_assembly": {
+    "arm_estimate": 0.199213,
+    "com_estimate": [
+      0.504149,
+      5.30083,
+      0.60166
+    ],
+    "mass_estimate": 241.0
+  },
+  "balance_before_rotor_assembly": {
+    "arm_estimate": 0.19359,
+    "com_estimate": [
+      0.504032,
+      5.306452,
+      0.542339
+    ],
+    "mass_estimate": 248.0
+  },
+  "blocks": 737,
+  "candidate_stock_rpm_each": 128,
+  "cells": [
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -12,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -11,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -10,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 2,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 3,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 3,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 4,
+      "z": -2
+    },
+    {
+      "state": "minecraft:lever[face=ceiling,facing=north,powered=true]",
+      "x": -9,
+      "y": 4,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -9,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:propeller_bearing[facing=north]",
+      "x": -9,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "create:clutch[axis=z,powered=true]",
+      "x": -9,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "create:creative_motor[facing=north]",
+      "x": -9,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 6,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 7,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -9,
+      "y": 8,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -8,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -8,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -7,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -7,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": -6,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -6,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -5,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -4,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -4,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -4,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -4,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -4,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 2,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 2,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 3,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 3,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 4,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -3,
+      "y": 4,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -3,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:cartography_table",
+      "x": -2,
+      "y": 1,
+      "z": -5
+    },
+    {
+      "state": "minecraft:barrel[facing=up,open=false]",
+      "x": -2,
+      "y": 1,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -2,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -2,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": -1,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": -1,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 0,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "minecraft:lever[face=ceiling,facing=north,powered=false]",
+      "x": 0,
+      "y": 4,
+      "z": -3
+    },
+    {
+      "state": "minecraft:lever[face=ceiling,facing=north,powered=false]",
+      "x": 0,
+      "y": 4,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:adjustable_burner[powered=false,variant=fire]",
+      "x": 0,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:adjustable_burner[powered=false,variant=fire]",
+      "x": 0,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 0,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 1,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 1,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:lectern[facing=west,has_book=false,powered=false]",
+      "x": 2,
+      "y": 1,
+      "z": -5
+    },
+    {
+      "state": "minecraft:crafting_table",
+      "x": 2,
+      "y": 1,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 2,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 2,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 0,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 3
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 4
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 1,
+      "z": 6
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 2,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 2,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 3,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 3,
+      "z": 5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 4,
+      "z": -5
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 3,
+      "y": 4,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 3,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 4,
+      "y": 0,
+      "z": -1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 4,
+      "y": 0,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 4,
+      "y": 0,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 4,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 5,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 6,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 7,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 8,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 9,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 10,
+      "z": 7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -7
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": -1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 0
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 1
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 2
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 3
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 4
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 5
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 6
+    },
+    {
+      "state": "aeronautics:white_envelope",
+      "x": 4,
+      "y": 11,
+      "z": 7
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 1,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 5,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 6,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 6,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 7,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 7,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 8,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 8,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 2,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 2,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 2,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 2,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 3,
+      "z": -2
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 3,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 3,
+      "z": 1
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 3,
+      "z": 2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 4,
+      "z": -2
+    },
+    {
+      "state": "minecraft:lever[face=ceiling,facing=north,powered=true]",
+      "x": 9,
+      "y": 4,
+      "z": 0
+    },
+    {
+      "state": "minecraft:spruce_planks",
+      "x": 9,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "aeronautics:propeller_bearing[facing=north]",
+      "x": 9,
+      "y": 5,
+      "z": -1
+    },
+    {
+      "state": "create:clutch[axis=z,powered=true]",
+      "x": 9,
+      "y": 5,
+      "z": 0
+    },
+    {
+      "state": "create:creative_motor[facing=north]",
+      "x": 9,
+      "y": 5,
+      "z": 1
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 6,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 7,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 9,
+      "y": 8,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 10,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 11,
+      "y": 5,
+      "z": -2
+    },
+    {
+      "state": "create:white_sail[facing=north]",
+      "x": 12,
+      "y": 5,
+      "z": -2
+    }
+  ],
+  "clear_deck_cells": 51,
+  "closed_envelope_cells": 455,
+  "counts": {
+    "aeronautics:adjustable_burner": 2,
+    "aeronautics:propeller_bearing": 2,
+    "aeronautics:white_envelope": 488,
+    "create:clutch": 2,
+    "create:creative_motor": 2,
+    "create:white_sail": 24,
+    "minecraft:barrel": 1,
+    "minecraft:cartography_table": 1,
+    "minecraft:crafting_table": 1,
+    "minecraft:lectern": 1,
+    "minecraft:lever": 4,
+    "minecraft:spruce_planks": 209
+  },
+  "estimated_airflow_each": 22.17025,
+  "estimated_raw_thrust_each": 1064.172016,
+  "fixed_parent_cells_after_native_rotor_assembly": 711,
+  "minimum_swept_clearance": 0.964466,
+  "native_sail_power_each_expected": 12,
+  "operator_cells": [
+    [
+      -8,
+      3,
+      1
+    ],
+    [
+      8,
+      3,
+      1
+    ]
+  ],
+  "pins": {
+    "aeronautics_bundled": "1.3.3",
+    "create": "6.0.10",
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.268",
+    "sable": "2.0.6"
+  },
+  "prior_balanced_sha256": "127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182",
+  "rotor_cells": [
+    [
+      [
+        -12,
+        5,
+        -2
+      ],
+      [
+        -11,
+        5,
+        -2
+      ],
+      [
+        -10,
+        5,
+        -2
+      ],
+      [
+        -9,
+        2,
+        -2
+      ],
+      [
+        -9,
+        3,
+        -2
+      ],
+      [
+        -9,
+        4,
+        -2
+      ],
+      [
+        -9,
+        5,
+        -2
+      ],
+      [
+        -9,
+        6,
+        -2
+      ],
+      [
+        -9,
+        7,
+        -2
+      ],
+      [
+        -9,
+        8,
+        -2
+      ],
+      [
+        -8,
+        5,
+        -2
+      ],
+      [
+        -7,
+        5,
+        -2
+      ],
+      [
+        -6,
+        5,
+        -2
+      ]
+    ],
+    [
+      [
+        6,
+        5,
+        -2
+      ],
+      [
+        7,
+        5,
+        -2
+      ],
+      [
+        8,
+        5,
+        -2
+      ],
+      [
+        9,
+        2,
+        -2
+      ],
+      [
+        9,
+        3,
+        -2
+      ],
+      [
+        9,
+        4,
+        -2
+      ],
+      [
+        9,
+        5,
+        -2
+      ],
+      [
+        9,
+        6,
+        -2
+      ],
+      [
+        9,
+        7,
+        -2
+      ],
+      [
+        9,
+        8,
+        -2
+      ],
+      [
+        10,
+        5,
+        -2
+      ],
+      [
+        11,
+        5,
+        -2
+      ],
+      [
+        12,
+        5,
+        -2
+      ]
+    ]
+  ],
+  "rotor_cells_each": 13,
+  "schema": 1,
+  "stations": {
+    "expedition": [
+      2,
+      1,
+      5
+    ],
+    "lift": [
+      2,
+      1,
+      -5
+    ],
+    "navigation": [
+      -2,
+      1,
+      -5
+    ],
+    "power": [
+      -2,
+      1,
+      5
+    ]
+  },
+  "status": "twin-bearing-geometry-only-no-runtime"
+}
