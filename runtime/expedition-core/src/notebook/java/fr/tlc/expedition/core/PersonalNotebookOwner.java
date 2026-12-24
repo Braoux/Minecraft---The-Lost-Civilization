@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
@@ -69,6 +70,11 @@ public final class PersonalNotebookOwner {
             ||!server.enforceSecureProfile()||server.getLevel(level.dimension())!=level)
             throw new IllegalStateException("private notebook owner scope refused");
     }
+    /** Exact scope of the owner injected into a trusted command host. */
+    boolean ownsHost(ServerLevel exactLevel,UUID trial){
+        return server.isSameThread()&&exactLevel==level&&scope.trial().equals(trial)&&
+            server.getLevel(level.dimension())==level&&!blocked;
+    }
     private boolean baseLive(Bound b){
         if(b==null||blocked||!server.isSameThread()||!server.isDedicatedServer()||!server.usesAuthentication()
             ||!server.enforceSecureProfile()||server.getLevel(level.dimension())!=level)return false;
@@ -123,9 +129,11 @@ public final class PersonalNotebookOwner {
      * reading is server evidence, never parsed from the signed client content.
      * This method checks the signed action again but cannot itself produce an
      * observation, so do not register it as a new independent command. */
-    public Result keepValidated(CommandSourceStack src,String exactAction,Observation nativeReading){
-        if(exactAction==null||!KEEP.matcher(exactAction).matches()||nativeReading==null)return refused();
-        return mutate(src,exactAction,nativeReading,0);
+    /** The optional command overlay supplies a fresh native challenge fence.
+     * Evaluated after trusted storage callbacks and before any CAS. */
+    Result keepValidated(CommandSourceStack src,String exactAction,Observation nativeReading,BooleanSupplier stillCurrent){
+        if(exactAction==null||!KEEP.matcher(exactAction).matches()||nativeReading==null||stillCurrent==null)return refused();
+        return mutate(src,exactAction,nativeReading,0,stillCurrent);
     }
     public Result erase(CommandSourceStack src,Observation observation){
         if(observation==null)return refused();
@@ -133,20 +141,20 @@ public final class PersonalNotebookOwner {
             case FIRST_A -> "carnet effacer 1 a";case FIRST_B -> "carnet effacer 1 b";
             case SECOND_A -> "carnet effacer 2 a";case SECOND_B -> "carnet effacer 2 b";
         };
-        return mutate(src,action,observation,1);
+        return mutate(src,action,observation,1,()->true);
     }
     /** Private part only. Existing host must ALSO forget its own current and
      * quarantined phase shares before reporting combined deletion success. */
-    public Result forget(CommandSourceStack src){return mutate(src,"forget",null,2);}
+    public Result forget(CommandSourceStack src){return mutate(src,"forget",null,2,()->true);}
 
-    private Result mutate(CommandSourceStack src,String action,Observation observation,int kind){
+    private Result mutate(CommandSourceStack src,String action,Observation observation,int kind,BooleanSupplier fence){
         if(!server.isSameThread())return refused();
         if(blocked)return new Result(Status.UNCERTAIN,Change.REFUSED);
         if(busy)return refused();
         busy=true;
         try{
             Bound b=bound(src,action);if(b==null)return refused();
-            var old=current();if(!live(b))return refused();
+            var old=current();if(!live(b)||!fence.getAsBoolean()||!baseLive(b))return refused();
             UUID actor=b.player().getUUID();
             var proposal=switch(kind){
                 case 0 ->old.keep(actor,observation);case 1 ->old.erase(actor,observation);case 2 ->old.forget(actor);
@@ -154,10 +162,11 @@ public final class PersonalNotebookOwner {
             };
             if(proposal.change()==Change.REFUSED)return refused();
             if(proposal.change()!=Change.CHANGED)
-                return live(b)?new Result(Status.CONFIRMED,proposal.change()):refused();
+                return live(b)&&fence.getAsBoolean()&&baseLive(b)?new Result(Status.CONFIRMED,proposal.change()):refused();
             var next=proposal.candidate();Expected prior=old.expected(), wanted=next.expected();
             if(!next.isDirty()||!scope.equals(wanted.scope())||wanted.revision()!=prior.revision()+1
-                ||!live(b))return uncertain();
+                )return uncertain();
+            if(!live(b)||!fence.getAsBoolean()||!baseLive(b))return refused();
             boolean returned=false;
             try{authority.commit(prior,next);returned=true;}
             catch(IOException|RuntimeException|LinkageError possibleCommit){/* reconcile, do not retry */}
@@ -165,7 +174,7 @@ public final class PersonalNotebookOwner {
             if(wanted.equals(settled)){
                 load(wanted);
                 // No client acknowledgement to a replaced connection.
-                return live(b)?new Result(Status.CONFIRMED,Change.CHANGED):refused();
+                return live(b)&&fence.getAsBoolean()&&baseLive(b)?new Result(Status.CONFIRMED,Change.CHANGED):refused();
             }
             if(!returned&&prior.equals(settled)){
                 load(prior);return refused(); // proven stable old state, no change
