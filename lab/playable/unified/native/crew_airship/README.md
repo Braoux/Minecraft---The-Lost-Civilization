@@ -53,6 +53,17 @@ python -B lab/playable/unified/native/crew_airship/export_joint_ground64.py --pr
 python -B lab/playable/unified/native/crew_airship/verify_joint_ground64_export.py --proof-root /tmp/tlc-joint64-407-XXXXXXXX --repo /CHEMIN/DEPOT --source-commit COMMIT_VERIFIE
 ```
 
+## 24 décembre 20h37 — schéma7 import strict et vrai froid depuis le TAR
+
+[#700 fusionnée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/700), [CI 51653992126](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51653992126) verte, commit source exact `334fc3523895b5a06ed5251ef7981da45bcd74f9`. Provenance SHA `bcebb34536b87d88159e11a99dd051baf35d4f32086453711a2cfae7a3317790`, rapport `225ed7643c817be477456ef92ea7fa57cd4988db61ddccccf6f852789b9f59d7`, JAR prélaunch exact `e679078e536d74bd0949911383c1940379ef35fdc05d9d79712e05b87ecd44f0`. 22 blobs source liés, traces/receipts et manifeste vérifiés.
+
+[Import strict](import_seed7.py) : seul ce couple archive/proof/provenance est admissible, schéma/variante/plan F/JAR prélaunch liés, 173 fichiers monde/10 reçus, données Sable natives quatre corps, publication NOREPLACE. Import réel PASS, deuxième écriture vers destination existante REFUSED, ancienne archive schéma6 REFUSED avant extraction. [Vrai cold après import](run_import7_cold.py) session52820 : réutilise le JAR exact déjà éprouvé, **aucune recompilation de l'ancien GroundPlan**, copie source/extraction intacts, 216 chunks/19 pads/12 stocks/4 corps/29 points, Forced vide, arrêt propre, zéro acteur/client/routes. Cinq tests hors jeu, revue indépendante GO. Aucun ZIP joueur ni nouveau test de conduite. Prochaine porte : source du propriétaire/lanceur et readback de quatre corps, routes et rapport. Ne pas répéter cette preuve sans changement ; alpha indépendante.
+
+```sh
+python -B lab/playable/unified/native/crew_airship/import_seed7.py --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --destination /CHEMIN/NOUVEAU-DOSSIER
+python -B lab/playable/unified/native/crew_airship/run_import7_cold.py --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --runtime /CHEMIN/CORE --union-cache /CHEMIN/UNION --java-home /CHEMIN/JDK21 --proof-jar /CHEMIN/tlc-unified-crew-airship-ground64-proof.jar --accept-eula
+```
+
 ## Plan déterministe
 
 `plan.py` lit l'exacte révision 687 cellules, les écarts 698/11 qualifiés et le plan commun épinglé, puis matérialise un plan synthétique de placement (SHA256 `80b31a84efc0f2f916353a80de0c97b0ecd9f3cdb4bfe995af6d910675fead4d`). La sous-station `crew-airship` est **dans** la réservation `civilair` existante (ancre 4608,80,40, hors sous-zone civile existante 4046–4145). Volume *seed* x4598–4618, y79–95, z30–55, six chunks nouveaux ; l'enveloppe réservée au futur vol est plus grande, non générée ni activée par l'adaptateur. Le sol, les 698 cellules, le quai de 11, deux panneaux FR, l'entrée et le retour sont séparés. Aucune nouvelle destination joueur, pad, règle de progression ni donnée de campagne. Ce fichier n'est pas une sauvegarde.
