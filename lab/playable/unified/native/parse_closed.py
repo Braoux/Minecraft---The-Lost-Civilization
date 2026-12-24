@@ -13,13 +13,15 @@ MARKS={
  'TLC_UNIFIED_CORE_CREATE_RESET rail_preserved=1 hub_preserved=1',
  TRAVEL,
  'TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1',
+ 'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
  'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0'],
  'cold':[
  'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=28 players=0',
  'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
+ 'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
  'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
