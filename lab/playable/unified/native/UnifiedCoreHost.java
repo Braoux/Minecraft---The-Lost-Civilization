@@ -74,6 +74,7 @@ public final class UnifiedCoreHost {
     private TrainStockStation trainStock,crewStock;
     private GroundStockStation ground;
     private NavalStockStation naval;
+    private SubmarineStockStation submarine;
     private Vec3 parkedPosition;
     private boolean scoped,done,midpoint;
     private long started,phaseStart,lastActiveGameTime;
@@ -151,14 +152,14 @@ public final class UnifiedCoreHost {
             addChunks(4046,4145,-22,33);addChunks(-776,-760,-8,8);
             addChunks(-770,-742,-1026,-1010);addChunks(-1803,-1781,1016,1035);
             addChunks(736,863,1016,1031);addChunks(1760,1887,1016,1031);
-            addChunks(746,790,-52,52);addChunks(751,785,-1045,-1003);
-            must("union".equals(profile)&&held.size()==162);
-            stocks=new StockStations(level,root);ancillary=new AncillaryStations(level,root);trainStock=new TrainStockStation(level,root,false);crewStock=new TrainStockStation(level,root,true);trainStock.pairWith(crewStock);var ledger=new SableLedger(level);ground=new GroundStockStation(level,root,ledger);naval=new NavalStockStation(level,root,ledger,ground);
-            if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();}
+            addChunks(746,790,-52,52);addChunks(751,785,-1045,-1003);addChunks(1760,1823,-1056,-993);
+            must("union".equals(profile)&&held.size()==178);
+            stocks=new StockStations(level,root);ancillary=new AncillaryStations(level,root);trainStock=new TrainStockStation(level,root,false);crewStock=new TrainStockStation(level,root,true);trainStock.pairWith(crewStock);var ledger=new SableLedger(level);ground=new GroundStockStation(level,root,ledger);naval=new NavalStockStation(level,root,ledger,ground);submarine=new SubmarineStockStation(level,root,ledger,naval);
+            if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();submarine.cold();}
             started=System.nanoTime();phaseStart=level.getGameTime();
             for(var c:held)level.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
             if("union".equals(profile))System.out.println("TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0");
-            System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=162 players=0%n",mode);
+            System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=178 players=0%n",mode);
         }catch(Exception failure){finish(false);}
     }
     private CompoundTag state(ResourceLocation id){return server.getCommandStorage().get(id);}
@@ -402,7 +403,7 @@ public final class UnifiedCoreHost {
             }
             if(phase==0&&++settle<3)return;
             if(phase==0){
-                System.out.println("TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=162 samples=3");
+                System.out.println("TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3");
                 lastActiveGameTime=now;
                 if(mode.equals("seed")){install();return;}
                 next();return;
@@ -410,6 +411,7 @@ public final class UnifiedCoreHost {
             if(mode.equals("seed")){
                 if(!ground.ready()){stage="ground_seed";ground.tickSeed();}
                 else if(!naval.ready()){stage="naval_seed";if(!naval.begun())naval.begin();else naval.tickSeed();}
+                else if(!submarine.ready()){stage="submarine_seed";if(!submarine.begun())submarine.begin();else submarine.tickSeed();}
                 if(!trainStock.ready()){stage="train_seed";trainStock.tickSeed();}
                 else if(!crewStock.ready()){
                     stage="crew_seed";if(!crewStock.begun())crewStock.begin();else crewStock.tickSeed();
@@ -418,19 +420,25 @@ public final class UnifiedCoreHost {
             if(mode.equals("cold")){
                 stage="cold";must(phase==1);
                 long elapsed=now-phaseStart;
-                if(elapsed!=40&&elapsed!=80)return;
+                if(elapsed>=40&&!submarine.ready()){stage="submarine_cold";submarine.tickCold();}
+                if(elapsed!=40&&elapsed!=80&&!(elapsed>80&&submarine.ready()))return;
                 hub(false);createLayout();railLayout(false);var c=cart();onlyCart(c);must(parked(c)&&createActive(true));
                 stage="stocks_cold";stocks.verify(true);stage="ancillary_cold";ancillary.verify();stage="train_cold";trainStock.verify();stage="crew_cold";crewStock.verify();stage="ground_cold";ground.verify();stage="naval_cold";naval.verify();
-                if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1");System.out.println("TLC_UNIFIED_CORE_TRAIN_COLD_FIRST same_train=1 parked=1");System.out.println("TLC_UNIFIED_CORE_CREW_COLD_FIRST distinct_trains=2 same_train=1 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=2 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_FIRST distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1");System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
+                if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1");System.out.println("TLC_UNIFIED_CORE_TRAIN_COLD_FIRST same_train=1 parked=1");System.out.println("TLC_UNIFIED_CORE_CREW_COLD_FIRST distinct_trains=2 same_train=1 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=3 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_FIRST distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1");System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
+                if(elapsed==80){
                 System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_SECOND same_uuids=3 fuel_preserved=1 stock_tick_progress=3");
                 System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_SECOND same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");
                 System.out.println("TLC_UNIFIED_CORE_TRAIN_COLD_SECOND same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2");
                 System.out.println("TLC_UNIFIED_CORE_CREW_COLD_SECOND distinct_graphs=2 same_train=1 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2");
-                System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=2 blocks=53 coal=8 brakes=4");
-                System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1");
+                System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=3 blocks=53 coal=8 brakes=4");
+                System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1");
+                }
+                if(!submarine.ready())return;
+                stage="submarine_cold";submarine.verify();
+                System.out.println("TLC_UNIFIED_CORE_SUB415_COLD_VALIDATED distinct_bodies=3 same_uuid=1 cells=203 corners=1624 water=17383 samples=21 motors=4 downstream_zero=1 players=0 dive=0");
                 for(var point:TransitSafety.Point.values())expectTransit(point,TransitSafety.standingWitness(point),TransitSafety.Check.OK,"point");
                 System.out.println("TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0");
-                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0");finish(true);return;
+                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0");finish(true);return;
             }
             if(phase==1){
                 stage="initial";if(now-phaseStart<3)return;
@@ -461,14 +469,15 @@ public final class UnifiedCoreHost {
                 must(++travel<180);return;
             }
             stage="park";must(phase==6);checkParked();must(createActive(true));
-            if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready())return;
+            if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready()||!submarine.ready())return;
             ++park;
-            if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();stage="train_seed";trainStock.verify();stage="crew_seed";crewStock.verify();stage="ground_seed";ground.verify();stage="naval_seed";naval.verify();}
-            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0");System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=2 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0");finish(true);}
+            if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();stage="train_seed";trainStock.verify();stage="crew_seed";crewStock.verify();stage="ground_seed";ground.verify();stage="naval_seed";naval.verify();stage="submarine_seed";submarine.verify();}
+            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0");System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");System.out.println("TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0");finish(true);}
         }catch(Exception failure){
             if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
             if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();
             if(stage.startsWith("train_")&&trainStock!=null)System.out.println("TLC_UNIFIED_CORE_TRAIN_REFUSAL phase_gate="+trainStock.witness());
+            if(stage.startsWith("submarine_")&&submarine!=null)System.out.println("TLC_UNIFIED_CORE_SUB415_REFUSAL gate="+submarine.gate());
             if(stage.startsWith("naval_")&&naval!=null){System.out.println("TLC_UNIFIED_CORE_NAVAL_REFUSAL gate="+naval.gate());System.out.println(naval.refusalMetrics());System.out.println(naval.actorMetrics());}
             if(stage.startsWith("ground_")&&ground!=null)System.out.println("TLC_UNIFIED_CORE_GROUND_REFUSAL gate="+ground.gate());
             if(stage.startsWith("crew_")&&crewStock!=null)System.out.println("TLC_UNIFIED_CORE_CREW_REFUSAL phase_gate="+crewStock.witness());
