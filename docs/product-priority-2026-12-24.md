@@ -1,0 +1,33 @@
+# Décision produit — 24 décembre 2026, 14h15 Paris
+
+**14h15 — réorientation produit après session joueur.** [Véhicules collectifs habitables #120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120) devient P0. Grand aéronef/dirigeable habitable en premier (#407), braquage terrestre (#289) et locomotion à bord du train (#290) en parallèle. Le laboratoire unique #546/#282 redevient outil de validation, pas priorité absolue. Les acquis de carte/campagne sont préservés.
+
+## Retours vérifiés dans #546
+
+Le joueur a fait une session 0.1.0 (rapport 34 min 55 s, arrêt propre code0, 10 stocks installés, 9 visités, 10 visites, aucun verdict). Le hub/panneaux/trigger et auto-verdict restent des défauts; accès console pendant l'essai. Les observations et ressentis sont humains et déclaratifs, pas une certification automatique. Le joueur demande de réduire la priorité du laboratoire et choisit #120 collectifs habitables dans le QCM. Référence à [#546](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/546) et [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120).
+
+- Terrestre #289 : mouvement en ligne droite, volant visuel mais pas de roues qui braquent, trop lent. Corriger le vrai signal puis tuner. Le code de politique et witness #624/#630 est verrouillé; aucun test de steering dynamique prouvé.
+- Train #290 : excellent feeling Create, marche à bord en mouvement impossible rapportée (banc 5/6 sans distinction certaine). Positif feeling, négatif locomotion, pas preuve multijoueur. Réserver la priorité à circulation/interaction relative au véhicule sans téléporter artificiellement, garder le wagon Vanilla diagnostic.
+- Bateau #294 : excellent, conserver comme étalon. Aérien #407 : biplan bon, dirigeable apprécié mais trop lent ; famille aérienne préférée, premier grand dirigeable habitable à instruire, versions individuelles conservées.
+- Espace #339/#558 : autre destination atteinte déclarée avec fusée, pas de retour/habitat collectif prouvé. Vaisseau vivant, libre circulation, oxygène, énergie, maintenance, stock, malles et persistance/transition à qualifier.
+
+## Ordre et acceptation
+
+## Directive active — véhicules collectifs habitables (24 décembre, après session joueur)
+
+| Rang | Ticket | Prochain résultat observable |
+|---|---|---|
+| P0-00 | #120 | premier voyage collectif sur plateforme/cabine marchable en mouvement, quatre fonctions interchangeables et préparation utile |
+| P0-01 | #407 | prototype premier grand aéronef/dirigeable habitable : décollage, déplacement relatif/interaction et atterrissage, conserver biplan stock |
+| P0-02 | #289 | diagnostic/correction du braquage réel, puis vitesse/accélération mesurées |
+| P0-03 | #290 | train Create : marche à pied et interactions pendant mouvement sans casser feeling |
+| P1-01 | #339 / #558 | vaisseau habitable, vie à bord/oxygène/énergie/conservation interdimensionnelle après fondation collective |
+| P1 transversal | #546 / #282 / #32 | lab unique et QA au service des incréments, retour joueur ciblé, hub/rapport/reset, pas d'exhaustivité avant produit |
+
+Le vrai bateau #294 sert de référence de sensations. Les versions individuelles restent. Les 10 stocks réellement joués dans ancienne archive ne qualifient pas les candidats 11/12. Ni la campagne ni ses lieux/secrets ne sont exposés. Clôturer seulement sur critères réels. Cette directive prévaut sur les rangs de la feuille de route historisés ci-dessous.
+
+
+## État des chantiers laboratoire préservés (non absolus)
+
+- #629 socle local port byte-identique de la preuve 51591648339, exact 11 secure WAITING/clean_stop sans acteur ni READY/journal; Windows offline PS5/7 et transport Linux synthétique explicit+expiry déjà prouvés. #630 ground variant verrouillée. Le paquet 11 verrouillé reste un checkpoint, pas une livraison joueur supplémentaire. Source 12 stocks weather, 27 landing witnesses et archive 11 conservés. Ne réarmer que tests concrets du prochain produit, pas des microtests génériques/boucles de qualification.
+- Toute extension doit préserver les sauvegardes. Aucun secret/scénario, aucune dépense, pas de nouveaux droits, pas d'authentification contournée.
