@@ -73,6 +73,10 @@ jobs:
       - run: python3 -B lab/playable/unified/native/player/stock7/test_owner_protocol.py
       - run: python3 -B lab/playable/unified/native/player/stock7/test_build_private_candidate.py
       - run: python3 -B lab/playable/unified/native/player/stock7/test_stage_private_owner.py
+      - run: python3 -B lab/playable/unified/player/stock7/test_stock7_local_owner.py
+      - run: python3 -B lab/playable/unified/player/stock7/test_transport_authority.py
+      - run: python3 -B lab/playable/unified/player/stock7/test_waiting_probe.py
+      - run: python3 -B lab/playable/unified/player/stock7/test_package_stock7_trial.py
       - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/test_evidence.py
       - run: python3 -B lab/playable/unified/test_session_report.py

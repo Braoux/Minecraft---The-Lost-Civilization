@@ -1,0 +1,10 @@
+**
+!Dockerfile.native
+!source/
+!source/**
+!seed.tar.gz
+!proof.json
+!provenance.json
+!TLC-Lab-Unifie.mrpack
+!tlc-unified-player-host.jar
+!build-receipt.json

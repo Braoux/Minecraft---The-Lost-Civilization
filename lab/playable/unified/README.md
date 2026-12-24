@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 21h19 — propriétaire/lanceur stock7 verrouillés #546 :** [preuve et paquet source](native/player/stock7/README.md), deux imports et reprise, autorité réseau et arrêt prouvés en fixtures. Vrai serveur isolé refuse WAITING faute de clés publiques Yggdrasil, auth conservée, aucun joueur ni ZIP livré. Prochaine validation en environnement autorisé ; alpha inchangée.
+
 **24/12 20h55 — construction et monde préparé du propriétaire #546 :** [stage privé fermé](native/player/stock7/README.md), JAR cible 52 classes, restauration du même monde et propriétés sécurisées, deuxième écriture refusée. Aucun serveur lancé ni livraison joueur ; raccord entrypoint/transport et test réel restent à faire. Alpha inchangée.
 
 **24/12 20h51 — nouveau readback natif réussi #546/#289/#407 :** [preuve réelle](native/player/stock7/README.md) après deux refus ciblés, correction API typée à gardes identiques ; sol64/train/dirigeable au repos vérifiés dans la même carte restaurée. Aucun joueur ni accès activé ; protocole propriétaire source-only renforcé. Alpha inchangée.
