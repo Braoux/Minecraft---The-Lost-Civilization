@@ -1,5 +1,7 @@
 # #546 — laboratoire unique, premier incrément source (non jouable)
 
+**24/12 20h51 — nouveau readback natif réussi #546/#289/#407 :** [preuve réelle](native/player/stock7/README.md) après deux refus ciblés, correction API typée à gardes identiques ; sol64/train/dirigeable au repos vérifiés dans la même carte restaurée. Aucun joueur ni accès activé ; protocole propriétaire source-only renforcé. Alpha inchangée.
+
 **24/12 20h42 — propriétaire schéma7, source verrouillée #546/#289/#407 :** [roster/readback et compilation](native/player/stock7/README.md), 12 UUID/4 slots, seal provenance distinct, 52 classes exactes. Sept tests hors jeu, aucun joueur ni route activée ; preuve native du readback et raccord lanceur à suivre. Alpha inchangée.
 
 **24/12 20h37 — schéma7 import et froid réel #289/#407/#546 :** [lecteur strict](native/crew_airship/README.md), 173 fichiers/10 reçus, nouvelle restauration exacte avec JAR 64 épinglé, ancienne archive et écrasement refusés, 12 stocks/4 corps/29 points intacts. Lanceur et routes joueur restent ouverts. Alpha inchangée.
