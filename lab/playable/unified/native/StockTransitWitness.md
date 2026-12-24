@@ -1,6 +1,6 @@
 # TLC #546 — native stock transit geometry, candidate only
 
-Baseline immutable main c8e77ff3d034e2f67202fc46cdd13c4f5c751420, eleven-station native seed+cold #602 (run 51580297145), independent of the newer partial 12-station weather branch and exporter lot. The submarine stock is now native closed-qualified in this baseline; no real dive or human route. No route, player host, authentication change, command, teleport, in-game menu, stock mutation, or runtime executed here. Existing eleven-stock native result remains unchanged.
+Baseline immutable #613 source 1153b627b6b48a8f798a5efa52739220be1d5ffe, eleven-station native seed+cold #602 (run 51580297145), independent of the newer partial 12-station weather branch and exporter lot. The submarine stock is now native closed-qualified in this baseline; no real dive or human route. No route, player host, authentication change, command, teleport, in-game menu, stock mutation, or runtime executed here. Existing eleven-stock native result remains unchanged.
 
 ## Reservation-derived endpoint map
 
@@ -9,8 +9,8 @@ Feet block, not vehicle center. Each hub pad uses the existing 19 labels and gra
 | Bench | Hub pad (feet) | Entry (feet) | Return (feet) | Exact floor | Evidence/limits |
 |---|---|---|---|---|---|
 | Ground | 0,71,-20 | 786,-58,36 | 786,-58,49 | stone | Authored ground floor, outside current closed Sable body envelope x<=784, adjacent to sign; current seed writes floor, does not independently read back these endpoint cells at cold. |
-| Train | 20,71,-20 | 772,-59,1029 | 774,-59,1029 | stone_bricks | Exact station A lower walkway z+5; platform native readback exists, no human dismount. |
-| Crew train | -20,71,-10 | 1796,-59,1029 | 1798,-59,1029 | stone_bricks | Same lower walkway, avoids crew depots z+6 and raised platform; exact platform readback, not player role proof. |
+| Train | 20,71,-20 | 752,-60,1029 | 750,-60,1029 | dry grass | Existing preflight grass west of station A (local x-16/-18,z+5), 14–16 blocks to original step; no construction or human dismount proof. |
+| Crew train | -20,71,-10 | 1776,-60,1029 | 1774,-60,1029 | dry grass | Same preflight grass west of A, east of C platform edge; avoids depots z+6. No construction, no player role proof. |
 | Naval | -10,71,-10 | 755,-51,-1027 | 755,-51,-1021 | spruce_planks | Exact RLE solid quay, away from three signs and hull source; native asset readback exists, real boat dismount still unknown. |
 | Submarine | 0,71,-10 | 1792,-31,-1053 | 1794,-31,-1053 | stone_bricks | Translated #415 exact dry platform (local x0/2,z-29), outside basin and four signs. Stock has closed seed+cold proof, endpoint not yet checked natively. |
 | Civil air | 10,71,-10 | 4096,71,-16 | 4098,71,-16 | stone_bricks | Exact existing HUB and adjacent landing square, no runway/airship collision assumed; actual landed/dismounted flight not qualified. |
@@ -19,6 +19,14 @@ Feet block, not vehicle center. Each hub pad uses the existing 19 labels and gra
 | Camp | 0,71,0 | -764,-60,-1017 | -764,-60,-1016 | dry grass | Exact two consecutive walk points in original generated fixture route, outside animal pens; no player/animal handling or actual UI. |
 
 Common hub destination (0,71,5) existing smooth stone.
+
+## #613 actual seed sample 1 and four-point correction
+
+Run [51586161699](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51586161699/job/159439966113), exact source parent 1153b627b6b48a8f798a5efa52739220be1d5ffe, refused at stock_transit_first phase6. The actual native sample-1 matrix recorded **23/27 SAFE**, only four FOREIGN (train and crew train entry/return); both rail hub pads and all ground/naval/submarine/civil-air/surface-space/discovery/camp endpoints were SAFE in that first sample. Second, cold and human routes were NOT executed. No 27-point qualification claim.
+
+Exact cached Create 6.0.10 artifact SHA256 ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a disassembled via javap: StationBlockEntity calls CarriageContraption.expandBoundsAroundAxis(Y) after assembly; Contraption.getRadius calculates the horizontal radius from local blocks and expandBoundsAroundAxis extends non-axis minima to -ceil(radius)-1 and maxima to ceil(radius)+2. CarriageContraptionEntity.getAnchorVec is position minus .5 on x/z and the entity bounding box is the contraption bounds shifted by anchor. This is native conservative broad-phase volume, not merely visible carriage geometry. In the exact fixture, TrainStockStation.nativeIdle verifies the only legal entity in the zone is its parked carriage; the old z+5 lower walkway lies within the real entity query (observed FOREIGN). Do not exclude that carriage or shrink its box.
+
+The correction moves **only four** entry/return foot cells to original unmodified grass inside the existing train preflight footprint, local x=-16/-18,z=5,y=-60. Source preflight proves grass y=-61 and air/absence of block entities in x=-32..95,z=-8..7. The authored track is z=0, A walkway starts x=-2, crew C walkway ends x=-22, and depot cells are z+6. No carried block, track, platform, chest, sign, chunk ticket or earlier stock oracle changed. The grass approach x=-18..-3,z+5 leads to the existing one-block step at x=-2. Source bound conservatively uses radius ceil(sqrt(5²+5²))=8 even including station-A offset, parked native min X-3 and anchor -.5, giving western broad-phase lower estimate X-12.5; new complete standing boxes are west of that with margin. This is a conservative static design bound, **not a measured native AABB or completed walking path**. Full native FOREIGN/noCollision/Sable/physical-state guard remains byte-for-byte unchanged and must prove both new samples plus cold.
 
 ## Native witness contract
 

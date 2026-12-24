@@ -76,11 +76,40 @@ class Audit(unittest.TestCase):
         for p in points['ground'][1:3]:self.assertGreater(p[0],768+16) # outside closed body envelope
         assert_cells('ground',f)
     def test_train_and_crew(self):
+        import math
         s=source('TrainStockStation.java')
-        require_snippets(s,'private static final int Y=-60','X=crew?1792:768;Z=1024','int min=base==0?-2:base-8, max=base==0?8:base+2','cell(PLATFORM,p(x,0,5),Blocks.STONE_BRICKS.defaultBlockState())','cell(PLATFORM,p(x,y,4),Blocks.STONE_BRICKS.defaultBlockState())','for(int z=2;z<=3;z++)','cell(CARRIAGE,p(x,2,z),Blocks.SPRUCE_PLANKS.defaultBlockState())','p(base,0,6),barrel')
+        require_snippets(s,'private static final int Y=-60','X=crew?1792:768;Z=1024',
+            'for(int x=-32;x<=95;x++)for(int z=-8;z<=7;z++)',
+            'level.getBlockState(p(x,-1,z)).equals(Blocks.GRASS_BLOCK.defaultBlockState())',
+            'for(int y=0;y<=7;y++)need(level.getBlockState(p(x,y,z)).isAir()',
+            'int min=base==0?-2:base-8, max=base==0?8:base+2',
+            'cell(PLATFORM,p(x,0,5),Blocks.STONE_BRICKS.defaultBlockState())',
+            'for(int y=0;y<=1;y++)cell(PLATFORM,p(x,y,4),Blocks.STONE_BRICKS.defaultBlockState())',
+            'for(int base:new int[]{-24,0,64,2})cell(PLATFORM,p(base,0,6),barrel)',
+            'for(int x=1;x<=5;x++)for(int z=-1;z<=1;z++)',
+            'pos.x>=X-3&&pos.x<=X+9&&Math.abs(pos.z-Z)<=2')
+        # Native Create expands carriage bounds around Y. Use conservative
+        # radius 8 even including station A anchor distance, then lower world
+        # bound X-3-.5-(ceil(radius)+1) = X-12.5; old walkways were within.
+        parked_min=-3-.5-(math.ceil(math.sqrt(5**2+5**2))+1)
         for station,x in [('train',768),('crew120',1792)]:
-            f={};build_box(f,(x-2,-60,1026),(x+8,-56,1029),AIR);build_box(f,(x-2,-60,1029),(x+8,-60,1029),'minecraft:stone_bricks')
-            for p in points[station][1:3]:self.assertEqual(p[2],1029)
+            f={};build_box(f,(x-32,-60,1016),(x+95,-53,1031),AIR)
+            build_box(f,(x-32,-61,1016),(x+95,-61,1031),'minecraft:grass_block')
+            for platform in ((-24,0,64) if station=='crew120' else (0,64)):
+                lo=-2 if platform==0 else platform-8;hi=8 if platform==0 else platform+2
+                build_box(f,(x+lo,-60,1029),(x+hi,-60,1029),'minecraft:stone_bricks')
+            for p in points[station][1:3]:
+                self.assertEqual(p[2],1029);self.assertEqual(p[1],-60)
+                self.assertLess(p[0]-x+.8,parked_min)
+            self.assertEqual({p[0]-x for p in points[station][1:3]},{-16,-18})
+            # The entire grass approach to the original A platform (at x-2)
+            # is in the preflight footprint, with no track/depot or fixture
+            # cell at z+5 until the original one-block step.
+            for off in range(-18,-2):
+                self.assertEqual(f[x+off,-61,1029],'minecraft:grass_block')
+                self.assertEqual(f[x+off,-60,1029],AIR)
+                self.assertEqual(f[x+off,-59,1029],AIR)
+            self.assertEqual(f[x-2,-60,1029],'minecraft:stone_bricks')
             assert_cells(station,f)
     def test_naval_exact_rle(self):
         raw=json.loads((ROOT/'lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json').read_text())
