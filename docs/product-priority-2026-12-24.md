@@ -1,5 +1,8 @@
 # Décision produit — 24 décembre 2026, 14h15 Paris
 
+**22h23 — fabrication campagne :** [lot de transition d’auteur v0.1.2](design/campaign-transition-author-v01.md) ; nouvelle micro-expédition privée cohérente avec les sources d’auteur, une structure NBT de 12 blocs, deux observations liées et aide méthodologique préparées. Révision éditoriale séparée après critique ; aucun nouveau lieu canonique, pose ou essai. Les détails restent privés.
+
+
 ## Directive active — 24 décembre 22h01 : développement produit, pause des essais
 
 Décision du commanditaire : suspendre les essais techniques au profit des autres priorités de développement. La priorité de livraison de lundi 28 décembre reste inchangée. Aucun nouveau banc/essai technique, serveur ou client, qualification de mod, ou investigation dédiée aux tests ne sera lancé jusqu'à nouvelle instruction. Les sources et preuves précédentes sont conservées ; les critères non remplis restent ouverts. La vérification statique minimale et les CI ordinaires du code/documentation publiés ne sont pas un nouveau chantier de qualification. Ne solliciter aucun test joueur pendant cette pause.

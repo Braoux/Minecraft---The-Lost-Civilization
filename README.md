@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 22h23 — campagne :** [lot d’auteur de transition v0.1.2](docs/design/campaign-transition-author-v01.md), nouvelle micro-expédition privée et actif NBT matériel de 12 blocs préparés, révision créative indépendante. Pas de nouveau lieu canonique, de pose, d’essai ou de changement dans l’alpha. Carnet/chantier/bivouac #714 fusionnée.
+
+
 **24/12 22h13 — fonctionnalités d’expédition (#521/#123/#519/#520) :** [carnet privé](runtime/expedition-core/EXPEDITION-NOTEBOOK.md), [tableau d’avancement comptable](runtime/expedition-core/WORK-FUNDING-BOARD.md) et [guide de bivouac](runtime/expedition-core/CAMP-PREPARATION.md) préparés en source non activée ; [carnet physique éditable](docs/design/expedition-notebook-pack.md) : candidat recette-only privé fabriqué. Aucun nouveau banc/jeu ou changement d’alpha.
 
 
