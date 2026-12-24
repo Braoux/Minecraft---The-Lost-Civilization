@@ -1,6 +1,8 @@
-# #546 — laboratoire unique, premier incrément source (non jouable)
+# #546 — laboratoire unique, socle natif fermé (non jouable)
 
 La livraison cible est **un profil Prism, un serveur Docker, un monde synthétique**, et non un menu Windows qui ouvre neuf serveurs. Ce sous-répertoire est distinct des releases préqualifiées : aucune d'elles n'est modifiée. Aucun fichier de campagne ou monde joueur n'est utilisé.
+
+**24/12 — preuves natives unifiées :** [Core 51537757583](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51537757583), [union serveur 51538599269](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51538599269) et [géométrie + reprise à froid 51540615467](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540615467) réussis. Une seule sauvegarde plate synthétique, hub 19 réservations (grises), Create actif/arrêt/reprise/reset, wagon Vanilla 18,521 blocs puis reset même UUID, témoins croisés, 7 points sûrs et refus natifs ; neuf JAR serveur exacts, dix identifiants de mod et onze dimensions spatiales ; 82 fichiers d'origine inchangés après clone froid. Zéro joueur, zéro route active. Le candidat client Sodium 0.8.12 exact issue #361/#3 reste expérimental ([run dev menu](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540153283)). #562/#563 : stock biplan/dirigeable/fusée intégré côté source ; première compilation refusée, correction des sous-modules de compile-only fusionnée, nouvelle preuve native requise. Aucun ZIP unifié jouable, aucune campagne modifiée.
 
 ## Résultat de l'audit hors jeu
 
@@ -12,7 +14,9 @@ La livraison cible est **un profil Prism, un serveur Docker, un monde synthétiq
 
 Le générateur fournit un hall natif, panneaux français, dalles grises d'attente et quatre fonctions candidates aller/retour Create et rail. Le ZIP n'est **pas** un laboratoire jouable. L'installation nécessite un monde synthétique vierge attesté par un futur contrôleur externe ; aucune fonction load, phase d'armement, commande de reset ni preuve joueur n'est incluse. Le marqueur de fin de commande n'est pas une qualification native. Les dalles n'ont pas d'accès actif par défaut. Ne pas mettre ce datapack dans un monde existant.
 
-## Prochaines étapes concrètes
+## Étapes et état
+
+Les étapes 1–3 historiques ci-dessous décrivent la construction initiale du socle ; voir les preuves ci-dessus pour ce qui a été réellement réalisé. Les routes joueur, l'intégration de chaque fixture et la release unique restent ouvertes.
 
 1. Hôte unique fermé : créer le monde neuf, vérifier identité, chunks et AABB, installer hub, relire chaque bloc/panneau et préparer Create et wagon en conservant leurs oracles natifs. Adapter les hosts : leurs hubs, journaux, spawn, réglages globaux, ports et arrêts actuels se contredisent. L'ancien code de reset Create et le reset UUID strict du rail ne doivent pas être déclenchés par le même gestionnaire. Aucun mélange de fichiers de régions, de `level.dat`, de Sable allocations ou d'UUID.
 2. Le contrôleur serveur doit être le seul propriétaire de l'autorisation et du contrôle de déplacement : vérifier destination au moment du trajet, AABB native entière, passagers/attaches, absence de collision, identité autorisée, monde, mode et capacité. Les sélecteurs et checks de blocs des fonctions générées sont secondaires : **ne jamais armer les fonctions par simple écriture d'un marqueur**. Adapter le retour sûr, révoquer une station en panne sans bloquer le retour, puis exposer les interactions non-admin. Rendre la signalétique disponible seulement après readback.
