@@ -162,6 +162,62 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertLess(p,src.index('e.getScreen().onClose()',p))
         self.assertLess(src.index('e.getScreen().onClose()',p),src.index('phase("pressure_callback_return"',p))
         self.assertLess(src.index('phase("pressure_callback_return"',p),src.index('TLC_UNIFIED_CLIENT_PRESSURE_PASS',p))
+    def test_native_empty_saves_only_post_render(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();run_dev.run_root(root)
+            self.assertEqual(run_dev.saves_state(root,allow_empty=False),'absent')
+            saves=root/'saves';saves.mkdir()
+            with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=False)
+            self.assertEqual(run_dev.saves_state(root,allow_empty=True),'empty')
+            (saves/'.hidden').write_bytes(b'')
+            with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=True)
+            (saves/'.hidden').unlink();(saves/'world').mkdir()
+            with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=True)
+    def test_saves_links_files_and_aliases_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();other=root/'other';other.mkdir();saves=root/'saves'
+            for target in (other,root/'missing'):
+                saves.symlink_to(target,target_is_directory=True)
+                with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=True)
+                saves.unlink()
+            saves.write_bytes(b'')
+            with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=True)
+            saves.unlink();(root/'Saves').mkdir()
+            with self.assertRaises(RuntimeError):run_dev.saves_state(root,allow_empty=True)
+    def test_account_server_paths_and_aliases_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            run_dev.absent_paths(root,run_dev.SERVER_PATHS);run_dev.absent_paths(root,run_dev.ACCOUNT_PATHS)
+            for name in (*run_dev.SERVER_PATHS,*run_dev.ACCOUNT_PATHS,'Servers.DAT'):
+                x=root/name;x.symlink_to(root/'missing')
+                with self.assertRaises(RuntimeError):run_dev.absent_paths(root,run_dev.SERVER_PATHS+run_dev.ACCOUNT_PATHS)
+                x.unlink()
+    def test_route_observed_before_postcheck_refusal_no_final_marker(self):
+        pre=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START']
+        raw=b'\n'.join(pre+[MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE'])
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();sink=io.StringIO()
+            with patch.object(run_dev,'verify',side_effect=ValueError('/private/path')),redirect_stdout(sink):
+                route=run_dev.render_outcome(0,None,raw);self.assertEqual(route,'direct')
+                with self.assertRaises(ValueError):run_dev.post_render(root,{},route,raw)
+            out=sink.getvalue()
+            self.assertIn('ROUTE_OBSERVED route=direct qualified=0',out)
+            self.assertIn('POSTCHECK_REFUSED gate=mod_pins kind=ValueError',out)
+            self.assertIn('NOT_PROVEN reason=postcheck_mod_pins exit=0',out)
+            self.assertNotIn(MARK.decode(),out);self.assertNotIn('/private/path',out)
+            self.assertLess(out.index('ROUTE_OBSERVED'),out.index('POSTCHECK_REFUSED'))
+    def test_post_render_empty_saves_success_and_exact_pressure_refusal(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();(root/'saves').mkdir();sink=io.StringIO()
+            with patch.object(run_dev,'verify') as probe,redirect_stdout(sink):
+                self.assertEqual(run_dev.post_render(root,{},'direct',b''),[])
+                probe.assert_called_once_with(root/'mods',{})
+                with self.assertRaises(RuntimeError):run_dev.post_render(root,{},'deep_seas_safety_pressure_closed',b'')
+            out=sink.getvalue()
+            self.assertIn('SAVE_SCOPE state=empty entries=0',out)
+            self.assertIn('POSTCHECK_REFUSED gate=pressure_config',out)
+            self.assertIn('NOT_PROVEN reason=postcheck_pressure_config',out)
+            self.assertNotIn(MARK.decode(),out)
     def test_abort_receipt_before_any_parse_or_diagnostic(self):
         sink=io.StringIO()
         with patch.object(run_dev,'render_markers',side_effect=MemoryError('/private/path')) as probe, redirect_stdout(sink):

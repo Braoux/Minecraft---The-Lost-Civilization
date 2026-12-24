@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-stream-diagnostic-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-stream-diagnostic-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-postcheck-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-postcheck-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
 SAFETY=b'TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1'
@@ -356,12 +356,87 @@ def render_markers(raw):
 def render_outcome(q,abort,raw):
     print(f'TLC_UNIFIED_CLIENT_RENDER_OUTCOME bytes={len(raw)} reason={abort or "none"} exit={q}',flush=True)
     route=None if q!=0 or abort else diagnostic_guard('route',lambda:render_markers(raw))
-    if route is None:
+    routes={'direct','onboarding_closed','deep_seas_safety_closed','onboarding_and_safety_closed','deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}
+    if not isinstance(route,str) or route not in routes:
         print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True)
+        return None
+    # Native route observed, NOT yet qualified. Post-render mod and data
+    # checks below must all pass before printing the final menu marker.
+    print('TLC_UNIFIED_CLIENT_ROUTE_OBSERVED route='+route+' qualified=0',flush=True)
     return route
 
 def pressure_config_ok(raw):
     return re.findall(rb'(?m)^\s*pressureModel\s*=\s*"([A-Z]+)"\s*$',raw)==[b'HYBRID']
+# Official Mojang 1.21.1 client (SHA1 30c73b1c5da787909b2f73340419fdf13b9def88),
+# mappings (SHA1 2244b6f072256667bcd9a73df124d6c58de77992):
+# Minecraft constructor fgo offsets 1094(new LevelStorageSource),1099("saves"),
+# 1102(Path.resolve),1124(LevelStorageSource.<init>); erf ctor offset 11 calls
+# FileUtil.createDirectoriesSafe (v.c), offset 29 invokes Files.createDirectories.
+# An empty ordinary saves directory is therefore a native startup side effect,
+# not a saved world. Never admit even one descendant or alternate path.
+ACCOUNT_PATHS=('launcher_accounts.json','launcher_profiles.json','launcher_profiles_microsoft_store.json',
+               'launcher_msa_credentials.bin','usercache.json','usernamecache.json')
+SERVER_PATHS=('servers.dat','servers.dat_old')
+POST_GATES=frozenset(('run_root','mod_pins','server_paths','account_paths','saves','pressure_config','phase_evidence'))
+
+def run_root(run):
+    st=run.lstat();need(stat.S_ISDIR(st.st_mode) and run.resolve()==run and run.is_absolute())
+
+def absent_paths(run,names):
+    # lstat rejects dangling links as well as regular existing paths.
+    for name in names:
+        try:(run/name).lstat()
+        except FileNotFoundError:pass
+        else:need(False)
+    forbidden={n.casefold() for n in names}
+    with os.scandir(run) as entries:
+        for i,item in enumerate(entries):
+            need(i<8192 and item.name.casefold() not in forbidden)
+
+def saves_state(run,*,allow_empty):
+    # No alias name, links, save directories, hidden files or traversal
+    # errors. Open directory without following links and compare identity
+    # before/after a truly empty scan. Only the exact post-render path may
+    # exist, because of the pinned native constructor behavior above.
+    with os.scandir(run) as entries:
+        for i,item in enumerate(entries):
+            need(i<8192 and (item.name.casefold()!='saves' or item.name=='saves'))
+    p=run/'saves'
+    try:before=p.lstat()
+    except FileNotFoundError:return 'absent'
+    need(allow_empty and stat.S_ISDIR(before.st_mode) and p.resolve()==p)
+    def stamp(st):return (st.st_dev,st.st_ino,st.st_mode,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        need(stamp(os.fstat(fd))==stamp(before))
+        with os.scandir(fd) as entries:need(next(entries,None) is None)
+        need(stamp(os.fstat(fd))==stamp(before) and stamp(p.lstat())==stamp(before))
+    finally:os.close(fd)
+    return 'empty'
+
+def postcheck(gate,operation):
+    global stage
+    need(gate in POST_GATES);stage='post_render_'+gate
+    try:result=operation()
+    except Exception as error:
+        print(f'TLC_UNIFIED_CLIENT_POSTCHECK_REFUSED gate={gate} kind={exception_kind(error)}',flush=True)
+        print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason=postcheck_{gate} exit=0',flush=True)
+        raise
+    print(f'TLC_UNIFIED_CLIENT_POSTCHECK gate={gate} status=pass',flush=True)
+    return result
+
+def post_render(run,index,route,raw):
+    postcheck('run_root',lambda:run_root(run))
+    postcheck('mod_pins',lambda:verify(run/'mods',index))
+    postcheck('server_paths',lambda:absent_paths(run,SERVER_PATHS))
+    postcheck('account_paths',lambda:absent_paths(run,ACCOUNT_PATHS))
+    state=postcheck('saves',lambda:saves_state(run,allow_empty=True))
+    print('TLC_UNIFIED_CLIENT_SAVE_SCOPE state='+state+' entries=0',flush=True)
+    if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:
+        postcheck('pressure_config',lambda:need(pressure_config_ok(private_diagnostic_log(run/'config'/'create_submarine-server.toml',65536))))
+        print('TLC_UNIFIED_CLIENT_PRESSURE_CONFIG model=HYBRID synthetic=1',flush=True)
+    return postcheck('phase_evidence',lambda:phase_fingerprints(raw))
+
 def main(lab):
     global stage
     gate(lab);os.umask(0o077)
@@ -392,7 +467,7 @@ def main(lab):
     q,abort,raw=bounded(base+['--offline','classes','prepareClientRun','tlcPrefetchRuntimeClasspath'],project,env,lab/'offline.log',240)
     if q!=0 or abort:diagnostics(raw);need(False)
     verify(run/'mods',index)
-    need(not (run/'saves').exists() and not (run/'servers.dat').exists())
+    stage='pre_render_scope';run_root(run);absent_paths(run,SERVER_PATHS);absent_paths(run,ACCOUNT_PATHS);saves_state(run,allow_empty=False)
     stage='render'
     cmd=['timeout','--kill-after=15s','360s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','/bin/bash','-c',NS,
          'tlc-dev-client',str(os.getuid()),str(os.getgid()),str(home),str(gh),str(java),str(gradle),str(project)]
@@ -415,11 +490,9 @@ def main(lab):
                     crash=private_diagnostic_log(path)
                     if crash:diagnostic_guard('crash',lambda:report_fingerprints(crash,'crash'))
         diagnostic_guard('supplemental',supplemental);need(False)
-    verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
-    if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:
-        stage='pressure_config';need(pressure_config_ok(private_diagnostic_log(run/'config'/'create_submarine-server.toml',65536)))
-        print('TLC_UNIFIED_CLIENT_PRESSURE_CONFIG model=HYBRID synthetic=1',flush=True)
-    for mark in phase_fingerprints(raw):print(mark.decode('ascii'),flush=True)
+    phases=post_render(run,index,route,raw)
+    stage='post_render_complete'
+    for mark in phases:print(mark.decode('ascii'),flush=True)
     if route in {'onboarding_closed','onboarding_and_safety_closed','onboarding_safety_pressure_closed'}:print(ONBOARDING.decode(),flush=True)
     if route in {'deep_seas_safety_closed','onboarding_and_safety_closed','deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:print(SAFETY.decode(),flush=True)
     if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:print(PRESSURE.decode(),flush=True)
