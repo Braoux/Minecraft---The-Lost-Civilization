@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 24 décembre 19h54 Paris — raccord inactif du dirigeable à la carte commune #407/#546
+
+- [Adaptateur civilair](../lab/playable/unified/native/crew_airship/README.md) : plan déterministe exact 698 +11, réservation existante ancre4608/80/40, six chunks seed disjoints, pas de nouveau pad ni concaténation de mondes. Registre Sable partagé 3→4 prévu, contrôles stricts seed/receipt/cold, readback exclusif source+mapped, zéro acteur, guard de propriétaire exact (profil union et seal) ; `ACTIVATION=false`, aucun caller/route. Cinq tests plan synthétiques, compilation Java21 réelle 105 fichiers Core épinglés/9 JAR nested/7 classes, source intacte, revue indépendante GO au périmètre inactif. Aucune exécution native du raccord ni release. Prochaine tranche : nouveau host fermé 216 chunks/4 corps/29 points, liaisons froides avant lecture, nouvelles preuves inventaire/export sans affaiblir les anciennes. Alpha inchangée.
+
 ## 24 décembre 19h45 Paris — stock du dirigeable prêt au repos et froid #407
 
 - [Option `--ready`](../tests/airship-pilot407-native/README.md), deux JVM Core exact sans joueur, seed assemblé 698 + quai 11, deux moteurs créatifs 256, deux boutons chauffe 91, quatre commandes OFF, roof rétracté, deux hélices réellement inactives, gaz/portance nuls, 40 ticks stables, pose max.0,000020. Copie byte-à-byte fermée, reprise froide même UUID/slot/quai et réglages, aucun reseed ni règle monde réécrite, pose max.0,000029, 40 stables, Forced vide et arrêt propre, source monde/runtime intacte. Premier wrapper refuse regex `cold` malgré marqueurs natifs ; correction et gardes renforcées puis vrai PASS 46092, 20 tests parseur/inventaire synthétiques. Ne pas confondre avec joueur, fusion de mondes, mode survie ou release : prochain raccord au registre Sable de la station civilair commune, sans toucher alpha.
