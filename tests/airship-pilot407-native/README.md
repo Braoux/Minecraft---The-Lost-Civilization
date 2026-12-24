@@ -8,7 +8,7 @@ Sur Linux, Java 21 et copie d'une installation Core exacte (105 fichiers épingl
 
 ```sh
 python -B tests/airship-pilot407-native/run_local.py --runtime /CHEMIN/CORE --java-home /CHEMIN/JDK21 --accept-eula
-# Mode optionnel : ajouter --precision pour les deux impulsions de 12 ticks.
+# Modes exclusifs : --precision (impulsions 12 ticks), --boarding (quai et depart).
 (cd tests/airship-pilot407-native && python -B -m unittest -v test_parser)
 ```
 
@@ -55,3 +55,13 @@ Premier essai : coupure gauche −0,4107°, RPM0 au tick20 mais raw−11,4353 et
 Deux arrêts stables, source intacte, Forced vide, serveur sauvegardé/arrêt propre. Comparativement aux ~30° de la commande continue, une courte impulsion constitue une commande plus fine **dans ce banc**. Cela n'établit pas le confort d'usage, la tenue d'un cap au degré près, ni une borne de lacet maximal durant le coast. Il reste à concevoir une interface de bord accessible (le protocole automatisé actionne les leviers natifs, pas un vrai joueur), à tester la prise de poste et la sécurité d'un trajet joueur.
 
 Durcissement parseur indépendant : décompte des familles de marqueurs, lignes intégrales, interdiction de mélanger les modes ou d'ajouter un refus, réanalyse du log final après arrêt propre. Dix tests parseur synthétiques, distincts des tests réels.
+
+## Quai et accès à la cabine — option `--boarding` (24 décembre, 19h37 Paris)
+
+Même coque de 698 cellules, mêmes liens, moteurs et postes ; aucune modification du profil joueur. L'accès arrière fixe comprend **11 cellules** distinctes du corps Sable (deux marches, plateforme, deux panneaux en français), avec un vide d'une case avant la rambarde arrière. Le plan est un **banc synthétique**, pas une localisation de campagne. La géométrie se vérifie dans le monde source puis sur le corps assemblé resté aligné au quai : formes collision Vanilla réelles, enveloppe debout de 0,6 × 1,8, segments à enveloppe conservatrice, saut géométrique nominal au-dessus de la case vide, descente dans la cabine, parcours du couloir, retour géométrique, accès par rayon d'outline ≤3,5 aux deux commandes de propulsion, deux commandes de chauffage et quatre postes d'activité. Aucun acteur ni test de mouvement humain créé. Ce chemin est un modèle géométrique, pas une preuve de saut, marche, interaction ou comportement client.
+
+V1 latérale : la géométrie source et assemblée passait ; un contrôle de départ a refusé en phase de remplissage près de la nacelle. V2 : quai arrière centré, séparé du volume des nacelles. Le test vérifie l'écart de pose source/assemblée ≤0,005 sur huit coins de coque. Pour le départ, projection de **chaque voxel occupé entier**, plus conservatrice que les formes physiques clamped de Sable, comparée aux voxels du quai fixe à chaque tick (tolérance numérique ≤0,0001). Contrôles de base finie, identité, état des blocs, deux panneaux et propreté de l'arrêt. Ce contrôle par tick n'est pas une garantie de balayage inter-tick.
+
+**PASS réel `TLC_AIRBOARD_LOCAL_PROOF_PASS`**, Java21/Core exact, zéro joueur : géométrie source et mapped, quatre commandes et quatre postes visibles, alignement maximal 0,000020 bloc (limite 0,005), envol vertical de 4,0132 blocs au second essai strict (4,0267 au premier), 544 contrôles de dégagement pour chaque réussite, hover 100 ticks, quai et panneaux intacts, Forced vide et source runtime intacte. Premier départ uniquement ; pas de retour horizontal, trajet à quatre, embarquement réellement joué, confort, changement de rôle ou altération de l'alpha. Le prochain incrément est une station préassemblée au repos prête à intégrer au laboratoire commun, puis un protocole joueur. Le mode normal et le mode précision sont distincts et ne peuvent pas être mélangés.
+
+Quatorze tests parseurs synthétiques vérifient les trois modes, bornes, présence et ordre des preuves, rejet d'un échec ou de marqueurs étrangers/malformés et relecture post-arrêt. Les tests de parseur ne sont pas des tests de Minecraft. Revue indépendante sur la géométrie et les limites physiques.

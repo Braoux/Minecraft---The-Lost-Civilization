@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 19h40 Paris — quai arrière et départ réel #407
+
+[Mode `--boarding`](../tests/airship-pilot407-native/README.md) : même 698, 11 cellules quai séparées, géométrie/8 rayons source et mapped, erreur 0,000020 bloc ; V1 latérale refusée, V2 arrière deux départs natifs 4,0267 et 4,0132 blocs, 544 contrôles conservateurs par tick chacun, hover100, source et quai intacts. Zéro acteur. Ne pas répéter : prochain incrément seed à l'arrêt, froid même identité et accès, raccord à la carte unifiée puis joueur. Alpha indépendante.
+
 ## 24 décembre 19h25 Paris — impulsions de précision #407
 
 [Mode optionnel précis](../tests/airship-pilot407-native/README.md) réel, deux impulsions de 12 ticks, arrêts −8,7720°/+8,6767° après coupures −0,4107°/+0,3761°. Rotor induisant encore une force en décélération à faible airspeed, contrat spécifique la borne sans changer l'arrêt final. Mode normal distinct. Ne pas répéter sans changement ; prochain incrément accès physique cabine, commandes claires, station unifiée, puis preuves joueur. Alpha indépendante.
