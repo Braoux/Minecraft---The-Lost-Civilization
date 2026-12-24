@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 21h53 — propulsion au charbon sur dirigeable habitable #407/#120 :** [preuve native #710](tests/airship-fuel-hull407-native/README.md), coque 710, 16,65 blocs/160 ticks et arrêt stable, accès moteur géométrique ; [banc charbon #709](tests/airship-survival-prop407-native/README.md) et [présence verrouillée #708](runtime/expedition-core/CREW-SABLE-PRESENCE.md) fusionnés. Chauffage survie et joueurs restent ouverts, alpha lundi indépendante.
+
+
 **24/12 21h44 — présence dans la cabine #120 :** [adaptateur verrouillé](runtime/expedition-core/CREW-SABLE-PRESENCE.md), observation géométrique conservatrice compilée contre Sable exact ; le tracking client ne prouve pas le contact. 45 contrôles purs, autorité d’équipage non activée, marche réelle encore à mesurer.
 
 
