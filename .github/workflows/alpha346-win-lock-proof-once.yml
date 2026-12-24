@@ -1,0 +1,100 @@
+name: Alpha 0.3.5 native Windows operation lock proof
+'on':
+  push:
+    branches: [ci/346-alpha-win-lock-proof-once-20261224]
+    paths: [.github/workflows/alpha346-win-lock-proof-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-alpha346-win-lock-proof-once-20261224
+  cancel-in-progress: false
+jobs:
+  native-proof:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '0e823c3fe5296b68777b6fe09248b2c9993679fd' && github.run_attempt == 1
+    runs-on: windows-latest
+    timeout-minutes: 8
+    env:
+      PIN: '0e823c3fe5296b68777b6fe09248b2c9993679fd'
+      DEADLINE_UTC: '2026-12-24T16:16:58.484Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/346-alpha-win-lock-proof-once-20261224
+      WORKFLOW: .github/workflows/alpha346-win-lock-proof-once.yml
+      MESSAGE: 'qa(#346): arm synthetic Windows operation lock proof once'
+    steps:
+      - name: Gate exact push and hosted Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -B - <<'PY'
+          import datetime as dt,json,os,re,sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_ALPHA_LOCK_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Windows"}
+          need(os.name=="nt" and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify sole workflow addition
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+      - name: Run exact synthetic native Windows identity and contention proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset GITHUB_TOKEN GH_TOKEN
+          python -I -B - <<'PY'
+          import base64,datetime as dt,hashlib,os,pathlib,re,subprocess,sys,uuid
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          def need(v):
+              if not v:sys.exit("TLC_ALPHA_LOCK_WRAPPER_REFUSED stage=run")
+          need(e["SEALED"]=="yes" and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1) and os.name=="nt")
+          raw=base64.b64decode("IiIiV2luZG93cyBpZGVudGl0eSByZWhlYXJzYWwgZm9yIFRMQyBhbHBoYSBvcGVyYXRpb24ubG9jay4gTm8gRG9ja2VyIG9yIHBsYXllciBzYXZlLgpSdW4gaW4gZnJlc2ggdG1wIHBhdGggb25seS4gRGVtb25zdHJhdGVzIHdoZXRoZXIgbGVnYWN5IHNhbWVzdGF0IGlzIHBvcnRhYmxlLgoiIiIKaW1wb3J0IGN0eXBlcyxvcyxzdGF0LHRlbXBmaWxlLHN5cwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKZnJvbSBjb250ZXh0bGliIGltcG9ydCBjb250ZXh0bWFuYWdlcgpjbGFzcyBSZWZ1c2VkKFZhbHVlRXJyb3IpOnBhc3MKZGVmIG5lZWQob2spOgogICAgaWYgbm90IG9rOnJhaXNlIFJlZnVzZWQoImxvY2sgaWRlbnRpdHkgcmVmdXNlZCIpCmRlZiBuYXRpdmVfYXBpKCk6CiAgICBpbXBvcnQgbXN2Y3J0CiAgICBmcm9tIGN0eXBlcyBpbXBvcnQgd2ludHlwZXMKICAgIGNsYXNzIElkKGN0eXBlcy5TdHJ1Y3R1cmUpOgogICAgICAgIF9maWVsZHNfPVsoInZvbHVtZSIsY3R5cGVzLmNfdWludDY0KSwoImZpbGUiLGN0eXBlcy5jX3VieXRlKjE2KV0KICAgIGNsYXNzIEJhc2ljKGN0eXBlcy5TdHJ1Y3R1cmUpOgogICAgICAgIF9maWVsZHNfPVsoImNyZWF0ZWQiLGN0eXBlcy5jX2ludDY0KSwoImFjY2VzcyIsY3R5cGVzLmNfaW50NjQpLCgid3JpdGUiLGN0eXBlcy5jX2ludDY0KSwoImNoYW5nZWQiLGN0eXBlcy5jX2ludDY0KSwoImF0dHJpYnV0ZXMiLGN0eXBlcy5jX3VpbnQzMildCiAgICBjbGFzcyBTdGFuZGFyZChjdHlwZXMuU3RydWN0dXJlKToKICAgICAgICBfZmllbGRzXz1bKCJhbGxvY2F0aW9uIixjdHlwZXMuY19pbnQ2NCksKCJzaXplIixjdHlwZXMuY19pbnQ2NCksKCJsaW5rcyIsY3R5cGVzLmNfdWludDMyKSwoImRlbGV0ZV9wZW5kaW5nIixjdHlwZXMuY191Ynl0ZSksKCJkaXJlY3RvcnkiLGN0eXBlcy5jX3VieXRlKV0KICAgIG5lZWQodHVwbGUoY3R5cGVzLnNpemVvZih0KSBmb3IgdCBpbiAoSWQsQmFzaWMsU3RhbmRhcmQpKT09KDI0LDQwLDI0KSkKICAgIGRsbD1jdHlwZXMuV2luRExMKCJLZXJuZWwzMiIsdXNlX2xhc3RfZXJyb3I9VHJ1ZSkKICAgIGNyZWF0ZT1kbGwuQ3JlYXRlRmlsZVc7Y3JlYXRlLmFyZ3R5cGVzPSh3aW50eXBlcy5MUENXU1RSLHdpbnR5cGVzLkRXT1JELHdpbnR5cGVzLkRXT1JELGN0eXBlcy5jX3ZvaWRfcCx3aW50eXBlcy5EV09SRCx3aW50eXBlcy5EV09SRCx3aW50eXBlcy5IQU5ETEUpO2NyZWF0ZS5yZXN0eXBlPXdpbnR5cGVzLkhBTkRMRQogICAgY2xvc2U9ZGxsLkNsb3NlSGFuZGxlO2Nsb3NlLmFyZ3R5cGVzPSh3aW50eXBlcy5IQU5ETEUsKTtjbG9zZS5yZXN0eXBlPXdpbnR5cGVzLkJPT0wKICAgIGtpbmQ9ZGxsLkdldEZpbGVUeXBlO2tpbmQuYXJndHlwZXM9KHdpbnR5cGVzLkhBTkRMRSwpO2tpbmQucmVzdHlwZT13aW50eXBlcy5EV09SRAogICAgaW5mbz1kbGwuR2V0RmlsZUluZm9ybWF0aW9uQnlIYW5kbGVFeDtpbmZvLmFyZ3R5cGVzPSh3aW50eXBlcy5IQU5ETEUsY3R5cGVzLmNfaW50LGN0eXBlcy5jX3ZvaWRfcCx3aW50eXBlcy5EV09SRCk7aW5mby5yZXN0eXBlPXdpbnR5cGVzLkJPT0wKICAgIGRyaXZlPWRsbC5HZXREcml2ZVR5cGVXO2RyaXZlLmFyZ3R5cGVzPSh3aW50eXBlcy5MUENXU1RSLCk7ZHJpdmUucmVzdHlwZT13aW50eXBlcy5VSU5UCiAgICBkZWYgb3Blbl9sb2NrKHBhdGgsZXhpc3Rpbmc9RmFsc2UpOgogICAgICAgIG5lZWQocGF0aC5pc19hYnNvbHV0ZSgpIGFuZCBwYXRoLnJlc29sdmUoKT09cGF0aCBhbmQgZHJpdmUocGF0aC5hbmNob3IpIGluICgyLDMpKQogICAgICAgICMgU2FtZSBleGFjdCBsb2NhbCBvcmRpbmFyeSBmaWxlLCBzaGFyZSBSRUFEfFdSSVRFIGZvciBwcm9qZWN0IGxvY2sgY29udGVuZGVycywKICAgICAgICAjIG5vIFNIQVJFX0RFTEVURS4gT1BFTl9SRVBBUlNFX1BPSU5UOyBuZXZlciB0cnVuY2F0ZSwgbmV2ZXIgZm9sbG93IGxlYWYuCiAgICAgICAgaD1jcmVhdGUoc3RyKHBhdGgpLDB4QzAwMDAwMDAsMyxOb25lLDMgaWYgZXhpc3RpbmcgZWxzZSA0LDB4MDAyMDAwMDAsTm9uZSkKICAgICAgICBuZWVkKGggbm90IGluIChOb25lLGN0eXBlcy5jX3ZvaWRfcCgtMSkudmFsdWUpKQogICAgICAgIHRyeTpyZXR1cm4gbXN2Y3J0Lm9wZW5fb3NmaGFuZGxlKGgsb3MuT19SRFdSfG9zLk9fQklOQVJZKQogICAgICAgIGV4Y2VwdCBFeGNlcHRpb246Y2xvc2UoaCk7cmFpc2UKICAgIGRlZiBzbmFwKGZkKToKICAgICAgICBoPXdpbnR5cGVzLkhBTkRMRShtc3ZjcnQuZ2V0X29zZmhhbmRsZShmZCkpO25lZWQoa2luZChoKT09MSkKICAgICAgICBpLGIscz1JZCgpLEJhc2ljKCksU3RhbmRhcmQoKQogICAgICAgIGZvciBrLG8gaW4gKCgxOCxpKSwoMCxiKSwoMSxzKSk6bmVlZChpbmZvKGgsayxjdHlwZXMuYnlyZWYobyksY3R5cGVzLnNpemVvZihvKSkpCiAgICAgICAgZmlkPWJ5dGVzKGkuZmlsZSk7bmVlZChhbnkoZmlkKSBhbmQgcy5zaXplPj0wIGFuZCBzLmxpbmtzPT0xIGFuZCBub3Qgcy5kZWxldGVfcGVuZGluZyBhbmQgbm90IHMuZGlyZWN0b3J5IGFuZCBub3QgYi5hdHRyaWJ1dGVzJigweDQwMHwweDEwKSkKICAgICAgICByZXR1cm4gaW50KGkudm9sdW1lKSxmaWQKICAgIHJldHVybiBvcGVuX2xvY2ssc25hcApkZWYgc2FmZV9wYXRoKHBhdGgpOgogICAgbmVlZChwYXRoLmlzX2Fic29sdXRlKCkgYW5kIHBhdGgucmVzb2x2ZSgpPT1wYXRoKQogICAgZm9yIHAgaW4gKHBhdGgucGFyZW50LCpwYXRoLnBhcmVudC5wYXJlbnRzKToKICAgICAgICBzdD1wLmxzdGF0KCk7bmVlZChzdGF0LlNfSVNESVIoc3Quc3RfbW9kZSkgYW5kIG5vdCBwLmlzX3N5bWxpbmsoKSBhbmQgbm90IGdldGF0dHIoc3QsInN0X2ZpbGVfYXR0cmlidXRlcyIsMCkmMHg0MDApCiAgICBpZiBvcy5wYXRoLmxleGlzdHMocGF0aCk6CiAgICAgICAgc3Q9cGF0aC5sc3RhdCgpO25lZWQoc3RhdC5TX0lTUkVHKHN0LnN0X21vZGUpIGFuZCBzdC5zdF9ubGluaz09MSBhbmQgbm90IHBhdGguaXNfc3ltbGluaygpIGFuZCBub3QgZ2V0YXR0cihzdCwic3RfZmlsZV9hdHRyaWJ1dGVzIiwwKSYweDQwMCkKZGVmIGVxdWFsX3Rva2VuKGEsYik6CiAgICBuZWVkKHR5cGUoYSkgaXMgdHVwbGUgYW5kIGxlbihhKT09MiBhbmQgdHlwZShhWzBdKSBpcyBpbnQgYW5kIGlzaW5zdGFuY2UoYVsxXSxieXRlcykgYW5kIGxlbihhWzFdKT09MTYgYW5kIGFueShhWzFdKSBhbmQgYT09YikKQGNvbnRleHRtYW5hZ2VyCmRlZiBjYW5kaWRhdGVfbG9jayhwYXRoKToKICAgICIiIkNhbmRpZGF0ZSByZXVzYWJsZSBndWFyZGVkIGxvY2suIE5vdCBpbnN0YWxsZWQgb3IgYWN0aXZlIGluIGFscGhhLiIiIgogICAgbmVlZChvcy5uYW1lPT0ibnQiKTtpbXBvcnQgbXN2Y3J0CiAgICBzYWZlX3BhdGgocGF0aCk7b3Blbl9sb2NrLHNuYXA9bmF0aXZlX2FwaSgpCiAgICBmZD1vcGVuX2xvY2socGF0aCk7bG9ja2VkPUZhbHNlCiAgICBkZWYgcmVjaGVjaygpOgogICAgICAgIHNhZmVfcGF0aChwYXRoKQogICAgICAgICMgQ29tcGFyZSBvcGVuZWQgZGVzY3JpcHRvciBpZGVudGl0eSB3aXRoIGEgc2VwYXJhdGVseSBvcGVuZWQgbmF0aXZlCiAgICAgICAgIyBwYXRoIGRlc2NyaXB0b3IuIE5vIGNyb3NzLUFQSSBpbm9kZSBjb21wYXJpc29uIG9yIGRlbGV0ZSBzaGFyaW5nLgogICAgICAgIHRva2VuPXNuYXAoZmQpO290aGVyPW9wZW5fbG9jayhwYXRoLFRydWUpCiAgICAgICAgdHJ5OmVxdWFsX3Rva2VuKHRva2VuLHNuYXAob3RoZXIpKQogICAgICAgIGZpbmFsbHk6b3MuY2xvc2Uob3RoZXIpCiAgICAgICAgcmV0dXJuIHRva2VuCiAgICB0cnk6CiAgICAgICAgYmVmb3JlPXJlY2hlY2soKQogICAgICAgIG9zLmxzZWVrKGZkLDAsb3MuU0VFS19TRVQpCiAgICAgICAgdHJ5Om1zdmNydC5sb2NraW5nKGZkLG1zdmNydC5MS19OQkxDSywxKQogICAgICAgIGV4Y2VwdCBPU0Vycm9yIGFzIGU6cmFpc2UgUmVmdXNlZCgib3RoZXIgb3BlcmF0aW9uIGFjdGl2ZSIpIGZyb20gZQogICAgICAgIGxvY2tlZD1UcnVlCiAgICAgICAgZXF1YWxfdG9rZW4oYmVmb3JlLHJlY2hlY2soKSk7eWllbGQgZmQKICAgIGZpbmFsbHk6CiAgICAgICAgdHJ5OgogICAgICAgICAgICBpZiBsb2NrZWQ6b3MubHNlZWsoZmQsMCxvcy5TRUVLX1NFVCk7bXN2Y3J0LmxvY2tpbmcoZmQsbXN2Y3J0LkxLX1VOTENLLDEpCiAgICAgICAgZmluYWxseTpvcy5jbG9zZShmZCkKQlJBTkNIPSJyZWZzL2hlYWRzL2NpLzM0Ni1hbHBoYS13aW4tbG9jay1wcm9vZi1vbmNlLTIwMjYxMjI0IgpXT1JLRkxPVz0iLmdpdGh1Yi93b3JrZmxvd3MvYWxwaGEzNDYtd2luLWxvY2stcHJvb2Ytb25jZS55bWwiCmRlZiBzY29wZSgpOgogICAgZT1vcy5lbnZpcm9uCiAgICBleHBlY3RlZD17IkdJVEhVQl9BQ1RJT05TIjoidHJ1ZSIsIkdJVEhVQl9FVkVOVF9OQU1FIjoicHVzaCIsIkdJVEhVQl9SRVBPU0lUT1JZIjoiQnJhb3V4L01pbmVjcmFmdC0tLVRoZS1Mb3N0LUNpdmlsaXphdGlvbiIsCiAgICAgICAgIkdJVEhVQl9SRVBPU0lUT1JZX09XTkVSIjoiQnJhb3V4IiwiR0lUSFVCX0FDVE9SIjoiQnJhb3V4IiwiR0lUSFVCX1RSSUdHRVJJTkdfQUNUT1IiOiJCcmFvdXgiLCJHSVRIVUJfUkVGIjpCUkFOQ0gsCiAgICAgICAgIkdJVEhVQl9SVU5fQVRURU1QVCI6IjEiLCJSVU5ORVJfRU5WSVJPTk1FTlQiOiJnaXRodWItaG9zdGVkIiwiUlVOTkVSX09TIjoiV2luZG93cyIsIlRMQ19BTFBIQV9MT0NLX0FSTUVEIjoieWVzIn0KICAgIG5lZWQob3MubmFtZT09Im50IiBhbmQgYWxsKGUuZ2V0KGspPT12IGZvciBrLHYgaW4gZXhwZWN0ZWQuaXRlbXMoKSkpCiAgICBpbXBvcnQgcmUKICAgIHRlbXA9UGF0aChlWyJSVU5ORVJfVEVNUCJdKS5yZXNvbHZlKCkKICAgIGhvbWU9UGF0aChfX2ZpbGVfXykucmVzb2x2ZSgpLnBhcmVudAogICAgbmVlZChob21lLnBhcmVudD09dGVtcCBhbmQgcmUuZnVsbG1hdGNoKHIidGxjLWFscGhhLWxvY2stcHJvb2YtW2EtZjAtOV17MzJ9Iixob21lLm5hbWUpIGlzIG5vdCBOb25lKQogICAgcmV0dXJuIGhvbWUKZGVmIHVuZGVyX293bmVkKGhvbWUscGF0aCk6CiAgICBpbXBvcnQgcmUKICAgIHJldHVybiBwYXRoLmlzX2Fic29sdXRlKCkgYW5kIHBhdGgucmVzb2x2ZSgpPT1wYXRoIGFuZCBwYXRoLm5hbWU9PSJvcGVyYXRpb24ubG9jayIgYW5kIHBhdGgucGFyZW50LnBhcmVudD09aG9tZSBhbmQgcmUuZnVsbG1hdGNoKHIiZml4dHVyZS1bYS16QS1aMC05X117OH0iLHBhdGgucGFyZW50Lm5hbWUpIGlzIG5vdCBOb25lCmRlZiByZWhlYXJzYWwoaG9tZSk6CiAgICBpbXBvcnQgc3VicHJvY2VzcwogICAgd2l0aCB0ZW1wZmlsZS5UZW1wb3JhcnlEaXJlY3RvcnkocHJlZml4PSJmaXh0dXJlLSIsZGlyPWhvbWUpIGFzIHJhdzoKICAgICAgICB3b3JrPVBhdGgocmF3KS5yZXNvbHZlKCkKICAgICAgICBsZWdhY3k9d29yay8ibGVnYWN5LW9wZXJhdGlvbi5sb2NrIgogICAgICAgIGZkPW9zLm9wZW4obGVnYWN5LG9zLk9fQ1JFQVR8b3MuT19SRFdSfG9zLk9fQklOQVJZLDBvNjAwKQogICAgICAgIHRyeToKICAgICAgICAgICAgIyBFWEFDVCBsZWdhY3kgYWxwaGEgcHJvamVjdF9sb2NrIGlkZW50aXR5IHByZWRpY2F0ZSBvbiBpdHMgb3duCiAgICAgICAgICAgICMgZGlzcG9zYWJsZSBmaWxlLCBub3QgYSBzdXJyb2dhdGUgbmF0aXZlLWhhbmRsZSBwYXRoIGNvbXBhcmlzb24uCiAgICAgICAgICAgIGE9b3MuZnN0YXQoZmQpO2I9bGVnYWN5LmxzdGF0KCkKICAgICAgICAgICAgb2xkPXN0YXQuU19JU1JFRyhhLnN0X21vZGUpIGFuZCBzdGF0LlNfSVNSRUcoYi5zdF9tb2RlKSBhbmQgb3MucGF0aC5zYW1lc3RhdChhLGIpCiAgICAgICAgZmluYWxseTpvcy5jbG9zZShmZCkKICAgICAgICBwYXRoPXdvcmsvIm9wZXJhdGlvbi5sb2NrIjtuZWVkKHVuZGVyX293bmVkKGhvbWUscGF0aCkpCiAgICAgICAgd2l0aCBjYW5kaWRhdGVfbG9jayhwYXRoKToKICAgICAgICAgICAgcT1zdWJwcm9jZXNzLnJ1bihbc3lzLmV4ZWN1dGFibGUsIi1CIixzdHIoUGF0aChfX2ZpbGVfXykucmVzb2x2ZSgpKSwiLS1jaGlsZCIsc3RyKHBhdGgpXSxjd2Q9aG9tZSwKICAgICAgICAgICAgICBzdGRpbj1zdWJwcm9jZXNzLkRFVk5VTEwsc3Rkb3V0PXN1YnByb2Nlc3MuUElQRSxzdGRlcnI9c3VicHJvY2Vzcy5QSVBFLHRpbWVvdXQ9MTApCiAgICAgICAgICAgIG5lZWQocS5yZXR1cm5jb2RlPT0yMyBhbmQgcS5zdGRvdXQ9PWIiVExDX0FMUEhBX0xPQ0tfQ0hJTERfQ09OVEVOREVEXHJcbiIgYW5kIG5vdCBxLnN0ZGVycikKICAgICAgICAgICAgIyBTYW1lLWZpbGUgbmF0aXZlIGhhbmRsZXMgbWF0Y2hlZCBiZWZvcmUvYWZ0ZXIgYWNxdWlyaW5nIGxvY2s7CiAgICAgICAgICAgICMgaW5kZXBlbmRlbnQgcHJvY2VzcyBkZW1vbnN0cmFibHkgY291bGQgbm90IGFjcXVpcmUgd2hpbGUgaGVsZC4KICAgICAgICB3aXRoIGNhbmRpZGF0ZV9sb2NrKHBhdGgpOnBhc3MKICAgICAgICBwcmludCgiVExDX0FMUEhBX0xPQ0tfTEVHQUNZX01FQVNVUkVEPSIrc3RyKGludChvbGQpKSxmbHVzaD1UcnVlKQogICAgICAgIHByaW50KCJUTENfQUxQSEFfTE9DS19OQVRJVkVfUEFTUyBpZGVudGl0eT0xIGNvbnRlbnRpb249MSByZW9wZW49MSBzeW50aGV0aWNfb25seT0xIixmbHVzaD1UcnVlKQppZiBfX25hbWVfXz09Il9fbWFpbl9fIjoKICAgIHRyeToKICAgICAgICBob21lPXNjb3BlKCkKICAgICAgICBpZiBsZW4oc3lzLmFyZ3YpPT0zIGFuZCBzeXMuYXJndlsxXT09Ii0tY2hpbGQiOgogICAgICAgICAgICBwYXRoPVBhdGgoc3lzLmFyZ3ZbMl0pO25lZWQodW5kZXJfb3duZWQoaG9tZSxwYXRoKSkKICAgICAgICAgICAgdHJ5OgogICAgICAgICAgICAgICAgd2l0aCBjYW5kaWRhdGVfbG9jayhwYXRoKTpwYXNzCiAgICAgICAgICAgIGV4Y2VwdCBSZWZ1c2VkIGFzIGU6CiAgICAgICAgICAgICAgICBpZiBzdHIoZSk9PSJvdGhlciBvcGVyYXRpb24gYWN0aXZlIjoKICAgICAgICAgICAgICAgICAgICBzeXMuc3Rkb3V0LmJ1ZmZlci53cml0ZShiIlRMQ19BTFBIQV9MT0NLX0NISUxEX0NPTlRFTkRFRFxyXG4iKTtzeXMuc3Rkb3V0LmJ1ZmZlci5mbHVzaCgpO3JhaXNlIFN5c3RlbUV4aXQoMjMpCiAgICAgICAgICAgICAgICByYWlzZQogICAgICAgICAgICByYWlzZSBSZWZ1c2VkKCJ1bmV4cGVjdGVkIGFjcXVpcmVkIGxvY2siKQogICAgICAgIG5lZWQobGVuKHN5cy5hcmd2KT09MSk7cmVoZWFyc2FsKGhvbWUpCiAgICBleGNlcHQgRXhjZXB0aW9uOgogICAgICAgIHByaW50KCJUTENfQUxQSEFfTE9DS19SRUhFQVJTQUxfUkVGVVNFRCIsZmlsZT1zeXMuc3RkZXJyLGZsdXNoPVRydWUpO3JhaXNlIFN5c3RlbUV4aXQoMikK",validate=True)
+          need(len(raw)==7305 and hashlib.sha256(raw).hexdigest()=="7f7eedb018e0daf7bc1c0892c466b503dba64928287dd805f5cffcf9c767a7c9")
+          temp=pathlib.Path(e["RUNNER_TEMP"]).resolve()
+          need(temp.is_absolute() and temp.is_dir() and not temp.is_symlink())
+          owned=temp/("tlc-alpha-lock-proof-"+uuid.uuid4().hex)
+          owned.mkdir(mode=0o700,exist_ok=False)
+          source=owned/"alpha_lock_gh_proof.py"
+          with source.open("xb") as f:f.write(raw)
+          need(hashlib.sha256(source.read_bytes()).hexdigest()=="7f7eedb018e0daf7bc1c0892c466b503dba64928287dd805f5cffcf9c767a7c9")
+          names=("SYSTEMROOT","WINDIR","TEMP","TMP","PATH","PATHEXT","COMSPEC","GITHUB_ACTIONS","GITHUB_EVENT_NAME","GITHUB_REPOSITORY","GITHUB_REPOSITORY_OWNER",
+                 "GITHUB_ACTOR","GITHUB_TRIGGERING_ACTOR","GITHUB_REF","GITHUB_RUN_ATTEMPT","RUNNER_ENVIRONMENT","RUNNER_OS","RUNNER_TEMP")
+          env={k:e[k] for k in names if k in e};env["TLC_ALPHA_LOCK_ARMED"]="yes"
+          try:q=subprocess.run([sys.executable,"-I","-B",str(source)],cwd=owned,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+          except (OSError,subprocess.TimeoutExpired):sys.exit("TLC_ALPHA_LOCK_WRAPPER_REFUSED stage=child")
+          need(q.returncode==0 and not q.stderr and len(q.stdout)<=256)
+          try:lines=q.stdout.decode("ascii").splitlines()
+          except UnicodeError:sys.exit("TLC_ALPHA_LOCK_WRAPPER_REFUSED stage=encoding")
+          need(len(lines)==2 and re.fullmatch(r"TLC_ALPHA_LOCK_LEGACY_MEASURED=[01]",lines[0]) and
+               lines[1]=="TLC_ALPHA_LOCK_NATIVE_PASS identity=1 contention=1 reopen=1 synthetic_only=1")
+          need(hashlib.sha256(source.read_bytes()).hexdigest()=="7f7eedb018e0daf7bc1c0892c466b503dba64928287dd805f5cffcf9c767a7c9")
+          print(*lines,sep="\n",flush=True)
+          print("TLC_ALPHA_LOCK_WRAPPER_PASS docker=0 game=0 player_save=0 artifact=0",flush=True)
+          PY
