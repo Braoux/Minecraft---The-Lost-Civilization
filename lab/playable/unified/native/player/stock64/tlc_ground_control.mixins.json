@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.7","package":"fr.tlc.unified.mixin","compatibilityLevel":"JAVA_21","server":["SteeringWheelGuardMixin"],"injectors":{"defaultRequire":1}}
