@@ -8,6 +8,7 @@ Sur Linux, Java 21 et copie d'une installation Core exacte (105 fichiers épingl
 
 ```sh
 python -B tests/airship-pilot407-native/run_local.py --runtime /CHEMIN/CORE --java-home /CHEMIN/JDK21 --accept-eula
+# Mode optionnel : ajouter --precision pour les deux impulsions de 12 ticks.
 (cd tests/airship-pilot407-native && python -B -m unittest -v test_parser)
 ```
 
@@ -37,3 +38,20 @@ Lanceur : namespace réseau isolé, loopback seul, aucune route externe, liste b
 Échecs conservés dans le journal : installation différée de lien (deux essais), raw rotor à dt20 malgré RPM/force nuls (deux essais reproduits), puis accélération résiduelle pendant propagation redstone sur le virage unilatéral (un essai). Audit exact du comportement d'hélice : vitesse cinétique nulle ne signifie pas rotation résiduelle nulle ; traitement natif interpolé à 0,15 par tick. La correction distingue les deux grandeurs, borne la décroissance séparément pour chaque rotor (maximum deux ticks de propagation), exige zéro cinétique et force mesurée <0,05 dès dt20, puis rotor inactif et raw <0,05 à dt80 et durant les 40 ticks stables. Aucun relâchement des critères de vitesse du corps, roulis, altitude, durée ou stabilité. Les classes sources inspectées sont byte-identiques aux entrées des JAR exacts ; revue indépendante GO sur la distinction stop/rotor. Les cinq tests du parseur, distincts, sont purement synthétiques.
 
 La variante est candidate au futur laboratoire, **pas** un mod joueur ni une preuve humaine : aucun acteur, aucune interaction client, pas de qualification du vol complet ni du confort de marche à bord. La forte inertie de lacet (≈30° finaux pour 10° à la coupure) nécessite une commande progressive et un protocole joueur. Le seuil 6 blocs/s reste ouvert. Le #407 n'est pas clos.
+
+## Mode expérimental de précision — 24 décembre 19h25 Paris
+
+Même coque, contrôle et géométrie, sans refaire un trajet complet. Argument optionnel `--precision` : deux impulsions stock de 12 ticks (0,6 s nominal à 20 TPS), mesure du lacet à la coupure puis après arrêt complet ; aucune interaction joueur. Critères fixés avant essai à ±3–12° finaux et cutoff ±3°, mêmes limites géographiques, altitude, roulis et stabilité. Le mode normal de la PR #693 reste indépendant.
+
+Premier essai : coupure gauche −0,4107°, RPM0 au tick20 mais raw−11,4353 et force effective +3,9175. À faible vitesse l'hélice encore en décélération produit effectivement de la poussée contrairement à la coupure en croisière. Correction exclusivement précision : force résiduelle bornée par raw mesuré et enveloppe stock individuelle ; cinétique déjà zéro à dt20, rotor inactif/raw/force <0,05 à dt80 et pendant les 40 ticks stables, mêmes critères physiques d'arrêt. Le mode normal conserve son seuil de force <0,05 dès dt20.
+
+**PASS réel `TLC_AIRPILOT_LOCAL_PRECISION_PASS`**, Java21/Core exact, zéro joueur :
+
+| Impulsion | À la coupure | À l'arrêt |
+|---|---:|---:|
+| gauche 12 ticks | −0,4107° | −8,7720° |
+| droite 12 ticks | +0,3761° | +8,6767° |
+
+Deux arrêts stables, source intacte, Forced vide, serveur sauvegardé/arrêt propre. Comparativement aux ~30° de la commande continue, une courte impulsion constitue une commande plus fine **dans ce banc**. Cela n'établit pas le confort d'usage, la tenue d'un cap au degré près, ni une borne de lacet maximal durant le coast. Il reste à concevoir une interface de bord accessible (le protocole automatisé actionne les leviers natifs, pas un vrai joueur), à tester la prise de poste et la sécurité d'un trajet joueur.
+
+Durcissement parseur indépendant : décompte des familles de marqueurs, lignes intégrales, interdiction de mélanger les modes ou d'ajouter un refus, réanalyse du log final après arrêt propre. Dix tests parseur synthétiques, distincts des tests réels.

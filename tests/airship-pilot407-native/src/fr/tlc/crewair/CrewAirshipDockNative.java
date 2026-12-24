@@ -54,6 +54,8 @@ public final class CrewAirshipDockNative {
     private static BlockPos inverter(int side){return new BlockPos(side*7,4,0);}
     private static BlockPos clutch(int side){return new BlockPos(side*7,5,0);}
     private static final int LAB_RPM=256;
+    private static final int PRECISION_PULSE=12;
+    private final boolean precision=Boolean.getBoolean(P+"precision");
     // Flat owned flight arena (near origin); exact preflight plus continuous transformed hull checks.
     private static final int XMIN=-35,XMAX=35,ZMIN=-100,ZMAX=100,YMIN=79,YMAX=155;
     private static final TicketType<ChunkPos> T=TicketType.create("tlc_crew_airship",Comparator.comparingLong(ChunkPos::toLong));
@@ -430,10 +432,10 @@ public final class CrewAirshipDockNative {
                 stage="hover";Frame f=sample(true,false,false);nativeProps(f,false,false);
                 if(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-hoverStart.center.y)<=2&&horizontal(f,hoverStart)<=2)stable++;else stable=0;
                 if(dt%5==0)trim(f,hoverStart);if(dt%20==0)hoverObservation(f,hoverStart);must(dt<600);
-                if(stable>=100){mark("HOVER",f);cruiseStart=f;thrust(true);next(6);
+                if(stable>=100){mark("HOVER",f);if(precision){turnStart=f;drive(true,false);next(8);}else{cruiseStart=f;thrust(true);next(6);}
                     System.out.println("TLC_AIRPILOT_HOVER_PASS ticks=100 actors=0");}return;
             }
-            stage="transition";transitionSafety();if(dt<20)return;
+            stage="transition";transitionSafety();if(dt<(precision&&(phase==8||phase==10)?6:20))return;
             if(phase==6){
                 stage="straight";Frame f=sample(true,true,true);nativeProps(f,true,true);safeMotion(f,cruiseStart);forceBalance(f,dt%20==0);
                 if(dt%5==0)trim(f,cruiseStart);
@@ -451,7 +453,8 @@ public final class CrewAirshipDockNative {
                 // Stock getThrust uses rotationSpeed, independently lerped by 0.15 each tick.
                 // Kinetic RPM and scaled force must already be stopped at the first sample;
                 // raw rotor rundown must finish before the original 80-tick stable gate.
-                must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);
+                must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01);
+                if(!precision)must(Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);
                 // Up to two native ticks for redstone propagation: the active rotor may
                 // still accelerate toward its stock steady 256 before the cut takes effect.
                 // Bound each side independently; a previously inactive rotor stays silent.
@@ -461,6 +464,13 @@ public final class CrewAirshipDockNative {
                 double envR=phase==9?.05:Math.max(.05,(LAB_RPM-(LAB_RPM-startR)*.85*.85)*decay+.001);
                 if(Math.abs(f.rawLeft)>envL||Math.abs(f.rawRight)>envR)System.out.printf(Locale.ROOT,"TLC_AIRPILOT_DECAY_DIAG phase=%d ticks=%d start_left=%.4f start_right=%.4f bound_left=%.4f bound_right=%.4f%n",phase,dt,startL,startR,envL,envR);
                 must(Math.abs(f.rawLeft)<=envL&&Math.abs(f.rawRight)<=envR);
+                // Short pulses start from lower airspeed: the stock rotor really
+                // produces residual thrust while it winds down (observed at dt20).
+                // Explicit precision-only contract: residual force is bounded by the
+                // native raw envelope and must be zero at the same final stop gate.
+                // Full cruise proof retains its stricter dt20 zero-force gate.
+                if(precision)must(Math.abs(f.thrustLeft)<=Math.abs(f.rawLeft)+.001&&Math.abs(f.thrustRight)<=Math.abs(f.rawRight)+.001
+                    &&Math.abs(f.thrustLeft)<=envL+.001&&Math.abs(f.thrustRight)<=envR+.001);
                 if(dt>=80){nativeProps(f,false,false);for(int x:new int[]{-7,7})must(Boolean.FALSE.equals(call(level.getBlockEntity(plot.offset(x,5,-1)),"isActive")));}
                 stage="stop_"+phase+"_safety";safeMotion(f,stopStart);
                 if(dt%5==0)trim(f,stopStart);stage="stop_"+phase+"_timeout";must(dt<=240);
@@ -469,13 +479,14 @@ public final class CrewAirshipDockNative {
                         System.out.println("TLC_AIRPILOT_STOP_PASS stage=straight signals_zero=2 clutch_stop=2");
                         turnStart=f;drive(true,false);next(8);
                     }else if(phase==9){
-                        leftYaw=yaw(f,turnStart);must(leftYaw<=-8&&leftYaw>=-60);
+                        leftYaw=yaw(f,turnStart);must(precision?leftYaw<=-3&&leftYaw>=-12:leftYaw<=-8&&leftYaw>=-60);
                         System.out.printf(Locale.ROOT,"TLC_AIRPILOT_STOP_PASS stage=left yaw=%.4f signals_zero=2 clutch_stop=2%n",leftYaw);
                         turnStart=f;drive(false,true);next(10);
                     }else{
-                        rightYaw=yaw(f,turnStart);must(rightYaw>=8&&rightYaw<=60);
+                        rightYaw=yaw(f,turnStart);must(precision?rightYaw>=3&&rightYaw<=12:rightYaw>=8&&rightYaw<=60);
                         System.out.printf(Locale.ROOT,"TLC_AIRPILOT_STOP_PASS stage=right yaw=%.4f signals_zero=2 clutch_stop=2%n",rightYaw);
-                        System.out.printf(Locale.ROOT,"TLC_AIRPILOT_RESULT native_panel=1 left_yaw=%.4f right_yaw=%.4f stop_between=1 actors=0 pilot=0 speed_requirement_open=6.0%n",leftYaw,rightYaw);
+                        if(precision)System.out.printf(Locale.ROOT,"TLC_AIRPILOT_PRECISION_RESULT pulse_ticks=%d left_yaw=%.4f right_yaw=%.4f stop_between=1 actors=0 pilot=0%n",PRECISION_PULSE,leftYaw,rightYaw);
+                        else System.out.printf(Locale.ROOT,"TLC_AIRPILOT_RESULT native_panel=1 left_yaw=%.4f right_yaw=%.4f stop_between=1 actors=0 pilot=0 speed_requirement_open=6.0%n",leftYaw,rightYaw);
                         finish(true);
                     }
                 }return;
@@ -487,7 +498,14 @@ public final class CrewAirshipDockNative {
                 double angle=yaw(f,turnStart);must(Math.abs(angle)<=45);
                 if(dt%5==0)trim(f,turnStart);
                 if(dt%20==0)System.out.printf(Locale.ROOT,"TLC_AIRPILOT_TURN_OBS phase=%d ticks=%d yaw=%.4f up=%.4f angular=%.4f%n",phase,dt,angle,f.up,f.angular);
-                if((left&&angle<=-10)||(!left&&angle>=10)){
+                if(precision){
+                    must(dt<=PRECISION_PULSE&&Math.abs(angle)<=3&&horizontal(f,turnStart)<=1);
+                    if(dt==PRECISION_PULSE){
+                        must(left?angle<0:angle>0);
+                        System.out.printf(Locale.ROOT,"TLC_AIRPILOT_PULSE_PASS drive=%s ticks=%d yaw=%.4f active=1 inactive=1%n",left?"left":"right",PRECISION_PULSE,angle);
+                        thrust(false);stopStart=f;lastStable=null;next(phase+1);
+                    }
+                }else if((left&&angle<=-10)||(!left&&angle>=10)){
                     System.out.printf(Locale.ROOT,"TLC_AIRPILOT_TURN_PASS drive=%s yaw=%.4f active=1 inactive=1%n",left?"left":"right",angle);
                     thrust(false);stopStart=f;lastStable=null;next(phase+1);
                 }else{must(dt<=120);must(left?angle<3:angle>-3);}
