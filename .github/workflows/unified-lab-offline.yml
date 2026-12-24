@@ -42,6 +42,7 @@ jobs:
           persist-credentials: false
       - run: python3 -B lab/playable/unified/test_unified.py
       - run: python3 -B lab/playable/unified/native/test_closed.py
+      - run: python3 -B lab/playable/unified/native/test_seed_export.py
       - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/test_evidence.py
       - run: python3 -B lab/playable/unified/test_session_report.py
