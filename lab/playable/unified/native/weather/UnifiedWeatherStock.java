@@ -11,6 +11,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.level.storage.DerivedLevelData;
@@ -63,10 +65,28 @@ final class UnifiedWeatherStock {
             &&level.getLevelData() instanceof DerivedLevelData
             &&level.getServer().usesAuthentication()&&level.getServer().getPlayerList().getPlayers().isEmpty()
             &&level.players().isEmpty()&&level.getForcedChunks().isEmpty());
+        generator();
+        // Sable opens region headers on an ordinary holding-chunk lookup.
+        // Weather is allowed no allocated slots or loaded physical body, even
+        // when an empty native storage header is left behind on clean shutdown.
+        var sable=GroundWitness.container(level);
+        must(sable.bodies().isEmpty()&&sable.occupied().isEmpty());
         var s=(DedicatedServer)level.getServer();var p=s.getProperties();var ps=s.getPlayerList();
         must(p.onlineMode&&p.enforceSecureProfile&&p.serverPort==0&&p.serverIp.equals("127.0.0.1")
             &&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getWhiteListNames().length==0&&ps.getOps().getUserList().length==0
             &&!p.enableRcon&&!p.enableQuery&&!p.enableStatus&&!p.enableJmxMonitoring);
+    }
+    private void generator(){
+        must(level.dimensionTypeRegistration().is(BuiltinDimensionTypes.OVERWORLD)
+            &&level.dimensionType().hasSkyLight()&&!level.dimensionType().hasCeiling()
+            &&level.dimensionType().fixedTime().isEmpty()&&level.dimensionType().minY()==-64&&level.dimensionType().height()==384);
+        var settings=((FlatLevelSource)level.getChunkSource().getGenerator()).settings();
+        must(settings.getBiome().is(Biomes.PLAINS)&&settings.structureOverrides().isPresent()&&settings.structureOverrides().get().size()==0);
+        var authored=settings.getLayersInfo();
+        must(authored.size()==3&&authored.get(0).getHeight()==1&&authored.get(0).getBlockState().equals(Blocks.BEDROCK.defaultBlockState())
+            &&authored.get(1).getHeight()==2&&authored.get(1).getBlockState().equals(Blocks.DIRT.defaultBlockState())
+            &&authored.get(2).getHeight()==1&&authored.get(2).getBlockState().equals(Blocks.GRASS_BLOCK.defaultBlockState()));
+        must(settings.getLayers().equals(List.of(Blocks.BEDROCK.defaultBlockState(),Blocks.DIRT.defaultBlockState(),Blocks.DIRT.defaultBlockState(),Blocks.GRASS_BLOCK.defaultBlockState())));
     }
     // A real native closed unit must not silently load missing/non-ticking
     // chunks, including the entity regions needed for the AABB foreign check.
@@ -146,4 +166,9 @@ final class UnifiedWeatherStock {
         return result;
     }
     boolean ready(){return phase==2&&samples==21;}
+    // Save-time recheck, separate from the exact 21 contiguous sample ticks.
+    Ambient verifyReady(){
+        scope();must(ready());Primary before=primary();verifyGeometry(true);
+        Ambient result=observe();must(before.equals(primary()));return result;
+    }
 }

@@ -1,18 +1,27 @@
 #!/usr/bin/env python3
 """One-shot common-world proof; only the exact owned hosted branch may run this.
 No releases, ports published, campaign input, actors, or public raw logs."""
-import hashlib,importlib.util,json,os,re,resource,secrets,shutil,subprocess,sys,time
+import hashlib,importlib.util,json,os,re,resource,secrets,shutil,stat,subprocess,sys,time
 from pathlib import Path
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
-from closed_pack import ROOT,build as pack_build,install as pack_install
+from closed_pack import ROOT,build as original_pack_build
+from weather.weather_pack import add_weather
 from parse_closed import parse,diagnostics,MAX_LOG
 import union_profile
 
 B=Path(__file__).resolve().parent
+def pack_build():
+    return add_weather(original_pack_build())
+def pack_install(destination):
+    need(not destination.exists())
+    for name,data in pack_build().items():
+        p=destination/name;p.parent.mkdir(parents=True,exist_ok=True)
+        with p.open('xb') as f:f.write(data)
+
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-sub415-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-sub415-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-weather-inventory-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-weather-inventory-once.yml'
 # Historical ten-station export authority, not a gate for this eleven-station runner.
 # Exact old source/trigger commit retain the original validator, wrapper and runner.
 TEN_EXPORT_SOURCE='9d8e43c13b22e82c4435610461a871bf26875a7b'
@@ -33,11 +42,13 @@ spec=importlib.util.spec_from_file_location('camp_reviewed_helpers',CAMP)
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 r=c.r
 JAVA=B/'UnifiedCoreHost.java'
+WEATHER=B/'weather/UnifiedWeatherStock.java'
+WEATHER_PIN='96c7e03efadfd95ae240daa83c7dec83b2fbc401067ee03f9d5f2457405a702a'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
 STOCK_PINS={"SubmarineStockStation.java": "8e3c5114e36a5e3c467766c39326d2a5793d34c57dfb66c8a94ee196d1960878", "NavalStockStation.java": '146366e5cb26b9d4c79f67dbdf3e6b1bc7d0161e75f49bdf2da4aceb74fa9f52', 'GroundStockStation.java': 'e80ce663385ae8549c3a199ef63dcc54b4bcd02bb1e6fd60ccc65be2d3619325', 'SableLedger.java': '586d800faea7dd43b711a34a438a5716e20b881cea93281b4b2f21fce5e32ba4', 'StockStations.java': 'a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110', 'AirStockStation.java': 'eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f', 'SpaceStockStation.java': '434bc4871a9878ae2f9b282c5fe2e9237c5c694a252652ea72ad56b8ea5d5274', 'AncillaryStations.java': '8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d', 'TrainStockStation.java': 'dd8be3a642c18f0285054ae5b79fc28c1334996f684658e97baf24e2af5ea718'}
-JAVA_PIN='6f5c70049cddca6fd4e5d83973ef01ed9103c60a775f9e6f645e34206cccd6ef'
-ACTIVE_PIN='5cc8b94d0ec40c4ad3572cfd803e3009140cac7cad055aac913691d9204e1731'
+JAVA_PIN='7da7ed7bda8d4f0f03dde9f2644c69a18cccdaeac73a8ff0d20265695463d290'
+ACTIVE_PIN='2c9237ffa38628662f109053e3f0f0edafa1c321e2798fc7d4d0dccbea7509ff'
 TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
@@ -61,7 +72,7 @@ stage='gate'
 def gate(lab,profile):
     e=os.environ
     # Export schema 1 proves exactly ten stations/two Sable bodies. Never feed an
-    # eleven-station world/receipt into it, even on an exact old export branch.
+    # eleven-or-later-station world/receipt into it, even on an exact old export branch.
     flag=e.get('TLC_UNIFIED_CORE_EXPORT','');need(flag in ('','yes'))
     if flag=='yes':
         print('TLC_UNIFIED_EXPORT_REFUSED gate=eleven_export_hold',flush=True)
@@ -128,7 +139,7 @@ def ground_sources(lab):
         r.exclusive(target/name,raw.replace(b'package fr.tlc.playlab;',b'package fr.tlc.unified;'))
     return sorted(target.glob('*.java'))
 def compile_host(lab,java,d,mods,entries):
-    need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and all(digest(B/n)==pin for n,pin in STOCK_PINS.items()))
+    need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and digest(WEATHER)==WEATHER_PIN and all(digest(B/n)==pin for n,pin in STOCK_PINS.items()))
     source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
     lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
     fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar',
@@ -141,14 +152,14 @@ def compile_host(lab,java,d,mods,entries):
     refs.extend(stock_compile_refs(lab,mods));refs.extend(train_compile_refs(lab,mods))
     out=lab/'classes';out.mkdir()
     with (lab/'compile-private.log').open('xb') as f:
-        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT),*(str(B/n) for n in STOCK_PINS),*map(str,ground_sources(lab))],
+        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT),str(WEATHER),*(str(B/n) for n in STOCK_PINS),*map(str,ground_sources(lab))],
                          stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,
                          env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
     if q.returncode!=0:
         # Only diagnostics in own synthetic source; do not emit raw tool paths, env, or dependencies.
         raw=(lab/'compile-private.log').read_text(errors='replace')[:65536]
         for line in raw.splitlines():
-            m=re.search(r'(?:UnifiedCoreHost|TransitSafety|StockStations|AirStockStation|SpaceStockStation|AncillaryStations|CampStockStation|DiscoveryStockStation|TrainStockStation|GroundStockStation|SableLedger|GroundPlan|GroundWitness|NavalStockStation|SubmarineStockStation)\.java:(\d+): error: (.+)',line)
+            m=re.search(r'(?:UnifiedCoreHost|TransitSafety|StockStations|AirStockStation|SpaceStockStation|AncillaryStations|CampStockStation|DiscoveryStockStation|TrainStockStation|GroundStockStation|SableLedger|GroundPlan|GroundWitness|NavalStockStation|SubmarineStockStation|UnifiedWeatherStock)\.java:(\d+): error: (.+)',line)
             if m:
                 msg=m[2];kind=next((x for x in ('cannot find symbol','incompatible types','has private access','no suitable method','is already defined','does not exist') if x in msg),'other')
                 print(f'TLC_UNIFIED_COMPILE_DIAGNOSTIC line={m[1]} kind={kind}',flush=True)
@@ -157,7 +168,7 @@ def compile_host(lab,java,d,mods,entries):
                 print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
     need(q.returncode==0)
     cs=r.files(out,8<<20)
-    need(set(cs)=={'fr/tlc/unified/SubmarineStockStation.class','fr/tlc/unified/SubmarineStockStation$Box.class','fr/tlc/unified/SubmarineStockStation$Cell.class','fr/tlc/unified/SubmarineStockStation$Board.class','fr/tlc/unified/SubmarineStockStation$NativeCall.class','fr/tlc/unified/NavalStockStation.class','fr/tlc/unified/NavalStockStation$Phase.class','fr/tlc/unified/NavalStockStation$Pose.class','fr/tlc/unified/GroundStockStation.class','fr/tlc/unified/SableLedger.class','fr/tlc/unified/SableLedger$Snapshot.class','fr/tlc/unified/GroundPlan.class','fr/tlc/unified/GroundPlan$Cell.class','fr/tlc/unified/GroundWitness.class','fr/tlc/unified/GroundWitness$Container.class','fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class','fr/tlc/unified/StockStations.class','fr/tlc/unified/AirStockStation.class','fr/tlc/unified/AirStockStation$Spec.class','fr/tlc/unified/SpaceStockStation.class','fr/tlc/unified/AncillaryStations.class','fr/tlc/unified/CampStockStation.class','fr/tlc/unified/CampStockStation$Phase.class','fr/tlc/unified/DiscoveryStockStation.class','fr/tlc/unified/TrainStockStation.class'})
+    need(set(cs)=={'fr/tlc/unified/UnifiedWeatherStock.class','fr/tlc/unified/UnifiedWeatherStock$Ambient.class','fr/tlc/unified/UnifiedWeatherStock$Panel.class','fr/tlc/unified/UnifiedWeatherStock$Primary.class','fr/tlc/unified/SubmarineStockStation.class','fr/tlc/unified/SubmarineStockStation$Box.class','fr/tlc/unified/SubmarineStockStation$Cell.class','fr/tlc/unified/SubmarineStockStation$Board.class','fr/tlc/unified/SubmarineStockStation$NativeCall.class','fr/tlc/unified/NavalStockStation.class','fr/tlc/unified/NavalStockStation$Phase.class','fr/tlc/unified/NavalStockStation$Pose.class','fr/tlc/unified/GroundStockStation.class','fr/tlc/unified/SableLedger.class','fr/tlc/unified/SableLedger$Snapshot.class','fr/tlc/unified/GroundPlan.class','fr/tlc/unified/GroundPlan$Cell.class','fr/tlc/unified/GroundWitness.class','fr/tlc/unified/GroundWitness$Container.class','fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class','fr/tlc/unified/StockStations.class','fr/tlc/unified/AirStockStation.class','fr/tlc/unified/AirStockStation$Spec.class','fr/tlc/unified/SpaceStockStation.class','fr/tlc/unified/AncillaryStations.class','fr/tlc/unified/CampStockStation.class','fr/tlc/unified/CampStockStation$Phase.class','fr/tlc/unified/DiscoveryStockStation.class','fr/tlc/unified/TrainStockStation.class'})
     naval=ROOT/'lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json'
     need(digest(naval)=='fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f')
     jar=lab/'tlc-unified-core-proof.jar'
@@ -167,7 +178,7 @@ def compile_host(lab,java,d,mods,entries):
         z.writestr(ZipInfo('camp_recipe.json',(1980,1,1,0,0,0)),camp_recipe(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml','camp_recipe.json','tlc294/naval-basin-v0.1-fixture-rle.json'})
-    print('TLC_UNIFIED_CORE_COMPILED classes=28 minecraft=0',flush=True)
+    print('TLC_UNIFIED_CORE_COMPILED classes=32 minecraft=0',flush=True)
     return jar
 def properties():
     p=c.properties('0'*32)
@@ -217,11 +228,51 @@ def run(root,nonce,java,mode,profile):
         print(f'TLC_UNIFIED_CORE_NOT_PROVEN mode={mode} reason={abort or "parser"} exit={proc.returncode}',flush=True)
         need(False)
     for marker in marks:print(marker,flush=True)
-def inventory(root):
-    world=root/WORLD;files=r.index(world)
-    need('level.dat' in files and not any(p.split('/')[0] in ('playerdata','advancements','stats') for p in files))
-    pack=world/'datapacks'/'tlc_unified_closed'
+# Exact Sable 2.0.6 empty region storage format, verified from bytecode:
+# FileChannel CREATE on holding lookup, 4096-byte header (1024 int spans),
+# zero used indices and clean close pads to a zero header; pruning default false.
+# Preserve these four exact files in the original/cold index, never discard data.
+WEATHER_PREFIX='dimensions/tlc_unified/weather_test/'
+WEATHER_REGIONS={WEATHER_PREFIX+f'region/r.{x}.{z}.mca' for x in (-1,0) for z in (-1,0)}
+WEATHER_EMPTY_HEADERS={WEATHER_PREFIX+f'sublevels/r.{x}.{z}.slvlr' for x in (-1,0) for z in (-1,0)}
+EMPTY_SABLE_HEADER_SHA=hashlib.sha256(bytes(4096)).hexdigest()
+INVENTORY_STAGES={'seed_inventory','cold_copy_inventory','final_source_inventory','final_cold_inventory'}
+def inventory_tree_diagnostic(world,which):
+    # If existing strict index refuses, emit only finite aggregate metadata.
+    # This never admits a file or replaces the authoritative r.index check.
+    count=regular=nonregular=linked=oversize=limit_hit=read_error=total=0
+    root_ok=int(world.is_dir() and not world.is_symlink())
+    if root_ok:
+        try:
+            for p in world.rglob('*'):
+                count+=1
+                if count>4096:limit_hit=1;break
+                st=p.lstat()
+                if stat.S_ISREG(st.st_mode):
+                    regular+=1;linked+=int(st.st_nlink!=1);oversize+=int(st.st_size>64<<20)
+                    total=min((256<<20)+1,total+st.st_size)
+                elif not stat.S_ISDIR(st.st_mode):nonregular+=1
+        except OSError:read_error=1
+    print(f'TLC_UNIFIED_INVENTORY_TREE_REFUSAL mode={which} root_ok={root_ok} entries={count} regular={regular} nonregular={nonregular} linked={linked} oversized={oversize} count_limit={limit_hit} byte_limit={int(total>256<<20)} read_error={read_error}',flush=True)
+def inventory(root,which):
+    global stage
+    need(which in INVENTORY_STAGES)
+    stage=which+'_tree';world=root/WORLD
+    try:files=r.index(world)
+    except Exception:
+        inventory_tree_diagnostic(world,which);raise
+    stage=which+'_required';need('level.dat' in files)
+    records={n for n in files if any(p in ('playerdata','advancements','stats') for p in n.split('/'))}
+    weather_files={n for n in files if n.startswith(WEATHER_PREFIX)}
+    headers={n for n in weather_files if n.startswith(WEATHER_PREFIX+'sublevels/')}
+    allowed={n for n in headers if n in WEATHER_EMPTY_HEADERS and files[n]==EMPTY_SABLE_HEADER_SHA}
+    present=WEATHER_REGIONS&files.keys()
+    print(f'TLC_UNIFIED_INVENTORY_COUNTS mode={which} files={len(files)} weather_files={len(weather_files)} weather_regions={len(present)} sable_empty={len(allowed)} sable_other={len(headers-allowed)} player_records={len(records)}',flush=True)
+    stage=which+'_player_records';need(not records)
+    stage=which+'_pack';pack=world/'datapacks'/'tlc_unified_closed'
     need(r.index(pack,2<<20)=={n:hashlib.sha256(b).hexdigest() for n,b in pack_build().items()})
+    stage=which+'_weather_regions';need(present==WEATHER_REGIONS)
+    stage=which+'_weather_storage';need(headers==allowed)
     return files
 def check_runtime(root,host,lib,entries,profile):
     if profile=='core':c.check_runtime(root,host,lib);return
@@ -240,31 +291,32 @@ def main(lab):
     stage='compile';host=compile_host(lab,java,d,mods,entries);lib=r.index(d/'libraries',900<<20)
     stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed',profile,entries);check_runtime(source,host,lib,entries,profile)
     run(source,nonce,java,'seed',profile);check_runtime(source,host,lib,entries,profile)
-    stage='seed_inventory';original=inventory(source);need(any(n.startswith('entities/') and n.endswith('.mca') for n in original))
-    attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
-    cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
-    stocks=c.bounded_marker(source,'.stocks');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){3}',stocks) is not None and len(set(stocks.splitlines()))==3)
-    animals=c.bounded_marker(source,'.camp-stock');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){2}',animals) is not None and len(set([cart.strip(),*stocks.splitlines(),*animals.splitlines()]))==6)
-    train=c.bounded_marker(source,'.train-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',train) is not None and 37<len(train)<=128)
-    crew=c.bounded_marker(source,'.crew-train-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',crew) is not None and 37<len(crew)<=128)
+    stage='seed_inventory';original=inventory(source,'seed_inventory');stage='seed_inventory_entities';need(any(n.startswith('entities/') and n.endswith('.mca') for n in original))
+    stage='seed_receipt_attempt';attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
+    stage='seed_receipt_cart';cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
+    stage='seed_receipt_stocks';stocks=c.bounded_marker(source,'.stocks');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){3}',stocks) is not None and len(set(stocks.splitlines()))==3)
+    stage='seed_receipt_animals';animals=c.bounded_marker(source,'.camp-stock');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){2}',animals) is not None and len(set([cart.strip(),*stocks.splitlines(),*animals.splitlines()]))==6)
+    stage='seed_receipt_train';train=c.bounded_marker(source,'.train-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',train) is not None and 37<len(train)<=128)
+    stage='seed_receipt_crew';crew=c.bounded_marker(source,'.crew-train-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',crew) is not None and 37<len(crew)<=128)
     need(len(set([cart.strip(),*stocks.splitlines(),*animals.splitlines(),train.splitlines()[0],crew.splitlines()[0]]))==8)
-    ground=c.bounded_marker(source,'.ground-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n',ground) is not None)
+    stage='seed_receipt_ground';ground=c.bounded_marker(source,'.ground-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n',ground) is not None)
     need(ground.splitlines()[0] not in {cart.strip(),*stocks.splitlines(),*animals.splitlines(),train.splitlines()[0],crew.splitlines()[0]})
-    naval=c.bounded_marker(source,'.naval-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',naval) is not None)
+    stage='seed_receipt_naval';naval=c.bounded_marker(source,'.naval-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n(?:-?0x[0-9a-f]+\.[0-9a-f]+p-?\d+\n){3}',naval) is not None)
     need(naval.splitlines()[0] not in {cart.strip(),*stocks.splitlines(),*animals.splitlines(),train.splitlines()[0],crew.splitlines()[0],ground.splitlines()[0]} and naval.splitlines()[1]!=ground.splitlines()[1])
-    submarine=c.bounded_marker(source,'.sub415-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n',submarine) is not None)
+    stage='seed_receipt_submarine';submarine=c.bounded_marker(source,'.sub415-stock');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n(?:0|[1-9][0-9]{0,9})\n',submarine) is not None)
     need(submarine.splitlines()[0] not in {cart.strip(),*stocks.splitlines(),*animals.splitlines(),train.splitlines()[0],crew.splitlines()[0],ground.splitlines()[0],naval.splitlines()[0]} and submarine.splitlines()[1] not in {ground.splitlines()[1],naval.splitlines()[1]})
     stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold',profile,entries);check_runtime(cold,host,lib,entries,profile)
-    shutil.copytree(source/WORLD,cold/WORLD);need(inventory(cold)==original)
+    shutil.copytree(source/WORLD,cold/WORLD);copied=inventory(cold,'cold_copy_inventory');stage='cold_copy_match';need(copied==original)
     r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart);r.exclusive(cold/'.stocks',stocks);r.exclusive(cold/'.camp-stock',animals);r.exclusive(cold/'.train-stock',train);r.exclusive(cold/'.crew-train-stock',crew);r.exclusive(cold/'.ground-stock',ground);r.exclusive(cold/'.naval-stock',naval);r.exclusive(cold/'.sub415-stock',submarine)
     stage='cold';run(cold,nonce,java,'cold',profile)
     stage='final';check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
-    need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
-    need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks and c.bounded_marker(source,'.camp-stock')==animals and c.bounded_marker(cold,'.camp-stock')==animals and c.bounded_marker(source,'.train-stock')==train and c.bounded_marker(cold,'.train-stock')==train and c.bounded_marker(source,'.crew-train-stock')==crew and c.bounded_marker(cold,'.crew-train-stock')==crew);inventory(cold);need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
-    need(c.bounded_marker(source,'.ground-stock')==ground and c.bounded_marker(cold,'.ground-stock')==ground)
-    need(c.bounded_marker(source,'.naval-stock')==naval and c.bounded_marker(cold,'.naval-stock')==naval)
-    need(c.bounded_marker(source,'.sub415-stock')==submarine and c.bounded_marker(cold,'.sub415-stock')==submarine)
-    print(f'TLC_UNIFIED_CORE_COMPLETE stations=11 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
+    stable_source=inventory(source,'final_source_inventory');stage='final_source_match';need(stable_source==original)
+    stage='final_receipts';need(c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
+    need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks and c.bounded_marker(source,'.camp-stock')==animals and c.bounded_marker(cold,'.camp-stock')==animals and c.bounded_marker(source,'.train-stock')==train and c.bounded_marker(cold,'.train-stock')==train and c.bounded_marker(source,'.crew-train-stock')==crew and c.bounded_marker(cold,'.crew-train-stock')==crew);inventory(cold,'final_cold_inventory');stage='final_pins';need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and digest(WEATHER)==WEATHER_PIN)
+    stage='final_receipt_ground';need(c.bounded_marker(source,'.ground-stock')==ground and c.bounded_marker(cold,'.ground-stock')==ground)
+    stage='final_receipt_naval';need(c.bounded_marker(source,'.naval-stock')==naval and c.bounded_marker(cold,'.naval-stock')==naval)
+    stage='final_receipt_submarine';need(c.bounded_marker(source,'.sub415-stock')==submarine and c.bounded_marker(cold,'.sub415-stock')==submarine)
+    print(f'TLC_UNIFIED_CORE_COMPLETE stations=12 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Exception:

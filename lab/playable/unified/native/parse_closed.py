@@ -3,10 +3,14 @@ import re
 MAX_LOG=8<<20
 PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
+WEATHER_SCOPE='TLC_UNIFIED_CORE_WEATHER_SCOPE dimension=tlc_unified:weather_test weather_chunks=4 dimensions=15 players=0 controls=0'
+WEATHER_SEED=r'TLC_UNIFIED_CORE_WEATHER_SEED_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 sable_bodies=0 sable_slots=0 controls=0 actors=0 client=0'
+WEATHER_COLD=r'TLC_UNIFIED_CORE_WEATHER_COLD_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 sable_bodies=0 sable_slots=0 controls=0 actors=0 client=0'
 PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0'
 MARKS={
  'seed':[
  'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=178 players=0',
+ WEATHER_SCOPE,
  'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3',
  'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
  'TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000',
@@ -26,10 +30,12 @@ MARKS={
  'TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4',
  'TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20',
  'TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
+ WEATHER_SEED,
  'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
- 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0'],
+ 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=12 players=0 routes=0'],
  'cold':[
  'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=178 players=0',
+ WEATHER_SCOPE,
  'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3',
  'TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1',
@@ -45,10 +51,11 @@ MARKS={
  'TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=3 blocks=53 coal=8 brakes=4',
  'TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1',
  'TLC_UNIFIED_CORE_SUB415_COLD_VALIDATED distinct_bodies=3 same_uuid=1 cells=203 corners=1624 water=17383 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
+ WEATHER_COLD,
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
- 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0']
+ 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=12 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|submarine_seed|submarine_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|submarine_seed|submarine_cold|weather_install|weather_cold|weather_chunks|weather_sample|weather_verify|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 

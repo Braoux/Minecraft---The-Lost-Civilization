@@ -1,11 +1,11 @@
 import sys,unittest,tempfile,hashlib
 from pathlib import Path
 from closed_pack import ROOT,build,install
-from parse_closed import MARKS,TRAVEL,PARK_WITNESS,parse,diagnostics,UNION_MARK
+from parse_closed import MARKS,TRAVEL,PARK_WITNESS,parse,diagnostics,UNION_MARK,WEATHER_SEED,WEATHER_COLD,WEATHER_SCOPE
 HERE=Path(__file__).resolve().parent
 class ClosedTest(unittest.TestCase):
     def raw(self,mode):
-        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+UNION_MARK+'\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else 'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0' if x==PARK_WITNESS else x for x in MARKS[mode])+'\n').encode()
+        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+UNION_MARK+'\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else 'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0' if x==PARK_WITNESS else x.replace('([1-9]|1[0-5])','1') if x in (WEATHER_SEED,WEATHER_COLD) else x for x in MARKS[mode])+'\n').encode()
     def test_seed_cold(self):
         for mode in MARKS:self.assertEqual(len(parse(self.raw(mode),0,mode,'union')),len(MARKS[mode])+1)
     def test_missing_reordered_duplicate(self):
@@ -247,10 +247,48 @@ class ClosedTest(unittest.TestCase):
         text=(HERE/'run_closed.py').read_text()
         self.assertNotIn('from seed_export import',text)
         self.assertNotIn('TLC_UNIFIED_EXPORT_COMPLETE',text)
-        self.assertIn("TLC_UNIFIED_CORE_COMPLETE stations=11",text)
+        self.assertIn("TLC_UNIFIED_CORE_COMPLETE stations=12",text)
+    def test_weather_preserves_exact_eleven_markers(self):
+        # Pin the complete old seed/cold recognizer projection from immutable
+        # cd82fe49 / #602. Only weather lines and terminal station count may differ.
+        prior={'seed':'13ab2ff1a277bfd10bc4a14265baa32269dfbce82f76b80285f6db03d5cd7932','cold':'1b32ce7f08b808918723ed9e87b94cd79bcbdf043cb5e13ebdd9b5d51f5b6816'}
+        for mode,patterns in MARKS.items():
+            kept=[UNION_MARK]+[x.replace('stations=12','stations=11') for x in patterns if 'TLC_UNIFIED_CORE_WEATHER_' not in x]
+            self.assertEqual(hashlib.sha256(('\n'.join(kept)+'\n').encode()).hexdigest(),prior[mode])
+    def test_weather_native_extension_strict(self):
+        import run_closed
+        from weather.weather_pack import KEY
+        old=build();new=run_closed.pack_build()
+        self.assertEqual(len(old),5);self.assertEqual(len(new),6)
+        self.assertEqual(set(new)-set(old),{KEY});self.assertTrue(all(new[k]==v for k,v in old.items()))
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'pack';run_closed.pack_install(p)
+            self.assertEqual({x.relative_to(p).as_posix():x.read_bytes() for x in p.rglob('*') if x.is_file()},new)
+            with self.assertRaises(RuntimeError):run_closed.pack_install(p)
+        w=HERE/'weather/UnifiedWeatherStock.java'
+        self.assertEqual(hashlib.sha256(w.read_bytes()).hexdigest(),run_closed.WEATHER_PIN)
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        for snip in ('FMLEnvironment.production&&loaded.equals(Set.of','world.getForcedChunks().isEmpty()','weatherHeld.size()==4','held.size()==178','weatherLevel!=level','weatherLevel.getChunkSource().addRegionTicket','weatherLevel.getChunkSource().removeRegionTicket','weatherLevel.resetEmptyTime()','weatherLevel.getGameTime()==now','age<120','age==120+weatherSamples','weather.ready()==(weatherSamples==21)','weather.verifyReady()','elapsed!=40&&elapsed!=80'):
+            self.assertIn(snip,host)
+        for snip in ('dimensionTypeRegistration().is(BuiltinDimensionTypes.OVERWORLD)','settings.getBiome().is(Biomes.PLAINS)','settings.structureOverrides().get().size()==0','settings.getLayers().equals(List.of','getHeight()==2'):
+            self.assertIn(snip,w.read_text())
+        for forbidden in ('setWeatherParameters(', 'setDayTime(', 'setDayTimeFraction(', 'setDayTimePerTick(', 'setDefaultSpawnPos('):
+            self.assertNotIn(forbidden,host);self.assertNotIn(forbidden,w.read_text())
+        for mode,marker in [('seed',b'WEATHER_SEED_VALIDATED'),('cold',b'WEATHER_COLD_VALIDATED')]:
+            raw=self.raw(mode)
+            self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
+            self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'WEATHER_SCOPE' not in x),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=0'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=16'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'controls=0',b'controls=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'sable_bodies=0',b'sable_bodies=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'sable_slots=0',b'sable_slots=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'stations=12',b'stations=11'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'weather_chunks=4',b'weather_chunks=5'),0,mode,'union'))
+            self.assertIsNotNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=15'),0,mode,'union'))
     def test_old_ten_trace_not_relabelled(self):
         for mode in ('seed','cold'):
-            raw=self.raw(mode).replace(b'chunks=178',b'chunks=162').replace(b'stations=11',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')
+            raw=self.raw(mode).replace(b'chunks=178',b'chunks=162').replace(b'stations=12',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')
             raw=b'\n'.join(line for line in raw.splitlines() if b'SUB415_' not in line)
             self.assertIsNone(parse(raw,0,mode,'union'))
 if __name__=='__main__':unittest.main()
