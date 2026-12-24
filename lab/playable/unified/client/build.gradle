@@ -11,7 +11,7 @@ neoForge {
         client {
             client()
             gameDirectory.set(file('run'))
-            jvmArguments.addAll(['-Xms1G','-Xmx4G'])
+            jvmArguments.addAll(['-Xms512m','-Xmx3G','-XX:ActiveProcessorCount=2'])
             systemProperty 'tlc.unified.client.proof', 'true'
         }
     }

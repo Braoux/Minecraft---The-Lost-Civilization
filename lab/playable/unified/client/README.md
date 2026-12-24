@@ -25,3 +25,5 @@ bypass, no fake player, no server connection, no saves or user credentials.
 This is a dev menu proof, not a Prism/Windows/GPU or authenticated playtest.
 If metadata or software GL fails, diagnose; don't silently replace Sodium,
 downgrade other mods, or claim a hardware incompatibility from Xvfb alone.
+
+First run [51540153283](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540153283): exact ten JAR byte checks and index-only digest `19878fdb3cc71b81566270623810df06f2c5167d7cf7c0ac7fbbfb51e8cdc588` observed; Gradle prefetch/offline preparation reached render, process exited -9 with no recognized category. Neither a mod crash nor successful client is proven. Retry pins the observed public Sodium hashes, caps JVM/GL workers and heap, reduces software render window, and reports only bounded phase counters, duration and cgroup OOM-event deltas (if available). No weakening of version or authentication requirements.

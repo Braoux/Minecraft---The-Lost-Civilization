@@ -13,6 +13,9 @@ PROJECT='AANobbMI'
 VERSION='S3DUMfBo'
 FILENAME='sodium-neoforge-0.8.12+mc1.21.1.jar'
 VERSION_NAME='mc1.21.1-0.8.12-neoforge'
+# Exact public artifact metadata read back in 51540153283.
+PUBLISHED_SIZE=1291418
+PUBLISHED_HASHES={'sha1':'762251ab3d6825d5accfd89c3f02f1145376105e','sha512':'2a689e1b1e16acc790c011b42ec21958956207c3b49cb99cb5c006e639786adf1cc36559f9840e2c1d27485c00da9712d34020fa4279eb6810eaa54bf20b19b0'}
 URL='https://cdn.modrinth.com/data/AANobbMI/versions/S3DUMfBo/sodium-neoforge-0.8.12%2Bmc1.21.1.jar'
 
 def replacement(metadata):
@@ -24,6 +27,7 @@ def replacement(metadata):
     need(u.scheme=='https' and u.netloc=='cdn.modrinth.com' and unquote(u.path)==unquote(urlsplit(URL).path) and not u.query and not u.fragment,'published URL')
     need(type(f['size']) is int and 0<f['size']<=4<<20,'size')
     hashes=f['hashes'];need(set(hashes)=={'sha1','sha512'} and re.fullmatch('[a-f0-9]{40}',hashes['sha1']) and re.fullmatch('[a-f0-9]{128}',hashes['sha512']),'metadata hashes')
+    need(f['size']==PUBLISHED_SIZE and hashes==PUBLISHED_HASHES,'observed public artifact pin')
     return {'path':'mods/'+FILENAME,'fileSize':f['size'],'hashes':hashes,'env':{'client':'required','server':'unsupported'},'downloads':[URL]}
 def lock(server,sodium):
     need(len(server)==9 and sodium['path']=='mods/'+FILENAME and sodium['env']=={'client':'required','server':'unsupported'},'candidate scope')

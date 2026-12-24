@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-dev-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-dev-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-dev-diag-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-dev-diag-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -22,8 +22,8 @@ ulimit -c 0
 echo TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY
 exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
-  env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 \
-  xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$6" -p "$7" --offline --no-daemon --max-workers=2 runClient
+  env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 \
+  xvfb-run -a -s '-screen 0 960x540x24 -nolisten tcp' "$6" -p "$7" --offline --no-daemon --max-workers=2 --console=plain --info -Dorg.gradle.jvmargs="-Xmx768m -XX:ActiveProcessorCount=2" runClient
 '''
 stage='gate'
 def need(v):
@@ -59,6 +59,13 @@ def bounded(cmd,cwd,env,log,seconds,limit=16<<20):
             need(not c.group_exists(proc.pid) and proc.poll() is not None)
     with log.open('rb') as f:raw=f.read(limit+1)
     return proc.returncode,abort,raw
+def memory_events():
+    # cgroup v2 counts only: no process environment, account or filesystem output.
+    path=Path('/sys/fs/cgroup/memory.events')
+    try:
+        vals=dict(line.split() for line in path.read_text().splitlines())
+        return {key:int(vals[key]) for key in ('oom','oom_kill') if key in vals}
+    except (OSError,ValueError):return {}
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
@@ -67,6 +74,10 @@ def diagnostics(raw):
         'gradle_resolution':rb'Could not resolve|Could not download|No cached version',
         'compile':rb'ClientMenuProof\.java:\d+: error:','memory':rb'OutOfMemoryError','xvfb':rb'xvfb-run: error'}
     codes=[key for key,pattern in patterns.items() if re.search(pattern,raw,re.I)]
+    stages={'namespace':rb'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY','gradle':rb'Gradle [0-9]|Gradle Daemon|Starting process',
+        'run_task':rb'Task :runClient','minecraft':rb'ModLauncher running|Minecraft launch target|Launch target',
+        'render_thread':rb'Render thread','title':rb'TLC_UNIFIED_CLIENT_MENU_PASS'}
+    print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
     print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
@@ -106,7 +117,10 @@ def main(lab):
     stage='render'
     cmd=['timeout','--kill-after=15s','360s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','/bin/bash','-c',NS,
          'tlc-dev-client',str(os.getuid()),str(os.getgid()),str(home),str(gh),str(java),str(gradle),str(project)]
+    mem_before=memory_events();began=time.monotonic()
     q,abort,raw=bounded(cmd,project,env,lab/'render-private.log',390,24<<20)
+    mem_after=memory_events()
+    print('TLC_UNIFIED_CLIENT_RENDER_BUDGET seconds='+str(round(time.monotonic()-began))+' '+','.join(k+'_delta='+str(max(0,mem_after[k]-mem_before[k])) for k in sorted(mem_before.keys()&mem_after.keys())),flush=True)
     lines=raw.splitlines()
     marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in lines if b'TLC_UNIFIED_CLIENT_' in x]
     expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',MARK]
