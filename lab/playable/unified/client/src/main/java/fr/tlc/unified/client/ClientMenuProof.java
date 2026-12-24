@@ -73,7 +73,7 @@ public final class ClientMenuProof {
     private static String identity(Object o){
         if(o==null)return "none";
         String n=o.getClass().getName();
-        return n.length()<=160&&n.matches("(?:net\\.minecraft\\.client\\.gui|net\\.neoforged|com\\.simibubi\\.create|foundry\\.veil|net\\.caffeinemc|dev\\.ryanhcode)\\.[A-Za-z0-9_$.]+")?n:"other";
+        return n.length()<=160&&n.matches("[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)*")?n:"other";
     }
     private static String titleKey(Screen s){
         if(s==null)return "none";

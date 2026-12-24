@@ -97,6 +97,9 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         row=b'TLC_CLIENT_SCREEN event=net.minecraft.client.gui.screens.ConfirmScreen actual=net.minecraft.client.gui.screens.ConfirmScreen overlay=none key=gui.test'
         bad=row.replace(b'gui.test',b'/private/user')
         self.assertEqual(screen_fingerprints(b'\n'.join([row,row,bad])),[row])
+        unknown=row.replace(b'net.minecraft.client.gui.screens.ConfirmScreen',b'com.example.publicmod.StartScreen')
+        self.assertEqual(screen_fingerprints(unknown),[unknown])
+        self.assertEqual(screen_fingerprints(row.replace(b'ConfirmScreen',b'../outside')),[])
         self.assertEqual(len(screen_fingerprints(b'\n'.join(row+str(i).encode() for i in range(20)))),8)
         self.assertIsNone(render_markers(b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen'))
         src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()

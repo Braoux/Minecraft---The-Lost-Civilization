@@ -44,7 +44,7 @@ MARKS={
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
  'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
@@ -64,6 +64,7 @@ def parse(raw,code,mode,profile="core"):
     return marks
 
 TRANSIT_DIAGS=[
+ r"TLC_UNIFIED_CORE_CART_TICK_GAP phase=[0-6] prior=[0-9]{1,6} actual=[0-9]{1,6} post_prior=[0-9]{1,6} post_actual=[0-9]{1,6} same_game_tick=[01]",
  r'TLC_UNIFIED_CORE_NAVAL_REFUSAL gate=[a-z_]{1,48}',
  r'TLC_UNIFIED_CORE_NAVAL_ACTORS count=[0-9]{1,3} family=(?:none|item|xp|armor_stand|create_seat|vanilla|sable|high_seas|other|mixed)',
  r'TLC_UNIFIED_CORE_NAVAL_METRICS tick=(?:[0-9]{1,3}) samples=(?:[0-9]{1,2}) pose=[01] dx_mm=-?[0-9]{1,6} dz_mm=-?[0-9]{1,6} drop_mm=-?[0-9]{1,6} height_mm=-?[0-9]{1,6} steady_h_mm=-?[0-9]{1,6} steady_v_mm=-?[0-9]{1,6}',

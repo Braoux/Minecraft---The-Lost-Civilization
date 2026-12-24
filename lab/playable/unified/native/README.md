@@ -174,3 +174,9 @@ vertical 22 mm. These reported values are within the existing pose tolerances,
 so the last gate may be stale rather than an actual settle-window violation.
 Next run distinguishes host tick budget, scope, foreign entity count and fixed
 family, and tick state, without removing entities or relaxing any guard.
+
+Run 51567548663 again refused with measured stable pose (tick 138, 19 samples,
+0/22 mm deviations) and zero foreign entities. The host still had a stale
+naval stage while checking the wagon, so the next run separates actual cart
+identity and tick observation, including its bounded tick-gap marker.
+No guard or physical tolerance is relaxed.

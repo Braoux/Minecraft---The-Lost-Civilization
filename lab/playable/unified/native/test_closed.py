@@ -195,6 +195,8 @@ class ClosedTest(unittest.TestCase):
         self.assertEqual(diagnostics(actor),[actor.decode()])
         self.assertEqual(diagnostics(actor+b'/private/path'),[])
         self.assertIn('must(found.isEmpty())',src)
+        cart=b'TLC_UNIFIED_CORE_CART_TICK_GAP phase=6 prior=101 actual=103 post_prior=100 post_actual=102 same_game_tick=1'
+        self.assertEqual(diagnostics(cart),[cart.decode()])
         self.assertIsNone(parse(self.raw('seed')+b'\n'+raw,0,'seed','union'))
 if __name__=='__main__':unittest.main()
 

@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51550553946,
-    "latest_render_seconds": 360,
-    "latest_render_exit": 124,
-    "latest_render_log_bytes": 141679,
+    "latest_render_run": 51567116564,
+    "latest_render_seconds": 87,
+    "latest_render_exit": 0,
+    "latest_render_log_bytes": 138732,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -44,7 +44,7 @@
       "graphics"
     ],
     "title_proven": false,
-    "fingerprint_run": 51550553946,
+    "fingerprint_run": 51564951459,
     "fingerprints": [
       {
         "source": "console_and_latest",
@@ -64,7 +64,7 @@
       {
         "context_thread": "render",
         "context_level": "ERROR",
-        "family": "unknown",
+        "family": "speech",
         "reason": "missing_shared_object"
       },
       {
@@ -73,7 +73,16 @@
         "family": "unknown",
         "reason": "unknown"
       }
-    ]
+    ],
+    "latest_render_result": "stable_other_screen_refusal",
+    "latest_render_screen": {
+      "event": "other",
+      "actual": "other",
+      "overlay": "none",
+      "key": "other"
+    },
+    "onboarding_run": 51564951459,
+    "onboarding_observed": false
   },
   "release": {
     "ready": false,
@@ -188,5 +197,16 @@
       "state": "reserved",
       "proof": "native visual/performance scenario required"
     }
-  ]
+  ],
+  "naval_diagnostics": {
+    "run": 51567548663,
+    "status": "refused",
+    "last_gate": "settle_window",
+    "last_tick": 138,
+    "samples": 19,
+    "steady_h_mm": 0,
+    "steady_v_mm": 22,
+    "foreign_count": 0,
+    "failure_cause_proven": false
+  }
 }

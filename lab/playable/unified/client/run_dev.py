@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-screen-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-screen-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-class-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-class-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
@@ -205,13 +205,14 @@ def watch_fingerprints(raw):
         if _WATCH_PATTERN.fullmatch(line):
             if line not in result and len(result)<12:result.append(line)
     return result
-_SCREEN_CLASS=rb'(?:none|other|(?:net\.minecraft\.client\.gui|net\.neoforged|com\.simibubi\.create|foundry\.veil|net\.caffeinemc|dev\.ryanhcode)\.[A-Za-z0-9_$.]{1,140})'
+_SCREEN_CLASS=rb'[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*'
 _SCREEN_KEY=rb'(?:none|other|(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|sodium|veil|sable)\.[A-Za-z0-9_.-]{1,90})'
 _SCREEN_PATTERN=re.compile(rb'TLC_CLIENT_SCREEN event='+_SCREEN_CLASS+rb' actual='+_SCREEN_CLASS+rb' overlay='+_SCREEN_CLASS+rb' key='+_SCREEN_KEY)
 def screen_fingerprints(raw):
     result=[]
     for line in raw.splitlines():
-        if len(line)<=650 and _SCREEN_PATTERN.fullmatch(line) and line not in result and len(result)<8:result.append(line)
+        if len(line)<=650 and _SCREEN_PATTERN.fullmatch(line) and line not in result and len(result)<8:
+            if all(len(x.split(b'=',1)[1])<=160 for x in line.split()[1:]):result.append(line)
     return result
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',

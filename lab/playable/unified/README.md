@@ -1,8 +1,6 @@
-# #546 — laboratoire unique, socle natif fermé (non jouable)
+# #546 — laboratoire unique, premier incrément source (non jouable)
 
 La livraison cible est **un profil Prism, un serveur Docker, un monde synthétique**, et non un menu Windows qui ouvre neuf serveurs. Ce sous-répertoire est distinct des releases préqualifiées : aucune d'elles n'est modifiée. Aucun fichier de campagne ou monde joueur n'est utilisé.
-
-**24/12 — preuves natives unifiées :** [Core 51537757583](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51537757583), [union serveur 51538599269](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51538599269) et [géométrie + reprise à froid 51540615467](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540615467) réussis. Une seule sauvegarde plate synthétique, hub 19 réservations (grises), Create actif/arrêt/reprise/reset, wagon Vanilla 18,521 blocs puis reset même UUID, témoins croisés, 7 points sûrs et refus natifs ; neuf JAR serveur exacts, dix identifiants de mod et onze dimensions spatiales ; 82 fichiers d'origine inchangés après clone froid. Zéro joueur, zéro route active. Le candidat client Sodium 0.8.12 exact issue #361/#3 reste expérimental ([run dev menu](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540153283)). #562/#563 : stock biplan/dirigeable/fusée intégré côté source ; première compilation refusée, correction des sous-modules de compile-only fusionnée, nouvelle preuve native requise. Aucun ZIP unifié jouable, aucune campagne modifiée.
 
 ## Résultat de l'audit hors jeu
 
@@ -14,9 +12,7 @@ La livraison cible est **un profil Prism, un serveur Docker, un monde synthétiq
 
 Le générateur fournit un hall natif, panneaux français, dalles grises d'attente et quatre fonctions candidates aller/retour Create et rail. Le ZIP n'est **pas** un laboratoire jouable. L'installation nécessite un monde synthétique vierge attesté par un futur contrôleur externe ; aucune fonction load, phase d'armement, commande de reset ni preuve joueur n'est incluse. Le marqueur de fin de commande n'est pas une qualification native. Les dalles n'ont pas d'accès actif par défaut. Ne pas mettre ce datapack dans un monde existant.
 
-## Étapes et état
-
-Les étapes 1–3 historiques ci-dessous décrivent la construction initiale du socle ; voir les preuves ci-dessus pour ce qui a été réellement réalisé. Les routes joueur, l'intégration de chaque fixture et la release unique restent ouvertes.
+## Prochaines étapes concrètes
 
 1. Hôte unique fermé : créer le monde neuf, vérifier identité, chunks et AABB, installer hub, relire chaque bloc/panneau et préparer Create et wagon en conservant leurs oracles natifs. Adapter les hosts : leurs hubs, journaux, spawn, réglages globaux, ports et arrêts actuels se contredisent. L'ancien code de reset Create et le reset UUID strict du rail ne doivent pas être déclenchés par le même gestionnaire. Aucun mélange de fichiers de régions, de `level.dat`, de Sable allocations ou d'UUID.
 2. Le contrôleur serveur doit être le seul propriétaire de l'autorisation et du contrôle de déplacement : vérifier destination au moment du trajet, AABB native entière, passagers/attaches, absence de collision, identité autorisée, monde, mode et capacité. Les sélecteurs et checks de blocs des fonctions générées sont secondaires : **ne jamais armer les fonctions par simple écriture d'un marqueur**. Adapter le retour sûr, révoquer une station en panne sans bloquer le retour, puis exposer les interactions non-admin. Rendre la signalétique disponible seulement après readback.
@@ -26,12 +22,14 @@ Les étapes 1–3 historiques ci-dessous décrivent la construction initiale du 
 
 **Tests :** `python3 -B lab/playable/unified/test_unified.py` : audit exact, refus de conflits, couverture et réservations, déterminisme ZIP, garde d'installation, absence d'activation et d'artefacts tiers. Aucun Minecraft, acteur, port, serveur ni reset exécuté par ces tests.
 
-
-## État exact exploitable par la QA
-
-[`evidence.json`](evidence.json) sépare les 19 réservations, preuves natives mécaniques, stock natif, candidats et indisponibles. Dernière preuve commune réussie [51541410935](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51541410935) : quatre stations (Create, wagon Vanilla, vol civil stationnaire, fusée stationnaire), 100 fichiers source préservés, trois UUID stock et 64 charbons/3 000 mB conservés, deux resets mécaniques, reprise à froid. Zéro joueur, zéro route active. Le run six stations [51542784971](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51542784971) a refusé la visibilité de la fusée avant installation foyer/découverte ; correction #568 en qualification. Client [51540153283](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540153283) : dix JAR exacts vérifiés, arrêt rendu -9, cause inconnue ; [diagnostic 51542266879](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51542266879) en cours. Aucun ZIP unifié jouable, aucune validation client/Windows/coopération. `test_evidence.py` valide la cohérence du registre, pas le runtime.
-
-**Mise à jour :** [51543708740](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51543708740) vert, 82 chunks blocs/entités attestés, 6 stations, 113 fichiers de source préservés après copie froide. Foyer 307 blocs, 4 conteneurs, mêmes deux UUID animaux non apprivoisés et ticks réels ; découverte 8 blocs, spawn préservé. Précédent refus space_seed résolu par le barrage de chargement des entités. Client [51542266879](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51542266879) : 375 s jusqu'au kill ; namespace atteint, aucun début Gradle/Minecraft/rendu constaté, 97 octets de log privé. Le candidat exact est intact, pas de qualification client, aucun joueur ni route active. Ne pas extrapoler aux autres bancs.
-
-
-**24/12 — huit stations dans une sauvegarde native commune :** [preuve 51549347445](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51549347445) verte, 114 chunks blocs/entités et 132 fichiers source inchangés après clone froid. Hub 19 réservations grises ; Create arrêt/reprise/reset, wagon Vanilla 18,521 blocs et même UUID/reset, train Create assemblé nativement (128 voies, deux gares, 21 blocs de wagon, deux sièges et commandes, identité et parking à froid), train équipage Create (128 rails, trois gares, 25 blocs, quatre sièges/deux commandes/deux barils, 2 charbons et 3 lingots conservés, deux graphes/identités distincts), biplan/dirigeable stationnaires (32 charbons chacun), fusée tier 1 stationnaire (3 000 mB), foyer (307 blocs, 4 conteneurs, deux mêmes UUID animaux non apprivoisés), découverte neutre (8 blocs). Union neuf JAR/dix mods/onze dimensions, sept points de transit sûrs sans joueur et refus natifs. [Registre exact](evidence.json). Zéro client authentifié, zéro route active ou pilotage avancé, aucune campagne modifiée. Candidat Sodium 0.8.12 exact (10 JAR) validé byte à byte ; [51545629480](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51545629480) atteint X11, Gradle, Minecraft et le thread de rendu, mais expire à 361 s sans menu (catégories linkage/graphics, cause non établie). [51548657195](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51548657195) reproduit le refus, UnsatisfiedLinkError (niveau inconnu) et ClassNotFoundException (WARN), bibliothèque/cause inconnues. Versions inchangées. **Pas encore de ZIP unifié jouable.**
+## Rapport de session unique (contrat source)
+Le futur host joueur doit émettre un journal NDJSON d'une seule session
+(session/monde/empreinte du profil, résultats par station, clôture).
+Le générateur hors jeu `python3 -B lab/playable/unified/session_report.py
+--journal events.ndjson --out session-report.json` produit un seul JSON,
+sans écraser de rapport. Il inclut les 19 stations, les essais non réalisés,
+les tentatives répétées, les observations serveur et le ressenti joueur
+séparément, la durée et les interruptions. Aucun pseudo ni texte libre
+n'est requis. Il ne valide pas une station entière à partir de résultats
+partiels. Le raccordement au véritable host joueur reste à développer ;
+il ne s'agit pas encore d'un rapport de session réalisée.
