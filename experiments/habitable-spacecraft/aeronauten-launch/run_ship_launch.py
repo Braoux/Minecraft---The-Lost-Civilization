@@ -9,8 +9,8 @@ ROOT=B.parent.parent.parent
 ROSTER=ROOT/'experiments/habitable-spacecraft/aeronauten-native/disk_roster.py'
 ROSTER_SHA='4a986378206616fb5303f3d8ee725ebd6111ff7fcd6aed0554276ca2bb596020'
 WORLD='tlc-ship-launch'
-BRANCH='refs/heads/ci/339-ship-launch-once-20261224'
-WORKFLOW='.github/workflows/ship-launch-once.yml'
+BRANCH='refs/heads/ci/339-ship-launch-diagnostic-once-20261224'
+WORKFLOW='.github/workflows/ship-launch-diagnostic-once.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 CORE_PROFILE=ROOT/'pack/core.index.json'
 SPACE_PROFILE=ROOT/'pack/space.index.json'
@@ -30,7 +30,7 @@ PONDER_SIZE=820109
 PONDER_SHA='0cf4611ad853042b689ac386184c5bbe02950efcffddb49e5f604e82baddb0dc'
 NESTED_SHA='873633e35046e3761b277ff8a1ecad0d55d9a3014fa81a0b084c9aecba1f3bed'
 MAX_COMPILE_LOG=65536
-PINS={B/'ShipLaunchProof.java':'6c12048c32ec5b4f707936b4375be91d6ed273ce586045d017bb52eb0d098db8',
+PINS={B/'ShipLaunchProof.java':'12b9f63c458eef3d4ce10769fd0afedc8eb2e1e9353a891c424df6db8cbb1455',
       B/'neoforge.mods.toml':'252edc465ea983363a0fc0bce6046b9d29a3a1e61204454efa2b14782fa914d3',
       ROSTER:ROSTER_SHA,
       CORE_PROFILE:'83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e',
@@ -40,7 +40,7 @@ PINS={B/'ShipLaunchProof.java':'6c12048c32ec5b4f707936b4375be91d6ed273ce586045d0
       ROOT/'tests/rail-station-native/run.py':'679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116',
       ROOT/'tests/weather-lab/weather_archive.py':'b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487',
       ROOT/'tests/adastra-stock/stock_world_gate.py':'2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d'}
-ACTIVE='a3835574617888e357b50bc7908b46c622ca6223217718d84300ffd2238e0ee8'
+ACTIVE='795d480e539debdfc4eea60e93c1ffa539b4a457be8b2f9437fd3219ecff0bf1'
 CLASS_NAMES={'fr/tlc/space/ShipLaunchProof.class','fr/tlc/space/ShipLaunchProof$Held.class'}
 NS='''set -euo pipefail
 ip link set lo up

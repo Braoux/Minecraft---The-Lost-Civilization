@@ -11,6 +11,10 @@ class Boundary(unittest.TestCase):
   self.assertEqual(S.count('.tank.fill('),1);self.assertIn('4000),IFluidHandler.FluidAction.EXECUTE)==4000',S);self.assertIn('eng.tank.getFluidAmount()<4000',S)
  def test_no_direct_player_claim(self):
   self.assertIn('automatic_orbit=1 cutoff=1 players=0 pilot=0',S);self.assertIn('burnSamples>=20',S);self.assertIn('if(++stable<20)return',S)
+ def test_diagnostics_no_new_motion(self):
+  for stage in ('ascent_identity','ascent_engine','ascent_finite','ascent_vertical','ascent_lateral','ascent_fuel','ascent_ignition','ascent_gain','orbit_dimension','orbit_burn','orbit_altitude','orbit_fuel','orbit_cutoff'):self.assertIn('stage="'+stage+'"',S)
+  for token in ('observeFailure()','catch(LinkageError ex)','statusCode()','getBestNeighborSignal','engineState','fuelState','signalState','leverState','motionState','burnState'):self.assertIn(token,S)
+  obs=S.split('private void observeFailure(){',1)[1].split('private void finish',1)[0];self.assertNotIn('.setBlock',obs);self.assertNotIn('.fill(',obs);self.assertNotIn('getClass().getName()',obs)
  def test_exact_descriptor(self):
   a=D['dependencies']['tlc_ship_launch_proof'];self.assertEqual({x['modId']:x['versionRange'] for x in a},{'create_aeronauten':'[0.2.0-alpha6c]','dimensional_sable':'[1.1.0]'})
 if __name__=='__main__':unittest.main()

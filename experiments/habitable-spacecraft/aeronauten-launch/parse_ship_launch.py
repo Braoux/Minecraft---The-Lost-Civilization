@@ -3,7 +3,8 @@ import re
 MAX_LOG=8<<20
 P='TLC_SHIP_LAUNCH_'
 LOGGER=re.compile(r'^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_SHIP_LAUNCH_[A-Za-z0-9_= .-]+)$')
-REFUSED=re.compile(r'REFUSED stage=(scope|world|assemble|kinetic|ignition|ascent|orbit|orbital_hold)')
+REFUSED=re.compile(r'REFUSED stage=(scope|world|assemble|kinetic|ignition|tick_scope|tick_budget|tick_entities|ascent_identity|ascent_engine|ascent_finite|ascent_vertical|ascent_lateral|ascent_fuel|ascent_ignition|ascent_gain|orbit_dimension|orbit_burn|orbit_altitude|orbit_fuel|orbit_cutoff|orbital_hold)')
+DIAG=re.compile(r'DIAG failure=(guard|exception|linkage) engine=(unknown|ready|burning|no_nozzle|slow|no_fuel|no_signal|cutoff|emergency) fuel=(unknown|empty|full|spent) signal=(unknown|zero|partial|full) lever=(unknown|on|off|absent) motion=(unknown|orbit|below|near|above) burn=(none|some|sustained)')
 N=P+'NAMESPACE_LOOPBACK_ONLY'
 SEED=P+'SEED_PASS same_uuid=1 blocks=51 native_fuel_spent=1 ascent=1 automatic_orbit=1 cutoff=1 players=0 pilot=0'
 PHASES=(('namespace',rb'TLC_SHIP_LAUNCH_NAMESPACE_LOOPBACK_ONLY'),('loader',rb'ModLauncher running|Loading Minecraft|Discovering mod files'),('mixin',rb'SpongePowered MIXIN Subsystem|Preparing mixins'),('server_boot',rb'Starting minecraft server version'),('world_prepare',rb'Preparing level|Preparing start region'),('native_scope',rb'TLC_SHIP_LAUNCH_SCOPE mode=seed players=0'),('native_evidence',rb'TLC_SHIP_LAUNCH_SEED_PASS'))
@@ -15,6 +16,26 @@ def diagnostic(raw,rc):
     phase='unknown'
     for key,pattern in PHASES:
         if re.search(pattern,raw,re.I):phase=key
+    scope=re.search(rb'TLC_SHIP_LAUNCH_SCOPE mode=seed players=0',raw)
+    if scope:
+        before=raw[:scope.start()];after=raw[scope.end():]
+        pattern=next(p for k,p in SIGNATURES if k=='linkage')
+        links=' linkage_before_scope='+str(int(bool(re.search(pattern,before,re.I|re.M))))+' linkage_after_scope='+str(int(bool(re.search(pattern,after,re.I|re.M))))
+        # Native refusal outranks unrelated earlier optional-linkage warnings. Only our own
+        # explicit bounded LinkageError category can identify an own caught linkage.
+        try:lines=after.decode('utf-8','strict').splitlines()
+        except UnicodeError:return 'phase=unknown signature=log_encoding'
+        diagnostics=[];refused=[]
+        for line in lines:
+            if line.startswith(P):v=line
+            elif m:=LOGGER.fullmatch(line):v=m[1]
+            else:continue
+            if m:=DIAG.fullmatch(v[len(P):]):diagnostics.append(m[1])
+            if REFUSED.fullmatch(v[len(P):]):refused.append(v)
+        if len(diagnostics)==1 and len(refused)==1:
+            return 'phase='+phase+' signature='+{'guard':'native_guard','exception':'native_exception','linkage':'native_linkage'}[diagnostics[0]]+links
+        sig=next((key for key,pattern in SIGNATURES if re.search(pattern,after,re.I|re.M)),None)
+        return 'phase='+phase+' signature='+(sig or ('protocol' if rc==0 else 'unknown_failure'))+links
     sig=next((key for key,pattern in SIGNATURES if re.search(pattern,raw,re.I|re.M)),None)
     return 'phase='+phase+' signature='+(sig or ('protocol' if rc==0 else 'unknown_failure'))
 def parse(raw,rc,mode):
@@ -28,7 +49,7 @@ def parse(raw,rc,mode):
         elif m:=LOGGER.fullmatch(line):v=m[1]
         elif P in line:return False,[]
         else:continue
-        if v not in expect and not REFUSED.fullmatch(v[len(P):]):return False,[]
+        if v not in expect and not REFUSED.fullmatch(v[len(P):]) and not DIAG.fullmatch(v[len(P):]):return False,[]
         marks.append(v);indices.append(i)
     if rc!=0 or marks!=expect:return False,marks
     stop=[i for i in range(indices[-1]+1,len(lines)) if re.search(r'\bStopping server\b',lines[i])]

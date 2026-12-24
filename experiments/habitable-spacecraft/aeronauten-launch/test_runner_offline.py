@@ -41,13 +41,19 @@ class T(unittest.TestCase):
  def log(self,mode='seed',last=None):return ('\n'.join([p.N,'[15:42:00] [Server thread/INFO]: '+p.P+f'SCOPE mode={mode} players=0',last or p.SEED,'[Server thread/INFO]: Stopping server','[Server thread/INFO]: All dimensions are saved'])+'\n').encode()
  def test_parser(self):
   self.assertTrue(p.parse(self.log(),0,'seed')[0]);self.assertFalse(p.parse(self.log('cold'),0,'cold')[0])
-  for raw in (self.log().replace(b'pilot=0',b'pilot=1'),self.log().replace(b'cutoff=1',b'cutoff=0'),self.log().replace(b'ascent=1',b'ascent=0'),self.log()+b'joined the game',self.log().replace(b'All dimensions are saved',b'not saved'),self.log(last=p.P+'REFUSED stage=ascent'),self.log()+p.SEED.encode()):self.assertFalse(p.parse(raw,0,'seed')[0])
+  for raw in (self.log().replace(b'pilot=0',b'pilot=1'),self.log().replace(b'cutoff=1',b'cutoff=0'),self.log().replace(b'ascent=1',b'ascent=0'),self.log()+b'joined the game',self.log().replace(b'All dimensions are saved',b'not saved'),self.log(last=p.P+'REFUSED stage=ascent_gain'),self.log()+p.SEED.encode()):self.assertFalse(p.parse(raw,0,'seed')[0])
   self.assertFalse(p.parse(self.log(),1,'seed')[0]);self.assertEqual(p.diagnostic(b'NoSuchMethodError /private','1'),'phase=unknown signature=linkage')
+ def test_scoped_diagnostic(self):
+  scope=p.P+'SCOPE mode=seed players=0';diag=p.P+'DIAG failure=guard engine=no_signal fuel=full signal=zero lever=on motion=near burn=none';ref=p.P+'REFUSED stage=ascent_ignition'
+  raw=('\n'.join(['NoClassDefFoundError optional',p.N,scope,diag,ref,'Stopping server','All dimensions are saved'])+'\n').encode();ok,marks=p.parse(raw,0,'seed');self.assertFalse(ok);self.assertEqual(marks,[p.N,scope,diag,ref]);self.assertEqual(p.diagnostic(raw,0),'phase=native_scope signature=native_guard linkage_before_scope=1 linkage_after_scope=0')
+  native=raw.replace(b'failure=guard',b'failure=linkage').replace(b'Stopping server',b'NoSuchMethodError\nStopping server');self.assertEqual(p.diagnostic(native,0),'phase=native_scope signature=native_linkage linkage_before_scope=1 linkage_after_scope=1')
+  bad=raw.replace(b'engine=no_signal',b'engine=unbounded_name');self.assertEqual(p.parse(bad,0,'seed'),(False,[]))
+  self.assertFalse(p.parse(self.log()+diag.encode(),0,'seed')[0])
  def test_mark(self):self.assertEqual(r.proof_marker((str(U)+'\n').encode()),U);self.assertRaises(RuntimeError,r.proof_marker,b'bad')
  def test_exact_activation(self):
   raw=(HERE/'ShipLaunchProof.java').read_bytes();self.assertEqual(hashlib.sha256(r.activate(raw)).hexdigest(),r.ACTIVE);self.assertRaises(RuntimeError,r.activate,raw+b'\n')
  def test_scope_and_material(self):
-  self.assertEqual(r.WORLD,'tlc-ship-launch');self.assertEqual(r.BRANCH,'refs/heads/ci/339-ship-launch-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2);self.assertEqual(set(r.profile()),set(r.STOCK));self.assertEqual(len(r.STOCK),5);self.assertTrue(all(hashlib.sha256(path.read_bytes()).hexdigest()==digest for path,digest in r.PINS.items()))
+  self.assertEqual(r.WORLD,'tlc-ship-launch');self.assertEqual(r.BRANCH,'refs/heads/ci/339-ship-launch-diagnostic-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2);self.assertEqual(set(r.profile()),set(r.STOCK));self.assertEqual(len(r.STOCK),5);self.assertTrue(all(hashlib.sha256(path.read_bytes()).hexdigest()==digest for path,digest in r.PINS.items()))
   for token in ('--no-new-privs','--bounding-set=-all','env -i','ip -o -4 route show default','ip -o -6 route show default','-Dtlc.ship.launch.armed=true'):self.assertIn(token,r.NS)
  def test_exact_local_stock_when_available(self):
   path=os.environ.get('TLC_SHIP_LAUNCH_TEST_STOCK')
