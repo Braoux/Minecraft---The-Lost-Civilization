@@ -75,4 +75,38 @@ class BoardingParser(unittest.TestCase):
   self.reject(BOARD_GOOD+b'\nTLC_AIRBOARD_GEOMETRY_PASS malformed')
   self.reject(BOARD_GOOD.replace(b'player=0',b'player=0 trailing',1))
 
+
+READY_SEED=b'\n'.join((BOARD_GOOD.splitlines()[0],pilot.FIXED[0],BOARD_GOOD.splitlines()[2],BOARD_GOOD.splitlines()[3],pilot.FIXED[1],b'TLC_AIRREADY_PASS mode=seed body=1 cells=698 quay=11 motors=256 knob=91 heat_off=2 drives_off=2 roof_off=1 rotors_inactive=2 rules_retained=1 stable=40 actors=0 player=0',pilot.FIXED[4],pilot.FIXED[5]))
+READY_COLD=b'\n'.join((pilot.READY_BOUND,BOARD_GOOD.splitlines()[2],BOARD_GOOD.splitlines()[3].replace(b'phase=mapped',b'phase=cold'),b'TLC_AIRREADY_PASS mode=cold body=1 cells=698 quay=11 motors=256 knob=91 heat_off=2 drives_off=2 roof_off=1 rotors_inactive=2 rules_retained=1 stable=40 actors=0 player=0',pilot.FIXED[4],b'TLC_CREWAIR_PASS mode=cold'))
+class ReadyParser(unittest.TestCase):
+ def reject(self,raw,mode):
+  with self.assertRaises((ValueError,TypeError)):pilot.parse_ready(raw,mode)
+ def test_valid(self):self.assertEqual(len(pilot.parse_ready(READY_SEED,'seed')),8);self.assertEqual(len(pilot.parse_ready(READY_COLD,'cold')),6)
+ def test_cross_mode(self):
+  self.reject(READY_SEED,'cold');self.reject(READY_COLD,'seed');self.reject(BOARD_GOOD,'seed');self.reject(GOOD,'seed');self.reject(PRECISION_GOOD,'cold')
+  for other in (pilot.parse,pilot.parse_precision,pilot.parse_boarding):
+   with self.assertRaises(ValueError):other(READY_SEED)
+ def test_missing_duplicate_order(self):
+  for raw,mode in ((READY_SEED,'seed'),(READY_COLD,'cold')):
+   lines=raw.splitlines()
+   for line in lines:self.reject(raw.replace(line,b'',1),mode);self.reject(raw+b'\n'+line,mode)
+   for i in range(len(lines)-1):
+    copy=lines.copy();copy[i],copy[i+1]=copy[i+1],copy[i];self.reject(b'\n'.join(copy),mode)
+ def test_bounds_and_contradiction(self):
+  for a,b in [(b'knob=91',b'knob=090'),(b'knob=91',b'knob=0'),(b'knob=91',b'knob=501'),(b'heat_off=2',b'heat_off=1'),(b'drives_off=2',b'drives_off=1'),(b'roof_off=1',b'roof_off=0'),(b'rotors_inactive=2',b'rotors_inactive=1'),(b'rules_retained=1',b'rules_retained=0'),(b'stable=40',b'stable=39'),(b'actors=0',b'actors=1'),(b'player=0',b'player=1'),(b'no_reseed=1',b'no_reseed=0'),(b'same_uuid=1',b'same_uuid=0'),(b'max_corner_error=0.001000',b'max_corner_error=0.005001')]:self.reject(READY_COLD.replace(a,b),'cold')
+  for line in (b'TLC_CREWAIR_REFUSED stage=ready_rest phase=4',b'TLC_AIRBOARD_CLEARANCE_REFUSED sample=20 overlap=0.001000 body_y=1.0000 quay_y=1.0000',pilot.FIXED[0],b'TLC_AIRREADY_PASS mode=cold garbage'):self.reject(READY_COLD+b'\n'+line,'cold')
+ def test_receipt_consistency(self):
+  mark=b'11111111-2222-3333-4444-555555555555 0 91\n';self.assertEqual(pilot.receipt_knob(mark,pilot.parse_ready(READY_SEED,'seed'),'seed'),91)
+  self.assertEqual(pilot.receipt_knob(mark,pilot.parse_ready(READY_COLD,'cold'),'cold'),91)
+  for wrong in (mark.replace(b'91',b'90'),mark.replace(b' 0 ',b' 00 '),mark.replace(b'91',b'091')):
+   with self.assertRaises(ValueError):pilot.receipt_knob(wrong,pilot.parse_ready(READY_COLD,'cold'),'cold')
+ def test_inventory(self):
+  import tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as d:
+   world=Path(d).resolve();(world/'level.dat').write_bytes(b'fake');(world/'session.lock').write_bytes(b'ignored');(world/'data').mkdir();(world/'data'/'session.lock').write_bytes(b'not ignored')
+   a=pilot.inventory(world);self.assertNotIn('session.lock',a);self.assertIn('data/session.lock',a);(world/'session.lock').write_bytes(b'changed');self.assertEqual(a,pilot.inventory(world));(world/'data'/'session.lock').write_bytes(b'changed');self.assertNotEqual(a,pilot.inventory(world))
+   (world/'bad').symlink_to(world/'level.dat')
+   with self.assertRaises(ValueError):pilot.inventory(world)
+
 if __name__=='__main__':unittest.main()

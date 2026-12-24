@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 19h45 — dirigeable préassemblé prêt au repos #407 :** [seed et froid réels](tests/airship-pilot407-native/README.md), même 698 cellules, mêmes réglages et quai, commandes OFF, hélices inactives, 40 ticks stables seed/cold. Source intacte, aucun joueur ; intégrer à la sauvegarde unique, alpha inchangée.
+
 **24/12 19h40 — quai et accès cabine #407 :** [même dirigeable 698](tests/airship-pilot407-native/README.md), marches et 2 panneaux FR, contrôle géométrique des 4 commandes/4 postes, deux vrais départs verticaux de ~4 blocs avec quai arrière intact. Zéro joueur, pas une preuve d'embarquement humain. Alpha inchangée.
 
 **24/12 19h25 — virages de précision #407 :** [même dirigeable 698](tests/airship-pilot407-native/README.md), deux impulsions courtes ont réellement produit des lacets finaux après arrêt de −8,77° et +8,68°. Zéro joueur ; commandes de bord à rendre accessibles, alpha inchangée.

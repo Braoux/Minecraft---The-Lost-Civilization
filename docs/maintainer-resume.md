@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 19h45 Paris — stock préassemblé et froid #407
+
+[Banc `--ready`](../tests/airship-pilot407-native/README.md) deux vrais processus, corps 698+11 quai, moteurs256, boutons chauffe91 sans activation, roof et hélices OFF, 40 stables, source/copie, cold même UUID/slot et réglages, pose .000020/.000029, Forced vide, source intacte. Ne pas refaire : prochaine étape plan de localisation civilair, registre Sable partagé (quatrième corps) et intégration à la **même** sauvegarde test, puis accès joueur. Aucun monde séparé livré, alpha indépendante.
+
 ## 24 décembre 19h40 Paris — quai arrière et départ réel #407
 
 [Mode `--boarding`](../tests/airship-pilot407-native/README.md) : même 698, 11 cellules quai séparées, géométrie/8 rayons source et mapped, erreur 0,000020 bloc ; V1 latérale refusée, V2 arrière deux départs natifs 4,0267 et 4,0132 blocs, 544 contrôles conservateurs par tick chacun, hover100, source et quai intacts. Zéro acteur. Ne pas répéter : prochain incrément seed à l'arrêt, froid même identité et accès, raccord à la carte unifiée puis joueur. Alpha indépendante.
