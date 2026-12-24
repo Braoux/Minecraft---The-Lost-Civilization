@@ -6,6 +6,7 @@ TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_act
 MARKS={
  'seed':[
  'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=82 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=82 samples=3',
  'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
  'TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000',
  'TLC_UNIFIED_CORE_ANCILLARY_INSTALLED camp_blocks=307 containers=4 animals=2 discovery_blocks=8 spawn_preserved=1',
@@ -21,6 +22,7 @@ MARKS={
  'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0'],
  'cold':[
  'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=82 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=82 samples=3',
  'TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1',
  'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
@@ -49,6 +51,7 @@ def parse(raw,code,mode,profile="core"):
     return marks
 
 TRANSIT_DIAGS=[
+ r'TLC_UNIFIED_CORE_ROCKET_VISIBILITY count=[012] identity_lookup=[01] entities_loaded=[01] entity_ticking=[01]',
  r'TLC_UNIFIED_CORE_STOCK_REFUSAL gate=(?:guard|air_preflight|space_clear|space_floor|space_seed|air_seed|receipt|space_verify|air_verify) detail=[a-z_]{1,32}',
  r'TLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase=[A-Z_]{1,40}', 
  r'TLC_UNIFIED_CORE_TRANSIT_REFUSAL step=(?:point|floor|floor_restore|head|head_restore|foreign|foreign_restore|oversize) point=(?:HUB|CREATE_ENTRY|CREATE_RETURN|RAIL_ENTRY|RAIL_RETURN|CREATE_PAD|RAIL_PAD) expected=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN) actual=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN)',

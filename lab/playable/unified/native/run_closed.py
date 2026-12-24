@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-ancillary-diag-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-ancillary-diag-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-entity-ready-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-entity-ready-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -29,9 +29,9 @@ r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-STOCK_PINS={'StockStations.java': 'a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110', 'AirStockStation.java': 'eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f', 'SpaceStockStation.java': '061ff60427d673a20e855f49e72c3a3995b77967a536c036131713fc9c3d30a7', 'AncillaryStations.java': '8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d'}
-JAVA_PIN='a3b6e0e6e865ab98a3e77ce13df59cd7b8dd987342cd7f327ceb28341457aade'
-ACTIVE_PIN='8d2e50062f0b94c86c0e62276af22708701dd41f395c7aa31fd6eed387a3228c'
+STOCK_PINS={'StockStations.java': 'a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110', 'AirStockStation.java': 'eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f', 'SpaceStockStation.java': '434bc4871a9878ae2f9b282c5fe2e9237c5c694a252652ea72ad56b8ea5d5274', 'AncillaryStations.java': '8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d'}
+JAVA_PIN='b201db79447010f871c129363a5fcc529d563812230df97f2a1f6a8f2cebc6e0'
+ACTIVE_PIN='30dfbeeda49b203cc003d154b4d4e8368ce6d85cce26a4e18a7497dca8289a69'
 TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail

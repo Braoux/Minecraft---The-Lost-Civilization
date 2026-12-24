@@ -129,7 +129,11 @@ public final class SpaceStockStation {
     // receipt, exact closed markers, no ticket residual, actual save-stop.
     public static int verify(ServerLevel level,UUID expected) {
         closed(level);checkPad(level);
-        List<Rocket> list=rockets(level);need(list.size()==1,"rocket_count");
+        List<Rocket> list=rockets(level);
+        if(list.size()!=1)System.out.printf("TLC_UNIFIED_CORE_ROCKET_VISIBILITY count=%d identity_lookup=%d entities_loaded=%d entity_ticking=%d%n",
+             Math.min(list.size(),2),level.getEntity(expected)!=null?1:0,level.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(PAD).toLong())?1:0,
+             level.isPositionEntityTicking(PAD)?1:0);
+        need(list.size()==1,"rocket_count");
         need(level.getEntities((Entity)null,new net.minecraft.world.phys.AABB(-775,65,-7,-760,75,8)).equals(List.of(list.getFirst())),"park_other_entity");
         Rocket r=list.getFirst();
         need(r.getUUID().equals(expected)&&r.tier()==1&&ROCKET_ID.equals(BuiltInRegistries.ENTITY_TYPE.getKey(r.getType()))&&!r.isRemoved(),"rocket_identity");

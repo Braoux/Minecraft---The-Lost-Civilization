@@ -119,4 +119,12 @@ class ClosedTest(unittest.TestCase):
         raw=b'TLC_UNIFIED_CORE_STOCK_REFUSAL gate=space_seed detail=pad_pose\nTLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase=VERIFY_ANIMALS\nTLC_UNIFIED_CORE_STOCK_REFUSAL gate=space_seed detail=/private/path\n'
         self.assertEqual(len(diagnostics(raw)),2)
         self.assertIsNone(parse(self.raw('seed')+raw,0,'seed','union'))
+    def test_entity_readiness_before_any_seed(self):
+        src=(HERE/'UnifiedCoreHost.java').read_text()
+        gate=src.index('!level.areEntitiesLoaded(c.toLong())')
+        self.assertLess(gate,src.index('if(mode.equals("seed")){install();return;}',gate))
+        self.assertIn('!level.isPositionEntityTicking',src)
+        self.assertIn('if(phase==0&&++settle<3)return;',src)
+        for mode in ('seed','cold'):
+            raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'ENTITY_CHUNKS_READY' not in x),0,mode,'union'))
 if __name__=='__main__':unittest.main()

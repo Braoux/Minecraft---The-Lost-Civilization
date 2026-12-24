@@ -384,9 +384,13 @@ public final class UnifiedCoreHost {
             long now=level.getGameTime();
             if(phase>0){must(now==lastActiveGameTime+1&&now-phaseStart<=500);lastActiveGameTime=now;}
             stage="chunks";
-            for(var c:held)if(level.getChunkSource().getChunkNow(c.x,c.z)==null||!level.getChunkSource().isPositionTicking(c.toLong())){must(phase==0);settle=0;return;}
+            for(var c:held)if(level.getChunkSource().getChunkNow(c.x,c.z)==null||!level.getChunkSource().isPositionTicking(c.toLong())
+                ||!level.areEntitiesLoaded(c.toLong())||!level.isPositionEntityTicking(new BlockPos((c.x<<4)+8,70,(c.z<<4)+8))){
+                must(phase==0);settle=0;return;
+            }
             if(phase==0&&++settle<3)return;
             if(phase==0){
+                System.out.println("TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=82 samples=3");
                 lastActiveGameTime=now;
                 if(mode.equals("seed")){install();return;}
                 next();return;
