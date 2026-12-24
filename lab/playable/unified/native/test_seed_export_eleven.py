@@ -124,11 +124,36 @@ class TestEleven(unittest.TestCase):
         with self.assertRaisesRegex(e.Refused,'unknown_directory') as cm:self.export()
         self.assertEqual(cm.exception.path_sha256,e.sha(n.encode('ascii')));self.assertNotIn(n,str(cm.exception))
     def test_exact_eleven_projection(self):
-        source=(e.ROOT/'lab/playable/unified/native/UnifiedCoreHost.java').read_text()
-        rect=[tuple(map(int,m)) for m in re.findall(r'addChunks\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\);',source)]
-        self.assertEqual(len(rect),12);self.assertEqual(rect[-1],(1760,1823,-1056,-993))
+        # Historical scope remains independent of the changed product map.
         for halo in range(9):
-            projected={(x>>5,z>>5) for a,b,c,d in rect for x in range((a>>4)-halo,(b>>4)+halo+1) for z in range((c>>4)-halo,(d>>4)+halo+1)}
-            self.assertEqual(projected,e.ELEVEN_REGIONS)
-        self.assertEqual(len(e.ELEVEN_REGIONS),24);self.assertEqual(e.ELEVEN_REGIONS-e.SABLE_REGIONS,{(3,-3),(3,-2)})
+            self.assertEqual(ten.projected_regions(ten.HISTORICAL_ELEVEN_RECTANGLES,halo),e.ELEVEN_REGIONS)
+        self.assertEqual(len(e.ELEVEN_REGIONS),24)
+        self.assertEqual(e.ELEVEN_REGIONS-e.SABLE_REGIONS,{(3,-3),(3,-2)})
+        source,current=ten.current_rectangles()
+        self.assertEqual(current,ten.JOINT_HABITABLE_RECTANGLES)
+        self.assertIn('TICKET_RADIUS=2;',source)
+        for halo in range(9):
+            actual=ten.projected_regions(current,halo)
+            self.assertEqual(actual,e.ELEVEN_REGIONS|ten.joint_extra_regions(halo))
+        self.assertEqual(len(ten.projected_regions(current,8)),28)
+        # All newly projected pairs are STILL refused by the old exporter.
+        # Actual joint seed/cold must establish the real directory/page roster.
+        for x,z in sorted(ten.joint_extra_regions(8)):
+            name=f'sublevels/r.{x}.{z}.r';path=self.world/name
+            path.mkdir()
+            try:
+                with self.assertRaisesRegex(e.Refused,'unknown_directory') as cm:self.export()
+                self.assertEqual(cm.exception.category,'overworld_sable_directory')
+                self.assertEqual(cm.exception.path_sha256,e.sha(name.encode('ascii')))
+            finally:path.rmdir()
+    def test_joint_export_authority_held(self):
+        import os,run_closed
+        from unittest.mock import patch
+        # Even with export flag, historical branch and actor shape explicitly
+        # presented, the new runner refuses before filesystem/native work.
+        with patch.dict(os.environ,{'TLC_UNIFIED_ELEVEN_EXPORT':'yes','TLC_UNIFIED_CORE_ARMED':'yes',
+            'GITHUB_REF':run_closed.ELEVEN_EXPORT_BRANCH,'GITHUB_ACTOR':'Braoux'},clear=True):
+            with self.assertRaises(RuntimeError):run_closed.gate(None,'union')
+            self.assertIsNone(run_closed._EXPORT_AUTHORITY)
+            self.assertFalse(run_closed.export_authorized(object(),None))
 if __name__=='__main__':unittest.main()

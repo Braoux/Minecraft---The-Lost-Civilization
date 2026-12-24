@@ -11,6 +11,23 @@ import unittest
 from unittest.mock import patch
 import seed_export as e
 
+# Immutable historical native geometry used by the actual canonical eleven
+# export source 39486b5b430f4d4c7040d765a7ebbf06e33bbbc6 (host source
+# SHA256 6f5c70049cddca6fd4e5d83973ef01ed9103c60a775f9e6f645e34206cccd6ef).
+# Historical ten used precisely its first eleven rectangles. Do not derive
+# approved export scope from the current product candidate's mutable source.
+HISTORICAL_ELEVEN_RECTANGLES=((-31, 31, -31, 31), (89, 115, -13, 13), (197, 227, -6, 6), (4046, 4145, -22, 33), (-776, -760, -8, 8), (-770, -742, -1026, -1010), (-1803, -1781, 1016, 1035), (736, 863, 1016, 1031), (1760, 1887, 1016, 1031), (746, 790, -52, 52), (751, 785, -1045, -1003), (1760, 1823, -1056, -993))
+JOINT_HABITABLE_RECTANGLES=HISTORICAL_ELEVEN_RECTANGLES[:7]+((608,991,1016,1031),)+HISTORICAL_ELEVEN_RECTANGLES[8:]
+def projected_regions(rectangles,halo):
+    return {(x>>5,z>>5) for a,b,c,d in rectangles
+        for x in range((a>>4)-halo,(b>>4)+halo+1)
+        for z in range((c>>4)-halo,(d>>4)+halo+1)}
+def current_rectangles():
+    source=(e.ROOT/'lab/playable/unified/native/UnifiedCoreHost.java').read_text()
+    return source,tuple(tuple(map(int,m)) for m in re.findall(r'addChunks\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\);',source))
+def joint_extra_regions(halo):
+    return set() if halo<=2 else {(2,1),(2,2)} if halo<=6 else {(0,1),(0,2),(2,1),(2,2)}
+
 NBT=gzip.compress(b"\x0a\x00\x00\x00",mtime=0)
 def page(sector,slots):
     raw=bytearray(4096+sector*len(slots))
@@ -139,20 +156,24 @@ class TestSeedExport(unittest.TestCase):
         self.put("sublevels/r.1.0.slvlr",bytes(4096))
         with self.assertRaisesRegex(e.Refused,"sable_occupied"):self.export()
     def test_exact_finite_region_projection(self):
-        source=(e.ROOT/'lab/playable/unified/native/UnifiedCoreHost.java').read_text()
-        rectangles=[tuple(map(int,m)) for m in re.findall(r'addChunks\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\);',source)]
-        # On the reconciled source the historical ten rectangles are retained
-        # byte-identically as the first eleven, followed only by exact sub415.
-        self.assertEqual(len(rectangles),12)
-        self.assertEqual(rectangles[-1],(1760,1823,-1056,-993))
-        rectangles=rectangles[:-1]
-        self.assertIn('TICKET_RADIUS=2;',source)
-        for halo in range(9):
-            projected={(x>>5,z>>5) for a,b,c,d in rectangles
-                for x in range((a>>4)-halo,(b>>4)+halo+1)
-                for z in range((c>>4)-halo,(d>>4)+halo+1)}
-            self.assertEqual(projected,e.SABLE_REGIONS)
+        # Historic exporter's exact ten-world region allowlist remains
+        # unchanged, proven for every supported historical halo.
+        historical=HISTORICAL_ELEVEN_RECTANGLES[:-1]
+        self.assertEqual(len(historical),11)
+        self.assertEqual(HISTORICAL_ELEVEN_RECTANGLES[-1],(1760,1823,-1056,-993))
+        for halo in range(9):self.assertEqual(projected_regions(historical,halo),e.SABLE_REGIONS)
         self.assertEqual(len(e.SABLE_REGIONS),22)
+        source,current=current_rectangles()
+        self.assertEqual(current,JOINT_HABITABLE_RECTANGLES)
+        self.assertIn('TICKET_RADIUS=2;',source)
+        self.assertEqual(len(current),12)
+        # New product candidate adds only the exact habitable train rectangle.
+        # At radius 2 there is no region difference; at larger prior halos
+        # the candidate could generate extra metadata. This is projection, not
+        # observed disk contents or permission to widen the historical gate.
+        for halo in range(9):
+            self.assertEqual(projected_regions(current[:-1],halo),e.SABLE_REGIONS|joint_extra_regions(halo))
+        self.assertEqual(len(projected_regions(current[:-1],8)),26)
     def test_projected_empty_region_metadata(self):
         self.put('sublevels/r.8.0.slvlr',bytes(4096))
         (self.world/'sublevels/r.8.0.r').mkdir()
