@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Fresh owned hosted ModDevGradle dev-menu smoke. Never connects, never uses an account.
 Only public exact mod jars in private disposable project, no original saves."""
-import hashlib,json,os,re,resource,shutil,subprocess,sys,time
+import hashlib,json,os,re,resource,shutil,stat,subprocess,sys,time
 from pathlib import Path
 from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-x11-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-x11-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-fingerprint-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-fingerprint-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -101,6 +101,57 @@ def memory_events():
         vals=dict(line.split() for line in path.read_text().splitlines())
         return {key:int(vals[key]) for key in ('oom','oom_kill') if key in vals}
     except (OSError,ValueError):return {}
+# Runtime logs may contain paths, arguments, or unrelated warning text. Emit
+# only bounded error types, severity, and Java symbols in known public namespaces.
+_FAILURE = re.compile(rb'\b(NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IncompatibleClassChangeError|VerifyError|UnsatisfiedLinkError|ExceptionInInitializerError|BootstrapMethodError|MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError|ModLoadingException|ModLoadingIssue|OutOfMemoryError)\b')
+_PUBLIC_SYMBOL = re.compile(rb'(?<![A-Za-z0-9_$.\/])(?:net[./]minecraft|net[./]neoforged|net[./]caffeinemc|org[./]lwjgl|org[./]spongepowered|com[./]simibubi|foundry[./]veil|earth[./]terrarium|com[./]teamresourceful|fr[./]tlc[./]unified)(?:[./][A-Za-z_$][A-Za-z0-9_$]{0,63}){1,12}(?![A-Za-z0-9_$.\/])')
+_LEVEL = re.compile(rb'\[(?:[^\]\r\n]{0,100}/)?(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]')
+_GRAPHICS = (
+    ('glfw_error',rb'\bGLFW error\b'),('missing_context',rb'Failed to create (?:window|OpenGL context)'),
+    ('unsupported_graphics',rb'Unsupported graphics|GLXBad'),('shader_compile',rb'Failed to compile shader|Shader compilation failed'),
+    ('shader_link',rb'Failed to link (?:shader|program)|Program link failed'),
+    ('gl_error',rb'\bGL_(?:INVALID_ENUM|INVALID_VALUE|INVALID_OPERATION|OUT_OF_MEMORY|INVALID_FRAMEBUFFER_OPERATION)\b'))
+def failure_fingerprints(raw):
+    # Priority is fatal/error before unknown and warning/info. Dedup independently
+    # of message text; suppress arbitrary strings, paths, URLs and stack payloads.
+    hits={}
+    counts={}
+    def add(level,kind,symbol=b'-'):
+        row=(level,kind,symbol.decode('ascii').replace('/','.'))
+        if row not in hits and counts.get(level,0)<48:
+            hits[row]=None;counts[level]=counts.get(level,0)+1
+    context=None
+    for line in raw.splitlines():
+        # Keep the whole diagnostic bounded; ignore very long/unstructured lines.
+        if len(line)>2048:context=None;continue
+        level_match=_LEVEL.search(line)
+        level=level_match.group(1).decode('ascii') if level_match else 'UNKNOWN'
+        match=_FAILURE.search(line)
+        if match:
+            kind=match.group(1).decode('ascii')
+            context=(level,kind,0)
+            symbols=[m.group() for m in _PUBLIC_SYMBOL.finditer(line[match.end():]) if len(m.group())<=160][:3]
+            for symbol in symbols or [b'-']:add(level,kind,symbol)
+        elif context and re.match(rb'\s*at\s+',line) and context[2]<4:
+            level,kind,n=context;context=(level,kind,n+1)
+            for m in _PUBLIC_SYMBOL.finditer(line):
+                if len(m.group())<=160:add(level,kind,m.group());break
+        else:context=None
+        for kind,pattern in _GRAPHICS:
+            if re.search(pattern,line,re.I):add(level,kind)
+    priority={'FATAL':0,'ERROR':1,'UNKNOWN':2,'WARN':3,'INFO':4,'DEBUG':5,'TRACE':6}
+    return sorted(hits,key=lambda row:priority[row[0]])[:24]
+def private_diagnostic_log(path,limit=4<<20):
+    # Only the fresh synthetic project may be inspected; refuse symlinks,
+    # non-regular files and oversized diagnostics instead of copying them.
+    try:
+        if path.resolve()!=path or not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size>limit:return b''
+        with path.open('rb') as f:raw=f.read(limit+1)
+        return raw if len(raw)<=limit else b''
+    except OSError:return b''
+def report_fingerprints(raw,source):
+    for level,kind,symbol in failure_fingerprints(raw):
+        print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
@@ -114,6 +165,7 @@ def diagnostics(raw):
         'render_thread':rb'Render thread','title':rb'TLC_UNIFIED_CLIENT_MENU_PASS'}
     print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
     print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
+    report_fingerprints(raw,'console')
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
         if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world'):
@@ -163,7 +215,15 @@ def main(lab):
     expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
     # No session credential, no gameplay or player evidence, no raw graphics log.
     if q!=0 or abort or marks!=expected:
-        diagnostics(raw);print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
+        diagnostics(raw)
+        latest=private_diagnostic_log(run/'logs'/'latest.log')
+        if latest:report_fingerprints(latest,'latest')
+        crash_dir=run/'crash-reports'
+        if crash_dir.is_dir() and crash_dir.resolve()==crash_dir:
+            for path in sorted(crash_dir.glob('crash-*.txt'))[-2:]:
+                crash=private_diagnostic_log(path)
+                if crash:report_fingerprints(crash,'crash')
+        print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
     verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
     print(MARK.decode(),flush=True)
     print('TLC_UNIFIED_CLIENT_DEV_COMPLETE clean_exit=1 exact_mods=10 world=0 account=0 release=0',flush=True)

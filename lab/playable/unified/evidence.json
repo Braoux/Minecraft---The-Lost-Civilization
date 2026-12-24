@@ -24,7 +24,26 @@
     "connection": false,
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
-    "display_tool_preflight_refusal": 51545081180
+    "display_tool_preflight_refusal": 51545081180,
+    "latest_render_run": 51545629480,
+    "latest_render_seconds": 361,
+    "latest_render_exit": 124,
+    "latest_render_log_bytes": 138445,
+    "latest_render_phases": [
+      "namespace",
+      "xauth",
+      "display",
+      "gradle_start",
+      "gradle",
+      "run_task",
+      "minecraft",
+      "render_thread"
+    ],
+    "latest_render_categories": [
+      "linkage",
+      "graphics"
+    ],
+    "title_proven": false
   },
   "release": {
     "ready": false,

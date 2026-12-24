@@ -1,4 +1,6 @@
-import unittest,io,zipfile,json,hashlib
+import unittest,io,zipfile,json,hashlib,tempfile
+from pathlib import Path
+from run_dev import failure_fingerprints,private_diagnostic_log
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -32,4 +34,34 @@ class CandidateTest(unittest.TestCase):
         self.assertIn('-nolisten tcp -auth',src)
         self.assertIn('timeout 10s xauth',src)
         self.assertNotIn('xvfb-run -a',src)
+    def test_runtime_fingerprints_are_bounded_and_prioritized(self):
+        raw=b'''[Render thread/WARN] optional ClassNotFoundException: other.sensitive.Name
+[Render thread/ERROR] java.lang.NoSuchMethodError: 'void net.minecraft.client.Minecraft.foo()' /home/secret
+        at foundry.veil.api.client.render.VeilRenderSystem.init(VeilRenderSystem.java:42)
+[Render thread/INFO] OpenGL version string: 4.5
+[Render thread/ERROR] GLFW error: private message
+'''
+        hits=failure_fingerprints(raw)
+        self.assertIn(('ERROR','NoSuchMethodError','net.minecraft.client.Minecraft.foo'),hits)
+        self.assertIn(('ERROR','NoSuchMethodError','foundry.veil.api.client.render.VeilRenderSystem.init'),hits)
+        self.assertIn(('WARN','ClassNotFoundException','-'),hits)
+        self.assertIn(('ERROR','glfw_error','-'),hits)
+        self.assertTrue(all('secret' not in str(h) and 'sensitive' not in str(h) for h in hits))
+        self.assertEqual(failure_fingerprints(b'[Render thread/INFO] OpenGL 4.5'),[])
+        self.assertEqual(len(failure_fingerprints(b'[ERROR] NoSuchMethodError: net.minecraft.X\n'*100)),1)
+        many=b'\n'.join(b'[ERROR] NoSuchMethodError: net.minecraft.X'+str(i).encode() for i in range(120))
+        self.assertEqual(len(failure_fingerprints(many)),24)
+        warning_spam=many.replace(b'[ERROR]',b'[WARN]')
+        late=warning_spam+b'\n[ERROR] java.lang.UnsatisfiedLinkError: org.lwjgl.glfw.GLFW'
+        self.assertEqual(failure_fingerprints(late)[0],('ERROR','UnsatisfiedLinkError','org.lwjgl.glfw.GLFW'))
+    def test_private_diagnostic_logs_refuse_symlink_and_limit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve();p=root/'latest.log';p.write_bytes(b'abc')
+            self.assertEqual(private_diagnostic_log(p,3),b'abc')
+            self.assertEqual(private_diagnostic_log(p,2),b'')
+            q=root/'alias.log';q.symlink_to(p)
+            self.assertEqual(private_diagnostic_log(q),b'')
+            self.assertEqual(private_diagnostic_log(root),b'')
+            self.assertEqual(private_diagnostic_log(root/'absent'),b'')
 if __name__=='__main__':unittest.main()
+

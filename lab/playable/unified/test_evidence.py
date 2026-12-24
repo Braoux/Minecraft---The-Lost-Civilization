@@ -21,6 +21,13 @@ class EvidenceTest(unittest.TestCase):
         self.assertRegex(data['server']['source'],r'^[a-f0-9]{40}$')
         self.assertRegex(data['client']['index_sha256'],r'^[a-f0-9]{64}$')
         self.assertFalse(data['client']['account']);self.assertFalse(data['client']['connection'])
+    def test_latest_client_failure_is_not_readiness(self):
+        c=read('evidence.json')['client']
+        self.assertEqual(c['latest_render_run'],51545629480)
+        self.assertEqual(c['latest_render_exit'],124)
+        self.assertIn('render_thread',c['latest_render_phases'])
+        self.assertFalse(c['title_proven'])
+        self.assertEqual(c['status'],'exact_candidate_client_unproven')
     def test_states_distinct(self):
         data=read('evidence.json');states={s['id']:s for s in data['stations']}
         for s in states.values():
