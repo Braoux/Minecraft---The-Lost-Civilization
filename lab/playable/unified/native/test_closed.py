@@ -253,5 +253,45 @@ class ClosedTest(unittest.TestCase):
             raw=self.raw(mode).replace(b'chunks=178',b'chunks=162').replace(b'stations=11',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')
             raw=b'\n'.join(line for line in raw.splitlines() if b'SUB415_' not in line)
             self.assertIsNone(parse(raw,0,mode,'union'))
+    def test_exact_eleven_gate_and_private_helper_pin(self):
+        import os
+        from unittest.mock import patch
+        import run_closed
+        raw=(HERE/'run_export_eleven.py').read_bytes()
+        self.assertEqual(raw.count(b'ACTIVATION=False'),1)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),run_closed.EXPORT_HELPER_PIN)
+        active=run_closed.activate_export_helper(raw)
+        self.assertEqual(hashlib.sha256(active).hexdigest(),run_closed.EXPORT_HELPER_ACTIVE_PIN)
+        self.assertEqual(active,raw.replace(b'ACTIVATION=False',b'ACTIVATION=True'))
+        with self.assertRaises(RuntimeError):run_closed.activate_export_helper(raw+b'\n')
+        with tempfile.TemporaryDirectory() as td:
+            temp=Path(td).resolve();lab=temp/'tlc-unified-core.fixture';lab.mkdir()
+            env={'TLC_UNIFIED_CORE_ARMED':'yes','TLC_UNIFIED_ELEVEN_EXPORT':'yes','GITHUB_ACTIONS':'true',
+              'RUNNER_ENVIRONMENT':'github-hosted','RUNNER_OS':'Linux','GITHUB_REPOSITORY':'Braoux/Minecraft---The-Lost-Civilization',
+              'GITHUB_ACTOR':'Braoux','GITHUB_TRIGGERING_ACTOR':'Braoux','GITHUB_RUN_ATTEMPT':'1','GITHUB_EVENT_NAME':'push',
+              'GITHUB_REF':run_closed.ELEVEN_EXPORT_BRANCH,'TLC_UNIFIED_CORE_SOURCE':'a'*40,'GITHUB_SHA':'b'*40,'RUNNER_TEMP':str(temp)}
+            def git(*args):
+                if args==('rev-parse','HEAD'):return 'b'*40
+                if args==('rev-list','--parents','-n1','HEAD'):return 'b'*40+' '+'a'*40
+                if args[0]=='diff-tree':return 'A\t'+run_closed.ELEVEN_EXPORT_WORKFLOW
+                if args==('status','--porcelain'):return ''
+                raise AssertionError(args)
+            with patch.dict(os.environ,env,clear=True),patch.object(run_closed.os,'getuid',return_value=1000),patch.object(run_closed.c,'git',side_effect=git),patch.object(run_closed,'_EXPORT_AUTHORITY',None),patch.object(run_closed,'stage','gate'):
+                run_closed.gate(lab,'union');authority=run_closed._EXPORT_AUTHORITY[0]
+                self.assertFalse(run_closed.export_authorized(authority,lab))
+                run_closed.stage='final'
+                self.assertTrue(run_closed.export_authorized(authority,lab))
+                self.assertFalse(run_closed.export_authorized(object(),lab))
+                with self.assertRaises(RuntimeError):run_closed.load_export_helper(lab,object())
+                self.assertEqual(list(lab.iterdir()),[]) # no activation/execution in tests
+                with patch.dict(os.environ,{'GITHUB_REF':run_closed.UNION_BRANCH}):
+                    with self.assertRaises(RuntimeError):run_closed.gate(lab,'union')
+                self.assertIsNone(run_closed._EXPORT_AUTHORITY)
+                with patch.dict(os.environ,{'GITHUB_REF':run_closed.ELEVEN_EXPORT_BRANCH}),patch.object(run_closed.c,'git',side_effect=lambda *a:'M\t'+run_closed.ELEVEN_EXPORT_WORKFLOW if a[0]=='diff-tree' else git(*a)):
+                    with self.assertRaises(RuntimeError):run_closed.gate(lab,'union')
+                self.assertIsNone(run_closed._EXPORT_AUTHORITY)
+                with patch.dict(os.environ,{'TLC_UNIFIED_ELEVEN_EXPORT':'','GITHUB_REF':run_closed.UNION_BRANCH}),patch.object(run_closed.c,'git',side_effect=lambda *a:'A\t'+run_closed.UNION_WORKFLOW if a[0]=='diff-tree' else git(*a)):
+                    run_closed.gate(lab,'union')
+                    self.assertIsNone(run_closed._EXPORT_AUTHORITY)
 if __name__=='__main__':unittest.main()
 

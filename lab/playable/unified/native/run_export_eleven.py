@@ -5,15 +5,16 @@ invoke this helper. The checked-in run_closed gate still refuses export.
 import os
 import shutil
 from pathlib import Path
-import run_closed as q
 import seed_export as e
 import seed_export11_canonical as canonical
 
 ACTIVATION=False
 
-def after_proofs(*,lab,nonce,java,d,mods,host,lib,entries,source,cold,original,expected):
+def after_proofs(*,runner,authority,lab,nonce,java,d,mods,host,lib,entries,source,cold,original,expected):
     # No env-only activation. Future source + sole-workflow review required.
-    e.need(ACTIVATION and os.environ.get('TLC_UNIFIED_ELEVEN_EXPORT')=='yes','eleven_export_hold')
+    e.need(ACTIVATION and runner is not None and runner.export_authorized(authority,lab)
+      and os.environ.get('TLC_UNIFIED_ELEVEN_EXPORT')=='yes','eleven_export_hold')
+    q=runner
     e.need(q.stage=='final' and lab.is_absolute() and lab.resolve()==lab and source.parent==lab
         and cold.parent==lab/'cold' and source!=cold,'owned_proof_scope')
     e.need(q.inventory(source)==original,'source_unchanged')
