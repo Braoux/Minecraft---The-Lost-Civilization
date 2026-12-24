@@ -31,10 +31,16 @@ function Start-Child([string]$exe,[string[]]$a) {
     $discard=$p.StandardError.ReadToEndAsync()
     return $p
 }
+function Need-Bounded-Log($Log) {
+    Need ($null -ne $Log -and $null -ne $Log.Config)
+    $keys=@($Log.Config.PSObject.Properties.Name)
+    Need ($null -ne $Log -and $Log.Type -is [string] -and $Log.Type -ceq 'json-file' -and $keys.Count -eq 2 -and @($keys | Where-Object { $_ -cnotin @('max-size','max-file') }).Count -eq 0 -and $Log.Config.'max-size' -is [string] -and $Log.Config.'max-size' -ceq '1m' -and $Log.Config.'max-file' -is [string] -and $Log.Config.'max-file' -ceq '1')
+}
 function Owned-Container {
     $c=@(J @('container','inspect',$ContainerId))[0]
     Need ($c.Id -ceq $ContainerId -and $c.Config.Labels.'org.tlc.lab' -ceq $Label -and $c.Config.Labels.'org.tlc.transport.session' -ceq $SessionId)
     Need (@($c.Mounts).Count -eq 1 -and $c.Mounts[0].Type -ceq 'volume' -and $c.Mounts[0].Name -ceq $Volume -and $c.Mounts[0].Destination -ceq '/data')
+    Need-Bounded-Log $c.HostConfig.LogConfig
     return $c
 }
 function Owned-Network([bool]$empty) {
@@ -131,7 +137,7 @@ try {
     $NetworkId=D @('network','create','--driver','bridge','--ipv4=true','--ipv6=false','--opt','com.docker.network.bridge.enable_icc=false','--opt','com.docker.network.bridge.gateway_mode_ipv4=nat','--opt','com.docker.network.bridge.host_binding_ipv4=127.0.0.1','--opt','com.docker.network.bridge.enable_ip_masquerade=true','--label',"org.tlc.transport.session=$SessionId",("tlc-unified-net-"+$SessionId))
     Need ($NetworkId -cmatch '^[a-f0-9]{64}$');Owned-Network $true | Out-Null
     # Transport mapping only; Java itself binds loopback inside the container.
-    $ContainerId=D @('create','--pull=never','--network',$NetworkId,'--label',"org.tlc.lab=$Label",'--label',"org.tlc.transport.session=$SessionId",'--publish','127.0.0.1:25565:25566/tcp','--user','10000:10000','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--memory','6g','--pids-limit','256','--interactive','--mount',"type=volume,source=$Volume,target=/data",'--env','TLC_EULA=accepted','--env',"TLC_PLAYERS=$($names -join ',')",'--env',"TLC_SESSION_UUID=$Session",'--entrypoint','python3',$Image,'-B','/opt/tlc/source/lab/playable/unified/player/owner_entrypoint.py')
+    $ContainerId=D @('create','--pull=never','--network',$NetworkId,'--label',"org.tlc.lab=$Label",'--label',"org.tlc.transport.session=$SessionId",'--publish','127.0.0.1:25565:25566/tcp','--user','10000:10000','--cap-drop','ALL','--security-opt','no-new-privileges','--read-only','--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--memory','6g','--pids-limit','256','--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1','--interactive','--mount',"type=volume,source=$Volume,target=/data",'--env','TLC_EULA=accepted','--env',"TLC_PLAYERS=$($names -join ',')",'--env',"TLC_SESSION_UUID=$Session",'--entrypoint','python3',$Image,'-B','/opt/tlc/source/lab/playable/unified/player/owner_entrypoint.py')
     Need ($ContainerId -cmatch '^[a-f0-9]{64}$');Owned-Container | Out-Null
     Exclusive $Active ((@{session=$Session;sessionId=$SessionId;container=$ContainerId;network=$NetworkId;context=$script:Context;volume=$Volume} | ConvertTo-Json -Compress)+"`n")
     $StopPath=Join-Path $PSScriptRoot ("owner-stop-"+$SessionId+".signal")

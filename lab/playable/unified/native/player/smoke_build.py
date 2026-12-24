@@ -22,6 +22,7 @@ HOST='tlc-unified-player-host.jar'
 WORLD='tlc-unified-core'
 PORT=25586
 CAP=8<<20
+LOG_ARGS=['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1']
 ARCHIVE_CAP=256<<20
 SOURCE_PINS={
  'EmergencyEscape.java':'b81deed443a4143705ccba188f79848846aeb2fd753a4215474bee2ce726816c',
@@ -199,13 +200,16 @@ def native_marks(raw,partial=False):
     return marks if not marks or marks==[WAITING] else None
 def waiting_pass(raw,exit_code,stop_sent):
     return exit_code==0 and stop_sent is True and native_marks(raw)==[WAITING] and STOP in raw and SAVE in raw and raw.index(WAITING)<raw.index(STOP)<raw.index(SAVE)
+def bounded_json_log(host_config):
+    log=host_config.get('LogConfig')
+    return type(log) is dict and log.get('Type')=='json-file' and log.get('Config')=={'max-size':'1m','max-file':'1'}
 def docker_spec(root,info,image):
     schema,source,run,proof=lineage(info)
     need(re.fullmatch(r'sha256:[a-f0-9]{64}',image) is not None and ',' not in str(root),'docker_scope')
     need(os.getuid()!=0 and root.is_absolute() and root.resolve()==root and re.fullmatch(r'[a-f0-9]{64}',info['host_sha256']),'docker_scope')
     return ['docker','create','--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges',
       '--user',f'{os.getuid()}:{os.getgid()}','--workdir','/data/play','--mount',f'type=bind,src={root},dst=/data/play',
-      '--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--memory=6g','--pids-limit=256','--interactive','--env','HOME=/data/play/home',
+      '--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--memory=6g','--pids-limit=256',*LOG_ARGS,'--interactive','--env','HOME=/data/play/home',
       '--entrypoint','java',image,'-Xms1G','-Xmx4G','-Dtlc.unified.player.armed=true',
       '-Dtlc.unified.player.world='+v4(info['world']),'-Dtlc.unified.player.session='+v4(info['session']),'-Dtlc.unified.player.port='+str(PORT),
       '-Dtlc.unified.player.whitelist='+scoped_names(info['names'].split(',')),'-Dtlc.unified.player.hostSha256='+info['host_sha256'],
@@ -218,7 +222,7 @@ def inspect_scope(doc,root,image):
       and doc['Config']['User']==f'{os.getuid()}:{os.getgid()}' and doc['Config']['WorkingDir']=='/data/play' and doc['Config']['Entrypoint']==['java']
       and len(binds)==1 and binds[0]['Source']==str(root) and binds[0]['Destination']=='/data/play' and binds[0]['RW'] is True
       and all(v['Type']=='tmpfs' and v['Destination']=='/tmp' for v in other) and len(other)<=1
-      and h.get('Tmpfs')=={'/tmp':'rw,noexec,nosuid,size=64m'},'docker_scope')
+      and h.get('Tmpfs')=={'/tmp':'rw,noexec,nosuid,size=64m'} and bounded_json_log(h),'docker_scope')
 def run_waiting(root,info,host,entries,lib):
     """No client, no whitelist add, no input except controlled stop.
     Requires separately reviewed Docker image pin, private root and source arming.

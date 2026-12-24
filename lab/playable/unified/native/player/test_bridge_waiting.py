@@ -51,11 +51,13 @@ class Bridge(unittest.TestCase):
         args=b.docker_spec(root,info,image,self.receipt)
         self.assertIn('--network='+self.receipt['id'],args);self.assertNotIn('--network=none',args)
         self.assertNotIn('--publish',args);self.assertNotIn('--privileged',args);self.assertIn('-Djava.net.preferIPv4Stack=true',args)
+        self.assertEqual(args[args.index('--log-driver'):args.index('--log-driver')+6],['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1'])
         self.assertIn('-Dtlc.unified.player.exportSchema=2',args);self.assertIn('-Dtlc.unified.player.exportSource='+'a'*40,args)
         self.assertIn('-Dtlc.unified.player.exportRun=123',args);self.assertIn('-Dtlc.unified.player.exportProof='+'b'*64,args)
         cmd=args[args.index(image)+1:];r=self.receipt
         doc={'Image':image,'HostConfig':{'NetworkMode':r['id'],'PortBindings':{},'PublishAllPorts':False,'Privileged':False,
-          'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=64m'}},
+          'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=64m'},
+          'LogConfig':{'Type':'json-file','Config':{'max-size':'1m','max-file':'1'}}},
           'Mounts':[{'Type':'bind','Source':str(root),'Destination':'/data/play','RW':True}],
           'Config':{'User':'1000:1000','WorkingDir':'/data/play','Entrypoint':['java'],'Labels':b.labels(r['session']),'Env':['HOME=/data/play/home'],'Cmd':cmd},
           'NetworkSettings':{'Ports':{},'Networks':{r['name']:{'NetworkID':r['id'],'EndpointID':'','IPAddress':'','GlobalIPv6Address':''}}}}
@@ -65,6 +67,11 @@ class Bridge(unittest.TestCase):
         b.inspect_container(doc,root,image,r,cmd,peer)
         for key,value in [('Ports',{'25586/tcp':[{'HostIp':'127.0.0.1','HostPort':'25586'}]}),('Networks',{})]:
             bad=copy.deepcopy(doc);bad['NetworkSettings'][key]=value
+            with self.assertRaises(s.Refused):b.inspect_container(bad,root,image,r,cmd,peer)
+        for logger in ({'Type':'local','Config':{'max-size':'1m','max-file':'1'}},{'Type':'json-file','Config':{}},
+                       {'Type':'json-file','Config':{'max-size':'1m','max-file':1}},
+                       {'Type':'json-file','Config':{'max-size':'1m','max-file':'1','env':'PRIVATE'}}):
+            bad=copy.deepcopy(doc);bad['HostConfig']['LogConfig']=logger
             with self.assertRaises(s.Refused):b.inspect_container(bad,root,image,r,cmd,peer)
         bad=copy.deepcopy(doc);bad['Config']['Env'].append('HTTPS_PROXY=http://private')
         with self.assertRaises(s.Refused):b.inspect_container(bad,root,image,r,cmd,peer)

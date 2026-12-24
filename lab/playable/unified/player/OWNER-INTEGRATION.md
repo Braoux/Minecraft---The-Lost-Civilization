@@ -58,6 +58,19 @@ lot alone as a playable package.
   JVM listens only 127.0.0.1:25565 inside container. Relay watchdog uses
   reviewed exact interface/gateway/listener gate, no direct Java port.
   No public/LAN access in this candidate.
+- Per-container logging is explicitly json-file, max-size=1m, max-file=1,
+  with exact configuration inspection by owner and relay watchdog; no
+  daemon changes, fallback or extra env/label log options. This choice
+  follows the actual Linux synthetic transport bridge and published
+  explicit-stop PASS in [run 51589385824](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51589385824).
+  The existing private bounded native JVM log and report remain separate.
+  Lease expiry was subsequently exercised in a fresh hosted run and passed
+  with real loopback transport and owned cleanup ([run 51590669825](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51590669825)).
+  Both proofs are synthetic Linux Docker only; the Windows/Prism path
+  still requires its specific real qualification, including authenticated
+  Minecraft and a real launcher stop.
+  Controlled stop remains available even if logging metadata drifts;
+  the launcher does not authorize or erase unrelated resources.
 
 ## Local flow
 

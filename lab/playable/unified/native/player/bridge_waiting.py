@@ -95,7 +95,7 @@ def inspect_container(doc,root,image,receipt,expected_cmd,peer=None):
       and all(cfg['Labels'].get(k)==v for k,v in labels(receipt['session']).items())
       and len(b)==1 and b[0]['Source']==str(root) and b[0]['Destination']=='/data/play' and b[0]['RW'] is True
       and len(other)<=1 and all(v['Type']=='tmpfs' and v['Destination']=='/tmp' for v in other)
-      and h.get('Tmpfs')=={'/tmp':'rw,noexec,nosuid,size=64m'},'container_scope')
+      and h.get('Tmpfs')=={'/tmp':'rw,noexec,nosuid,size=64m'} and s.bounded_json_log(h),'container_scope')
     # No host-supplied proxy, credentials, or JVM environment injection.
     forbidden=re.compile(r'(?:PROXY|TOKEN|PASSWORD|SECRET|CREDENTIAL|AUTH_CONFIG|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|_JAVA_OPTIONS|CLASSPATH|GITHUB_)',re.I)
     for row in cfg.get('Env',[]):

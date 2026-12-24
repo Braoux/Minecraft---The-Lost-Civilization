@@ -6,9 +6,9 @@ No change to the actual locked PowerShell sources:
 
 | Source | SHA256 |
 | --- | --- |
-| Demarrer.ps1 | 76eeb36d92edd5495f375ac0bdd5ec1b61dfe4af03ff98545ed5b3ea4058add4 |
+| Demarrer.ps1 | 4d968ee2eab715f5a3b39eaced213332ca0d103c516adc59ca0d2f9a93ccb62e |
 | Arreter.ps1 | 3e414c72e63d2182c8fcc582f07ae1c20be3a10b281b61453bc90252ae3804f7 |
-| Transport.ps1 | a5575d12870969cef48270811fdd89b0a3c270957ad525766ebeb8728238b470 |
+| Transport.ps1 | f51887dac30df528e8a50fac433c4e91954954da8005df4f265c77db145025ee |
 
 Concrete BAT defect: #614 wrappers invoked the PowerShell child then
 `pause` without explicitly propagating its result. The narrow replacement
@@ -68,3 +68,5 @@ Preparation host has no PowerShell interpreter. This lot contains the
 repo-ready workflow and source-only tests; the Windows 5.1/7 executions
 remain pending until the workflow is run on a hosted Windows executor.
 No GitHub write, Docker execution or user action performed.
+
+The exact launcher and watchdog now both refuse any logging configuration other than bounded JSON-file 1m/1. Pure extracted helper fixtures accept the exact configuration and reject six variants per helper (local, unbounded, wrong type/case and extra environment option). No Docker call or Windows transport qualification.
