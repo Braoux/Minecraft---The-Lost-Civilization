@@ -19,7 +19,12 @@ OUTCOMES={'pass','fail','blocked','skipped'}
 SOURCES={'player_feedback','server_observation'}
 REASONS={'completed','user_stop','server_stop','error'}
 NATIVE_KIND='unified_native_player_host'
-NATIVE_CHECKS={'create':{'enter','return','reset'},'rail':{'enter','return','reset'}}
+# Keep the schema-1 native kind and legacy rows unchanged. New stock
+# station checks describe transit only, not a station or player qualification.
+# The plan's 'space' ID refers here to the surface fixture, never spaceflight.
+STOCK_TRANSIT_IDS=('ground','train','crew120','naval','sub415','civilair','space','discovery','camp')
+NATIVE_CHECKS={'create':{'enter','return','reset'},'rail':{'enter','return','reset'},
+               **{station:{'enter','return'} for station in STOCK_TRANSIT_IDS}}
 NATIVE_OUTCOMES={'pass','fail','blocked'}
 NATIVE_END_REASONS={'server_stop','error'}
 ID=re.compile(r'[a-z][a-z0-9_-]{0,63}')

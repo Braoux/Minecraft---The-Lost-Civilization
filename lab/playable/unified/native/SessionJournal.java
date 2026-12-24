@@ -24,9 +24,20 @@ final class SessionJournal {
     private static final Pattern SHA=Pattern.compile("[a-f0-9]{64}");
     private static final Set<PosixFilePermission> DIR_MODE=PosixFilePermissions.fromString("rwx------"),
         FILE_MODE=PosixFilePermissions.fromString("rw-------");
+    // Additional station events are transit observations only; SPACE is
+    // the surface fixture. No piloting, reset or campaign progression implied.
     enum Event {
         CREATE_ENTER("create","enter"), CREATE_RETURN("create","return"),CREATE_RESET("create","reset"),
-        RAIL_ENTER("rail","enter"), RAIL_RETURN("rail","return"),RAIL_RESET("rail","reset");
+        RAIL_ENTER("rail","enter"), RAIL_RETURN("rail","return"),RAIL_RESET("rail","reset"),
+        GROUND_ENTER("ground","enter"), GROUND_RETURN("ground","return"),
+        TRAIN_ENTER("train","enter"), TRAIN_RETURN("train","return"),
+        CREW120_ENTER("crew120","enter"), CREW120_RETURN("crew120","return"),
+        NAVAL_ENTER("naval","enter"), NAVAL_RETURN("naval","return"),
+        SUB415_ENTER("sub415","enter"), SUB415_RETURN("sub415","return"),
+        CIVILAIR_ENTER("civilair","enter"), CIVILAIR_RETURN("civilair","return"),
+        SPACE_ENTER("space","enter"), SPACE_RETURN("space","return"),
+        DISCOVERY_ENTER("discovery","enter"), DISCOVERY_RETURN("discovery","return"),
+        CAMP_ENTER("camp","enter"), CAMP_RETURN("camp","return");
         private final String station,check;
         Event(String station,String check){this.station=station;this.check=check;}
     }

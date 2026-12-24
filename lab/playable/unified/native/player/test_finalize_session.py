@@ -27,4 +27,37 @@ class Tests(unittest.TestCase):
         self.p.write_text('{"event":"x","event":"y"}\n');_,out=self.get();self.assertEqual(out['end_reason'],'journal_invalid')
     def test_interrupted(self):
         self.write(self.rows()[:-1]);_,out=self.get();self.assertEqual(out['end_reason'],'interrupted');self.assertFalse(out['complete'])
+    def test_stock_route_receipt_schema_and_scope(self):
+        rows=self.rows();route=[]
+        ids=s.report.STOCK_TRANSIT_IDS
+        for station in ids:
+            route.extend(dict(rows[1],station=station,check=check,outcome=outcome)
+                         for check,outcome in [('enter','pass'),('return','blocked')])
+        self.write([rows[0],*route,rows[-1]])
+        path,out=self.get();self.assertEqual(path.name,'tlc-session-'+self.session+'.json')
+        self.assertEqual(out['schema'],1);self.assertTrue(out['complete']);self.assertFalse(out['release_ready'])
+        self.assertEqual(out['scope'],'supplied_session_observations_not_release_qualification')
+        self.assertEqual(out['journal_kind'],'unified_native_player_host');self.assertNotIn('clean_save',out)
+        by_id={r['station']:r for r in out['stations']}
+        for station in ids:
+            checks=by_id[station]['server_observation']['checks']
+            self.assertEqual(set(checks),{'enter','return'})
+            self.assertEqual(checks['enter'][0]['outcome'],'pass')
+            self.assertEqual(checks['return'][0]['outcome'],'blocked')
+        self.assertTrue(all(r['player_feedback']['status']=='not_tested' for r in by_id.values()))
+        self.assertTrue(all(r['server_observation']['status']=='not_tested' for k,r in by_id.items() if k not in ids))
+        self.assertEqual(len(by_id),19)
+        with self.assertRaises(FileExistsError):self.get()
+    def test_stock_invalid_pilot_refuses_without_leak(self):
+        rows=self.rows();rows[1]=dict(rows[1],station='sub415',check='pilot',nickname='PRIVATE')
+        self.write(rows);_,out=self.get()
+        self.assertEqual(out['end_reason'],'journal_invalid');self.assertFalse(out['complete']);self.assertFalse(out['release_ready'])
+        self.assertNotIn('PRIVATE',json.dumps(out));self.assertNotIn('journal_kind',out)
+        self.assertTrue(all(r['server_observation']['status']=='not_tested' for r in out['stations']))
+    def test_stock_interrupted_preserves_only_observed_route(self):
+        rows=self.rows();self.write([rows[0],dict(rows[1],station='space',check='enter')])
+        _,out=self.get();self.assertEqual(out['end_reason'],'interrupted');self.assertFalse(out['complete']);self.assertFalse(out['release_ready'])
+        space=next(r for r in out['stations'] if r['station']=='space')
+        self.assertEqual(set(space['server_observation']['checks']),{'enter'})
+        self.assertEqual(space['player_feedback']['status'],'not_tested')
 if __name__=='__main__':unittest.main()

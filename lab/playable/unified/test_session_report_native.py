@@ -1,7 +1,7 @@
 """Compile the exact Java21 sink and exercise real local files, never a game run."""
-import json,os,shutil,subprocess,sys,tempfile,unittest
+import hashlib,json,os,shutil,subprocess,sys,tempfile,unittest
 from pathlib import Path
-from session_report import aggregate,read_journal,NATIVE_KIND,station_ids
+from session_report import aggregate,read_journal,NATIVE_KIND,NATIVE_CHECKS,STOCK_TRANSIT_IDS,station_ids
 
 HERE=Path(__file__).resolve().parent
 SID='11111111-1111-4111-8111-111111111111'
@@ -22,6 +22,46 @@ class NativeSessionReportTest(unittest.TestCase):
         self.assertEqual(report['journal_kind'],NATIVE_KIND)
         self.assertFalse(report['release_ready'])
         self.assertEqual(report['scope'],'supplied_session_observations_not_release_qualification')
+
+    def test_legacy_and_previous_native_receipt_fingerprints(self):
+        # Canonical JSON digest captured from exact parent 8cb0d1c. No shape
+        # or meaning changes for previously accepted events (sample fixtures).
+        def digest(events):
+            raw=json.dumps(aggregate(events),sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()
+            return hashlib.sha256(raw).hexdigest()
+        self.assertEqual(digest([START,RESULT,END]),'9f1f29d427a355b66c835a7c3e41a42892a296c749d7824a35a2fc02db062d25')
+        legacy=dict(START);legacy.pop('journal_kind')
+        self.assertEqual(digest([legacy,dict(RESULT,source='player_feedback',check='controls'),END]),
+                         '64576f3fe50584341e3304474bbd9ca1610bdd535059a3066739ed65a3cee519')
+
+    def test_extended_vocabulary_routes_only(self):
+        self.assertEqual(STOCK_TRANSIT_IDS,('ground','train','crew120','naval','sub415','civilair','space','discovery','camp'))
+        self.assertEqual(set(NATIVE_CHECKS),{'create','rail',*STOCK_TRANSIT_IDS})
+        self.assertEqual(NATIVE_CHECKS['create'],{'enter','return','reset'})
+        self.assertEqual(NATIVE_CHECKS['rail'],{'enter','return','reset'})
+        self.assertTrue(set(STOCK_TRANSIT_IDS)<=set(station_ids()))
+        events=[START]
+        for station in STOCK_TRANSIT_IDS:
+            self.assertEqual(NATIVE_CHECKS[station],{'enter','return'})
+            for check in ('enter','return'):
+                for outcome in ('pass','fail','blocked'):events.append(dict(RESULT,station=station,check=check,outcome=outcome))
+            for bad in ('reset','pilot','flight','drive','dive','controls','vehicle','save','feedback'):
+                with self.assertRaises((ValueError,TypeError)):aggregate([START,dict(RESULT,station=station,check=bad),END])
+            for bad in (dict(RESULT,station=station,source='player_feedback'),dict(RESULT,station=station,outcome='skipped'),
+                        dict(RESULT,station=station,player='PRIVATE'),dict(RESULT,station=station,position='PRIVATE')):
+                with self.assertRaises((ValueError,TypeError)):aggregate([START,bad,END])
+        for station in set(station_ids())-set(NATIVE_CHECKS)|{'space_surface','unknown'}:
+            with self.assertRaises((ValueError,TypeError)):aggregate([START,dict(RESULT,station=station),END])
+        result=aggregate(events+[END])
+        self.assertEqual(result['schema'],1);self.assertEqual(result['journal_kind'],NATIVE_KIND)
+        self.assertTrue(result['complete']);self.assertFalse(result['release_ready'])
+        rows={r['station']:r for r in result['stations']}
+        for station in STOCK_TRANSIT_IDS:
+            observed=rows[station]['server_observation']
+            self.assertEqual(observed['status'],'blocked');self.assertEqual(set(observed['checks']),{'enter','return'})
+            for attempts in observed['checks'].values():self.assertEqual([x['outcome'] for x in attempts],['pass','fail','blocked'])
+        self.assertTrue(all(r['player_feedback']['status']=='not_tested' for r in rows.values()))
+        self.assertTrue(all(r['server_observation']['status']=='not_tested' for key,r in rows.items() if key not in STOCK_TRANSIT_IDS))
 
     def test_java21_real_journal_cli(self):
         home=os.environ.get('JAVA_HOME_21_X64')
@@ -51,6 +91,25 @@ class NativeSessionReportTest(unittest.TestCase):
             self.assertEqual(rows['rail']['server_observation']['status'],'failed')
             self.assertTrue(all(r['player_feedback']['status']=='not_tested' for r in rows.values()))
             self.assertTrue(all(r['server_observation']['status']=='not_tested' for key,r in rows.items() if key not in ('create','rail')))
+            extended_events=read_journal(journal('extended'))
+            self.assertEqual(len(extended_events),20)
+            extended=aggregate(extended_events)
+            self.assertEqual(set(extended),set(report));self.assertTrue(extended['complete']);self.assertFalse(extended['release_ready'])
+            ex_rows={r['station']:r for r in extended['stations']}
+            for station in STOCK_TRANSIT_IDS:
+                observed=ex_rows[station]['server_observation']
+                self.assertEqual(set(observed['checks']),{'enter','return'})
+                self.assertEqual(observed['checks']['enter'][0]['outcome'],'pass')
+                self.assertEqual(observed['checks']['return'][0]['outcome'],'blocked')
+                self.assertEqual(observed['status'],'blocked')
+            self.assertTrue(all(r['player_feedback']['status']=='not_tested' for r in ex_rows.values()))
+            self.assertTrue(all(r['server_observation']['status']=='not_tested' for key,r in ex_rows.items() if key not in STOCK_TRANSIT_IDS))
+            stock_partial=aggregate(read_journal(journal('stock-interrupted')))
+            self.assertFalse(stock_partial['complete']);self.assertEqual(stock_partial['end_reason'],'interrupted')
+            self.assertFalse(stock_partial['release_ready'])
+            partial_rows={r['station']:r for r in stock_partial['stations']}
+            self.assertEqual(partial_rows['sub415']['server_observation']['checks']['enter'][0]['outcome'],'pass')
+            self.assertEqual(partial_rows['space']['server_observation']['checks']['return'][0]['outcome'],'fail')
             original=out.read_bytes()
             self.assertEqual(subprocess.run(cli,capture_output=True,timeout=10).returncode,2)
             self.assertEqual(out.read_bytes(),original)
