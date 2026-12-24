@@ -5,8 +5,11 @@
 | Rang | Ticket | Prochain résultat observable |
 |---|---|---|
 | P0-LIVRAISON | #346 / #75 | Première ouverture durable sur la lignée Core 0.3.5, installation et démarrage reproductibles, parcours de survie initial et sauvegarde conservée |
-| P0-LIVRAISON | #351 / #356 | Coopération privée réelle sur les PC joueurs, accès authentifié, sans exposition involontaire ; protocole court et rapport distinct |
+| P0-LIVRAISON | #351 | Coopération locale et distante : Playit Minecraft Java gratuit approuvé, seul endpoint de jeu public avec whitelist authentifiée ; première connexion hôte et externe à vérifier |
+| P1-REPLI | #356 | Relais LAN privé conservé comme alternative locale ; pas de duplication ni d'activation tant que Playit répond au besoin |
 | P0-PRODUIT en parallèle | #120 / #289 / #290 / #407 | Véhicules habitables, correction voiture et train ; essai ciblé, ne pas conditionner la première session de campagne à leur qualification complète |
+
+[Décision d'accès Playit](docs/alpha-playit-access.md) : hôte seul installe l'agent, pas de port box, aucun autre endpoint ni abonnement, aucune activation avant les gardes réelles. Sara locale et amis distants, confirmé par le commanditaire.
 
 Le lancement d'une première session n'attend pas l'intégralité des arcs, véhicules ou mécanismes futurs. Le monde canonique et les données joueur doivent conserver leur identité ; les futures versions sont additives, réversibles avec sauvegarde. Aucun test non réalisé ne sera qualifié. Les règles de priorité ci-dessous restent applicables aux chantiers produit qui ne bloquent pas cette livraison. Le contenu narratif reste confidentiel.
 
