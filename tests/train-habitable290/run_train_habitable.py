@@ -50,14 +50,14 @@ def exclusive(p,data):
  with p.open("xb") as f:f.write(data)
 def gate(lab):
  e=os.environ
- expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-habitable-train-cruise-once-20261224","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAINHABITABLE290_ARMED":"yes"}
+ expect={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":"refs/heads/ci/290-habitable-train-cruise-class-roster-once-20261224","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux","GITHUB_RUN_ATTEMPT":"1","TLC_TRAINHABITABLE290_ARMED":"yes"}
  need(ARMED and all(e.get(k)==v for k,v in expect.items()) and os.getuid()!=0,"HOST_REFUSED")
  pin=e.get("TLC_TRAINHABITABLE290_SOURCE","");head=e.get("GITHUB_SHA","")
  need(re.fullmatch(r"[a-f0-9]{40}",pin) and re.fullmatch(r"[a-f0-9]{40}",head) and head!=pin,"SOURCE_REFUSED")
  def git(*args):return subprocess.check_output(["git",*args],cwd=REPO,stdin=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=10).decode().strip()
  need(REPO==Path(e["GITHUB_WORKSPACE"]).resolve() and git("rev-parse","HEAD")==head
    and git("rev-list","--parents","-n1","HEAD")==head+" "+pin
-   and git("diff-tree","--no-commit-id","--name-status","--no-renames","-r","HEAD")=="A\t.github/workflows/train290-habitable-cruise-once.yml"
+   and git("diff-tree","--no-commit-id","--name-status","--no-renames","-r","HEAD")=="A\t.github/workflows/train290-habitable-cruise-class-roster-once.yml"
    and not git("status","--porcelain"),"SOURCE_REFUSED")
  need(lab.is_absolute() and lab.resolve()==lab and lab.parent==Path(e["RUNNER_TEMP"]).resolve()
       and re.fullmatch(r"tlc-trainhabitable290\.[A-Za-z0-9]{8}",lab.name) and lab.is_dir() and not list(lab.iterdir()),"LAB_REFUSED")
@@ -97,6 +97,32 @@ def inventory(root,totalcap=LIBCAP):
    need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=FILECAP and p.resolve()==p,"TREE_FILE")
    size+=st.st_size;need(size<=totalcap,"TREE_CAP")
    out[rel]=(st.st_size,sha(p))
+ return dict(sorted(out.items()))
+# Java nested record classes have a literal $ in their *exact* compiler
+# filenames. The generic library/world inventory must never be relaxed.
+CLASS_ROSTER=frozenset("fr/tlc/trainhabitable/"+n+".class" for n in
+ ("TrainHabitableSeed","TrainHabitableSchedule","TrainHabitablePlan","TrainHabitablePlan$Point","TrainHabitablePlan$Cell"))
+CLASS_DIRS=frozenset(("fr","fr/tlc","fr/tlc/trainhabitable"))
+def compiled_class_inventory(root):
+ import stat
+ need(root.is_dir() and root.resolve()==root and not root.is_symlink(),"COMPILE_ROOT")
+ out={};seen=set();total=0
+ for parent,dirs,files,fd in os.fwalk(root,follow_symlinks=False,onerror=lambda _:(_ for _ in ()).throw(Refused("COMPILE_TRAVERSAL"))):
+  here=Path(parent);need(here.resolve()==here and here.is_relative_to(root),"COMPILE_LINK")
+  for n in dirs+files:
+   p=here/n;rel=p.relative_to(root).as_posix()
+   st=os.stat(n,dir_fd=fd,follow_symlinks=False)
+   need(p.resolve()==p and not p.is_symlink(),"COMPILE_LINK")
+   if n in dirs:
+    need(rel in CLASS_DIRS and rel not in seen and stat.S_ISDIR(st.st_mode),"COMPILE_DIR")
+    seen.add(rel);continue
+   need(rel in CLASS_ROSTER and rel not in out and stat.S_ISREG(st.st_mode) and st.st_nlink==1 and 8<=st.st_size<=8<<20,"COMPILE_CLASS")
+   total+=st.st_size;need(total<=8<<20,"COMPILE_CAP")
+   with p.open("rb") as f:header=f.read(8)
+   # Java 21 --release 21; never accept arbitrary bytes under a class name.
+   need(header[:4]==bytes.fromhex("cafebabe") and header[4:]==bytes.fromhex("00000041"),"COMPILE_HEADER")
+   out[rel]=(st.st_size,sha(p))
+ need(set(out)==CLASS_ROSTER and seen==CLASS_DIRS,"COMPILE_ROSTER")
  return dict(sorted(out.items()))
 def watch_tree(root,totalcap):
  # Live monitoring only bounds aggregate storage; it never certifies bytes
@@ -163,8 +189,8 @@ def compile_host(lab,java,installed,mods,env):
   dest=private/source.name;exclusive(dest,raw);sources.append(dest)
  owned_run([str(java/"bin/javac"),"-proc:none","--release","21","-classpath",":".join(map(str,refs)),"-d",str(classes),*map(str,sources)],
   lab,lab/"compile-private.log",env,120,LOG)
- expected={"fr/tlc/trainhabitable/"+n+".class" for n in ("TrainHabitableSeed","TrainHabitableSchedule","TrainHabitablePlan","TrainHabitablePlan$Point","TrainHabitablePlan$Cell")}
- entries=inventory(classes,8<<20);need(set(entries)==expected,"COMPILE_CLASS")
+ expected=CLASS_ROSTER
+ entries=compiled_class_inventory(classes);need(set(entries)==expected,"COMPILE_CLASS")
  host=lab/"tlc-trainhabitable290-seed.jar"
  with ZipFile(host,"x",compression=ZIP_DEFLATED) as z:
   for name,p in [*((n,classes/n) for n in sorted(expected)),("META-INF/neoforge.mods.toml",B/"src/main/resources/META-INF/neoforge.mods.toml")]:

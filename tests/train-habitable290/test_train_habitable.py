@@ -35,4 +35,28 @@ class Contract(unittest.TestCase):
     self.assertEqual(p['level-seed'],'2902027');self.assertEqual(p['server-ip'],'127.0.0.1')
     self.assertEqual(p['server-port'],'0')
     self.assertEqual(p['online-mode'],'true');self.assertEqual(p['enforce-whitelist'],'true')
+ def test_exact_nested_class_inventory_and_unchanged_generic_guard(self):
+    import os,tempfile
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td).resolve();header=bytes.fromhex("cafebabe00000041")
+        for n in r.CLASS_ROSTER:
+            path=root/n;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(header+b"fixture")
+        # Previous exact runner inventory rejected legitimate record class names.
+        with self.assertRaisesRegex(r.Refused,"TREE_PATH"):r.inventory(root,8<<20)
+        self.assertEqual(set(r.compiled_class_inventory(root)),r.CLASS_ROSTER)
+        parent=root/'fr/tlc/trainhabitable'
+        bad=parent/'TrainHabitablePlan$Foreign.class';bad.write_bytes(header)
+        with self.assertRaisesRegex(r.Refused,"COMPILE_CLASS"):r.compiled_class_inventory(root)
+        bad.unlink()
+        extra=parent/'unowned';extra.mkdir()
+        with self.assertRaisesRegex(r.Refused,"COMPILE_DIR"):r.compiled_class_inventory(root)
+        extra.rmdir()
+        expected=parent/'TrainHabitablePlan$Point.class';raw=expected.read_bytes();expected.write_bytes(b"notaclass")
+        with self.assertRaisesRegex(r.Refused,"COMPILE_HEADER"):r.compiled_class_inventory(root)
+        expected.write_bytes(raw);expected.unlink()
+        with self.assertRaisesRegex(r.Refused,"COMPILE_ROSTER"):r.compiled_class_inventory(root)
+        expected.symlink_to(parent/'TrainHabitablePlan.class')
+        with self.assertRaisesRegex(r.Refused,"COMPILE_LINK"):r.compiled_class_inventory(root)
+        expected.unlink();os.link(parent/'TrainHabitablePlan.class',expected)
+        with self.assertRaisesRegex(r.Refused,"COMPILE_CLASS"):r.compiled_class_inventory(root)
 if __name__=='__main__':unittest.main()

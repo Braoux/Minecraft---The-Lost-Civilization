@@ -120,15 +120,33 @@ Le test géométrique Java s'est exécuté, 204 cellules et refus d'obstruction
 de l'allée, duplication et omission. 4 tests Python protocole/pins/locks
 passés. Aucun vrai Minecraft, aucun test joueur, aucun nouveau commit.
 
+## Diagnostic du premier run
+
+Run 51595614541 job 159471451723 : protocole offline et géométrie 204
+réussis, puis TREE_PATH; aucun démarrage Minecraft confirmé. L'ancien
+inventaire générique des bibliothèques refusait le caractère dollar dans
+les deux classes records Java légitimes TrainHabitablePlan$Point.class
+et TrainHabitablePlan$Cell.class. Reproduction locale exacte sur les
+cinq classes compilées par ECJ 21: TREE_PATH; inventaire générique des
+102 fichiers de bibliothèques exactes inchangé et réussi. Le nouveau
+contrôle spécialisé, utilisé uniquement pour le répertoire de sortie
+du compilateur privé, admet exclusivement les cinq noms de classe
+explicitement pinés, trois répertoires parents, fichiers réguliers sans
+liens, taille bornée et en-tête classe Java 21. Toute autre classe,
+répertoire, lien, en-tête erroné ou omission est refusé. Aucun
+élargissement de la politique des chemins de bibliothèques/monde.
+Le prochain run doit effectuer les véritables build/cold/cruise, pas
+une répétition du refus déterministe.
+
 ## Exécution future revue
 
-Le fichier inert train290-habitable-cruise-once.yml.example à la racine
+Le fichier inert train290-habitable-cruise-class-roster-once.yml.example à la racine
 du lot est un candidat de run GitHub hosted, pas une activation. Appliquer
-les huit fichiers de tests/train-habitable290; réutilise train_world_gate.py
+les trois fichiers modifiés à la source bc09c6addf2c638080a301c3cd447c8e746633df; réutilise train_world_gate.py
 existant sans modification. Branche source
-ci/290-habitable-train-cruise-once-20261224; seul enfant
-.github/workflows/train290-habitable-cruise-once.yml, message
-qa(#290): arm exact habitable train cruise once. Remplacer les deux
+ci/290-habitable-train-cruise-class-roster-once-20261224; seul enfant
+.github/workflows/train290-habitable-cruise-class-roster-once.yml, message
+qa(#290): arm exact habitable train cruise class roster once. Remplacer les deux
 @SOURCE_SHA@ par le parent exact, @DEADLINE_UTC@ UTC dans l'heure et
 SEALED=no par yes uniquement après revue. Source runner reste ARMED=False;
 copie temporaire active hashée. Aucun port, aucune whitelist, aucun acteur,
