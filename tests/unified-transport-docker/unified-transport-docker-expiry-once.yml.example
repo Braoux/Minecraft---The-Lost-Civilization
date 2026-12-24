@@ -1,0 +1,83 @@
+# INERT EXAMPLE. Separate reviewed sole-child addition only.
+# Seal BOTH parent placeholders, deadline, and UNSEALED after review.
+name: Unified transport closed Linux Docker one-shot
+on:
+  push:
+    branches:
+      - ci/unified-transport-docker-expiry-once-20261224
+permissions:
+  contents: read
+concurrency:
+  group: ci/unified-transport-docker-expiry-once-20261224
+  cancel-in-progress: false
+jobs:
+  closed:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.ref == 'refs/heads/ci/unified-transport-docker-expiry-once-20261224' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.sender.login == 'Braoux' && github.event.before == '0000000000000000000000000000000000000000' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TLC_TRANSPORT_SOURCE: '0000000000000000000000000000000000000000'
+      TLC_TRANSPORT_DEADLINE: '1970-01-01T00:00:00Z'
+      TLC_TRANSPORT_ARMED: 'UNSEALED'
+      TLC_TRANSPORT_WRAPPER: '.github/workflows/unified-transport-docker-expiry-once.yml'
+    steps:
+      - name: Gate exact push before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          python3 - <<'PY'
+          import json,os,re,sys
+          from pathlib import Path
+          from datetime import datetime,timezone,timedelta
+          def need(c):
+              if not c:raise ValueError("gate")
+          def unique(pairs):
+              out={}
+              for k,v in pairs:
+                  need(k not in out);out[k]=v
+              return out
+          try:
+              e=os.environ
+              repo='Braoux/Minecraft---The-Lost-Civilization';ref='refs/heads/ci/unified-transport-docker-expiry-once-20261224'
+              base=e.get('TLC_TRANSPORT_SOURCE','');head=e.get('GITHUB_SHA','')
+              need((e.get('GITHUB_ACTIONS'),e.get('RUNNER_ENVIRONMENT'),e.get('RUNNER_OS'),e.get('RUNNER_ARCH'),e.get('GITHUB_EVENT_NAME'),e.get('GITHUB_RUN_ATTEMPT'))==('true','github-hosted','Linux','X64','push','1'))
+              need((e.get('GITHUB_REPOSITORY'),e.get('GITHUB_REF'),e.get('GITHUB_REPOSITORY_OWNER'),e.get('GITHUB_ACTOR'),e.get('GITHUB_TRIGGERING_ACTOR'))==(repo,ref,'Braoux','Braoux','Braoux'))
+              need(e.get('TLC_TRANSPORT_ARMED')=='SEALED' and e.get('TLC_TRANSPORT_WRAPPER')=='.github/workflows/unified-transport-docker-expiry-once.yml')
+              need(re.fullmatch('[a-f0-9]{40}',base) and base!='0'*40 and re.fullmatch('[a-f0-9]{40}',head) and head!=base)
+              deadline=datetime.strptime(e['TLC_TRANSPORT_DEADLINE'],'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+              need(timedelta(0)<deadline-datetime.now(timezone.utc)<=timedelta(hours=2))
+              with Path(e['GITHUB_EVENT_PATH']).open('rb') as f:raw=f.read(1048577)
+              need(0<len(raw)<=1048576)
+              p=json.loads(raw,object_pairs_hook=unique)
+              need(type(p) is dict and all(p.get(k) is False for k in ('created','deleted','forced')))
+              need(type(p.get('repository')) is dict and type(p.get('sender')) is dict and type(p.get('head_commit')) is dict and type(p.get('commits')) is list and len(p['commits'])==1 and type(p['commits'][0]) is dict)
+              need((p.get('ref'),p.get('before'),p.get('after'),p['repository'].get('full_name'),p['sender'].get('login'),p['head_commit'].get('id'),p['commits'][0].get('id'))==(ref,base,head,repo,'Braoux',head,head))
+          except Exception:
+              print('TLC_CLOSED_TRANSPORT_PUSH_REFUSED',file=sys.stderr);sys.exit(2)
+          print('TLC_CLOSED_TRANSPORT_PUSH_GATE')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Verify sole wrapper child and exact immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $TLC_TRANSPORT_SOURCE"
+          test "$(git diff --name-status "$TLC_TRANSPORT_SOURCE" HEAD)" = "$(printf 'A\t%s' "$TLC_TRANSPORT_WRAPPER")"
+          test -f "$TLC_TRANSPORT_WRAPPER" && test ! -L "$TLC_TRANSPORT_WRAPPER"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          [[ "$(date -u +%Y-%m-%dT%H:%M:%SZ)" < "$TLC_TRANSPORT_DEADLINE" ]]
+          sha256sum -c <<'PINS'
+          97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564  lab/playable/unified/native/player/transport/relay.py
+          0b8277f5cd9f2c05095de3e6f2ca85680884467638622c747f4964510fee42f0  tests/unified-transport-docker/echo.py
+          4fcd037118e2e907efa69c78de9960269e73ef88d6c896ece284a7010fac286a  tests/unified-transport-docker/qualify.py
+          4d997a5f5e11999e97d8ebc89a5745f7f01045ff4de624010c8ceb360b9cdf51  tests/unified-transport-docker/test_qualify.py
+          PINS
+      - name: Run offline contract first
+        run: python3 -B tests/unified-transport-docker/test_qualify.py
+      - name: Synthetic transport on isolated hosted daemon
+        run: python3 -B tests/unified-transport-docker/qualify.py

@@ -1,77 +1,64 @@
 # TLC #546 — Qualification du transport Docker Linux (fixture synthétique, proposition)
 
-**Révision ciblée journalisation JSON, source seulement**, relue contre main
-`5de824a17f3fe9c687053dd25363460525cbee3c` et le relais exact inchangé
+**Révision indépendante expiration de bail, source seulement**, relue contre main
+`30af778e92601667dfa4a7d94a1e593e6fce2b25` et le relais exact inchangé
 SHA-256 `97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564`.
 
-### Blocage isolé par épreuve réelle
+### Résultats réels acquis et limite
 
-Les [runs antérieurs 51584076928](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51584076928),
-[51585506100](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51585506100)
-et [51587057663](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51587057663)
-ont progressivement établi l'image exacte, la sonde Python en réseau none,
-puis un refus au démarrage avant processus malgré création bridge/conteneur.
-La transmission des sources publiques en mémoire élimine les montages hôte.
+[V4 51588579554/job 159448004128](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51588579554/job/159448004128)
+avait démontré le bridge sans publication avec driver daemon json-file,
+puis isolé le refus de la configuration local+options avant processus.
+[V5 51589385824/job 159450691411](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51589385824/job/159450691411)
+a effectivement passé **bridge_bounded_json** à 12:55:34.182Z et
+**published_explicit** à 12:55:35.493Z : image exacte, configuration
+`--log-driver json-file --log-opt max-size=1m --log-opt max-file=1`,
+bridge dédié, namespace/listener exacts, publication exclusive IPv4 loopback,
+passage écho via la source gateway, chemins négatifs, capacité huit
+connexions, neuvième refusée, arrêt explicite et nettoyage. Cette preuve
+est réelle sous Linux Docker hébergé uniquement, non Minecraft/Windows.
 
-[Run 51588579554 / job 159448004128](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51588579554/job/159448004128)
-a établi l'image exacte, le driver daemon par défaut **json-file**, le probe
-loopback en mémoire, puis **bridge_default PASS** à 12:50:27.335Z :
-bridge dédié sans publication, démarrage de l'écho, namespace et listener
-exacts, véritable écho loopback et nettoyage. La phase suivante, même
-configuration hors driver `local` et ses options, a refusé au démarrage
-à 12:50:27.476Z, `echo_start_cli1_procnostart_logging_hint`.
-Le processus n'a pas démarré. Le bridge lui-même est donc établi, et le
-delta de journalisation `local`/options est isolé dans ce runner.
-La publication 127.0.0.1 n'a pas encore été tentée dans ce run.
-Cela n'établit pas que le driver local serait incompatible universellement,
-ni laquelle de ses options est en cause.
+La phase suivante `published_expiry` a commencé à 12:55:35.493817Z
+et refusé `preflight` à 12:55:35.494594Z (0,777 ms), avant création
+de son nouveau réseau. L'ancien préflight testait seulement l'absence de
+listener noyau puis ouvrait un bind strict sans SO_REUSEADDR.
+La phase précédente n'émettait son PASS qu'après arrêt/suppression du
+conteneur détenu et suppression du bridge vide. Une nouvelle collision
+de nom aléatoire serait très improbable. Le noyau peut néanmoins
+conserver une connexion fermée en **TIME_WAIT**. Reproduction locale
+réelle sur port éphémère loopback : aucun listener, état TCP 06 seul,
+bind sans reuse refusé errno98/EADDRINUSE. C'est un mécanisme plausible,
+pas une observation du noyau de l'ancien runner. Expiration du bail
+**non qualifiée** dans V5.
 
-### Révision minimale : json-file explicite et borné
+### Qualification indépendante, sans répétition des étapes positives
 
-La [documentation officielle Docker JSON File logging driver](https://docs.docker.com/engine/logging/drivers/json-file/)
-autorise le choix par conteneur et les options positives de rotation
-`max-size` (suffixe m) et `max-file` (avec max-size; valeur 1 admise).
-On utilise donc uniquement :
+Une nouvelle invocation future distincte sur runner frais exécute la
+sonde réseau none puis **uniquement published_expiry**, avec l'image,
+source, sécurité, logging JSON borné, bridge strict, source gateway, port
+127.0.0.1:25565:25566/tcp, contrôles négatifs, huit connexions et
+neuvième refusée, expiration réelle de bail et nettoyage identiques.
+Aucun autre port ou fallback. Le nouveau préflight contrôle les sockets
+noyau IPv4/IPv6 du port local : live LISTEN ou tout autre état actif
+refuse immédiatement. Un conflit de bind sans état TIME_WAIT observé
+refuse immédiatement. EADDRINUSE avec seulement TIME_WAIT peut attendre
+au plus 65 s, en revalidant à chaque itération, sans réutilisation de
+socket ni SO_REUSEADDR. Réussite du bind strict et absence de socket
+actif revalidée, échéance vérifiée de nouveau avant création du bridge.
+Les noms/IDs de ressources restent exclusifs, exact ownership. Aucun
+autre conteneur/port n'est touché.
 
-```
---log-driver json-file --log-opt max-size=1m --log-opt max-file=1
-```
+Le marqueur terminal distinct `TLC_CLOSED_LINUX_TRANSPORT_EXPIRY_PASS`
+signifierait uniquement preuve indépendante de l'expiration sous Linux
+Docker hébergé. Ne jamais présenter V5 comme PASS global ni cette
+révision comme preuve avant son exécution réelle. La revue peut combiner
+la preuve explicite V5 et la preuve d'expiration distincte si elle passe,
+pas la qualification Windows/Prism/authentification/Minecraft.
 
-Aucun changement de la configuration du daemon, aucun fallback vers un
-driver par défaut non borné, aucun driver local, aucune lecture des fichiers
-internes Docker. Les options effectives exactes sont revalidées dans
-`HostConfig.LogConfig`; un driver ou option différent, supplémentaire,
-non borné, de tags ou d'environnement est refusé. Les sorties de diagnostic
-restent bornées à 64 Kio par flux, les logs ne sont lus qu'au travers du CLI
-et aucun texte/paquet brut n'est transmis.
-
-La sonde réseau none et les trois phases suivantes utilisent la même
-configuration JSON bornée. Aucun nouveau test de diagnostic du driver local :
-
-1. `bridge_bounded_json` : bridge dédié sans publication, même preuve
-   namespace/listener/loopback synthétique que le V4 positif, mais avec
-   le driver et les limites exacts inspectés. Aucun relais sur eth0.
-2. `published_explicit` : seulement après succès et nettoyage de la phase
-   précédente, ajouter **uniquement** la publication exclusive
-   127.0.0.1:25565:25566/tcp. Preuve transport originale (source gateway,
-   roundtrip local, chemins refusés, 8 connexions, neuvième refusée,
-   arrêt explicite).
-3. `published_expiry` : même preuve puis expiration réelle du bail.
-   Rapport global positif seulement après les trois phases nettoyées.
-
-Les sources, l'image OCI/config, les permissions, l'isolation, les caps,
-le réseau, les propriétés de port, le contrôle du pair gateway, les
-limites et le nettoyage sont inchangés. Le test purement hors ligne
-compare les argv des phases : la seule différence no-publish/publication
-est la paire d'arguments de publication loopback. Aucun fallback si un
-stade échoue; conserver l'étape et la preuve partielle. Aucune conclusion
-Windows/Prism/authentification ou gameplay à partir de ce test.
-
-**Recommandation conditionnelle pour le futur lanceur** : seulement après
-un résultat terminal positif de cette révision, reprendre les trois
-options JSON bornées au niveau du conteneur possédé (pas au niveau du
-daemon). Le lanceur Windows et son chemin effectif restent à qualifier
-séparément. Aucun lanceur joueur n'est modifié ou activé ici.
+La configuration JSON bornée est démontrée par V5 phase explicite;
+elle est recommandée pour le candidat lanceur par conteneur détenu,
+sans changement de daemon, avec un test Windows séparé. Ce lot ne
+modifie pas le lanceur joueur.
 
 ### Armement distinct
 
@@ -79,12 +66,12 @@ Le workflow `.github/workflows/unified-transport-docker-offline.yml`
 exécute uniquement les tests purs. **Aucun workflow runtime ni dispatch manuel
 permanent n'est livré.** Les exemples/branches antérieurs sont historiques,
 ne jamais les réarmer ni relancer leurs jobs. Le nouveau wrapper
-`tests/unified-transport-docker/unified-transport-docker-json-once.yml.example`
+`tests/unified-transport-docker/unified-transport-docker-expiry-once.yml.example`
 reste inerte. Après intégration et revue du lot, une opération distincte
 réserve la branche fixe et jamais utilisée
-`ci/unified-transport-docker-json-once-20261224` sur le parent exact relu.
+`ci/unified-transport-docker-expiry-once-20261224` sur le parent exact relu.
 Le commit d'armement doit être le seul child immédiat du parent et ajouter
-**uniquement** `.github/workflows/unified-transport-docker-json-once.yml`
+**uniquement** `.github/workflows/unified-transport-docker-expiry-once.yml`
 comme fichier régulier 100644. Avant la création de ce child, substituer
 **les deux** parents all-zero par le SHA du parent relu, une échéance UTC
 future de moins de 2 h et `UNSEALED` par `SEALED`; aucune autre mutation
@@ -136,11 +123,10 @@ non une dépendance des utilisateurs ou une nouvelle infrastructure.
   Utilisateur 10000:10000, read-only, cap-drop ALL, no-new-privileges,
   mémoire 256 Mio, 64 PID, 0,5 CPU; logs bornés; aucune variable utilisateur,
   aucun téléchargement de Minecraft, aucun réseau hôte et aucun secret.
-- Trois passages séquentiels étagés, chacun nouveau bridge local IPv4, ICC=false,
+- Un passage expiration indépendant, nouveau bridge local IPv4, ICC=false,
   gateway_mode_ipv4=nat, masquerade=true, bind host default 127.0.0.1,
   label unique, exactement un conteneur/endpoint contrôlé, aucun IPv6 ni
-  interface hôte de confiance. Le premier n'a aucune publication;
-  dans les deux suivants, port publié exclusivement
+  interface hôte de confiance. Port publié exclusivement
   `127.0.0.1:25565:25566/tcp`. Le 25565 du listener synthetic interne n'est jamais publié;
   aucun port d'image préexposé.
 - La fixture écoute dans son conteneur sur 127.0.0.1:25565 avec octets
@@ -157,9 +143,8 @@ non une dépendance des utilisateurs ou une nouvelle infrastructure.
   une coupure par pare-feu d'une coupure par le filtre du relais; aucun test
   depuis une autre machine LAN ou public n'est effectué.
 - Huit connexions simultanées réelles répondent; une neuvième ne renvoie
-  aucun octet et les huit premières continuent à répondre. Arrêt contrôlé du
-  relais pendant les connexions (passage 1) et expiration réelle du bail
-  sans renouvellement (passage 2) : processus terminé au code attendu,
+  aucun octet et les huit premières continuent à répondre. Expiration réelle
+  du bail sans renouvellement : processus terminé au code attendu,
   sockets fermées, aucun écho par la publication restante. Arrêt propre de
   la fixture synthétique séparé et nettoyage uniquement IDs/labels détenus,
   bridge vide; jamais de prune, volume joueur ou modification de daemon.
@@ -171,13 +156,15 @@ non une dépendance des utilisateurs ou une nouvelle infrastructure.
 
 ## Niveaux de qualification
 
-Les douze tests offline de ce lot couvrent contrat/pins, vrai Git local,
+Les quatorze tests offline de ce lot couvrent contrat/pins, vrai Git local,
 inspect sans montage, identité de nettoyage et portée du listener,
 classifications bornées séparant code CLI et processus, vrai bootstrap
 Python local avec source publique synthétique/argv et refus de digest
 modifié, compilation des sources et invocation du relais exact avec une
 fausse adresse (refus avant bind), répertoire config privé et capture de
-flux bornée/délai en vrai subprocess. Le test supplémentaire compare les
+flux bornée/délai en vrai subprocess. Les tests de ports utilisent des sockets réels sur port éphémère loopback
+(TIME_WAIT, listener et port détenu sans écoute) sans port fixe ni réseau
+externe. Les tests comparent les
 argv exacts des modes bornés (seule différence de publication), refuse le
 driver local, les options absentes/excessives ou susceptibles de transmettre
 des variables, refuse les mappings indus et vérifie le probe bridge
@@ -185,7 +172,7 @@ localement sur un namespace faux (refus avant socket). Aucun Docker local. Le vr
 avant Docker. La réalisation proposée exige Docker local sur un runner
 GitHub hébergé et ne peut pas être exécutée dans notre environnement courant.
 Le succès terminal éventuel
-`TLC_CLOSED_LINUX_TRANSPORT_PASS synthetic_echo=1 java_game=0 players=0 windows=0 auth=0 cleanup=1`
+`TLC_CLOSED_LINUX_TRANSPORT_EXPIRY_PASS synthetic_echo=1 java_game=0 players=0 windows=0 auth=0 cleanup=1`
 signifierait seulement passage transport réel sous **Linux Docker hébergé**,
 pas validation Windows Docker Desktop, Minecraft, handshake/authentification,
 véhicules, monde, sauvegarde native ou véritable expérience utilisateur.
