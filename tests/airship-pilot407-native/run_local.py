@@ -28,10 +28,25 @@ def load_v2():
     raw=p.read_bytes();need(len(raw)<=262144 and hashlib.sha256(raw).hexdigest()==V2_SHA)
     m=types.ModuleType("airdock_v2");m.__file__=str(p);exec(compile(raw,str(p),"exec"),m.__dict__)
     m.HERE=HERE;m.WORLD=WORLD;return m
+def strict_families(raw,precision):
+    # Only exact standalone native marker lines are accepted; malformed duplicates
+    # and contradictory mode families are refused even if the valid subset passes.
+    lines=raw.splitlines()
+    counts={b"TLC_AIRPILOT_ASSEMBLED":1,b"TLC_AIRPILOT_LINKS_IDLE_PASS":1,b"TLC_AIRPILOT_HOVER_PASS":1,
+            b"TLC_AIRPILOT_STRAIGHT_PASS":0 if precision else 1,b"TLC_AIRPILOT_TURN_PASS":0 if precision else 2,
+            b"TLC_AIRPILOT_STOP_PASS":2 if precision else 3,b"TLC_AIRPILOT_RESULT":0 if precision else 1,
+            b"TLC_AIRPILOT_PULSE_PASS":2 if precision else 0,b"TLC_AIRPILOT_PRECISION_RESULT":1 if precision else 0,
+            b"TLC_CREWAIR_FORCED_RELEASED":1,b"TLC_CREWAIR_PASS":1,b"TLC_CREWAIR_REFUSED":0}
+    need(all(raw.count(k)==v and sum(line.startswith(k+b" ") for line in lines)==v for k,v in counts.items()))
+    need(all(lines.count(m)==1 for m in (FIXED if not precision else (FIXED[0],FIXED[1],FIXED[2],FIXED[4],FIXED[5]))))
+    return lines
+
 def parse(raw):
+    lines=strict_families(raw,False)
     need(all(raw.count(m)==1 for m in FIXED))
     straight=list(STRAIGHT.finditer(raw));turn=list(TURN.finditer(raw));stop=list(STOP.finditer(raw));result=list(RESULT.finditer(raw))
     need(len(straight)==len(result)==1 and len(turn)==len(stop)==2)
+    need(all(m.group() in lines for m in (*straight,*turn,*stop,*result)))
     s=straight[0];need(16<=float(s[1])<=32 and 2<=float(s[2])<=4 and .90<=float(s[3])<=1.0001)
     need(turn[0][1]==stop[0][1]==b"left" and turn[1][1]==stop[1][1]==b"right")
     need(-45<=float(turn[0][2])<=-10 and 10<=float(turn[1][2])<=45 and
@@ -42,7 +57,17 @@ def parse(raw):
     need(all(a<b for a,b in zip(order,order[1:])))
     return [s.group(),turn[0].group(),stop[0].group(),turn[1].group(),stop[1].group(),result[0].group()]
 
-def run(root,nonce,jdk,common,cleanup,v2):
+def parse_precision(raw):
+    lines=strict_families(raw,True)
+    fixed=(FIXED[0],FIXED[1],FIXED[2],FIXED[4],FIXED[5]);need(all(raw.count(m)==1 for m in fixed))
+    pulse=list(re.finditer(rb"TLC_AIRPILOT_PULSE_PASS drive=(left|right) ticks=12 yaw=(-?[0-9]+\.[0-9]{4}) active=1 inactive=1",raw));stop=list(STOP.finditer(raw));result=list(re.finditer(rb"TLC_AIRPILOT_PRECISION_RESULT pulse_ticks=12 left_yaw=(-?[0-9]+\.[0-9]{4}) right_yaw=(-?[0-9]+\.[0-9]{4}) stop_between=1 actors=0 pilot=0",raw))
+    need(len(pulse)==len(stop)==2 and len(result)==1 and FIXED[3] not in raw and not STRAIGHT.search(raw) and not TURN.search(raw));need(all(m.group() in lines for m in (*pulse,*stop,*result)))
+    need(pulse[0][1]==stop[0][1]==b"left" and pulse[1][1]==stop[1][1]==b"right")
+    need(-3<=float(pulse[0][2])<0<float(pulse[1][2])<=3 and -12<=float(stop[0][2])<=-3 and 3<=float(stop[1][2])<=12)
+    need(result[0][1]==stop[0][2] and result[0][2]==stop[1][2]);order=[raw.index(m) for m in fixed[:3]]+[pulse[0].start(),stop[0].start(),pulse[1].start(),stop[1].start(),result[0].start(),raw.index(fixed[3]),raw.index(fixed[4])];need(all(a<b for a,b in zip(order,order[1:])))
+    return [*fixed,*[m.group() for m in (pulse[0],stop[0],pulse[1],stop[1],result[0])]]
+
+def run(root,nonce,jdk,common,cleanup,v2,precision=False):
     namespace=common.namespace_id();common.namespace_guard(namespace);port=common.choose_port()
     props={"server-ip":"127.0.0.1","server-port":str(port),"level-name":WORLD,"level-seed":"4071202026",
         "level-type":"minecraft:flat","generate-structures":"false","online-mode":"true","white-list":"true",
@@ -53,7 +78,7 @@ def run(root,nonce,jdk,common,cleanup,v2):
     env,jvm=common.java_env(root,jdk);log=root/"private-native.log"
     with log.open("xb") as out:
         p=subprocess.Popen([str(jdk/"bin/java"),*jvm,"-Djava.net.preferIPv4Stack=true","-Xms1G","-Xmx3G",
-                            "-Dtlc.crewair.pilot.qa.armed=true","-Dtlc.crewair.pilot.qa.mode=seed",
+                            "-Dtlc.crewair.pilot.qa.armed=true","-Dtlc.crewair.pilot.qa.mode=seed",f"-Dtlc.crewair.pilot.qa.precision={str(precision).lower()}",
                             f"-Dtlc.crewair.pilot.qa.nonce={nonce}",f"-Dtlc.crewair.pilot.qa.root={root}",
                             "@libraries/net/neoforged/neoforge/21.1.268/unix_args.txt","nogui"],
                            cwd=root,stdin=subprocess.PIPE,stdout=out,stderr=subprocess.STDOUT,start_new_session=True,env=env)
@@ -66,7 +91,7 @@ def run(root,nonce,jdk,common,cleanup,v2):
                     if m:print(m.group().decode("ascii"),flush=True)
                     raise ValueError("native refused")
                 if FIXED[-1] in raw:
-                    metrics=parse(raw);observed=common.listeners(p.pid);tcp=[x for x in observed if x[0].startswith("tcp")]
+                    metrics=parse_precision(raw) if precision else [*FIXED,*parse(raw)];observed=common.listeners(p.pid);tcp=[x for x in observed if x[0].startswith("tcp")]
                     want4=("tcp",f"0100007F:{port:04X}");want6=("tcp6",f"0000000000000000FFFF00000100007F:{port:04X}")
                     common.namespace_guard(namespace);need(common.namespace_id(p.pid)==namespace and tcp in ([want4],[want6]))
                     p.stdin.write(b"list\n");p.stdin.flush();list_deadline=time.monotonic()+10
@@ -80,11 +105,12 @@ def run(root,nonce,jdk,common,cleanup,v2):
                     p.stdin.write(b"stop\n");p.stdin.flush();need(p.wait(timeout=60)==0)
                     final=log.read_bytes();need(len(final)<=v2.MAX_LOG and b"Stopping server" in final
                         and (b"All dimensions are saved" in final or b"All chunks are saved" in final) and b"TLC_CREWAIR_REFUSED" not in final)
+                    need(metrics==(parse_precision(final) if precision else [*FIXED,*parse(final)]))
                     need(json.loads((root/"whitelist.json").read_text())==[] and json.loads((root/"ops.json").read_text())==[])
                     for part in ("playerdata","stats","advancements"):
                         d=root/WORLD/part;need(not d.exists() or not any(d.iterdir()))
                     need(cleanup.persisted_forced_empty(root/WORLD/"data/chunks.dat"));common.namespace_guard(namespace)
-                    for m in (*FIXED,*metrics):print(m.decode("ascii"),flush=True)
+                    for m in metrics:print(m.decode("ascii"),flush=True)
                     print("TLC_AIRPILOT_LOCAL_CLEAN_STOP isolated_network=1 persisted_forced_empty=1 actors=0",flush=True);return
                 time.sleep(.25)
             print("TLC_AIRPILOT_LOCAL_REFUSED stage=timeout_or_exit",flush=True);raise ValueError("timeout or exit")
@@ -102,7 +128,7 @@ def run(root,nonce,jdk,common,cleanup,v2):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--runtime",required=True,type=Path)
-    parser.add_argument("--java-home",required=True,type=Path);parser.add_argument("--accept-eula",action="store_true",required=True)
+    parser.add_argument("--precision",action="store_true");parser.add_argument("--java-home",required=True,type=Path);parser.add_argument("--accept-eula",action="store_true",required=True)
     args=parser.parse_args();need(os.name=="posix" and args.accept_eula);v2=load_v2()
     common=v2.exact_module(TESTS/"crew-checkpoint-native/run_local.py",v2.COMMON_SHA,"tlc_isolated_core")
     cleanup=v2.exact_module(TESTS/"ground-motion-e-native/parse_result.py",v2.CLEANUP_SHA,"tlc_forced_cleanup")
@@ -114,9 +140,9 @@ def main():
     actual=common.files(source);need(set(actual)==set(manifest) and all(p.stat().st_size==manifest[n]["bytes"] and sha(p)==manifest[n]["sha256"] for n,p in actual.items()))
     base=Path(tempfile.mkdtemp(prefix="tlc-airpilot407-native-")).resolve();success=False
     try:
-        mod=v2.compile_proof(source,base,jdk,common);root,nonce=v2.prepare(base,source,manifest,mod,common);run(root,nonce,jdk,common,cleanup,v2)
+        mod=v2.compile_proof(source,base,jdk,common);root,nonce=v2.prepare(base,source,manifest,mod,common);run(root,nonce,jdk,common,cleanup,v2,args.precision)
         need(all(p.stat().st_size==manifest[n]["bytes"] and sha(p)==manifest[n]["sha256"] for n,p in actual.items()))
-        success=True;print("TLC_AIRPILOT_LOCAL_PROOF_PASS source_unchanged=1 native_panel=1 player_proof=0 touchdown=0")
+        success=True;print("TLC_AIRPILOT_LOCAL_PRECISION_PASS source_unchanged=1 native_panel=1 player_proof=0" if args.precision else "TLC_AIRPILOT_LOCAL_PROOF_PASS source_unchanged=1 native_panel=1 player_proof=0 touchdown=0")
     finally:
         if success:shutil.rmtree(base)
         else:print("TLC_AIRPILOT_LOCAL_DIAGNOSTIC retained=1",flush=True)

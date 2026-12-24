@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 19h25 Paris — impulsions de précision #407
+
+[Mode optionnel précis](../tests/airship-pilot407-native/README.md) réel, deux impulsions de 12 ticks, arrêts −8,7720°/+8,6767° après coupures −0,4107°/+0,3761°. Rotor induisant encore une force en décélération à faible airspeed, contrat spécifique la borne sans changer l'arrêt final. Mode normal distinct. Ne pas répéter sans changement ; prochain incrément accès physique cabine, commandes claires, station unifiée, puis preuves joueur. Alpha indépendante.
+
 ## 24 décembre 19h19 Paris — commandes natives 698 cellules
 
 [Banc pilote](../tests/airship-pilot407-native/README.md) réel, 698 cellules, 2 leviers et liens séparés, hover100, translation16,8842 blocs et arrêt, deux virages opposés puis arrêt à environ ±30°. Preuve distincte de l'amarrage/cold 692. Ne pas répéter sans changement. Prochaine tranche : réduire l'inertie de lacet pour conduite intuitive, proposer un cockpit accessible et départ/arrivée horizontale au quai, puis accès joueur réel. Alpha lundi indépendante.

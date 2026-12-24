@@ -24,4 +24,32 @@ class Parser(unittest.TestCase):
   lines=GOOD.splitlines()
   for i in range(len(lines)-1):
    copy=lines.copy();copy[i],copy[i+1]=copy[i+1],copy[i];self.reject(b'\n'.join(copy))
+
+PRECISION_GOOD=b'\n'.join((pilot.FIXED[0],pilot.FIXED[1],pilot.FIXED[2],
+ b'TLC_AIRPILOT_PULSE_PASS drive=left ticks=12 yaw=-0.5000 active=1 inactive=1',
+ b'TLC_AIRPILOT_STOP_PASS stage=left yaw=-7.0000 signals_zero=2 clutch_stop=2',
+ b'TLC_AIRPILOT_PULSE_PASS drive=right ticks=12 yaw=0.5000 active=1 inactive=1',
+ b'TLC_AIRPILOT_STOP_PASS stage=right yaw=7.0000 signals_zero=2 clutch_stop=2',
+ b'TLC_AIRPILOT_PRECISION_RESULT pulse_ticks=12 left_yaw=-7.0000 right_yaw=7.0000 stop_between=1 actors=0 pilot=0',pilot.FIXED[4],pilot.FIXED[5]))
+class PrecisionParser(unittest.TestCase):
+ def reject(self,raw):
+  with self.assertRaises((ValueError,TypeError)):pilot.parse_precision(raw)
+ def test_valid(self):self.assertEqual(len(pilot.parse_precision(PRECISION_GOOD)),10)
+ def test_modes_distinct(self):
+  self.reject(GOOD)
+  with self.assertRaises(ValueError):pilot.parse(PRECISION_GOOD)
+  self.reject(PRECISION_GOOD+b'\n'+pilot.FIXED[3]);self.reject(PRECISION_GOOD+b'\n'+GOOD.splitlines()[3])
+ def test_missing_duplicate_order(self):
+  lines=PRECISION_GOOD.splitlines()
+  for line in lines:
+   self.reject(PRECISION_GOOD.replace(line,b'',1));self.reject(PRECISION_GOOD+b'\n'+line)
+  for i in range(len(lines)-1):
+   copy=lines.copy();copy[i],copy[i+1]=copy[i+1],copy[i];self.reject(b'\n'.join(copy))
+ def test_contradictory_and_malformed_families(self):
+  for line in (b'TLC_AIRPILOT_RESULT native_panel=1 junk',b'TLC_AIRPILOT_PULSE_PASS drive=left ticks=99 yaw=-1.0000 active=1 inactive=1',b'TLC_AIRPILOT_STOP_PASS stage=right garbage',b'TLC_CREWAIR_REFUSED stage=anything phase=9'):self.reject(PRECISION_GOOD+b'\n'+line)
+  self.reject(PRECISION_GOOD.replace(b'inactive=1',b'inactive=1 trailing',1))
+  with self.assertRaises(ValueError):pilot.parse(GOOD+b'\n'+b'TLC_AIRPILOT_PRECISION_RESULT pulse_ticks=12 junk')
+ def test_bounds_and_identity(self):
+  for a,b in [(b'ticks=12',b'ticks=13'),(b'yaw=-0.5000',b'yaw=0.5000'),(b'yaw=0.5000',b'yaw=3.0001'),(b'stage=left yaw=-7.0000',b'stage=left yaw=-2.9999'),(b'stage=right yaw=7.0000',b'stage=right yaw=12.0001'),(b'left_yaw=-7.0000',b'left_yaw=-6.0000'),(b'pilot=0',b'pilot=1'),(b'actors=0',b'actors=1'),(b'stop_between=1',b'stop_between=0')]: self.reject(PRECISION_GOOD.replace(a,b))
+
 if __name__=='__main__':unittest.main()

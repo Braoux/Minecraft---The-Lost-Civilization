@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 19h25 Paris — lacet de précision #407
+
+- [Banc réel](tests/airship-pilot407-native/README.md) même 698 cellules, option `--precision` deux impulsions de 12 ticks : cutoff −0,4107°/+0,3761°, arrêt −8,7720°/+8,6767° (vs ±30° en commande continue). Zéro acteur, source intacte, Forced vide et arrêt propre. Premier refus : rotor encore en poussée réelle à faible vitesse malgré RPM0 ; contrat précision borne la force résiduelle par la décroissance stock et maintient l'inactivité/force<0,05 à dt80 et ≥40 ticks stables. Mode normal conserve garde initiale dès20, pas de régression de seuil physique. Dix tests parseurs synthétiques avec familles exactes, absence de mélange, réanalyse finale. Préparer accès cabine et futur test joueur ; pas de claim précision maximale durant décélération, confort, cap exact, vitesse6, marche ou alpha modifiée.
+
 ## 24 décembre 19h19 Paris — commandes de cabine et virages natifs #407
 
 - [Banc réel 698 cellules](tests/airship-pilot407-native/README.md) : exact Core/Java21 isolé, deux leviers cabine et deux paires de liens Create, hover100, translation16,8842 blocs /160 ticks, 2,1105 blocs/s, align.0,9999, arrêt40 ticks stables, deux virages distincts (−10,4095° puis −30,0920° après arrêt ; +10,2405° puis +29,8787°). Arrêt propre, zéro acteur, Forced vide, source intacte. Premier échec mode deferred et réglage des liens, corrigés par initialisation native fresh avant tick ; deux refus raw rotor dt20 malgré RPM/force0, puis borne propagation sur virage. Correctif stock audité : cinétique et force mesurées à zéro/tolérance dès20, rotor décroit à 0,85, individuel, inactif dès80 et 40 stables, seuils physiques inchangés. Cinq tests parseur synthétiques, revue indépendante GO. Aucun joueur, flux créatif de test, ni 6 blocs/s, touchdown, confort de pilotage ou marche à bord. Alpha inchangée ; #407 ouvert.
