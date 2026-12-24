@@ -19,7 +19,7 @@ def main():
     owner.need(s.r.index(d/'libraries',900<<20)==lib and s.digest(host)==build['jar_sha256'],'prepared')
     s.union_profile.check(mods,entries)
     proof_path=RELEASE/'proof.json';owner.need(proof_path.is_file() and proof_path.resolve()==proof_path and 0<proof_path.stat().st_size<=1<<20,'proof_file');proof=proof_path.read_bytes()
-    s.proof_receipt(proof,s.APPROVED_EXPORT)
+    owner.joint.proof_receipt(proof,owner.sb.approved_export())
     return owner.run_owner(Path('/data'),RELEASE/'seed.tar.gz',proof,RELEASE/'TLC-Lab-Unifie.mrpack',
       host,build,d,mods,entries,lib,JAVA,os.environ.get('TLC_SESSION_UUID',''),owner.names_input(os.environ.get('TLC_PLAYERS','')))
 

@@ -24,8 +24,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 final class StockPlayerAccess {
     private static final boolean STOCK_ROUTES_ACTIVE=false;
     private static final boolean HABITABLE_ROUTE_BOUND=false; // Requires fresh exact 27-point common proof.
-    static final String ROUTE_PROOF_SOURCE="UNQUALIFIED_HABITABLE";
-    static final String ROUTE_PROOF_RUN="UNQUALIFIED_HABITABLE";
+    static final String ROUTE_PROOF_SOURCE="5c1a755d33a237cac77b11d4da1ac48c44dc657e";
+    static final String ROUTE_PROOF_RUN="51602114139";
+    static final String ROUTE_PROOF_SHA="c834323fa9138fac365416c73a93670aa864466ec360e181a3c7e2d1bb45c23b";
     // Exact closed host's nine stock ticket rectangles, inclusive x0,x1,z0,z1.
     // No new arbitrary envelope or persistent forced chunk; owner alone holds tickets.
     static List<List<Integer>> fixedTicketRects(){return List.of(

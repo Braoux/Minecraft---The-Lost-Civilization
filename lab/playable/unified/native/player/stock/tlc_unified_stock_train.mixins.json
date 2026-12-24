@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"fr.tlc.unified","compatibilityLevel":"JAVA_21","mixins":["TrainContraptionPacketMixin","TrainControlsPacketMixin"],"injectors":{"defaultRequire":1}}

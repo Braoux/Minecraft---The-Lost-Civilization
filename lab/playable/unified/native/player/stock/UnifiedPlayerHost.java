@@ -128,7 +128,9 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
         // The separately reviewed launcher pins the actual export proof and
         // source/run. Historical seed proof is not substituted for provenance.
         String schema=value("exportSchema"),source=value("exportSource"),run=value("exportRun"),proof=value("exportProof");
-        must(Set.of("1","2").contains(schema)&&source.matches("[a-f0-9]{40}")&&run.matches("[1-9][0-9]{0,13}")&&proof.matches("[a-f0-9]{64}"));
+        must(Set.of("1","2","4").contains(schema)&&source.matches("[a-f0-9]{40}")&&run.matches("[1-9][0-9]{0,13}")&&proof.matches("[a-f0-9]{64}"));
+        if("4".equals(schema))must(source.equals(StockPlayerAccess.ROUTE_PROOF_SOURCE)
+            &&run.equals(StockPlayerAccess.ROUTE_PROOF_RUN)&&proof.equals(StockPlayerAccess.ROUTE_PROOF_SHA));
         String text=new String(readBounded(marker,320),StandardCharsets.US_ASCII);String[] line=text.split(" ",-1);
         must(line.length==8&&line[0].equals("TLC_NATIVE_PLAYER_2")&&line[1].equals(worldId.toString())&&line[2].equals(PlayerPins.PROFILE)
             &&line[3].equals(schema)&&line[4].equals(source)&&line[5].equals(run)&&line[6].equals(proof)&&line[7].endsWith("\n"));
@@ -147,8 +149,8 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
         filePin(marker,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.US_ASCII))),"SHA-256");
         must(baseScope()&&server.getPlayerList().getPlayerCount()==0&&level.players().isEmpty());
         // Independent source lock and exact new archive-bound roster only.
-        // Old local owner, seed schema 1 and existing archives do not activate stock routes.
-        if(StockPlayerAccess.sourceLock()&&"yes".equals(value("stockRoutes"))&&"2".equals(schema)){
+        // Old local owner, schemas 1/2 and prior 32/64 variants never activate this joint route.
+        if(StockPlayerAccess.sourceLock()&&"yes".equals(value("stockRoutes"))&&"4".equals(schema)){
             try{
                 Path roster=ROOT.resolve(".tlc-stock-access-roster");String expectedRoster=value("stockRosterSha256");
                 must(expectedRoster.matches("[a-f0-9]{64}")
@@ -225,7 +227,7 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
         if(!(e.getServer() instanceof DedicatedServer s))return;
         server=s;level=s.overworld();
         try{
-            bind();started=level.getGameTime();
+            bind();TrainInteractionGate.bind(this);started=level.getGameTime();
             add(HUB);add(CREATE);add(RAIL);
             stockAccess=new StockPlayerAccess(level,this);
             if(stockAccess.enabled())for(var box:StockPlayerAccess.fixedTicketRects()){
@@ -240,6 +242,7 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
         if(!bound||closed||e.getServer()!=server)return;
         try{
             must(baseScope()&&pinnedUnchanged()&&playersAllowed());
+            TrainInteractionGate.sweep(this);
             if(!ready){
                 must(level.getGameTime()-started<=1200&&server.getPlayerList().getPlayerCount()==0);
                 if(!actualWhitelist().equals(expectedWhitelist)||!loaded(HUB)||!loaded(CREATE)){stable=0;return;}
@@ -326,6 +329,7 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
     private void place(BlockEvent.EntityPlaceEvent event){if(bound&&!closed&&event.getEntity() instanceof ServerPlayer)event.setCanceled(true);}
     private void refuse(){
         if(closed)return;closed=true;ready=false;
+        TrainInteractionGate.unbind(this);
         if(journal!=null)journal.finish(SessionJournal.EndReason.ERROR);
         // Never stop unrelated world when binding failed before explicit scope was established.
         if(bound){
@@ -336,6 +340,7 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
     }
     private void stopping(ServerStoppingEvent e){
         if(!bound||e.getServer()!=server)return;
+        TrainInteractionGate.unbind(this);
         if(journal!=null&&!journal.isClosed())journal.finish(closed||stations.pendingReset()||stations.faulted()?SessionJournal.EndReason.ERROR:SessionJournal.EndReason.SERVER_STOP);
         closed=true;ready=false;
         for(var c:held)level.getChunkSource().removeRegionTicket(T,c,2,c);
@@ -349,6 +354,14 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
     @Override public boolean stationReady(UnifiedPlayerStations.Station station){
         return admitted(level)&&journal!=null&&!journal.isClosed()&&!stations.faulted()&&stations.fixture(station,false);
     }
+    /** Exact native actor + journal + archive-bound live train, not a generic
+     * Adventure permission or a parked-only witness. */
+    com.simibubi.create.content.trains.entity.CarriageContraptionEntity trainPacketTarget(ServerPlayer p,int id){
+        if(p==null||!admitted(level)||!allowed(p)||journal==null||journal.isClosed()||stockAccess==null||!stockAccess.enabled()
+            ||stockReadback==null||!StockPlayerAccess.contains(StockTransitWitness.Station.TRAIN,p.getBoundingBox()))return null;
+        return stockReadback.habitableEntity(id);
+    }
+    void trainPacketFault(){refuse();}
     @Override public boolean stockAccessApproved(){return stockRouteProof&&stockReadback!=null;}
     @Override public boolean stockFixtureReady(StockTransitWitness.Station station){
         return admitted(level)&&stockAccessApproved()&&journal!=null&&!journal.isClosed()&&stockReadback.ready(station);

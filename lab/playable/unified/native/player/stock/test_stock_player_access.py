@@ -42,7 +42,7 @@ class Contract(unittest.TestCase):
         with self.assertRaises(ValueError):roster.make(MARK,world,proof)
  def test_separate_build_exact_sources_and_old_owner_unchanged(self):
     import stock_build as sb
-    self.assertEqual(len(sb.sources()),13);self.assertEqual(len(sb.ROSTER),35)
+    self.assertEqual(len(sb.sources()),18);self.assertEqual(len(sb.ROSTER),41)
     self.assertFalse(sb.STOCK_BUILD_ARMED);self.assertEqual(len(sb.s.sources()),7);self.assertEqual(len(sb.s.ROSTER),17)
     self.assertIn(b'STOCK_ROUTES_ACTIVE=false',sb.sources()['StockPlayerAccess.java'])
     self.assertNotIn(b'STOCK_ROUTES_ACTIVE=true',sb.sources()['StockPlayerAccess.java'])
@@ -75,9 +75,57 @@ class Contract(unittest.TestCase):
  def test_independent_locks_and_proof(self):
     self.assertEqual(STOCK.count('STOCK_ROUTES_ACTIVE=false;'),1)
     self.assertIn('sourceLock()&&owner.stockAccessApproved()',STOCK)
-    self.assertIn('ACTIVATION=false;',HOST);self.assertIn('"2".equals(schema)',HOST)
-    self.assertIn('UNQUALIFIED_HABITABLE',STOCK);self.assertIn('UNQUALIFIED_HABITABLE',STOCK)
+    self.assertIn('ACTIVATION=false;',HOST);self.assertIn('"4".equals(schema)',HOST)
+    self.assertIn('HABITABLE_ROUTE_BOUND=false;',STOCK)
+    import joint_stock_lineage as joint
+    self.assertIn(joint.SOURCE,STOCK);self.assertIn(joint.RUN,STOCK);self.assertIn(joint.PROOF,STOCK)
+    self.assertIn('proof.equals(StockPlayerAccess.ROUTE_PROOF_SHA)',HOST)
     self.assertIn('filePin(roster,expectedRoster,"SHA-256")',HOST)
+ def test_exact_joint_candidate_never_inherits_stable_approval(self):
+    import joint_stock_lineage as joint
+    import stock_build as sb
+    raw=b'{"archive_bytes":2535742,"archive_sha256":"86608a3a2e977e18068f20b98ab04c416021bd5084014b72cb170d47c2efe01f","canonical_cold":true,"chunks":210,"clients":0,"directory_count":59,"fixture":"joint_habitable_train_ground_v1","foreign_overlap":3,"inventory_run":"51600866714","inventory_source":"4f2904f898e99c04beef3eaab08dfc52def026fd","landing_points":27,"manifest_sha256":"ef1a9f4f0e638baed5eaa24e33777fba85acc1025ae8c40a1d7b210da65133d3","marker_files":9,"native_seed_cold":true,"normalization_pages":6,"player_release":false,"players":0,"routes":0,"sable_bodies":3,"sable_overlap":3,"schema":4,"source_commit":"5c1a755d33a237cac77b11d4da1ac48c44dc657e","source_run":"51602114139","source_unchanged":true,"stations":11,"world_files":160}\n'
+    expected=joint.candidate();self.assertEqual(joint.proof_receipt(raw,expected)['world_files'],160)
+    self.assertIsNone(sb.STOCK_APPROVED_EXPORT)
+    with self.assertRaises(sb.s.Refused):sb.approved_export()
+    for change in ({'schema':2},{'source_run':'51600866714'},{'proof_sha256':'a'*64},{'source_commit':'b'*40}):
+        with self.assertRaises(sb.s.Refused):joint.proof_receipt(raw,dict(expected,**change))
+    with patch.object(sb,'STOCK_BUILD_ARMED',True),patch.object(sb.s,'ARMED',True),patch.object(sb.s,'APPROVED_EXPORT',expected):
+        with self.assertRaises(sb.s.Refused):sb.approved_export()
+    with patch.object(sb,'STOCK_BUILD_ARMED',True),patch.object(sb.s,'ARMED',True),patch.object(sb,'JOINT_SOURCE_REVIEWED',True),patch.object(sb,'STOCK_APPROVED_EXPORT',expected),patch.object(sb,'HABITABLE_EXPORT',expected),patch.object(sb,'CORRECTED_GROUND_EXPORT',expected):
+        self.assertEqual(sb.approved_export(),expected) # pure contract, no world/runtime
+ def test_train_packets_are_exact_separate_locked_gate(self):
+    import json
+    import stock_build as sb
+    gate=(ROOT/'TrainInteractionGate.java').read_text()
+    interaction=(ROOT/'TrainContraptionPacketMixin.java').read_text()
+    inputs=(ROOT/'TrainControlsPacketMixin.java').read_text()
+    readback=(ROOT/'StockReadback.java').read_text()
+    self.assertIn('TRAIN_PACKET_GATE_ACTIVE=false;',gate)
+    self.assertEqual(gate.count('if(owner==null)return true;'),2)
+    self.assertIn('if(ok)pending=new Pending(packet,p.getUUID(),entityId,pos.immutable())',gate)
+    self.assertIn('accepted.packet!=packet',gate)
+    self.assertIn('e.getControllingPlayer().filter(p.getUUID()::equals).isEmpty()',gate)
+    self.assertIn('ControlsServerHandler.receivedInputs.get(e.level()).remove(p.getUUID())',gate)
+    self.assertIn('TrainHabitableSchedule.isExact(held,p.registryAccess())',gate)
+    self.assertIn('t.runtime.completed&&atA(e)',gate)
+    self.assertIn('e.canInteractWithBlock(p,pos,0.0)',gate)
+    self.assertIn('keys.size()>6',gate)
+    self.assertIn('level.getEntity(target)!=e||e.getCarriage()!=carriage',readback)
+    self.assertIn('stores.keySet().equals(Set.of(localPoint(cc,TrainHabitablePlan.SCHEDULE_BARREL)',readback)
+    self.assertIn('TrainInteractionGate.sweep(this)',HOST)
+    self.assertEqual(HOST.count('TrainInteractionGate.unbind(this)'),2)
+    self.assertIn('stockReadback.habitableEntity(id)',HOST)
+    self.assertNotRegex(gate,r'\.teleportTo\(|\.setPos\(|\.setSchedule\(|\.setItemInHand\(')
+    self.assertIn('value=ContraptionInteractionPacket.class,remap=false',interaction)
+    self.assertIn('value=ControlsInputPacket.class,remap=false',inputs)
+    for source in (interaction,inputs):
+        self.assertIn('handle(Lnet/minecraft/server/level/ServerPlayer;)V',source)
+        self.assertIn('cancellable=true,require=1,remap=false',source)
+    cfg=json.loads(sb.sources()['tlc_unified_stock_train.mixins.json'])
+    self.assertTrue(cfg['required']);self.assertEqual(cfg['mixins'],['TrainContraptionPacketMixin','TrainControlsPacketMixin'])
+    self.assertIn(b'[[mixins]]',sb.sources()['neoforge.mods.toml'])
+    self.assertNotIn(b'tlc_unified_stock_train.mixins.json',sb.s.sources()['neoforge.mods.toml'])
  def test_event_table_exact(self):
     names={'GROUND','TRAIN','CREW120','NAVAL','SUB415','CIVILAIR','SPACE','DISCOVERY','CAMP'}
     self.assertEqual(set(re.findall(r'SessionJournal.Event.([A-Z0-9]+)_(?:ENTER|RETURN)',STOCK)),names)

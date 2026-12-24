@@ -5,6 +5,7 @@ import java.util.*;
 import com.simibubi.create.Create;
 import fr.tlc.trainhabitable.TrainHabitablePlan;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
+import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -99,13 +100,40 @@ final class StockReadback {
             &&(isCrew||habitableShape(cc))
             &&e.position().distanceTo(p.at)<.05; // Create expands carriage AABB beyond its parked stock. Actor transit still checks full foreign AABB.
     }
+    /** Live archive-bound carriage identity, not a parked-entry authorization.
+     * Moving cabin interaction is limited to this one train and this route. */
+    CarriageContraptionEntity habitableEntity(int target){
+        if(!level.getServer().isSameThread()||!level.getForcedChunks().isEmpty())return null;
+        try{
+            var nativeTrains=Create.RAILWAYS.sided(level).trains;
+            if(!nativeTrains.keySet().equals(Set.of(train.id,crew.id)))return null;
+            var t=nativeTrains.get(train.id);var other=nativeTrains.get(crew.id);
+            if(t==null||other==null||!t.id.equals(train.id)||t.owner!=null||t.graph==null||other.graph==null||t.graph==other.graph
+                ||t.invalid||t.derailed||!t.doubleEnded||t.carriages.size()!=1||!t.carriages.get(0).isOnTwoBogeys())return null;
+            var carriage=t.carriages.get(0);var e=carriage.anyAvailableEntity();
+            if(e==null||e.getId()!=target||level.getEntity(target)!=e||e.getCarriage()!=carriage||e.level()!=level||e.isRemoved()||!e.isAlive()
+                ||!(e.getContraption() instanceof CarriageContraption cc)||!cc.hasForwardControls()||!cc.hasBackwardControls()
+                ||cc.getSeats().size()!=4||cc.getBlocks().size()!=204||!habitableShape(cc)||cc.getStorage()!=carriage.storage)return null;
+            var pos=e.position();if(!Double.isFinite(pos.x)||!Double.isFinite(pos.y)||!Double.isFinite(pos.z)
+                ||!StockPlayerAccess.contains(StockTransitWitness.Station.TRAIN,new AABB(pos.x-.01,pos.y-.01,pos.z-.01,pos.x+.01,pos.y+.01,pos.z+.01)))return null;
+            var stores=cc.getStorage().getAllItemStorages();
+            if(!stores.keySet().equals(Set.of(localPoint(cc,TrainHabitablePlan.SCHEDULE_BARREL),localPoint(cc,TrainHabitablePlan.SUPPLY_BARREL)))
+                ||stores.values().stream().anyMatch(box->box.getSlots()!=27))return null;
+            return e;
+        }catch(RuntimeException refused){return null;}
+    }
+    private static BlockPos origin(CarriageContraption cc){
+        return new BlockPos(cc.getBlocks().keySet().stream().mapToInt(BlockPos::getX).min().orElseThrow(),
+            cc.getBlocks().keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow(),
+            cc.getBlocks().keySet().stream().mapToInt(BlockPos::getZ).min().orElseThrow());
+    }
+    private static BlockPos localPoint(BlockPos origin,TrainHabitablePlan.Point q){return origin.offset(q.x(),q.y()-1,q.z()+2);}
+    static BlockPos localPoint(CarriageContraption cc,TrainHabitablePlan.Point q){return localPoint(origin(cc),q);}
     private boolean habitableShape(CarriageContraption cc){
         if(!Boolean.TRUE.equals(cc.blockConductors.getFirst())||!Boolean.TRUE.equals(cc.blockConductors.getSecond()))return false;
-        int ox=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getX).min().orElseThrow();
-        int oy=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow();
-        int oz=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getZ).min().orElseThrow();
+        var origin=origin(cc);
         for(var c:TrainHabitablePlan.body()){
-            var q=c.point();var info=cc.getBlocks().get(new BlockPos(ox+q.x(),oy+q.y()-1,oz+q.z()+2));
+            var info=cc.getBlocks().get(localPoint(origin,c.point()));
             if(info==null||!BuiltInRegistries.BLOCK.getKey(info.state().getBlock()).toString().equals(c.block()))return false;
         }
         return true;
