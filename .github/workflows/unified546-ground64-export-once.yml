@@ -1,0 +1,314 @@
+name: Unified546 exact joint ground64 schema5 canonical archive once
+'on':
+  push:
+    branches: [ci/546-unified-ground64-export-once-20261224]
+    paths: [.github/workflows/unified546-ground64-export-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-unified546-ground64-export-once-20261224
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '9db30402e9539ae92463231c18591e5ab4d6893c' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PIN: '9db30402e9539ae92463231c18591e5ab4d6893c'
+      TREE: '08f3a917dad8c6b74547db3576ee80294c683580'
+      DEADLINE_UTC: '2026-12-24T15:18:00.291Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/546-unified-ground64-export-once-20261224
+      WORKFLOW: .github/workflows/unified546-ground64-export-once.yml
+      MESSAGE: 'qa(#546): arm exact ground64 schema5 canonical archive once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$PIN^{tree}")" = "$TREE"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          0a627d0185dfd7f2dbf99493aca2471285296eb238a1eeab3f92ac80bc2e87e3  .github/workflows/unified-lab-offline.yml
+          bfd7f2a3f4be9a0da7ad42050f4965dc3c062cf2daac124a5fb4b2aa69afeab2  lab/playable/adastra-stock/tlc-ad-astra-stock.mrpack.base64
+          fd59077972baf33f92255672dd3344219712a158f7d8afe26d3a7842ee92433f  lab/playable/candidates/naval294/naval-basin-v0.1-fixture-rle.json
+          2f4b889b9e72c65ba7ed071fcfeea6cfd1655944133c209f7785083823c79a86  lab/playable/candidates/rail290/datapack/data/tlc_rail_lab/function/install.mcfunction
+          72681d9c37ba4f74971906f78936a75f37dfd5cccd8f8b0997d425366ee82a14  lab/playable/civilair/CIVILAIR-INPUTS.json
+          8eb75255a68e1c5b83af0bbbe26ad4364c79b2a5934fb4ad27a532d22113a8f6  lab/playable/civilair/tlc-civilair.mrpack.base64
+          edcfbe00fb9d26a5bd4f74ca6c2c334a8b7f407fc40a221a3c06444cada3b960  lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction
+          dafc2950263547ec04ba8569dcf3779a5d8f0e09e84930a19baed1224483c532  lab/playable/datapack/data/tlc_playlab/function/smoke.mcfunction
+          9ca2fc48b1d59fc88cfb6fb1451802069d3dea676247f9af7f0da377637ff4d4  lab/playable/naval294/tlc-naval294.mrpack.base64
+          27242a76a5da78052a35bc790596f11829fb3526285fe6b5c4189f0ff36d3d74  lab/playable/selector/profiles.json
+          ee14aff156acbd42dfded881008d07796c1b24d9d36e5ffdded2d385bf6963c8  lab/playable/stations.json
+          9ca2fc48b1d59fc88cfb6fb1451802069d3dea676247f9af7f0da377637ff4d4  lab/playable/submarine415/tlc-sub415.mrpack.base64
+          b103e2cbf79ae0d8c378b7faca816513cbbf31bfa4d62c603485c1dac549d4a7  lab/playable/unified/audit.py
+          d5eda9f42b3c8d62e3902e5649adaad07e3b9f447de0107e0c3aaf08a2132a92  lab/playable/unified/hub.py
+          eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f  lab/playable/unified/native/AirStockStation.java
+          8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735  lab/playable/unified/native/AncillaryStations.java
+          dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047  lab/playable/unified/native/CampStockStation.java
+          bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d  lab/playable/unified/native/DiscoveryStockStation.java
+          25d77b9e287b3bdf9c0a192a9c5eebfc3d2f2240f7b9f50bd02e7fce0106354c  lab/playable/unified/native/GROUND64-EXPORT.md
+          e80ce663385ae8549c3a199ef63dcc54b4bcd02bb1e6fd60ccc65be2d3619325  lab/playable/unified/native/GroundStockStation.java
+          146366e5cb26b9d4c79f67dbdf3e6b1bc7d0161e75f49bdf2da4aceb74fa9f52  lab/playable/unified/native/NavalStockStation.java
+          586d800faea7dd43b711a34a438a5716e20b881cea93281b4b2f21fce5e32ba4  lab/playable/unified/native/SableLedger.java
+          434bc4871a9878ae2f9b282c5fe2e9237c5c694a252652ea72ad56b8ea5d5274  lab/playable/unified/native/SpaceStockStation.java
+          a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110  lab/playable/unified/native/StockStations.java
+          2fdc06dd6891a07b90803ca8b7bf22f28cb3037bd41eca159389468531aeffe1  lab/playable/unified/native/StockTransitWitness.java
+          8e3c5114e36a5e3c467766c39326d2a5793d34c57dfb66c8a94ee196d1960878  lab/playable/unified/native/SubmarineStockStation.java
+          c4133801f4e9b1d5b69f1955b1d5b7a004ee67387611a127d6520434abe74dba  lab/playable/unified/native/TrainStockStation.java
+          95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e  lab/playable/unified/native/TransitSafety.java
+          883b0ed9b960ca24bc7e94bd4753b3d611b67482a733eff57378c9196c376cac  lab/playable/unified/native/UnifiedCoreHost.java
+          cc880ed6e2fc4625cdc01eef99992ec243f6c19a6f1ff120411a5ca0b9d21d04  lab/playable/unified/native/closed_pack.py
+          2432538abff3e1903556c8156eb7a25490df207e26e53941a6263a2ec3ad570a  lab/playable/unified/native/ground64_export_contract.py
+          30624677969305cca30bbf3bc91af555d3d92eb032e194e705499f0b4ead0149  lab/playable/unified/native/joint_export_contract.py
+          09bb9bcf998401a554290c646ae2680aa9bbc5aed3045755f8b05ea9bd918126  lab/playable/unified/native/joint_inventory.py
+          d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56  lab/playable/unified/native/neoforge.mods.toml
+          f5423da9e566b4bbe0214dbbc15120d66f1178368974ecc9daa41d76da88585a  lab/playable/unified/native/parse_closed.py
+          7ffcd994d9521c2db343060d614b1ccbded0f09065daf31141ef191cbe42fb44  lab/playable/unified/native/player/HABITABLE-TRAIN-HANDOFF.md
+          889e22a177e56f56e55dac943730cc21a04f4269960444b53a7fb24d3c3eb66e  lab/playable/unified/native/player/ground64/README.md
+          3e0a3a0145972e9e51bc5ff97af5818ef6a004a48566827fb90cd0af79e25017  lab/playable/unified/native/player/ground64/ground64_overlay.py
+          a65c2602cb968c0b412e8c3cae217e1ffbb2f829abbce483be3c58e3d8074724  lab/playable/unified/native/player/ground64/test_ground64_overlay.py
+          5c80b3efa9098607dafb683abb6bd0685bcb41de44a6dc2679e3e71f443ebbff  lab/playable/unified/native/player/seed_import11.py
+          88a68a3673ed5a557d315fb83cacc5f3a7c220b38167bebfb3a1a368cf3c3624  lab/playable/unified/native/player/seed_import_ground64.py
+          9be6da95229bf76e01ce10ec0b3c472d28f6e3a2c8944287761267d1f466b211  lab/playable/unified/native/player/seed_import_joint.py
+          d0f5ffeca3d86f4f9e302ddb486cfd8dd60e3dd16e0f66d931f9024ca01d89df  lab/playable/unified/native/player/stock/StockPlayerAccess.java
+          66eaf303f88af432dbb504828b6c3cc260d96849cf67fd3dd37858d0224dafca  lab/playable/unified/native/player/stock/StockReadback.java
+          12235f69303c061b665dd8eefb4788c95844bf380ab2670ceca97bb667ef8bfb  lab/playable/unified/native/player/stock/stock_build.py
+          a470fbc2e67a2d6d6bed92f05f76579f41c505b7f6fc69b4108202f023f5ef9a  lab/playable/unified/native/player/stock/test_stock_player_access.py
+          b675431b152b58fa0b7f4a8d30d0b0ceb9fbc98253688c735aa33bd472217dcd  lab/playable/unified/native/player/test_seed_import11.py
+          5fccea30fb7a684004c5facc68e08775dc77f1be3daa67591f408b9debaed19e  lab/playable/unified/native/player/vehicles/VehicleInteractionPolicy.java
+          3ff089304ed8ab0bef0287440172e8e4d23d6aff94dd9bd5235b683d1fc13382  lab/playable/unified/native/run_closed.py
+          bc58b0987598a090ecaf7d824f7556ad856351e4acd85cc04c40f580e1787c01  lab/playable/unified/native/run_export_eleven.py
+          d377eb408195e32deaa330d204161dd87a2849dc7b1227d2861922e736391637  lab/playable/unified/native/run_export_ground64.py
+          ede0b529cb2ad635260228c838d7151093c4dc6dcf24a8274f12b191ef2fc221  lab/playable/unified/native/run_export_joint.py
+          2ed14576435ed61cf082581ac6e566f5758dd9b2448d615b4b14f3739624f56e  lab/playable/unified/native/run_ground64_closed.py
+          68aa8ed66aa0ca34188a90678b74d54f0fb69477345ba7f12ba67e546c48efa6  lab/playable/unified/native/run_ground64_export.py
+          cbbbc6bbf1bbd7a624fe5da3db61ff8e2db5cb0f19cbfdadab49ada1d13b9328  lab/playable/unified/native/sable_roster.py
+          590ae4b16ccdb40343ad9e01f7327451f4871a8bbd86b548c8d47eea449d7850  lab/playable/unified/native/seed_export.py
+          46ea9f6e005a204f245a3c22bb77567c6b09b256a792d542e153a33b71e234c3  lab/playable/unified/native/seed_export11_canonical.py
+          5562783d6e80c13fa3f465faf7fc287fc41c0ce16fd62f1614ed048ebf34dc02  lab/playable/unified/native/test_closed.py
+          eacb59ff75aab10694def70177a8f8098a926d3cfa1f5ce80e4ab21ae58a23f0  lab/playable/unified/native/test_joint_inventory.py
+          69255314bb54af097d8f6ca43944fbcc317cf5b0a878fbe4c7d0731570f8b0ba  lab/playable/unified/native/test_seed_export.py
+          fb00ff4e5ea894fd32c1dc7e7ac747c23ac35eb76907b0753ac40221c5ee9a38  lab/playable/unified/native/test_seed_export_eleven.py
+          fcbdef11cfa30be4fd9fd5797b0420848da3747ffabed0e4f872e2d9326ce9fc  lab/playable/unified/native/test_seed_export_eleven_canonical.py
+          cc482ddea732878e9b646968fdd2518d6386d42271fe39afdc8dfddf1513c73d  lab/playable/unified/native/test_seed_export_ground64.py
+          908cb6481830d776d5a1416a7adfaefe50077ac56729609ba41d8d057b2aa93d  lab/playable/unified/native/test_seed_export_joint.py
+          e409af5c55416deac9ebffa496a8fc5512c9652899b68f9efb8df20a20208c09  lab/playable/unified/native/union_profile.py
+          de38d395a7baf844bc0e27c454d8e178fdb1ec37282a15000d8093d7c4e20add  lab/playable/unified/native/verify_ground64_export.py
+          a0245af7a570ed58d2ab5004f06e2e58e413ad802399b0f50537880bb404f1ab  lab/playable/unified/plan.json
+          3b75169a33c32421fa870e70857fd793d4f8353980a22700d44837374719c2c5  lab/playable/unified/player/stock_local_owner.py
+          88469f39497ac0ed1753d1ff82d72dd6709ee97f1df1c69af4538877a034d9b5  lab/playable/unified/test_unified.py
+          2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d  tests/adastra-stock/stock_world_gate.py
+          900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72  tests/camp-home519-520/camp_fixture.py
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          e6e69b5428700c46a4d82810e50d0215bf7a2d72cf423490d1b35cb38819bb14  tests/civilair-player-release/modrinth.index.json
+          8b7fdbdbab7ac85240841518f78f3a0ec3c4655bdc6bb8b9c48983012cfe5a6f  tests/crew120-train-seed/player-docker/tlc-lab-core.mrpack.base64
+          16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5  tests/ground-player-mode/src/main/java/GroundPlan.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-player-mode/src/main/java/GroundWitness.java
+          8145a46416e81d293873122e53d8f2baf439619e35a76ecc57bd78bf0f5e9059  tests/ground-speed-64-native/src/main/java/GroundPlan.java
+          aa9f6fc0bbdda79879ef17547435d1a1c6eb85e22aa218cbf8567d9429377a3e  tests/naval-player-host/naval_sable_canonical.py
+          549686397ba40f01cdabf69dce0170af48a9931a40b87894335655c2f6d40715  tests/naval-player-host/naval_world_gate.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          68ebd4cd4130fd5f8244da734c4e59ad7158bfa64b359f66f2efefa51798da65  tests/submarine-player-host/Submarine415StationEntry.java
+          9d7a306a8c22b1a6f9bef469f88e56cab7c56a0a1ccc296b35f923312b22adca  tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitablePlan.java
+          65b69a72513fab68562614a5605f9020a33c68a47c419f03b3bdd34e4cb35c15  tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitableSchedule.java
+          8b7fdbdbab7ac85240841518f78f3a0ec3c4655bdc6bb8b9c48983012cfe5a6f  tests/train290-seed/player-docker/tlc-lab-core.mrpack.base64
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact 64 RPM common seed/cold/third cold export once
+        id: export
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY2'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=deadline")
+          PY2
+          unset GITHUB_TOKEN GH_TOKEN TLC_UNIFIED_CORE_EXPORT TLC_UNIFIED_ELEVEN_EXPORT TLC_UNIFIED_JOINT_EXPORT
+          export TLC_UNIFIED_CORE_ARMED=yes TLC_UNIFIED_CORE_SOURCE="$PIN" TLC_UNIFIED_CORE_PROFILE=union TLC_UNIFIED_GROUND64=yes TLC_UNIFIED_GROUND64_EXPORT=yes
+          python3 -B lab/playable/unified/test_unified.py
+          python3 -B lab/playable/unified/native/test_closed.py
+          python3 -B lab/playable/unified/native/test_seed_export.py
+          python3 -B lab/playable/unified/native/test_seed_export_eleven.py
+          python3 -B lab/playable/unified/native/test_seed_export_eleven_canonical.py
+          python3 -B lab/playable/unified/native/test_joint_inventory.py
+          python3 -B lab/playable/unified/native/test_seed_export_joint.py
+          python3 -B lab/playable/unified/native/player/test_seed_import11.py
+          python3 -B lab/playable/unified/native/player/ground64/test_ground64_overlay.py
+          python3 -B lab/playable/unified/native/test_seed_export_ground64.py
+          test -z "$(git status --porcelain)"
+          lab='' artifact='' receipt='' keep_artifact=0
+          cleanup() {
+            local rc=$?
+            trap - EXIT
+            if [[ -z "$lab" ]]; then :
+            elif [[ -d "$lab" && ! -L "$lab" && "$(realpath "$lab")" == "$lab" && "$(dirname "$lab")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$lab")" =~ ^tlc-unified-core[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a' "$lab")" == "$(id -u):700" ]]; then
+              rm -rf --one-file-system -- "$lab" || rc=2
+            else
+              echo TLC_UNIFIED_WRAPPER_REFUSED stage=cleanup_scope;rc=2
+            fi
+            if [[ -z "$receipt" ]]; then :
+            elif [[ -f "$receipt" && ! -L "$receipt" && "$(realpath "$receipt")" == "$receipt" && "$(dirname "$receipt")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$receipt")" =~ ^tlc-ground64-public[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a:%h' "$receipt")" == "$(id -u):600:1" ]]; then
+              rm -- "$receipt" || rc=2
+            else
+              echo TLC_UNIFIED_WRAPPER_REFUSED stage=cleanup_receipt;rc=2
+            fi
+            if [[ "$keep_artifact" != 1 || "$rc" != 0 ]]; then
+              if [[ -z "$artifact" ]]; then :
+              elif [[ -d "$artifact" && ! -L "$artifact" && "$(realpath "$artifact")" == "$artifact" && "$(dirname "$artifact")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$artifact")" =~ ^tlc-ground64-artifact[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a' "$artifact")" == "$(id -u):700" ]]; then
+                rm -f -- "$artifact/seed.tar.gz" "$artifact/proof.json";rmdir -- "$artifact" || rc=2
+              else
+                echo TLC_UNIFIED_WRAPPER_REFUSED stage=cleanup_artifact;rc=2
+              fi
+            fi
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-unified-core.XXXXXXXX")
+          artifact=$(mktemp -d "$RUNNER_TEMP/tlc-ground64-artifact.XXXXXXXX")
+          receipt=$(mktemp "$RUNNER_TEMP/tlc-ground64-public.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab" && test -z "$(ls -A "$lab")"
+          python3 -I -B - <<'PY3'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=deadline")
+          if any(e.get(k) for k in ("GITHUB_TOKEN","GH_TOKEN","TLC_UNIFIED_CORE_EXPORT","TLC_UNIFIED_ELEVEN_EXPORT","TLC_UNIFIED_JOINT_EXPORT")):
+              sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=credential_or_export")
+          PY3
+          python3 -B lab/playable/unified/native/run_ground64_export.py "$lab" | tee "$receipt"
+          export_dir="$lab/seed-export"
+          test "$(realpath "$export_dir")" = "$export_dir"
+          test "$(ls -A "$export_dir" | sort)" = "$(printf 'proof.json\nseed.tar.gz')"
+          # Separate fresh importer performs full archive and native-format readback.
+          python3 -B lab/playable/unified/native/verify_ground64_export.py "$lab" "$PIN" "$GITHUB_RUN_ID" | tee -a "$receipt"
+          python3 -B - "$export_dir" "$artifact" "$receipt" <<'PY_IMPORT'
+          import hashlib,os,re,stat,sys,shutil
+          from pathlib import Path
+          sys.path.insert(0,'lab/playable/unified/native')
+          sys.path.insert(0,'lab/playable/unified/native/player')
+          import seed_import_ground64
+          import ground64_export_contract as contract
+          p,artifact,receipt=map(Path,sys.argv[1:])
+          def need(v):
+              if not v:sys.exit("TLC_UNIFIED_WRAPPER_REFUSED stage=actual_ground64_archive_consumer")
+          with receipt.open('rb') as f:rawlog=f.read((1<<20)+1)
+          need(len(rawlog)<=1<<20)
+          lines=rawlog.decode("ascii","strict").splitlines()
+          need(not any("REFUSED" in l or "joined the game" in l or "logged in with entity id" in l or "TLC_UNIFIED_EXPORT_" in l for l in lines))
+          for mode,count in (("seed",1),("cold",2)):
+              need(lines.count("TLC_UNIFIED_CORE_SCOPE mode="+mode+" chunks=210 players=0")==count)
+              need(lines.count("TLC_UNIFIED_CORE_HABITABLE_TRANSIT mode="+mode+" safe_points=27 sable_overlap=3 foreign_overlap=3 players=0 routes=0")==count)
+          need(lines.count("TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=210 samples=3")==3)
+          need(lines.count("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=384 carriage_blocks=204 seats=4 controls=2 conductors=2 schedule_item=1 idle_samples=21")==1)
+          need(lines.count("TLC_UNIFIED_CORE_TRAIN_COLD_SECOND same_train=1 parked=1 track=384 carriage_blocks=204 seats=4 controls=2 conductors=2 schedule_item=1")==2)
+          need(lines.count("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4")==1)
+          need(lines.count("TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=3 blocks=53 coal=8 brakes=4")==2)
+          need(lines.count("TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=3 blocks=53 coal=8 brakes=4")==2)
+          need(lines.count("TLC_UNIFIED_GROUND64_SEED_COLD_COMPLETE variant=64rpm old_schema4_export=0 release=0")==1)
+          need(lines.count("TLC_UNIFIED_CORE_COMPLETE stations=11 seed_cold=1 source_unchanged=1 files=161 players=0 client=0 routes=0 release=0 profile=union")==1)
+          need(sum(l.startswith("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0") for l in lines)==1)
+          need(sum(l.startswith("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0") for l in lines)==2)
+          need(p.resolve()==p and p.is_dir() and {f.name for f in p.iterdir()}=={'seed.tar.gz','proof.json'})
+          for n,cap in (("seed.tar.gz",256<<20),("proof.json",16384)):
+              f=p/n;st=f.lstat();need(f.resolve()==f and stat.S_ISREG(st.st_mode) and st.st_nlink==1 and 0<st.st_size<=cap)
+          raw=(p/'proof.json').read_bytes()
+          expected={'proof_sha256':hashlib.sha256(raw).hexdigest(),'source_commit':os.environ['PIN'],'source_run':os.environ['GITHUB_RUN_ID'],'schema':5,'stations':11}
+          proof=seed_import_ground64.proof_receipt(raw,expected)
+          need(proof['world_files']==160 and proof['stations']==11 and proof['sable_bodies']==3 and proof['marker_files']==9)
+          need(proof['inventory_run']==os.environ['GITHUB_RUN_ID'] and proof['inventory_source']==os.environ['PIN'])
+          need(proof['ground_variant']=='64rpm' and proof['ground_plan_sha256']==contract.GROUND_PLAN_SHA256)
+          need(proof['ground_plan_sha256']==hashlib.sha256(Path('tests/ground-speed-64-native/src/main/java/GroundPlan.java').read_bytes()).hexdigest())
+          need(proof['cold_inventory']==proof['third_cold_inventory'] and proof['cold_markers_sha256']==proof['third_cold_markers_sha256'])
+          for mode in ('seed','cold','third_cold'):
+              inv=proof[mode+'_inventory']
+              line='TLC_GROUND64_INVENTORY mode='+mode+' files='+str(inv['files'])+' dirs='+str(inv['directories'])+' '+' '.join(k+'='+format(inv['masks'][k],'07x') for k in ('hold','slot','region_dir','slot_dir'))+' players=0 export=0 release=0'
+              need(lines.count(line)==1)
+          need(lines.count('TLC_GROUND64_COLD_MARKERS sha256='+proof['cold_markers_sha256']+' players=0 release=0')==1)
+          need(lines.count('TLC_GROUND64_THIRD_COLD same_roster=1 native=1 pages='+str(proof['normalization_pages'])+' markers_sha256='+proof['third_cold_markers_sha256']+' players=0 release=0')==1)
+          need(lines.count('TLC_GROUND64_EXPORT_COMPLETE schema=5 archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0')==1)
+          need(lines.count('TLC_GROUND64_IMPORT_VERIFIED schema=5 stations=11 archive_sha256='+proof['archive_sha256']+' proof_sha256='+expected['proof_sha256']+' players=0 release=0')==1)
+          need((p/'seed.tar.gz').stat().st_size==proof['archive_bytes'])
+          need(artifact.is_absolute() and artifact.resolve()==artifact and artifact.is_dir() and not list(artifact.iterdir()))
+          need(artifact.parent==Path(os.environ['RUNNER_TEMP']).resolve() and re.fullmatch(r'tlc-ground64-artifact[.][A-Za-z0-9]{8}',artifact.name))
+          need(artifact.stat().st_uid==os.getuid() and stat.S_IMODE(artifact.stat().st_mode)==0o700)
+          for n,digest in (("seed.tar.gz",proof["archive_sha256"]),("proof.json",expected["proof_sha256"])):
+              src=p/n;dest=artifact/n
+              with src.open('rb') as inp,os.fdopen(os.open(dest,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),'wb') as out:
+                  shutil.copyfileobj(inp,out,1<<20)
+              with dest.open('rb') as f:need(hashlib.file_digest(f,'sha256').hexdigest()==digest)
+              need(dest.stat().st_size==src.stat().st_size)
+          need({q.name for q in artifact.iterdir()}=={'seed.tar.gz','proof.json'})
+          print('TLC_GROUND64_ARCHIVE_CONSUMER_PASS schema=5 variant=64rpm stations=11 chunks=210 bodies=3 markers=9 players=0 release=0',flush=True)
+          PY_IMPORT
+          printf 'artifact_dir=%s\n' "$artifact" >> "$GITHUB_OUTPUT"
+          keep_artifact=1
+      - name: Upload exact checked ground64 synthetic seed only
+        if: success() && steps.export.outputs.artifact_dir != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tlc-unified-joint-ground64-schema5-closed-seed-not-player-release
+          path: |
+            ${{ steps.export.outputs.artifact_dir }}/seed.tar.gz
+            ${{ steps.export.outputs.artifact_dir }}/proof.json
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove exact public staging directory
+        if: always() && steps.export.outputs.artifact_dir != ''
+        shell: bash
+        env:
+          ARTIFACT_DIR: ${{ steps.export.outputs.artifact_dir }}
+        run: |
+          set -euo pipefail
+          p="$ARTIFACT_DIR"
+          if [[ -d "$p" && ! -L "$p" && "$(realpath "$p")" == "$p" && "$(dirname "$p")" == "$(realpath "$RUNNER_TEMP")" && "$(basename "$p")" =~ ^tlc-ground64-artifact[.][A-Za-z0-9]{8}$ && "$(stat -c '%u:%a' "$p")" == "$(id -u):700" ]]; then
+            rm -f -- "$p/seed.tar.gz" "$p/proof.json"
+            rmdir -- "$p"
+          elif [[ -e "$p" || -L "$p" ]]; then
+            echo TLC_UNIFIED_WRAPPER_REFUSED stage=cleanup_artifact
+            exit 2
+          fi
