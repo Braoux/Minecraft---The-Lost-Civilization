@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_ground_steering_b"
+version="0.1.0"
+displayName="TLC Ground Steering Corrected B Probe"
+description='''Inactive closed-world orientation diagnostic. Never player pack.'''
+[[dependencies.tlc_ground_steering_b]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="SERVER"
+[[dependencies.tlc_ground_steering_b]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="SERVER"
