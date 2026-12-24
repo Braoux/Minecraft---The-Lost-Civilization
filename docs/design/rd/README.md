@@ -36,3 +36,8 @@ Trois fiches nouvelles, [comparaison critique](TRANSFERT-COOPERATION.md). Aucune
 ## Incrément #383 — ingénierie par usage
 
 Nouvelle fiche non adoptée sur le réemploi volontaire d'un ouvrage pour un besoin ordinaire préexistant. Les essais de laboratoire ne qualifient pas l'utilité humaine ; une construction inutile hors crédit de quête reste facultative ou est retirée du chemin critique. Source primaire Wube, transfert de méthode explicitement inféré, pas de contenu de campagne.
+
+
+## Benchmark #646 — voyage habitable et quatre postes
+
+[SpaceCraft (Oxilac), benchmark et plan d'expédition Aeronauten](SPACECRAFT-ET-EQUIPAGE.md) : comparaison sourcée, NO-GO adoption directe 26.2/Fabric, principes de logistique, navigation et habitat, trois incréments P1 sans détourner le P0. Les concepts poste-causal et marge-commune restent les références ; aucune nouvelle fonctionnalité déclarée qualifiée sur ce benchmark.
