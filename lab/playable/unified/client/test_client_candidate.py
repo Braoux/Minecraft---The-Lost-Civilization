@@ -2,7 +2,7 @@ import unittest,io,zipfile,json,hashlib
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
-            'files':[{'filename':FILENAME,'primary':True,'url':URL,'size':1,'hashes':{'sha1':'a'*40,'sha512':'b'*128}}]}
+            'files':[{'filename':FILENAME,'primary':True,'url':URL,'size':PUBLISHED_SIZE,'hashes':dict(PUBLISHED_HASHES)}]}
 class CandidateTest(unittest.TestCase):
     def test_exact_identity(self):
         e=replacement(meta());self.assertEqual(e['path'],'mods/'+FILENAME)
@@ -12,7 +12,7 @@ class CandidateTest(unittest.TestCase):
             data=meta();data[field]=value
             with self.assertRaises(ValueError):replacement(data)
     def test_untrusted_url_and_hash_refused(self):
-        for field,value in [('url','https://example.test/mod.jar'),('size',10<<20),('hashes',{'sha1':'a','sha512':'b'}),('primary',False)]:
+        for field,value in [('url','https://example.test/mod.jar'),('size',10<<20),('size',PUBLISHED_SIZE+1),('hashes',{'sha1':'a'*40,'sha512':'b'*128}),('hashes',{'sha1':'a','sha512':'b'}),('primary',False)]:
             data=meta();data['files'][0][field]=value
             with self.assertRaises(ValueError):replacement(data)
     def test_pack_is_index_only_and_reproducible(self):
