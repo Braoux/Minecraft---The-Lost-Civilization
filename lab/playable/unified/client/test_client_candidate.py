@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,render_markers,MARK,ONBOARDING
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -93,6 +93,17 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertIn('if(++frames==40)',src)
         self.assertIn('onboardAccessibility:true',(HERE/'run_dev.py').read_text())
         self.assertEqual(watch_fingerprints(b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'),[b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'])
+    def test_exact_native_screen_and_bounded_refusal(self):
+        row=b'TLC_CLIENT_SCREEN event=net.minecraft.client.gui.screens.ConfirmScreen actual=net.minecraft.client.gui.screens.ConfirmScreen overlay=none key=gui.test'
+        bad=row.replace(b'gui.test',b'/private/user')
+        self.assertEqual(screen_fingerprints(b'\n'.join([row,row,bad])),[row])
+        self.assertEqual(len(screen_fingerprints(b'\n'.join(row+str(i).encode() for i in range(20)))),8)
+        self.assertIsNone(render_markers(b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen'))
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        self.assertIn('mc.getOverlay()',src)
+        self.assertIn('getContents() instanceof TranslatableContents',src)
+        self.assertIn('System.nanoTime()-otherSince>=45_000_000_000L',src)
+        self.assertIn('screenTuples.size()<8',src)
     def test_private_diagnostic_logs_refuse_symlink_and_limit(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve();p=root/'latest.log';p.write_bytes(b'abc')

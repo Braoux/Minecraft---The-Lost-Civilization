@@ -67,3 +67,12 @@ titre), jamais une fermeture seule ou un marqueur réordonné. Ni le fichier
 options synthétique ni le mod QA ne doivent être distribués aux joueurs.
 Une vraie preuve de l'écran rencontré reste nécessaire avant d'attribuer
 la cause des anciens timeouts.
+
+### Exact screen diagnostic
+Run 51564951459 did not observe the native accessibility onboarding or title screen.
+The render thread repeatedly rendered another screen. The next controlled run logs
+up to eight distinct public class/translation-key tuples for the event, active
+screen and overlay. No raw titles or button messages are exposed. A real, stable
+other screen (at least 40 frames over 45 seconds) stops the disposable client
+with explicit refusal without dismissing it. Only forty actual title frames can
+pass the menu proof; this remains a dev client, not a player-ready release.
