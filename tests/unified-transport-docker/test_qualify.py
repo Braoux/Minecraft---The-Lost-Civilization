@@ -40,6 +40,7 @@ def example(command):
        'HostConfig':{'NetworkMode':NID,'Privileged':False,'PublishAllPorts':False,'ReadonlyRootfs':True,'CapDrop':['ALL'],
                    'CapAdd':None,'SecurityOpt':['no-new-privileges'],'Devices':[],'PidMode':'','PortBindings':copy.deepcopy(q.MAPPING),
                    'Memory':256<<20,'PidsLimit':64,'NanoCpus':500000000,
+                   'LogConfig':{'Type':'local','Config':{'max-size':'1m','max-file':'1'}},
                    'Tmpfs':{'/data':'rw,noexec,nosuid,nodev,size=16m','/tmp':'rw,noexec,nosuid,nodev,size=16m'}},
        'Mounts':[],
        'NetworkSettings':{'Ports':copy.deepcopy(q.MAPPING),'Networks':{NAME:{'NetworkID':NID,
@@ -110,6 +111,36 @@ class Gates(unittest.TestCase):
         for change in changes:
             n,c=example(command);change(n,c)
             with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command)
+    def test_staged_bridge_modes_exact_same_security(self):
+        command=echo_command()
+        base=q.container_args(NID,NAME,N,command,False,False)
+        local=q.container_args(NID,NAME,N,command,False,True)
+        published=q.container_args(NID,NAME,N,command,True,True)
+        def remove(args,flag,count=1):
+            out=args.copy()
+            for _ in range(count):
+                i=out.index(flag);del out[i:i+2]
+            return out
+        self.assertEqual(remove(remove(local,'--log-driver'),'--log-opt',2),base)
+        self.assertEqual(remove(published,'--publish'),local)
+        self.assertNotIn('--publish',base);self.assertNotIn('--publish',local)
+        self.assertEqual(published[published.index('--publish')+1],'127.0.0.1:25565:25566/tcp')
+        for args in (base,local,published):
+            for flag in ('--read-only','--cap-drop','--security-opt','--user','--memory','--pids-limit','--cpus','--no-healthcheck'):
+                self.assertIn(flag,args)
+            self.assertNotIn('--mount',args)
+        with self.assertRaises(ValueError):q.container_args(NID,NAME,N,command,True,False)
+        self.assertEqual(list(q.MODES),['bridge_default','bridge_local','published_explicit','published_expiry'])
+        n,c=example(command);c['HostConfig']['PortBindings']={};c['NetworkSettings']['Ports']={}
+        c['HostConfig']['LogConfig']={'Type':'json-file','Config':{}}
+        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False,'json-file',False),('172.21.1.2','172.21.1.1'))
+        c['HostConfig']['LogConfig']={'Type':'local','Config':{'max-size':'1m','max-file':'1'}}
+        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False,'local',True),('172.21.1.2','172.21.1.1'))
+        c['NetworkSettings']['Ports']=copy.deepcopy(q.MAPPING)
+        with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False,'local',True)
+        c['NetworkSettings']['Ports']={};c['HostConfig']['LogConfig']['Config']['max-file']='9'
+        with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False,'local',True)
+
     def test_cleanup_exact_identity(self):
         n,c=example(echo_command())
         self.assertTrue(q.owned(n,NID,NAME,N,'network'));self.assertTrue(q.owned(c,CID,NAME,N,'container'))
@@ -135,11 +166,17 @@ class Gates(unittest.TestCase):
         self.assertEqual(q.echo_state(dict(exited,OOMKilled=True),b'',b''),'echo_process_oom')
         self.assertEqual(q.echo_state(running,b'private arbitrary text',b''),'echo_unexpected_output')
         for raw,want in [(b'failed to bind host port 127.0.0.1:25565','port_hint'),
-                         (b'failed to create endpoint private id','network_hint'),
-                         (b'permission denied /private/path','mount_or_permission_hint'),
-                         (b'OCI runtime exec private path','exec_or_runtime_hint'),
+                         (b'failed to create endpoint private id','network_endpoint_hint'),
+                         (b'permission denied /private/path','permission_hint'),
+                         (b'OCI runtime exec private path','oci_generic_hint'),
                          (b'unknown flag --private','argument_hint'),
                          (b'SyntaxError: private code','syntax_hint'),
+                         (b'OCI runtime create failed: error during container init: failed to mount /private','mount_hint'),
+                         (b'OCI runtime create failed: failed to write cgroup private','cgroup_hint'),
+                         (b'failed to set up container networking: iptables command failed','firewall_hint'),
+                         (b'failed to initialize logging driver private','logging_hint'),
+                         (b'error during container init: sysctl net.example failed','sysctl_hint'),
+                         (b'OCI runtime create failed: unspecified private','oci_create_hint'),
                          (b'unknown sensitive payload','unclassified')]:
             self.assertEqual(q.start_hint(raw),want)
         self.assertEqual(q.logs_hint(b'configured logging driver does not support reading'),'driver_hint')
@@ -173,7 +210,13 @@ class Gates(unittest.TestCase):
         args=q.inline_args(relay,q.RELAY_SHA,'relay.py',['--expected-ip','192.0.2.1','--gateway','192.0.2.2'])
         proc=subprocess.run([sys.executable,*args],capture_output=True,timeout=2)
         self.assertEqual((proc.returncode,proc.stdout,proc.stderr),(2,b'TLC_TRANSPORT_REFUSED\n',b''))
-        for raw in (relay,q.sha(q.HERE/'echo.py',q.ECHO_SHA),q.PROBE_BODY):compile(raw,'fixture','exec')
+        for raw in (relay,q.sha(q.HERE/'echo.py',q.ECHO_SHA),q.PROBE_BODY,q.BRIDGE_PROBE_BODY):compile(raw,'fixture','exec')
+        # Actual execution of bridge witness only against false namespace:
+        # exact relay assert_namespace refuses before any socket exchange.
+        args=q.inline_args(q.BRIDGE_PROBE_BODY,q.hashlib.sha256(q.BRIDGE_PROBE_BODY).hexdigest(),'probe.py',
+                           [q.encoded(relay,q.RELAY_SHA),q.RELAY_SHA,'192.0.2.1','192.0.2.2'])
+        proc=subprocess.run([sys.executable,*args],capture_output=True,timeout=2)
+        self.assertEqual((proc.returncode,proc.stdout,proc.stderr),(2,b'TLC_BRIDGE_PROBE_REFUSED namespace\n',b''))
     def test_private_config_no_source_mount(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td).resolve();was=os.umask(0o077)
@@ -196,7 +239,7 @@ class Gates(unittest.TestCase):
             self.assertEqual(e.exception.reason,'diagnostic_cli_timeout')
     def test_source_pins_and_no_auto_runtime(self):
         q.sha(q.RELAY,q.RELAY_SHA);q.sha(q.HERE/'echo.py',q.ECHO_SHA)
-        workflow=(q.HERE/'unified-transport-docker-inline-once.yml.example').read_text()
+        workflow=(q.HERE/'unified-transport-docker-bridge-staged-once.yml.example').read_text()
         self.assertIn('push:',workflow)
         self.assertNotIn('pull_request:',workflow);self.assertNotIn('workflow_dispatch:',workflow)
         self.assertIn('persist-credentials: false',workflow)

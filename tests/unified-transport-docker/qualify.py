@@ -27,8 +27,8 @@ IMAGE='docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff25
 IMAGE_CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
 IMAGE_DIGEST=IMAGE.split('@')[1]
 REPO='Braoux/Minecraft---The-Lost-Civilization'
-REF='refs/heads/ci/unified-transport-docker-inline-once-20261224'
-WRAPPER='.github/workflows/unified-transport-docker-inline-once.yml'
+REF='refs/heads/ci/unified-transport-docker-bridge-staged-once-20261224'
+WRAPPER='.github/workflows/unified-transport-docker-bridge-staged-once.yml'
 SEALED='SEALED'
 LABEL='org.tlc.transport.fixture'
 HOST=('127.0.0.1',25565)
@@ -80,12 +80,22 @@ def start_hint(raw):
     # Bounded recognizers are hints, not unverified causal explanations.
     data=raw[:65536].lower()
     patterns=(
-        ('port_hint',rb'address already in use|port is already allocated|failed to bind host port'),
-        ('network_hint',rb'failed to set up container networking|failed to create endpoint|iptables|nftables'),
-        ('mount_or_permission_hint',rb'invalid mount config|error mounting|mount|permission denied|read-only file system'),
-        ('exec_or_runtime_hint',rb'executable file not found|no such file or directory|oci runtime|failed to create task'),
+        ('port_hint',rb'address already in use|port is already allocated|failed to bind host port|failed to map port'),
+        ('firewall_hint',rb'iptables|nftables|firewall rule'),
+        ('network_endpoint_hint',rb'failed to set up container networking|failed to setup container networking|failed to create endpoint|veth|network namespace|failed to add the host'),
+        ('cgroup_hint',rb'cgroup|cgroup2'),
+        ('sysctl_hint',rb'sysctl|/proc/sys/'),
+        ('logging_hint',rb'failed to initialize logging|logging driver|log driver|log option'),
+        ('mount_hint',rb'invalid mount config|error mounting|failed to mount|read-only file system|mount source path|mountpoint'),
+        ('permission_hint',rb'permission denied|operation not permitted|apparmor|seccomp'),
+        ('exec_missing_hint',rb'executable file not found|exec:[^\n]{0,128}not found'),
+        ('missing_path_hint',rb'no such file or directory'),
         ('argument_hint',rb'unknown flag|invalid argument|requires exactly|invalid option'),
         ('syntax_hint',rb'syntaxerror|indentationerror|traceback'),
+        ('runc_init_hint',rb'error during container init|unable to start container process|runc create failed'),
+        ('oci_create_hint',rb'oci runtime create failed'),
+        ('shim_create_hint',rb'failed to create shim task|failed to start shim|failed to create task'),
+        ('oci_generic_hint',rb'oci runtime'),
         ('daemon_hint',rb'cannot connect to the docker daemon|error response from daemon'),
     )
     for hint,pattern in patterns:
@@ -202,39 +212,69 @@ def strict_private(value):
     need(str(addr)==value and any(addr in n for n in PRIVATE))
     return addr
 
-def topology(network,container,nid,cid,nonce,image_id,echo_command):
-    """Pure check of exact own Docker inspect structures; no auth claims."""
+MODES={'bridge_default':(False,False),'bridge_local':(False,True),
+       'published_explicit':(True,True),'published_expiry':(True,True)}
+
+def container_args(nid,name,nonce,echo_command,published,local_log):
+    need(type(published) is bool and type(local_log) is bool and (not published or local_log))
+    args=['container','create','--platform','linux/amd64','--name',name,'--label',LABEL+'='+nonce,
+          '--network',nid,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
+          '--no-healthcheck','--user','10000:10000','--memory','256m','--pids-limit','64','--cpus','0.5',
+          '--tmpfs','/data:rw,noexec,nosuid,nodev,size=16m','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m']
+    if published:args+=['--publish','127.0.0.1:25565:25566/tcp']
+    if local_log:args+=['--log-driver','local','--log-opt','max-size=1m','--log-opt','max-file=1']
+    return args+['--entrypoint','python3',IMAGE,*echo_command]
+
+def log_config(cfg,driver,local_log):
+    need(driver in ('json-file','local') and cfg['LogConfig']['Type']==driver)
+    if local_log:need(driver=='local' and cfg['LogConfig']['Config']=={'max-size':'1m','max-file':'1'})
+
+def scope_need(condition,reason):
+    if not condition:raise FixtureRefusal(reason)
+
+def topology(network,container,nid,cid,nonce,image_id,echo_command,published=True,driver='local',local_log=True):
+    # Pure check of exact own Docker inspect structures; no auth claims.
     name='tlc-tx-'+nonce
-    need(network['Id']==nid and network['Name']==name and network['Driver']=='bridge' and network['Scope']=='local'
-         and network['EnableIPv4'] is True and network['EnableIPv6'] is False
-         and network['Internal'] is False and network['Ingress'] is False
-         and network['Labels'].get(LABEL)==nonce
-         and all(network['Options'].get(k)==v for k,v in OPTIONS.items())
-         and not network['Options'].get('com.docker.network.bridge.trusted_host_interfaces'))
-    need(set(network['Containers'])=={cid})
-    entry=network['Containers'][cid]
-    need(container['Id']==cid and container['Name']=='/'+name and container['State']['Running'] is True
-         and container['Image']==image_id and container['Config']['Image']==IMAGE and container['Config']['User']=='10000:10000'
-         and container['Config']['Labels'].get(LABEL)==nonce
-         and container['Config']['Entrypoint']==['python3'] and container['Config']['Cmd']==echo_command
-         and container['Config'].get('Healthcheck',{}).get('Test')==['NONE'])
-    cfg=container['HostConfig']
-    need(cfg['NetworkMode'] in (nid,name) and cfg['Privileged'] is False and cfg['PublishAllPorts'] is False
-         and cfg['ReadonlyRootfs'] is True and cfg['CapDrop']==['ALL'] and not cfg.get('CapAdd')
-         and cfg['SecurityOpt'] in (['no-new-privileges'],['no-new-privileges=true'])
-         and not cfg.get('Devices') and not cfg.get('PidMode') and cfg['PortBindings']==MAPPING
-         and cfg['Memory']==256<<20 and cfg['PidsLimit']==64 and cfg['NanoCpus']==500000000)
-    tmpfs_only(cfg,container['Mounts'])
-    settings=container['NetworkSettings'];need(settings['Ports']==MAPPING)
-    need(set(settings['Networks'])=={name})
-    ep=settings['Networks'][name]
-    need(ep['NetworkID']==nid and ep['EndpointID'] and entry['EndpointID']==ep['EndpointID']
-         and entry['IPv4Address']==ep['IPAddress']+'/'+str(ep['IPPrefixLen'])
-         and not entry.get('IPv6Address') and not ep.get('GlobalIPv6Address'))
-    ip=strict_private(ep['IPAddress']);gw=strict_private(ep['Gateway']);need(ip!=gw)
-    configs=network['IPAM']['Config'];need(len(configs)==1 and configs[0]['Gateway']==str(gw))
-    subnet=ipaddress.IPv4Network(configs[0]['Subnet']);need(ip in subnet and gw in subnet and subnet.prefixlen==ep['IPPrefixLen'])
-    return str(ip),str(gw)
+    try:
+        scope_need(network['Id']==nid and network['Name']==name and network['Driver']=='bridge' and network['Scope']=='local'
+             and network['EnableIPv4'] is True and network['EnableIPv6'] is False
+             and network['Internal'] is False and network['Ingress'] is False
+             and network['Labels'].get(LABEL)==nonce
+             and all(network['Options'].get(k)==v for k,v in OPTIONS.items())
+             and not network['Options'].get('com.docker.network.bridge.trusted_host_interfaces'),'topology_network')
+        scope_need(set(network['Containers'])=={cid},'topology_peers')
+        entry=network['Containers'][cid]
+        scope_need(container['Id']==cid and container['Name']=='/'+name and container['State']['Running'] is True
+             and container['Image']==image_id and container['Config']['Image']==IMAGE and container['Config']['User']=='10000:10000'
+             and container['Config']['Labels'].get(LABEL)==nonce
+             and container['Config']['Entrypoint']==['python3'] and container['Config']['Cmd']==echo_command
+             and container['Config'].get('Healthcheck',{}).get('Test')==['NONE'],'topology_container')
+        cfg=container['HostConfig']
+        scope_need(cfg['NetworkMode'] in (nid,name) and cfg['Privileged'] is False and cfg['PublishAllPorts'] is False
+             and cfg['ReadonlyRootfs'] is True and cfg['CapDrop']==['ALL'] and not cfg.get('CapAdd')
+             and cfg['SecurityOpt'] in (['no-new-privileges'],['no-new-privileges=true'])
+             and not cfg.get('Devices') and not cfg.get('PidMode')
+             and cfg['Memory']==256<<20 and cfg['PidsLimit']==64 and cfg['NanoCpus']==500000000,'topology_security')
+        try:log_config(cfg,driver,local_log)
+        except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_logging')
+        try:tmpfs_only(cfg,container['Mounts'])
+        except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_tmpfs')
+        settings=container['NetworkSettings']
+        if published:scope_need(cfg['PortBindings']==MAPPING and settings['Ports']==MAPPING,'topology_publish')
+        else:scope_need(not cfg['PortBindings'] and not settings['Ports'],'topology_unpublished')
+        scope_need(set(settings['Networks'])=={name},'topology_network_membership')
+        ep=settings['Networks'][name]
+        scope_need(ep['NetworkID']==nid and ep['EndpointID'] and entry['EndpointID']==ep['EndpointID']
+             and entry['IPv4Address']==ep['IPAddress']+'/'+str(ep['IPPrefixLen'])
+             and not entry.get('IPv6Address') and not ep.get('GlobalIPv6Address'),'topology_endpoint')
+        try:
+            ip=strict_private(ep['IPAddress']);gw=strict_private(ep['Gateway']);need(ip!=gw)
+            configs=network['IPAM']['Config'];need(len(configs)==1 and configs[0]['Gateway']==str(gw))
+            subnet=ipaddress.IPv4Network(configs[0]['Subnet']);need(ip in subnet and gw in subnet and subnet.prefixlen==ep['IPPrefixLen'])
+        except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_ipv4')
+        return str(ip),str(gw)
+    except FixtureRefusal:raise
+    except (ValueError,KeyError,TypeError):raise FixtureRefusal('topology_missing_fields')
 
 def owned(item,oid,name,nonce,kind):
     if kind=='container':
@@ -364,7 +404,10 @@ def host_port_scope():
     need(all(x==('/proc/net/tcp','0100007F:63DD') for x in host_listeners()))
 
 class Fixture:
-    def __init__(self,docker,image_id,relay,echo):
+    def __init__(self,docker,image_id,relay,echo,phase,default_driver):
+        need(phase in MODES and default_driver in ('json-file','local'))
+        self.phase=phase;self.published,self.local_log=MODES[phase]
+        self.driver='local' if self.local_log else default_driver
         self.d=docker;self.image_id=image_id;self.relay=relay
         self.echo_command=inline_args(echo,ECHO_SHA,'echo.py')
         self.nonce=uuid.uuid4().hex;self.name='tlc-tx-'+self.nonce;self.nid=None;self.cid=None;self.proc=None
@@ -379,12 +422,7 @@ class Fixture:
         net=self.d.inspect('network',self.nid);need(owned(net,self.nid,self.name,self.nonce,'network') and not net.get('Containers'))
         print('TLC_CLOSED_TRANSPORT_PROGRESS network_created',flush=True)
         self.stage='container'
-        args=['container','create','--platform','linux/amd64','--name',self.name,'--label',LABEL+'='+self.nonce,
-              '--network',self.nid,'--publish','127.0.0.1:25565:25566/tcp','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
-              '--no-healthcheck','--user','10000:10000','--memory','256m','--pids-limit','64','--cpus','0.5',
-              '--tmpfs','/data:rw,noexec,nosuid,nodev,size=16m','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m',
-              '--log-driver','local','--log-opt','max-size=1m','--log-opt','max-file=1',
-              '--entrypoint','python3',IMAGE,*self.echo_command]
+        args=container_args(self.nid,self.name,self.nonce,self.echo_command,self.published,self.local_log)
         self.cid=self.d.call(args).decode('ascii').strip();need(HEX64.fullmatch(self.cid))
         print('TLC_CLOSED_TRANSPORT_PROGRESS container_created',flush=True)
         self.stage='echo_start'
@@ -414,17 +452,34 @@ class Fixture:
         self.stage='topology'
         self.ip,self.gateway=self.check()
     def check(self):
-        host_port_scope()
-        return topology(self.d.inspect('network',self.nid),self.d.inspect('container',self.cid),
-                        self.nid,self.cid,self.nonce,self.image_id,self.echo_command)
+        try:
+            if self.published:host_port_scope()
+            else:need(not host_listeners())
+        except (ValueError,OSError):
+            self.stage='host_listener_scope';raise
+        try:
+            return topology(self.d.inspect('network',self.nid),self.d.inspect('container',self.cid),
+                            self.nid,self.cid,self.nonce,self.image_id,self.echo_command,self.published,self.driver,self.local_log)
+        except FixtureRefusal as refused:self.stage=refused.reason;raise
     def renew(self):
         need(self.check()==(self.ip,self.gateway))
         self.proc.stdin.write(b'TLC_RENEW\n');self.proc.stdin.flush()
     def start_relay(self):
+        need(self.published)
         self.stage='relay_ready'
         self.proc=self.d.exec_relay(self.cid,self.ip,self.gateway,self.relay)
         self.renew();marker(self.proc,b'TLC_TRANSPORT_READY',8)
+    def prove_bridge(self):
+        need(not self.published)
+        self.create()
+        self.stage='bridge_namespace_echo'
+        try:bridge_probe(self.d,self.cid,self.relay,self.ip,self.gateway)
+        except FixtureRefusal as refused:self.stage=refused.reason;raise
+        self.stage='bridge_negative_paths'
+        no_echo((self.ip,25565));no_echo((self.ip,25566));no_echo(HOST)
+        need(self.check()==(self.ip,self.gateway))
     def prove(self,expire=False):
+        need(self.published)
         self.create();self.start_relay()
         self.stage='host_roundtrip'
         # Since exact relay rejects all non-gateway peers, an actual echo proves
@@ -492,6 +547,8 @@ class Fixture:
 def engine(d):
     info=d.call(['info','--format','{{.OSType}} {{.Architecture}}']).decode('ascii').strip()
     need(info=='linux x86_64')
+    driver=d.call(['info','--format','{{.LoggingDriver}}']).decode('ascii').strip()
+    if driver not in ('json-file','local'):raise FixtureRefusal('default_log_driver_unrecognized')
     v=d.call(['version','--format','{{.Server.Version}}']).decode('ascii').strip()
     need(re.fullmatch(r'\d+\.\d+\.\d+',v) and tuple(map(int,v.split('.')))>=(28,0,0))
     d.call(['pull','--platform','linux/amd64',IMAGE],timeout=240)
@@ -500,7 +557,49 @@ def engine(d):
          and image['Id']==IMAGE_CONFIG and not image['Config'].get('Volumes') and not image['Config'].get('ExposedPorts')
          and not image['Config'].get('Entrypoint') and image['Config'].get('Cmd')==['python3']
          and 'PYTHON_VERSION=3.12.16' in image['Config'].get('Env',[]))
-    return image['Id']
+    return image['Id'],driver
+
+BRIDGE_PROBE_BODY=b'''import base64,hashlib,sys,socket
+stage="source"
+try:
+ if len(sys.argv)!=5:raise ValueError()
+ raw=base64.b64decode(sys.argv[1],validate=True)
+ if not (0<len(raw)<=65536 and hashlib.sha256(raw).hexdigest()==sys.argv[2]):raise ValueError()
+ relay={"__name__":"fixture_relay","__file__":"relay.py"}
+ exec(compile(raw,"relay.py","exec"),relay)
+ stage="namespace"
+ relay["assert_namespace"](sys.argv[3],sys.argv[4])
+ stage="listener"
+ relay["assert_java_listener"]()
+ stage="loopback_echo"
+ payload=b"TLC-SYNTHETIC-BRIDGE"
+ with socket.create_connection(("127.0.0.1",25565),timeout=2) as c:
+  c.settimeout(2);c.sendall(payload);result=b""
+  while len(result)<len(payload):
+   part=c.recv(len(payload)-len(result))
+   if not part:raise ValueError()
+   result+=part
+  if result!=payload:raise ValueError()
+ print("TLC_BRIDGE_NAMESPACE_ECHO_PASS",flush=True)
+except Exception:
+ print("TLC_BRIDGE_PROBE_REFUSED "+stage,flush=True)
+ raise SystemExit(2)
+'''
+
+def bridge_probe(d,cid,relay,ip,gateway):
+    # No relay listener or host publication: exact relay namespace/listener
+    # guards plus real loopback synthetic echo inside the owned container.
+    command=inline_args(BRIDGE_PROBE_BODY,hashlib.sha256(BRIDGE_PROBE_BODY).hexdigest(),'probe.py',
+                        [encoded(relay,RELAY_SHA),RELAY_SHA,ip,gateway])
+    result=d.capture(['exec','--user','10000:10000',cid,'python3',*command],timeout=10)
+    if result.returncode:
+        reason=failure_marker(result.stdout,result.stderr,b'TLC_BRIDGE_PROBE_REFUSED ',
+                             {b'source',b'namespace',b'listener',b'loopback_echo'})
+        if reason is not None:raise FixtureRefusal('bridge_probe_'+reason)
+        if b'TLC_INLINE_REFUSED' in result.stdout.splitlines()+result.stderr.splitlines():raise FixtureRefusal('bridge_probe_inline_refused')
+        raise FixtureRefusal('bridge_probe_cli'+known_code(result.returncode)+'_'+start_hint(result.stderr))
+    if result.stdout.splitlines()!=[b'TLC_BRIDGE_NAMESPACE_ECHO_PASS'] or result.stderr:
+        raise FixtureRefusal('bridge_probe_output')
 
 PROBE_BODY=b'''import os,socket,fcntl,select,threading,ipaddress,hashlib,base64,sys
 stage="uid"
@@ -564,7 +663,7 @@ def python_probe(d,image_id,relay,echo):
             d.call(['container','rm',owned_id])
 
 def main():
-    stage='dispatch'
+    stage='dispatch';phase='none'
     try:
         # All checks before Docker, source setup or socket bind.
         need(sys.platform=='linux' and os.geteuid()!=0 and len(sys.argv)==1)
@@ -576,31 +675,36 @@ def main():
         stage='engine_image'
         with tempfile.TemporaryDirectory(prefix='tlc-tx-') as td:
             root=Path(td).resolve();config=setup_config(root)
-            d=Docker(config);iid=engine(d)
+            d=Docker(config)
+            try:iid,default_driver=engine(d)
+            except FixtureRefusal as refused:stage=refused.reason;raise
             print('TLC_CLOSED_TRANSPORT_PROGRESS exact_image_verified',flush=True)
+            print('TLC_CLOSED_TRANSPORT_PROGRESS default_log_'+default_driver.replace('-','_'),flush=True)
             stage='image_python_probe'
             gate(os.environ,event_payload(os.environ))
             try:python_probe(d,iid,relay,echo)
             except FixtureRefusal as refused:stage=refused.reason;raise
             print('TLC_CLOSED_TRANSPORT_PROGRESS python_inline_loopback_verified',flush=True)
-            for expire in (False,True):
+            for phase in ('bridge_default','bridge_local','published_explicit','published_expiry'):
                 stage='one_shot_deadline'
                 gate(os.environ,event_payload(os.environ))
-                fixture=Fixture(d,iid,relay,echo)
+                print('TLC_CLOSED_TRANSPORT_PHASE_BEGIN '+phase,flush=True)
+                fixture=Fixture(d,iid,relay,echo,phase,default_driver)
                 try:
-                    fixture.prove(expire)
+                    if fixture.published:fixture.prove(phase=='published_expiry')
+                    else:fixture.prove_bridge()
                 except Exception:
                     stage=fixture.stage
-                    print('TLC_CLOSED_TRANSPORT_PRIMARY_REFUSED stage='+stage,flush=True)
+                    print('TLC_CLOSED_TRANSPORT_PRIMARY_REFUSED phase='+phase+' stage='+stage,flush=True)
                     raise
                 finally:
                     try:fixture.cleanup()
                     except Exception:
                         stage='owned_cleanup';raise
-                print('TLC_CLOSED_TRANSPORT_PHASE_PASS '+('lease_expiry' if expire else 'explicit_stop'),flush=True)
+                print('TLC_CLOSED_TRANSPORT_PHASE_PASS '+phase+(' published=1' if fixture.published else ' published=0 namespace_echo=1'),flush=True)
         print('TLC_CLOSED_LINUX_TRANSPORT_PASS synthetic_echo=1 java_game=0 players=0 windows=0 auth=0 cleanup=1',flush=True)
         return 0
     except Exception:
-        print('TLC_CLOSED_LINUX_TRANSPORT_REFUSED stage='+stage,flush=True);return 2
+        print('TLC_CLOSED_LINUX_TRANSPORT_REFUSED stage='+stage+' phase='+phase,flush=True);return 2
 
 if __name__=='__main__':raise SystemExit(main())
