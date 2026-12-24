@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-transit-diag-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-transit-diag-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-transit-landing-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-transit-landing-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -31,7 +31,7 @@ TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
 JAVA_PIN='cf4a9e4a3056b14d8c0483b1189c56fb2a9182f98eeac76677d3e85e67e84190'
 ACTIVE_PIN='1c7e363eea0144042004086125938e540f5882526eebbcb244dbcb8d9df5a485'
-TRANSIT_PIN='4220f78223ccef04738a6ea125c68b93a5a38d97d69caf87f17fe4d51a7bd3d2'
+TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
 ip link set lo up

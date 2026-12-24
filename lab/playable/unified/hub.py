@@ -26,8 +26,14 @@ def disjoint(a,b):
 def validate(plan,catalog):
     need(plan['schema']==1 and plan['scope']=='synthetic-unified-lab-source-only','scope')
     hub=plan['hub'];stations=plan['stations']
-    need(hub=={'min':[-30,70,-30],'max':[30,76,30],'arrival':[0,71,0]},'hub pin')
+    need(hub=={'min':[-30,70,-30],'max':[30,76,30],'arrival':[0,71,5]},'hub pin')
     need(1<=len(stations)<=24,'station count')
+    # Landing floor must be plain stone and headroom clear, never a station's
+    # pad/sign cell, perimeter, or an adjacent protruding fence.
+    hx,hy,hz=hub['arrival']
+    pads={(-20+10*(n%5),-20+10*(n//5)) for n in range(len(stations))}
+    occupied=pads|{(x,z-1) for x,z in pads}
+    need(-29<hx<29 and -29<hz<29 and (hx,hz) not in occupied,'hub arrival overlaps pad, sign or perimeter')
     ids=[s['id'] for s in stations]
     need(len(ids)==len(set(ids)) and all(re.fullmatch(r'[a-z][a-z0-9-]{0,20}',p) for p in ids),'station ids')
     covers={c for s in stations for c in s['covers']}

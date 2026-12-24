@@ -77,3 +77,12 @@ ServerPlayer authentifié en adventure, non-admin, sans passager ni main
 occupée, vérifie le corps réel avant et après. Aucun accès joueur activé.
 Prochain run : sept corps natifs de taille joueur et refus négatifs réels,
 cold sans mutations, aucune simulation d'un clic ni d'un trajet joueur.
+
+[Run 51539278723](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51539278723)
+refused transit phase 6 after both bank oracles passed. The bounded diagnostic
+[51540034610](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51540034610)
+identified point HUB / expected OK / actual FLOOR: coordinate 0/71/0
+was exactly over the central grey camp pad. Fix landing to 0/71/5,
+outside all pad and sign cells, retain full strict floor/body guard.
+No runtime elevation, substitution of floor witness, or safety relaxation.
+Fresh seed/cold proof required.
