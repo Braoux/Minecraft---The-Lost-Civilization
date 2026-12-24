@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 19h45 Paris — stock du dirigeable prêt au repos et froid #407
+
+- [Option `--ready`](tests/airship-pilot407-native/README.md), deux JVM Core exact sans joueur, seed assemblé 698 + quai 11, deux moteurs créatifs 256, deux boutons chauffe 91, quatre commandes OFF, roof rétracté, deux hélices réellement inactives, gaz/portance nuls, 40 ticks stables, pose max.0,000020. Copie byte-à-byte fermée, reprise froide même UUID/slot/quai et réglages, aucun reseed ni règle monde réécrite, pose max.0,000029, 40 stables, Forced vide et arrêt propre, source monde/runtime intacte. Premier wrapper refuse regex `cold` malgré marqueurs natifs ; correction et gardes renforcées puis vrai PASS 46092, 20 tests parseur/inventaire synthétiques. Ne pas confondre avec joueur, fusion de mondes, mode survie ou release : prochain raccord au registre Sable de la station civilair commune, sans toucher alpha.
+
 ## 24 décembre 19h40 Paris — embarquement et départ depuis quai #407
 
 - [Banc réel option `--boarding`](tests/airship-pilot407-native/README.md) : même coque 698 cellules, 11 cellules indépendantes (marches, deux panneaux FR, vide une case). Géométrie source et assemblée, quatre commandes et quatre postes d'activité accessibles par rayon outline ≤3,5, alignement 0,000020 bloc ; preuve de géométrie nominale, pas de joueur. V1 latérale refusée pendant remplissage près nacelles. V2 quai arrière, vrai départ 4,0267 puis 4,0132 blocs (parseur final durci), 544 contrôles de dégagement par tick des voxels pleins, hover100, quai intact, arrêt propre, source intacte, Forced vide, zéro acteur. Pas de garantie inter-tick ni d'embarquement/interaction réellement joué. 14 tests parseur synthétiques, revue indépendante GO. Prochain : station au repos préassemblée pour laboratoire commun, reprise à froid, puis protocole joueur. Alpha inchangée.

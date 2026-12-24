@@ -55,7 +55,7 @@ public final class CrewAirshipDockNative {
     private static BlockPos clutch(int side){return new BlockPos(side*7,5,0);}
     private static final int LAB_RPM=256;
     private static final int PRECISION_PULSE=12;
-    private final boolean precision=Boolean.getBoolean(P+"precision"), boarding=Boolean.getBoolean(P+"boarding");
+    private final boolean precision=Boolean.getBoolean(P+"precision"), boarding=Boolean.getBoolean(P+"boarding"), ready=Boolean.getBoolean(P+"ready");
     private final Map<BlockPos,BlockState> quay=new LinkedHashMap<>();
     private List<AABB> boardHull=List.of(),boardQuay=List.of();
     private int boardClearTicks=0;
@@ -129,13 +129,15 @@ public final class CrewAirshipDockNative {
         must(cells.size()==698);
     }
     private void started(ServerStartedEvent e){if(!(e.getServer() instanceof DedicatedServer d))return;server=d;level=d.overworld();try{
-        scope();must(!(precision&&boarding));mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");root=Path.of(System.getProperty(P+"root",""));must(mode.equals("seed")&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
+        scope();must((precision?1:0)+(boarding?1:0)+(ready?1:0)<=1);mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");root=Path.of(System.getProperty(P+"root",""));must((mode.equals("seed")||(ready&&mode.equals("cold")))&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
         must(root.resolve(WORLD).toRealPath().equals(root.resolve(WORLD))&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(root.resolve(WORLD)));
         Path seal=root.resolve(".tlc-seal");String expected="TLC_CREW_AIRSHIP "+mode+" "+nonce+"\n";must(Files.isRegularFile(seal,LinkOption.NOFOLLOW_LINKS)&&Files.size(seal)==expected.length()&&Files.readString(seal,StandardCharsets.US_ASCII).equals(expected));
         scoped=true;stage="fixture";loadFixture();
-        must(!Files.exists(root.resolve(".body"),LinkOption.NOFOLLOW_LINKS));
-        level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);
-        level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,server);
+        must(mode.equals("cold")?Files.isRegularFile(root.resolve(".body"),LinkOption.NOFOLLOW_LINKS):!Files.exists(root.resolve(".body"),LinkOption.NOFOLLOW_LINKS));
+        if(mode.equals("seed")){
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);
+            level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,server);
+        }else must(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK));
         for(int x=XMIN>>4;x<=XMAX>>4;x++)for(int z=ZMIN>>4;z<=ZMAX>>4;z++){ChunkPos q=new ChunkPos(x,z);chunks.add(q);level.getChunkSource().addRegionTicket(T,q,2,q,false);}
         began=System.nanoTime();at=level.getGameTime();phaseAt=at;System.out.println("TLC_CREWAIR_SCOPE mode="+mode+" actors=0");stage="forced_acquire";acquireForced();
     }catch(Exception e1){finish(false);}}
@@ -219,22 +221,23 @@ public final class CrewAirshipDockNative {
         for(Cell c:cells.values())if(attached(c)){BlockPos p=ANCHOR.offset(c.pos);stage="setup_support_"+kind(c);
             must(c.exact.canSurvive(level,p));set(p,c.exact);}
         stage="source_link_lifecycle";initializeFreshLinks();
-        if(boarding){stage="board_quay_setup";placeQuay();}
+        if(boarding||ready){stage="board_quay_setup";placeQuay(true);}
     }
     private static Vec3 v(double x,double y,double z){return new Vec3(x,y,z);}
     private static final String[][] BOARD_SIGNS={{"DIRIGEABLE","Monte les marches","Saute le vide","A bord : 2 leviers"},{"DEPLOIEMENT","2 chauffages","2 moteurs : avance","1 moteur : tourne"}};
-    private void quayCell(int x,int y,int z,BlockState state){
+    private void quayCell(int x,int y,int z,BlockState state,boolean install){
         BlockPos r=new BlockPos(x,y,z);must(!cells.containsKey(r)&&quay.put(r,state)==null);
-        set(ANCHOR.offset(r),state);
+        if(install)set(ANCHOR.offset(r),state);
     }
-    private void placeQuay(){
+    private void placeQuay(boolean install){
         // Static rear-center access, clear of the outboard propulsion pods; one-block gap at z=7.
-        for(int z=8;z<=10;z++){quayCell(0,0,z,Blocks.SPRUCE_PLANKS.defaultBlockState());quayCell(0,1,z,Blocks.SPRUCE_PLANKS.defaultBlockState());}
-        quayCell(0,0,11,Blocks.SPRUCE_PLANKS.defaultBlockState());
+        for(int z=8;z<=10;z++){quayCell(0,0,z,Blocks.SPRUCE_PLANKS.defaultBlockState(),install);quayCell(0,1,z,Blocks.SPRUCE_PLANKS.defaultBlockState(),install);}
+        quayCell(0,0,11,Blocks.SPRUCE_PLANKS.defaultBlockState(),install);
         BlockState stair=expected("minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
-        quayCell(0,1,11,stair);quayCell(0,0,12,stair);
+        quayCell(0,1,11,stair,install);quayCell(0,0,12,stair,install);
         for(int i=0;i<2;i++){
-            quayCell(1,0,12+i,Blocks.OAK_SIGN.defaultBlockState());
+            quayCell(1,0,12+i,Blocks.OAK_SIGN.defaultBlockState(),install);
+            if(!install)continue;
             var be=level.getBlockEntity(ANCHOR.offset(1,0,12+i));must(be instanceof net.minecraft.world.level.block.entity.SignBlockEntity);
             var sign=(net.minecraft.world.level.block.entity.SignBlockEntity)be;var text=new net.minecraft.world.level.block.entity.SignText();
             for(int j=0;j<4;j++)text=text.setMessage(j,Component.literal(BOARD_SIGNS[i][j]));sign.setText(text,true);sign.setChanged();
@@ -287,7 +290,7 @@ public final class CrewAirshipDockNative {
         verifyQuay();List<AABB> hull=localCollision(origin,cells.keySet()),fixed=localCollision(ANCHOR,quay.keySet());
         List<BlockPos> floor=new ArrayList<>();for(int x=-2;x<=2;x++)for(int z=4;z<=14;z++)floor.add(new BlockPos(x,-1,z));
         List<AABB> combined=new ArrayList<>(hull);combined.addAll(fixed);combined.addAll(localCollision(ANCHOR,floor));
-        if(label.equals("mapped")){
+        if(label.equals("mapped")||label.equals("cold")){
             // Geometry is evaluated in the common source-relative frame only while
             // the entire real assembled hull remains aligned with the access fixture.
             double alignment=0;
@@ -338,6 +341,33 @@ public final class CrewAirshipDockNative {
                 if(overlap>1e-4)System.out.printf(Locale.ROOT,"TLC_AIRBOARD_CLEARANCE_REFUSED sample=%d overlap=%.6f body_y=%.4f quay_y=%.4f%n",boardClearTicks,overlap,b.minY,q.minY);must(overlap<=1e-4);}
         }
         boardClearTicks++;if(boardClearTicks%20==0)verifyQuay();
+    }
+    private void bindReadyCold()throws Exception{
+        nativeContainer();Path receipt=root.resolve(".body");must(Files.isRegularFile(receipt,LinkOption.NOFOLLOW_LINKS)&&Files.size(receipt)>0&&Files.size(receipt)<128);
+        String text=Files.readString(receipt,StandardCharsets.US_ASCII);String[] p=text.stripTrailing().split(" ",-1);must(p.length==3&&p[1].matches("[0-9]{1,7}")&&p[2].matches("[0-9]{1,3}"));
+        id=UUID.fromString(p[0]);slot=Integer.parseInt(p[1]);knob=Integer.parseInt(p[2]);must(text.equals(id+" "+slot+" "+knob+"\n")&&slot>=0&&slot<1048576&&knob>=1&&knob<=500);
+        must(bodies().size()==1&&slots().cardinality()==1&&slots().get(slot));body=bodies().getFirst();must(id.equals(call(body,"getUniqueId")));
+        plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");verifyBody();
+        for(BlockPos b:cells.keySet())must(level.getBlockState(ANCHOR.offset(b)).isAir());
+        placeQuay(false);System.out.println("TLC_AIRREADY_BOUND same_uuid=1 same_slot=1 no_reseed=1 actors=0");
+        verifyBoarding(plot,"cold");Frame f=sample(false,false,false);nativeProps(f,false,false);verifyReadySettings(f);
+    }
+    private void verifyReadySettings(Frame f)throws Exception{
+        must(knob>=1&&knob<=500&&f.up>=.999&&Math.hypot(f.vx,f.vz)<=.05&&Math.abs(f.vy)<=.05&&f.angular<=.01&&f.gas==0&&f.filled<=.01&&f.lift<=.01);
+        double err=0;for(int x:new int[]{-7,8})for(int y:new int[]{0,14})for(int z:new int[]{-7,8})err=Math.max(err,transform(v(plot.getX()+x,plot.getY()+y,plot.getZ()+z)).distanceTo(v(ANCHOR.getX()+x,ANCHOR.getY()+y,ANCHOR.getZ()+z)));
+        must(err<=.005);
+        must(!level.getBlockState(plot.offset(ROOF_LEVER)).getValue(BlockStateProperties.POWERED));
+        var connector=level.getBlockState(plot.offset(ROOF_DOCK));must(!connector.getValue(BlockStateProperties.POWERED)&&!connector.getValue(BlockStateProperties.EXTENDED));
+        for(int x:new int[]{-7,7}){
+            var prop=level.getBlockEntity(plot.offset(x,5,-1));must(prop!=null&&Boolean.FALSE.equals(call(prop,"isActive"))&&num(prop,"getSpeed")==0&&num(prop,"getThrust")==0&&num(prop,"getScaledThrust")==0&&num(prop,"getAirflow")==0&&prop.getClass().getField("rotationSpeed").getFloat(prop)==0);
+        }
+        for(int z:new int[]{-3,3}){
+            must(!level.getBlockState(plot.offset(0,4,z)).getValue(BlockStateProperties.POWERED));
+            var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));Object k=null;
+            for(Object o:(Collection<?>)call(b,"getAllBehaviours"))if(o.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.hot_air.hot_air_burner.HotAirBurnerValueBehaviour")){must(k==null);k=o;}
+            must(k!=null&&num(k,"getValue")==knob&&num(b,"getSignalStrength")==0&&num(b,"getGasOutput")==0);
+        }
+        boardDepartureClear();
     }
     private Object liveLink(BlockEntity be)throws ReflectiveOperationException{
         must(be!=null&&be.getClass().getName().equals(LINK+"RedstoneLinkBlockEntity"));
@@ -408,7 +438,7 @@ public final class CrewAirshipDockNative {
     private void seedAssemble()throws Exception{
         stage="source_controls";verifyPilotAt(ANCHOR,false,false);
         for(Cell c:cells.values()){stage="setup_state_"+kind(c);must(matches(c,level.getBlockState(ANCHOR.offset(c.pos))));}
-        if(boarding){stage="board_source_geometry";verifyBoarding(ANCHOR,"source");}
+        if(boarding||ready){stage="board_source_geometry";verifyBoarding(ANCHOR,"source");}
         motorSettings();stage="setup_area";Class<?> bci=Class.forName(S+"companion.math.BoundingBox3ic");Object area=Class.forName(S+"companion.math.BoundingBox3i").getConstructor(int.class,int.class,int.class,int.class,int.class,int.class).newInstance(-7,80,33,7,93,47);
         List<BlockPos> source=cells.keySet().stream().map(ANCHOR::offset).toList();stage="setup_assemble";body=Class.forName(S+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci).invoke(null,level,ANCHOR,source,area);
         stage="setup_identity";must(body!=null&&body.getClass().getName().equals(S+"sublevel.ServerSubLevel"));id=(UUID)call(body,"getUniqueId");plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");must(id!=null&&!plot.equals(ANCHOR));slot=slots().nextSetBit(0);verifyBody();
@@ -532,18 +562,27 @@ public final class CrewAirshipDockNative {
         if(!scoped||finished||e.getServer()!=server)return;try{
             guard();long now=level.getGameTime(),dt=now-phaseAt;
             if(phase==0){if(dt<100)return;stage="chunks";for(var c:chunks)must(level.hasChunk(c.x,c.z));
+                if(ready&&mode.equals("cold")){stage="ready_cold_bind";bindReadyCold();next(4);return;}
                 stage="setup";seedPlace();next(1);return;}
             if(phase==1){if(dt<40)return;stage="source_link_tune";tuneLinks();next(2);return;}
             if(phase==2){if(dt<40)return;stage="source_link_check";seedAssemble();next(3);return;}
             if(phase==3){
                 stage="idle";if(dt<40)return;baseline=sample(false,false,false);nativeProps(baseline,false,false);
                 massBalance();mark("IDLE",baseline);
-                if(boarding){stage="board_mapped_geometry";verifyBoarding(plot,"mapped");boardDepartureClear();}
+                if(boarding||ready){stage="board_mapped_geometry";verifyBoarding(plot,"mapped");boardDepartureClear();}
                 System.out.println("TLC_AIRPILOT_LINKS_IDLE_PASS cabin_levers=2 receiver_zero=2 torch_lit=2 clutch_stop=2");
                 must(baseline.pressure>0);Object burner=level.getBlockEntity(plot.offset(0,5,-3));
                 strength=num(call(burner,"getLiftingGasType"),"getLiftStrength");must(strength>0);
                 neutralGas=mass/(strength*baseline.pressure);must(neutralGas>0&&neutralGas*1.08<455);
-                heatTarget(neutralGas*1.08);heat(true);next(4);return;
+                heatTarget(neutralGas*1.08);if(!ready)heat(true);next(4);return;
+            }
+            if(ready&&phase==4){
+                stage="ready_rest";if(dt<40)return;Frame f=sample(false,false,false);nativeProps(f,false,false);verifyQuay();verifyReadySettings(f);
+                must(dt<=120);stable++;
+                if(stable>=40){
+                    if(mode.equals("seed"))Files.writeString(root.resolve(".body"),id+" "+slot+" "+knob+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+                    System.out.printf("TLC_AIRREADY_PASS mode=%s body=1 cells=698 quay=11 motors=256 knob=%d heat_off=2 drives_off=2 roof_off=1 rotors_inactive=2 rules_retained=1 stable=40 actors=0 player=0%n",mode,knob);finish(true);
+                }return;
             }
             if(phase==4){
                 stage="fill";if(boarding){stage="board_departure_clear";boardDepartureClear();stage="fill";}if(dt<10)return;Frame f=sample(true,false,false);nativeProps(f,false,false);
