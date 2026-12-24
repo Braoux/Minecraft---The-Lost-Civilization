@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 19h54 Paris — raccord dirigeable au lab commun (inactif)
+
+[Adaptateur civilair](../lab/playable/unified/native/crew_airship/README.md) : plan 698+11 dérivé #696, ancre4608/80/40 et six chunks disjoints. Java21 compile-only sur 105 fichiers exacts, cinq tests plan, ACTIVATION=false dans garde, registre 3→4 et liaison cold prévus. Aucun hôte activé. Prochaine tranche **réelle** : intégrer via nouveau propriétaire fermé avec six chunks additionnels, quatre reçus/identités avant vérification, contrat 29 points (27 anciens intacts), inventaire/export versionnés. Ne jamais copier le monde #696 dans le monde commun, ni réutiliser les anciens marqueurs de 3 corps/210 chunks. Alpha indépendante.
+
 ## 24 décembre 19h45 Paris — stock préassemblé et froid #407
 
 [Banc `--ready`](../tests/airship-pilot407-native/README.md) deux vrais processus, corps 698+11 quai, moteurs256, boutons chauffe91 sans activation, roof et hélices OFF, 40 stables, source/copie, cold même UUID/slot et réglages, pose .000020/.000029, Forced vide, source intacte. Ne pas refaire : prochaine étape plan de localisation civilair, registre Sable partagé (quatrième corps) et intégration à la **même** sauvegarde test, puis accès joueur. Aucun monde séparé livré, alpha indépendante.
