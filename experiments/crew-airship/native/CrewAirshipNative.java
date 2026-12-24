@@ -42,27 +42,42 @@ public final class CrewAirshipNative {
     private static final String BALLOON="dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.ServerBalloon";
     private static final long SEED=4071202026L;
     private static final BlockPos ANCHOR=new BlockPos(0,80,40);
+    private static final ChunkPos FORCED=new ChunkPos(ANCHOR);
+    private static final int LAB_RPM=256;
     // Flat owned flight arena (near origin); exact preflight plus continuous transformed hull checks.
     private static final int XMIN=-35,XMAX=35,ZMIN=-100,ZMAX=100,YMIN=79,YMAX=155;
     private static final TicketType<ChunkPos> T=TicketType.create("tlc_crew_airship",Comparator.comparingLong(ChunkPos::toLong));
     private record Cell(BlockPos pos,BlockState exact,boolean powerMutable){}
-    private record Frame(Vec3 center,Vec3 forward,double up,double angular,double vy,double gas,double lift,double filled,int capacity,double left,double right,double thrustLeft,double thrustRight,double pressure){}
+    private record Frame(Vec3 center,Vec3 forward,double up,double angular,double vy,double vx,double vz,double gas,double lift,double filled,int capacity,double left,double right,double rawLeft,double rawRight,double thrustLeft,double thrustRight,double airLeft,double airRight,double flowLeft,double flowRight,double motorLeft,double motorRight,double pressure){}
     private final Map<BlockPos,Cell> cells=new LinkedHashMap<>();
     private final Set<ChunkPos> chunks=new LinkedHashSet<>();
     private DedicatedServer server; private ServerLevel level; private Path root;private String mode,nonce;
     private Object container,body; private MethodHandle loaded,occupied; private UUID id; private BlockPos plot; private int slot;
-    private long began,at,phaseAt;private int phase,stable,cruiseSamples;private boolean finished,scoped;
+    private long began,at,phaseAt;private int phase,stable,cruiseSamples;private boolean finished,scoped,ownedForced;
     private Frame baseline,hoverStart,cruiseStart,stopStart;private Vec3 lastStop;private double neutralGas,mass,strength;private int knob=-1;
     private String stage="scope";
     public CrewAirshipNative(){if(ACTIVATION&&Boolean.getBoolean(P+"armed")){NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);NeoForge.EVENT_BUS.addListener(this::login);}}
     private static void must(boolean c){if(!c)throw new IllegalStateException("guard");}
     private static boolean mod(String id,String expected){return ModList.get().getModContainerById(id).map(m->expected.equals(m.getModInfo().getVersion().toString())).orElse(false);}
+    private boolean forcedExact(){var actual=level.getForcedChunks();return ownedForced?actual.size()==1&&actual.contains(FORCED.toLong()):actual.isEmpty();}
+    private void acquireForced(){
+        must(!ownedForced&&level.getForcedChunks().isEmpty());
+        // Normal vanilla forced chunk prevents empty-dimension BE tick suspension after
+        // 300 ticks. One existing disposable arena chunk, never a plot or foreign chunk.
+        must(level.setChunkForced(FORCED.x,FORCED.z,true));ownedForced=true;must(forcedExact());
+        System.out.println("TLC_CREWAIR_FORCED_HELD owned=1 actors=0");
+    }
+    private void releaseForced(){
+        if(!ownedForced){must(level.getForcedChunks().isEmpty());return;}
+        boolean exact=forcedExact();must(level.getForcedChunks().contains(FORCED.toLong()));must(level.setChunkForced(FORCED.x,FORCED.z,false));ownedForced=false;
+        must(exact&&level.getForcedChunks().isEmpty());System.out.println("TLC_CREWAIR_FORCED_RELEASED remaining=0");
+    }
     private void scope(){
         var p=server.getProperties();var ps=server.getPlayerList();
         must(server.isSameThread()&&server.usesAuthentication()&&p.onlineMode&&p.enforceSecureProfile&&ps.getPlayerCount()==0&&level.players().isEmpty()
              &&WORLD.equals(p.levelName)&&"127.0.0.1".equals(p.serverIp)&&"127.0.0.1".equals(server.getLocalIp())&&p.serverPort==0
              &&!p.enableRcon&&!p.enableQuery&&!p.enableStatus&&!p.enableJmxMonitoring&&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getWhiteListNames().length==0&&ps.getOps().getUserList().length==0
-             &&level.getSeed()==SEED&&level.getChunkSource().getGenerator() instanceof FlatLevelSource&&level.getForcedChunks().isEmpty());
+             &&level.getSeed()==SEED&&level.getChunkSource().getGenerator() instanceof FlatLevelSource&&forcedExact());
         must(mod("minecraft","1.21.1")&&mod("neoforge","21.1.268")&&mod("create","6.0.10")&&mod("sable","2.0.6")&&mod("aeronautics_bundled","1.3.3")
              &&!ModList.get().isLoaded("tlc_atlas")&&!ModList.get().isLoaded("tlc_expedition")&&!ModList.get().isLoaded("immersive_aircraft")&&!ModList.get().isLoaded("sodium")&&!ModList.get().isLoaded("create_submarine"));
     }
@@ -87,7 +102,7 @@ public final class CrewAirshipNative {
         if(mode.equals("seed")){must(!Files.exists(root.resolve(".body"),LinkOption.NOFOLLOW_LINKS));level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,server);}else{
             Path marker=root.resolve(".body");must(Files.isRegularFile(marker,LinkOption.NOFOLLOW_LINKS)&&Files.size(marker)<60);String value=Files.readString(marker,StandardCharsets.US_ASCII);String[] parts=value.split(" ");must(parts.length==2);id=UUID.fromString(parts[0]);slot=Integer.parseInt(parts[1].trim());must(value.equals(id+" "+slot+"\n")&&slot>=0&&slot<1048576);}
         for(int x=XMIN>>4;x<=XMAX>>4;x++)for(int z=ZMIN>>4;z<=ZMAX>>4;z++){ChunkPos q=new ChunkPos(x,z);chunks.add(q);level.getChunkSource().addRegionTicket(T,q,2,q,false);}
-        began=System.nanoTime();at=level.getGameTime();phaseAt=at;System.out.println("TLC_CREWAIR_SCOPE mode="+mode+" actors=0");
+        began=System.nanoTime();at=level.getGameTime();phaseAt=at;System.out.println("TLC_CREWAIR_SCOPE mode="+mode+" actors=0");stage="forced_acquire";acquireForced();
     }catch(Exception e1){finish(false);}}
     private void guard(){scope();must(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)&&System.nanoTime()-began<180_000_000_000L);}
     private static String category(Throwable e){
@@ -147,12 +162,12 @@ public final class CrewAirshipNative {
             stage="setup_motor_type";var p=ANCHOR.offset(x,1,1);var motor=level.getBlockEntity(p);
             must(motor!=null&&motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"));
             // Create 6.0.10 converts a positive knob to signed speed using facing axis.
-            // NORTH is negative Z; both stock source motors must therefore report -32.
+            // NORTH is negative Z; both stock source motors must therefore report -LAB_RPM.
             stage="setup_motor_facing";must(level.getBlockState(p).getValue(BlockStateProperties.FACING)==net.minecraft.core.Direction.NORTH);
-            stage="setup_motor_knob";var knob=motor.getClass().getField("generatedSpeed").get(motor);call(knob,"setValue",int.class,32);must(num(knob,"getValue")==32);
-            stage="setup_motor_signed";must(num(motor,"getGeneratedSpeed")==-32);
+            stage="setup_motor_knob";var knob=motor.getClass().getField("generatedSpeed").get(motor);call(knob,"setValue",int.class,LAB_RPM);must(num(knob,"getValue")==LAB_RPM);
+            stage="setup_motor_signed";must(num(motor,"getGeneratedSpeed")==-LAB_RPM);
         }
-        System.out.println("TLC_CREWAIR_SETUP_MOTORS knob=32 generated=-32 count=2");
+        System.out.println("TLC_CREWAIR_SETUP_MOTORS knob="+LAB_RPM+" generated="+(-LAB_RPM)+" count=2");
     }
     private void seedSetup()throws Exception{
         stage="setup_container";nativeContainer();stage="setup_empty";must(bodies().isEmpty()&&slots().isEmpty());preflight();
@@ -195,11 +210,24 @@ public final class CrewAirshipNative {
         // Full convex bounding box corners keep all fixture cells inside owned clear volume.
         stage=phaseStage+"_hull";for(int x:new int[]{-4,5})for(int y:new int[]{0,12})for(int z:new int[]{-7,8}){Vec3 w=transform(new Vec3(plot.getX()+x,plot.getY()+y,plot.getZ()+z));must(w.x>=XMIN+1&&w.x<=XMAX&&w.z>=ZMIN+1&&w.z<=ZMAX&&w.y>=YMIN+.94&&w.y<=YMAX-1);}
         stage=phaseStage+"_actors";must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
-        stage=phaseStage+"_handle";var handleClass=Class.forName(S+"api.physics.handle.RigidBodyHandle");var vec=Class.forName("org.joml.Vector3d");Object handle=handleClass.getMethod("of",Class.forName(S+"sublevel.ServerSubLevel")).invoke(null,body);must(handle!=null&&Boolean.TRUE.equals(call(handle,"isValid")));double angular=vector(call(handle,"getAngularVelocity",vec,vec.getConstructor().newInstance())).length();double vy=vector(call(handle,"getLinearVelocity",vec,vec.getConstructor().newInstance())).y;
+        stage=phaseStage+"_handle";var handleClass=Class.forName(S+"api.physics.handle.RigidBodyHandle");var vec=Class.forName("org.joml.Vector3d");Object handle=handleClass.getMethod("of",Class.forName(S+"sublevel.ServerSubLevel")).invoke(null,body);must(handle!=null&&Boolean.TRUE.equals(call(handle,"isValid")));double angular=vector(call(handle,"getAngularVelocity",vec,vec.getConstructor().newInstance())).length();Vec3 velocity=vector(call(handle,"getLinearVelocity",vec,vec.getConstructor().newInstance()));double vy=velocity.y;
         stage=phaseStage+"_burner";double gas=0;Object balloon=null;int associations=0;for(int z:new int[]{-3,3}){var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));double signal=num(b,"getSignalStrength"),out=num(b,"getGasOutput");must(heat?signal==15&&out>0:signal==0&&out==0);gas+=out;Object q=call(b,"getBalloon");if(q!=null){associations++;must(q.getClass().getName().equals(BALLOON)&&Boolean.TRUE.equals(call(q,"isValid")));if(balloon==null)balloon=q;else must(q==balloon);}}
         stage=phaseStage+"_balloon";int cap=balloon==null?0:(int)num(balloon,"getCapacity");double lift=balloon==null?0:num(balloon,"getTotalLift"),filled=balloon==null?0:num(balloon,"getTotalFilledVolume");if(balloon!=null){must(cap>0&&filled>=0&&filled<=cap+.01&&lift>=0&&((Collection<?>)call(balloon,"getHeaters")).size()<=2);if(associations!=2)cap=0;else must(((Collection<?>)call(balloon,"getHeaters")).size()==2);}
-        stage=phaseStage+"_prop";double[] rpm=new double[2],force=new double[2];double pressure=0;int i=0;for(int x:new int[]{-4,4}){must(level.getBlockState(plot.offset(x,1,0)).getValue(BlockStateProperties.POWERED)==!moving);var b=level.getBlockEntity(plot.offset(x,1,-1));must(b!=null&&b.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.propeller.small.wooden.WoodenPropellerBlockEntity")&&call(b,"getBlockDirection")==net.minecraft.core.Direction.NORTH);rpm[i]=num(b,"getSpeed");force[i]=num(b,"getScaledThrust");double p=num(b,"getCurrentAirPressure");must(p>=0);pressure+=p;i++;}
-        stage=phaseStage+"_pressure";double air=pressureAt(transform(Vec3.atCenterOf(plot.offset(0,8,0))));stage=phaseStage;return new Frame(center,forward,up.y,angular,vy,gas,lift,filled,cap,rpm[0],rpm[1],force[0],force[1],air);
+        double[] rpm=new double[2],raw=new double[2],force=new double[2],airflow=new double[2],scaleFlow=new double[2],motor=new double[2];int i=0;
+        for(int x:new int[]{-4,4}){
+            stage=phaseStage+"_clutch";must(level.getBlockState(plot.offset(x,1,0)).getValue(BlockStateProperties.POWERED)==!moving);
+            stage=phaseStage+"_motor";var m=level.getBlockEntity(plot.offset(x,1,1));must(m!=null&&m.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"));motor[i]=num(m,"getGeneratedSpeed");must(motor[i]==-LAB_RPM);
+            stage=phaseStage+"_prop";var b=level.getBlockEntity(plot.offset(x,1,-1));must(b!=null&&b.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.propeller.small.wooden.WoodenPropellerBlockEntity")&&call(b,"getBlockDirection")==net.minecraft.core.Direction.NORTH);
+            stage=phaseStage+"_prop_read";rpm[i]=num(b,"getSpeed");raw[i]=num(b,"getThrust");force[i]=num(b,"getScaledThrust");airflow[i]=num(b,"getAirflow");scaleFlow[i]=num(b,"getAirflowScaling");double p=num(b,"getCurrentAirPressure");must(p>=0&&scaleFlow[i]>=0&&scaleFlow[i]<=1);i++;
+        }
+        stage=phaseStage+"_pressure";double air=pressureAt(transform(Vec3.atCenterOf(plot.offset(0,8,0))));stage=phaseStage;
+        return new Frame(center,forward,up.y,angular,vy,velocity.x,velocity.z,gas,lift,filled,cap,rpm[0],rpm[1],raw[0],raw[1],force[0],force[1],airflow[0],airflow[1],scaleFlow[0],scaleFlow[1],motor[0],motor[1],air);
+    }
+    private static double aligned(Frame a,Frame target){Vec3 d=a.center.subtract(target.center);return d.x*target.forward.x+d.z*target.forward.z;}
+    private void motionObservation(String label,Frame f,Frame target){
+        must(label.equals("CRUISE")||label.equals("STOP"));
+        double speed=f.vx*target.forward.x+f.vz*target.forward.z;
+        System.out.printf(Locale.ROOT,"TLC_CREWAIR_%s_OBS tick=%d delta_y=%.3f up=%.3f angular=%.3f forward=%.3f speed=%.3f motor_left=%.2f motor_right=%.2f rpm_left=%.2f rpm_right=%.2f raw_left=%.3f raw_right=%.3f thrust_left=%.3f thrust_right=%.3f airflow_left=%.3f airflow_right=%.3f scale_left=%.3f scale_right=%.3f%n",label,level.getGameTime()-at,f.center.y-target.center.y,f.up,f.angular,aligned(f,target),speed,f.motorLeft,f.motorRight,f.left,f.right,f.rawLeft,f.rawRight,f.thrustLeft,f.thrustRight,f.airLeft,f.airRight,f.flowLeft,f.flowRight);
     }
     private void mark(String msg,Frame f){System.out.printf(Locale.ROOT,"TLC_CREWAIR_%s tick=%d capacity=%d gas=%.2f fill=%.2f lift=%.2f up=%.3f rpm_left=%.2f rpm_right=%.2f thrust_left=%.3f thrust_right=%.3f pressure=%.4f%n",msg,level.getGameTime()-at,f.capacity,f.gas,f.filled,f.lift,f.up,f.left,f.right,f.thrustLeft,f.thrustRight,f.pressure);}
     private static double horizontal(Frame a,Frame b){return Math.hypot(a.center.x-b.center.x,a.center.z-b.center.z);}
@@ -209,9 +237,27 @@ public final class CrewAirshipNative {
         if(phase==1){stage="idle";if(dt<40)return;baseline=sample(false,false);Object tracker=call(body,"getMassTracker");mass=num(tracker,"getMass");must(mass>0&&mass<100000);System.out.printf(Locale.ROOT,"TLC_CREWAIR_MASS mass=%.3f%n",mass);mark("IDLE",baseline);must(baseline.pressure>0);Object burner=level.getBlockEntity(plot.offset(0,5,-3));strength=num(call(burner,"getLiftingGasType"),"getLiftStrength");must(strength>0);neutralGas=mass/(strength*baseline.pressure);must(neutralGas>0&&neutralGas*1.08<455);System.out.printf(Locale.ROOT,"TLC_CREWAIR_TRIM neutral_gas=%.3f strength=%.3f%n",neutralGas,strength);heatTarget(neutralGas*1.08);heat(true);next(2);return;}
         if(phase==2){stage="fill";if(dt<10)return;Frame f=sample(true,false);if(dt%20==0)mark("FILL",f);must(dt<1800);if(f.capacity>0)must(f.capacity*strength*f.pressure>mass*1.02);if(f.capacity>0&&f.filled>0&&f.lift>0&&f.center.y-baseline.center.y>=3){mark("LIFT",f);hoverStart=f;stage="hover_trim";trim(f,hoverStart);next(3);}return;}
         if(phase==3){stage="hover";Frame f=sample(true,false);if(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-hoverStart.center.y)<=2&&horizontal(f,hoverStart)<=2)stable++;else stable=0;if(dt%5==0){stage="hover_trim";trim(f,hoverStart);}if(dt%20==0)hoverObservation(f,hoverStart);stage="hover_timeout";must(dt<600);if(stable>=100){mark("HOVER",f);thrust(true);cruiseStart=f;next(4);}return;}
-        if(phase==4){stage="cruise";if(dt<20)return;Frame f=sample(true,true);must(f.up>=.94&&Math.abs(f.center.y-cruiseStart.center.y)<=4&&f.angular<=.3&&f.left*f.right>0&&f.thrustLeft>.01&&f.thrustRight>.01);if(dt%5==0){stage="cruise_trim";trim(f,cruiseStart);}if(dt%20==0){cruiseSamples++;mark("CRUISE",f);}if(dt>=160){Vec3 displacement=f.center.subtract(cruiseStart.center);double forward=displacement.x*cruiseStart.forward.x+displacement.z*cruiseStart.forward.z;must(cruiseSamples>=8&&forward>=48&&forward/(dt/20.0)>=6&&forward>=horizontal(cruiseStart,f)*.9);thrust(false);next(5);stopStart=f;mark("TRANSLATION",f);}return;}
-        if(phase==5){stage="stop";if(dt<20)return;Frame f=sample(true,false);must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&f.up>=.94&&Math.abs(f.center.y-stopStart.center.y)<=3);if(dt%5==0){stage="stop_trim";trim(f,stopStart);}if(dt%20==0){if(dt>=120){must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);mark("STOP",f);heat(false);next(6);}lastStop=f.center;}return;}
+        if(phase==4){stage="cruise";if(dt<20)return;Frame f=sample(true,true);
+            if(dt%20==0)motionObservation("CRUISE",f,cruiseStart);
+            stage="cruise_tilt";must(f.up>=.94);stage="cruise_altitude";must(Math.abs(f.center.y-cruiseStart.center.y)<=4);
+            stage="cruise_angular";must(f.angular<=.3);stage="cruise_rpm";must(Math.abs(f.left)>.1&&Math.abs(f.right)>.1&&f.left*f.right>0);
+            stage="cruise_raw";must(f.rawLeft<-.01&&f.rawRight<-.01);stage="cruise_thrust";must(f.thrustLeft>.01&&f.thrustRight>.01);
+            if(dt%5==0){stage="cruise_trim";trim(f,cruiseStart);}if(dt%20==0){cruiseSamples++;mark("CRUISE",f);}
+            if(dt>=160){double forward=aligned(f,cruiseStart);stage="cruise_distance";must(cruiseSamples>=8&&forward>=48);stage="cruise_speed";must(forward/(dt/20.0)>=6);stage="cruise_direction";must(forward>=horizontal(cruiseStart,f)*.9);thrust(false);next(5);stopStart=f;mark("TRANSLATION",f);}return;}
+        if(phase==5){stage="stop";if(dt<20)return;Frame f=sample(true,false);
+            if(dt%20==0)motionObservation("STOP",f,stopStart);
+            stage="stop_rpm";must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01);stage="stop_tilt";must(f.up>=.94);stage="stop_altitude";must(Math.abs(f.center.y-stopStart.center.y)<=3);
+            if(dt%5==0){stage="stop_trim";trim(f,stopStart);}if(dt%20==0){if(dt>=120){stage="stop_stationary";must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);stage="stop_force";must(Math.abs(f.rawLeft)<.05&&Math.abs(f.rawRight)<.05&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);mark("STOP",f);heat(false);next(6);}lastStop=f.center;}return;}
         if(phase==6){stage="land";if(dt<20)return;Frame f=sample(false,false);if(dt%100==0)mark("LAND",f);must(dt<1800);if(f.center.y-baseline.center.y<=.5&&f.up>=.94){stable++;}else stable=0;if(stable>=100){verifyBody();Files.writeString(root.resolve(".body"),id+" "+slot+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);System.out.println("TLC_CREWAIR_SEED parent=1 cells=649 actors=0");finish(true);}return;}
         }catch(Exception failure){finish(false);}}
-    private void finish(boolean ok){if(finished)return;finished=true;try{if(scoped&&!ok&&body!=null&&plot!=null&&server.getPlayerList().getPlayerCount()==0){try{verifyBody();thrust(false);heat(false);}catch(Exception ignored){}}System.out.println(ok?"TLC_CREWAIR_PASS mode="+mode:"TLC_CREWAIR_REFUSED stage="+stage+" phase="+phase);if(scoped){for(var c:chunks)level.getChunkSource().removeRegionTicket(T,c,2,c);server.halt(false);}}catch(Exception ignored){}}
+    private void finish(boolean ok){if(finished)return;finished=true;
+        if(scoped){
+            if(!ok&&body!=null&&plot!=null&&server.getPlayerList().getPlayerCount()==0){try{verifyBody();thrust(false);heat(false);}catch(Exception ignored){}}
+            // Remove only the exact chunk that this run demonstrably owned. On an
+            // unexpected topology refuse rather than clearing someone else's state.
+            String failureStage=stage;try{releaseForced();}catch(Exception failure){ok=false;failureStage="forced_release";}stage=failureStage;
+        }
+        System.out.println(ok?"TLC_CREWAIR_PASS mode="+mode:"TLC_CREWAIR_REFUSED stage="+stage+" phase="+phase);
+        if(scoped){try{for(var c:chunks)level.getChunkSource().removeRegionTicket(T,c,2,c);}finally{server.halt(false);}}
+    }
 }

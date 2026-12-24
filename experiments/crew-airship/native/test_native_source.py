@@ -7,10 +7,10 @@ B=Path(__file__).parent
 TELE='tick=100 capacity=455 gas=80.00 fill=70.00 lift=100.00 up=0.980 rpm_left=0.00 rpm_right=0.00 thrust_left=0.000 thrust_right=0.000 pressure=0.9000'
 
 def proof(mode):
-    m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0','CONTAINER_BOUND owner=overworld exact_server=1']
-    if mode=='seed':m+=['SETUP_MOTORS knob=32 generated=-32 count=2','ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE]+['HOVER_OBS tick=200 delta_y=0.100 drift=0.100 vy=0.100 up=0.980 angular=0.050 gas=154.00 fill=154.00 neutral=154.00 target=154 stable=20']*5+['HOVER '+TELE]+['CRUISE '+TELE]*8+['TRANSLATION '+TELE,'STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
+    m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0','FORCED_HELD owned=1 actors=0','CONTAINER_BOUND owner=overworld exact_server=1']
+    if mode=='seed':m+=['SETUP_MOTORS knob=256 generated=-256 count=2','ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE]+['HOVER_OBS tick=200 delta_y=0.100 drift=0.100 vy=0.100 up=0.980 angular=0.050 gas=154.00 fill=154.00 neutral=154.00 target=154 stable=20']*5+['HOVER '+TELE]+['CRUISE_OBS tick=250 delta_y=0.100 up=0.980 angular=0.050 forward=6.000 speed=6.000 motor_left=-256.00 motor_right=-256.00 rpm_left=-256.00 rpm_right=-256.00 raw_left=-256.000 raw_right=-256.000 thrust_left=150.000 thrust_right=150.000 airflow_left=-25.600 airflow_right=-25.600 scale_left=0.900 scale_right=0.900','CRUISE '+TELE]*8+['TRANSLATION '+TELE]+['STOP_OBS tick=400 delta_y=0.100 up=0.980 angular=0.050 forward=6.000 speed=0.100 motor_left=-256.00 motor_right=-256.00 rpm_left=0.00 rpm_right=0.00 raw_left=0.000 raw_right=0.000 thrust_left=0.000 thrust_right=0.000 airflow_left=0.000 airflow_right=0.000 scale_left=1.000 scale_right=1.000']*6+['STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
     else:m+=['COLD parent=1 cells=649 actors=0']
-    return ('\n'.join(P+v for v in m+[f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
+    return ('\n'.join(P+v for v in m+['FORCED_RELEASED remaining=0',f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
 class Test(unittest.TestCase):
     def test_seed_cold(self):
         for mode in ('seed','cold'):self.assertTrue(parse(proof(mode),0,mode)[0])
@@ -22,6 +22,9 @@ class Test(unittest.TestCase):
         self.assertFalse(parse(proof('seed').replace(b'TLC_CREWAIR_CONTAINER_BOUND owner=overworld exact_server=1\n',b''),0,'seed')[0])
         src=(B/'CrewAirshipNative.java').read_text();self.assertIn('lookup.findStatic(base,"getContainer",MethodType.methodType(serverClass,ServerLevel.class))',src)
         self.assertIn('getLevel.invoke(c)==level',src);self.assertNotIn('base.getMethod("getContainer"',src)
+    def test_force_lifecycle_and_cruise_observation(self):
+        raw=proof('seed');self.assertFalse(parse(raw.replace(b'TLC_CREWAIR_FORCED_RELEASED remaining=0\n',b''),0,'seed')[0]);self.assertFalse(parse(b'\n'.join(l for l in raw.splitlines() if b'CRUISE_OBS' not in l),0,'seed')[0])
+        src=(B/'CrewAirshipNative.java').read_text();self.assertIn('actual.size()==1&&actual.contains(FORCED.toLong())',src);self.assertIn('level.setChunkForced(FORCED.x,FORCED.z,false)',src);self.assertIn('LAB_RPM=256',src);self.assertNotIn('resetEmptyTime(',src)
     def test_hover_observation_required(self):
         raw=proof('seed');self.assertFalse(parse(b'\n'.join(l for l in raw.splitlines() if b'HOVER_OBS' not in l),0,'seed')[0])
         refusal=b'TLC_CREWAIR_NAMESPACE_LOOPBACK_ONLY\nTLC_CREWAIR_SCOPE mode=seed actors=0\nTLC_CREWAIR_REFUSED stage=hover_balloon phase=3\n'
@@ -29,8 +32,8 @@ class Test(unittest.TestCase):
     def test_setup_signed_refusal(self):
         raw=b'TLC_CREWAIR_NAMESPACE_LOOPBACK_ONLY\nTLC_CREWAIR_SCOPE mode=seed actors=0\nTLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0\n'
         ok,marks=parse(raw,0,'seed');self.assertFalse(ok);self.assertEqual(marks[-1],'TLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0')
-        raw=(B/'CrewAirshipNative.java').read_text();self.assertIn('num(motor,"getGeneratedSpeed")==-32',raw);self.assertIn('num(knob,"getValue")==32',raw)
-        self.assertFalse(parse(proof('seed').replace(b'generated=-32',b'generated=32'),0,'seed')[0])
+        raw=(B/'CrewAirshipNative.java').read_text();self.assertIn('num(motor,"getGeneratedSpeed")==-LAB_RPM',raw);self.assertIn('num(knob,"getValue")==LAB_RPM',raw)
+        self.assertFalse(parse(proof('seed').replace(b'generated=-256',b'generated=256'),0,'seed')[0])
     def test_incomplete(self):self.assertFalse(parse(proof('seed').replace((P+'CRUISE '+TELE+'\n').encode(),b'',1),0,'seed')[0])
     def test_locked_activation(self):
         data=(B/'CrewAirshipNative.java').read_bytes();self.assertEqual(data.count(b'ACTIVATION=false'),1);self.assertEqual(hashlib.sha256(runner.activate(data)).hexdigest(),runner.ACTIVE)

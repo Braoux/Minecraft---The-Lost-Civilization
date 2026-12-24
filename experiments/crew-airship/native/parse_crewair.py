@@ -5,13 +5,14 @@ P='TLC_CREWAIR_'
 LOGGER=re.compile(r'^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_CREWAIR_[A-Za-z0-9_= .-]+)$')
 TELEMETRY=re.compile(r'(IDLE|FILL|LIFT|HOVER|CRUISE|TRANSLATION|STOP|LAND) tick=(\d{1,6}) capacity=(\d{1,6}) gas=(-?\d{1,6}\.\d{2}) fill=(-?\d{1,6}\.\d{2}) lift=(-?\d{1,6}\.\d{2}) up=(-?\d{1,2}\.\d{3}) rpm_left=(-?\d{1,6}\.\d{2}) rpm_right=(-?\d{1,6}\.\d{2}) thrust_left=(-?\d{1,8}\.\d{3}) thrust_right=(-?\d{1,8}\.\d{3}) pressure=(\d{1,3}\.\d{4})')
 HOVER_OBS=re.compile(r'HOVER_OBS tick=(\d{1,6}) delta_y=(-?\d{1,6}\.\d{3}) drift=(\d{1,6}\.\d{3}) vy=(-?\d{1,6}\.\d{3}) up=(-?\d{1,2}\.\d{3}) angular=(\d{1,6}\.\d{3}) gas=(\d{1,6}\.\d{2}) fill=(\d{1,6}\.\d{2}) neutral=(\d{1,6}\.\d{2}) target=(\d{1,4}) stable=(\d{1,3})')
+MOTION_OBS=re.compile(r'(CRUISE_OBS|STOP_OBS) tick=(\d{1,6}) delta_y=(-?\d{1,6}\.\d{3}) up=(-?\d{1,2}\.\d{3}) angular=(\d{1,6}\.\d{3}) forward=(-?\d{1,6}\.\d{3}) speed=(-?\d{1,6}\.\d{3}) motor_left=(-?\d{1,6}\.\d{2}) motor_right=(-?\d{1,6}\.\d{2}) rpm_left=(-?\d{1,6}\.\d{2}) rpm_right=(-?\d{1,6}\.\d{2}) raw_left=(-?\d{1,8}\.\d{3}) raw_right=(-?\d{1,8}\.\d{3}) thrust_left=(-?\d{1,8}\.\d{3}) thrust_right=(-?\d{1,8}\.\d{3}) airflow_left=(-?\d{1,8}\.\d{3}) airflow_right=(-?\d{1,8}\.\d{3}) scale_left=(\d{1,2}\.\d{3}) scale_right=(\d{1,2}\.\d{3})')
 SIMPLE={
- 'NAMESPACE_LOOPBACK_ONLY','CONTAINER_BOUND owner=overworld exact_server=1','SETUP_MOTORS knob=32 generated=-32 count=2','SCOPE mode=seed actors=0','SCOPE mode=cold actors=0','ASSEMBLED cells=649 parent=1 workstations=4',
+ 'NAMESPACE_LOOPBACK_ONLY','FORCED_HELD owned=1 actors=0','FORCED_RELEASED remaining=0','CONTAINER_BOUND owner=overworld exact_server=1','SETUP_MOTORS knob=256 generated=-256 count=2','SCOPE mode=seed actors=0','SCOPE mode=cold actors=0','ASSEMBLED cells=649 parent=1 workstations=4',
  'SEED parent=1 cells=649 actors=0','COLD parent=1 cells=649 actors=0','PASS mode=seed','PASS mode=cold'}
 CONTAINER_STAGES={'setup_container_classes','setup_container_abi','setup_container_get','setup_container_null','setup_container_type','setup_container_owner'}
 CONTAINER_DIAG=re.compile(r'CONTAINER_DIAG step=('+"|".join(sorted(CONTAINER_STAGES))+r') kind=(class_missing|method_missing|access|method_type|type_cast|invocation|linkage|guard|other)')
 SETUP_STAGES=CONTAINER_STAGES|{'setup_container','setup_empty','setup_preflight_actors','setup_preflight_air','setup_floor','setup_motor_type','setup_motor_facing','setup_motor_knob','setup_motor_signed','setup_area','setup_assemble','setup_identity','setup_source_clear','setup_convention'}|{f'setup_{prefix}_{kind}' for prefix in ('place','state') for kind in ('heat_control','prop_control','burner','envelope','propeller','motor','clutch','hull','workstation')}|{'setup_support_heat_control','setup_support_prop_control'}
-SAMPLE_STAGES={f'{phase}_{gate}' for phase in ('idle','fill','hover','cruise','stop','land','cold') for gate in ('body','cells','pose','hull','actors','handle','burner','balloon','prop','pressure')}|{'hover_trim','hover_timeout','cruise_trim','stop_trim'}
+SAMPLE_STAGES={f'{phase}_{gate}' for phase in ('idle','fill','hover','cruise','stop','land','cold') for gate in ('body','cells','pose','hull','actors','handle','burner','balloon','clutch','motor','prop','prop_read','pressure')}|{'hover_trim','hover_timeout','cruise_trim','stop_trim','forced_acquire','forced_release','cruise_tilt','cruise_altitude','cruise_angular','cruise_rpm','cruise_raw','cruise_thrust','cruise_distance','cruise_speed','cruise_direction','stop_rpm','stop_tilt','stop_altitude','stop_stationary','stop_force'}
 REFUSED=re.compile(r'REFUSED stage=(scope|fixture|actor|chunks|cold|setup|idle|fill|hover|cruise|stop|land|'+"|".join(sorted(SETUP_STAGES|SAMPLE_STAGES))+r') phase=[0-6]')
 OTHER=re.compile(r'(?:MASS mass=\d{1,6}\.\d{3}|TRIM neutral_gas=\d{1,6}\.\d{3} strength=\d{1,6}\.\d{3})')
 
@@ -30,13 +31,14 @@ def parse(raw,rc,mode):
         if marker in SIMPLE or REFUSED.fullmatch(marker) or OTHER.fullmatch(marker) or CONTAINER_DIAG.fullmatch(marker):name=marker.split()[0]
         elif m:=TELEMETRY.fullmatch(marker):name=m[1]
         elif HOVER_OBS.fullmatch(marker):name='HOVER_OBS'
+        elif m:=MOTION_OBS.fullmatch(marker):name=m[1]
         else:return False,marks
         marks.append(v);indices.append(i);names.append(name)
     if rc!=0 or not marks or any(n in ('REFUSED','CONTAINER_DIAG') for n in names):return False,marks
     if mode=='cold':
-        expect=['NAMESPACE_LOOPBACK_ONLY','SCOPE','CONTAINER_BOUND','COLD','PASS'];valid=names==expect
+        expect=['NAMESPACE_LOOPBACK_ONLY','SCOPE','FORCED_HELD','CONTAINER_BOUND','COLD','FORCED_RELEASED','PASS'];valid=names==expect
     else:
-        pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE CONTAINER_BOUND SETUP_MOTORS ASSEMBLED MASS IDLE TRIM(?: FILL)+ LIFT(?: HOVER_OBS){5,} HOVER(?: CRUISE){8,} TRANSLATION STOP(?: LAND)* SEED PASS'
+        pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE FORCED_HELD CONTAINER_BOUND SETUP_MOTORS ASSEMBLED MASS IDLE TRIM(?: FILL)+ LIFT(?: HOVER_OBS){5,} HOVER(?: CRUISE_OBS CRUISE){8,} TRANSLATION(?: STOP_OBS){6,} STOP(?: LAND)* SEED FORCED_RELEASED PASS'
         valid=re.fullmatch(pattern,' '.join(names)) is not None
     if not valid or marks[1]!=P+f'SCOPE mode={mode} actors=0' or marks[-1]!=P+f'PASS mode={mode}':return False,marks
     stop=[i for i in range(indices[-1]+1,len(lines)) if re.search(r'\bStopping server\b',lines[i])]
