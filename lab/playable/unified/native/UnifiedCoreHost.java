@@ -387,9 +387,9 @@ public final class UnifiedCoreHost {
     private void tick(ServerTickEvent.Post e){
         if(done||!scoped||e.getServer()!=server)return;
         try{
-            guard();must(System.nanoTime()-started<120_000_000_000L);
+            stage="tick_guard";guard();stage="wall_budget";must(System.nanoTime()-started<120_000_000_000L);
             long now=level.getGameTime();
-            if(phase>0){must(now==lastActiveGameTime+1&&now-phaseStart<=500);lastActiveGameTime=now;}
+            if(phase>0){stage="tick_budget";must(now==lastActiveGameTime+1&&now-phaseStart<=500);lastActiveGameTime=now;}
             stage="chunks";
             for(var c:held)if(level.getChunkSource().getChunkNow(c.x,c.z)==null||!level.getChunkSource().isPositionTicking(c.toLong())
                 ||!level.areEntitiesLoaded(c.toLong())||!level.isPositionEntityTicking(new BlockPos((c.x<<4)+8,70,(c.z<<4)+8))){
@@ -464,7 +464,7 @@ public final class UnifiedCoreHost {
             if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
             if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();
             if(stage.startsWith("train_")&&trainStock!=null)System.out.println("TLC_UNIFIED_CORE_TRAIN_REFUSAL phase_gate="+trainStock.witness());
-            if(stage.startsWith("naval_")&&naval!=null){System.out.println("TLC_UNIFIED_CORE_NAVAL_REFUSAL gate="+naval.gate());System.out.println(naval.refusalMetrics());}
+            if(stage.startsWith("naval_")&&naval!=null){System.out.println("TLC_UNIFIED_CORE_NAVAL_REFUSAL gate="+naval.gate());System.out.println(naval.refusalMetrics());System.out.println(naval.actorMetrics());}
             if(stage.startsWith("ground_")&&ground!=null)System.out.println("TLC_UNIFIED_CORE_GROUND_REFUSAL gate="+ground.gate());
             if(stage.startsWith("crew_")&&crewStock!=null)System.out.println("TLC_UNIFIED_CORE_CREW_REFUSAL phase_gate="+crewStock.witness());
             finish(false);
