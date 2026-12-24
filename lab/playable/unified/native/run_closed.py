@@ -15,6 +15,8 @@ UNION_BRANCH='refs/heads/ci/546-unified-habitable-train-seed-once-20261224'
 UNION_WORKFLOW='.github/workflows/unified546-habitable-train-seed-once.yml'
 ELEVEN_EXPORT_BRANCH='refs/heads/ci/546-unified-eleven-export-once-20261224'
 ELEVEN_EXPORT_WORKFLOW='.github/workflows/unified546-eleven-export-once.yml'
+JOINT_EXPORT_BRANCH='refs/heads/ci/546-unified-habitable-export-once-20261224'
+JOINT_EXPORT_WORKFLOW='.github/workflows/unified546-habitable-export-once.yml'
 # Historical ten-station export authority, not a gate for this eleven-station runner.
 # Exact old source/trigger commit retain the original validator, wrapper and runner.
 TEN_EXPORT_SOURCE='9d8e43c13b22e82c4435610461a871bf26875a7b'
@@ -44,6 +46,8 @@ TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 EXPORT_HELPER_PIN='bc58b0987598a090ecaf7d824f7556ad856351e4acd85cc04c40f580e1787c01'
 EXPORT_HELPER_ACTIVE_PIN='235596f8f2c582e9d10b625501c6a6e46e7aba14b99bc40ed7d905f7a952b224'
+JOINT_HELPER_PIN='ede0b529cb2ad635260228c838d7151093c4dc6dcf24a8274f12b191ef2fc221'
+JOINT_HELPER_ACTIVE_PIN='fb83f77d246b39932fad9a2d587274e091a84f260f859f4b711e08d96a9eddc1'
 NS='''set -euo pipefail
 ip link set lo up
 test "$(ip -o link show | wc -l)" -eq 1
@@ -73,9 +77,10 @@ def gate(lab,profile):
     if flag=='yes':
         print('TLC_UNIFIED_EXPORT_REFUSED gate=eleven_export_hold',flush=True)
         raise RuntimeError('refused')
-    export=e.get('TLC_UNIFIED_ELEVEN_EXPORT','');need(export=='')  # New habitable export HOLD until fresh seed/cold/route receipt
+    need(e.get('TLC_UNIFIED_ELEVEN_EXPORT','')=='')  # Historical exports cannot be rearmed.
+    export=e.get('TLC_UNIFIED_JOINT_EXPORT','');need(export in ('','yes'))
     need(profile=="union")
-    branch,workflow=(ELEVEN_EXPORT_BRANCH,ELEVEN_EXPORT_WORKFLOW) if export=='yes' else (UNION_BRANCH,UNION_WORKFLOW)
+    branch,workflow=(JOINT_EXPORT_BRANCH,JOINT_EXPORT_WORKFLOW) if export=='yes' else (UNION_BRANCH,UNION_WORKFLOW)
     need(e.get('TLC_UNIFIED_CORE_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
         and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
         and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
@@ -92,20 +97,24 @@ def gate(lab,profile):
     if export=='yes':_EXPORT_AUTHORITY=(object(),lab,head,pin)
 def export_authorized(authority,lab):
     return (_EXPORT_AUTHORITY is not None and authority is _EXPORT_AUTHORITY[0] and lab==_EXPORT_AUTHORITY[1]
-        and stage=='final' and os.environ.get('TLC_UNIFIED_ELEVEN_EXPORT')=='yes'
+        and stage=='final' and os.environ.get('TLC_UNIFIED_JOINT_EXPORT')=='yes'
         and os.environ.get('GITHUB_SHA')==_EXPORT_AUTHORITY[2] and os.environ.get('TLC_UNIFIED_CORE_SOURCE')==_EXPORT_AUTHORITY[3]
-        and os.environ.get('GITHUB_REF')==ELEVEN_EXPORT_BRANCH)
+        and os.environ.get('GITHUB_REF')==JOINT_EXPORT_BRANCH)
 def activate_export_helper(raw):
     need(hashlib.sha256(raw).hexdigest()==EXPORT_HELPER_PIN and raw.count(b'ACTIVATION=False')==1)
     result=raw.replace(b'ACTIVATION=False',b'ACTIVATION=True')
     need(hashlib.sha256(result).hexdigest()==EXPORT_HELPER_ACTIVE_PIN);return result
+def activate_joint_export_helper(raw):
+    need(hashlib.sha256(raw).hexdigest()==JOINT_HELPER_PIN and raw.count(b'ACTIVATION=False')==1)
+    result=raw.replace(b'ACTIVATION=False',b'ACTIVATION=True')
+    need(hashlib.sha256(result).hexdigest()==JOINT_HELPER_ACTIVE_PIN);return result
 def load_export_helper(lab,authority):
     need(export_authorized(authority,lab))
     # Source remains locked in the immutable tree; only this owned private
     # temp copy is activated after both actual native proofs succeeded.
-    source=lab/'eleven-export-helper-private.py'
-    r.exclusive(source,activate_export_helper((B/'run_export_eleven.py').read_bytes()))
-    spec=importlib.util.spec_from_file_location('unified_eleven_private_export',source)
+    source=lab/'joint-export-helper-private.py'
+    r.exclusive(source,activate_joint_export_helper((B/'run_export_joint.py').read_bytes()))
+    spec=importlib.util.spec_from_file_location('unified_joint_private_export',source)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
 def activate(raw):
@@ -301,7 +310,7 @@ def main(lab):
     need(c.bounded_marker(source,'.naval-stock')==naval and c.bounded_marker(cold,'.naval-stock')==naval)
     need(c.bounded_marker(source,'.sub415-stock')==submarine and c.bounded_marker(cold,'.sub415-stock')==submarine)
     if _EXPORT_AUTHORITY is not None:
-        # Exact new eleven export authority, not the historical ten branch.
+        # Exact distinct joint authority, not historical ten or eleven branch.
         import seed_export
         expected={'.attempt':attempt,'.cart':cart,'.stocks':stocks,'.camp-stock':animals,
                   '.train-stock':train,'.crew-train-stock':crew,'.ground-stock':ground,'.naval-stock':naval,'.sub415-stock':submarine}
@@ -310,16 +319,16 @@ def main(lab):
             helper=load_export_helper(lab,authority)
             proof=helper.after_proofs(runner=sys.modules[__name__],authority=authority,lab=lab,nonce=nonce,java=java,d=d,mods=mods,host=host,lib=lib,entries=entries,source=source,cold=cold,original=original,expected=expected)
         except seed_export.Refused as exc:
-            stage='eleven_export';why=str(exc)
+            stage='joint_export';why=str(exc)
             print('TLC_UNIFIED_EXPORT_REFUSED gate='+why if re.fullmatch(r'[a-z_]{1,48}',why) else 'TLC_UNIFIED_EXPORT_REFUSED gate=unknown',flush=True)
             categories={'overworld_data','vanilla_dimension_data','adastra_dimension_data','overworld_directory','overworld_sable_directory',
               'vanilla_dimension_directory','vanilla_dimension_sable_directory','adastra_dimension_directory','adastra_dimension_sable_directory'}
             if why in ('unknown_data','unknown_directory') and getattr(exc,'category','') in categories and re.fullmatch(r'[a-f0-9]{64}',getattr(exc,'path_sha256','')):
                 print('TLC_UNIFIED_EXPORT_UNKNOWN_PATH category='+exc.category+' path_sha256='+exc.path_sha256,flush=True)
             raise
-        need(proof['schema']==2 and proof['stations']==11 and proof['sable_bodies']==3 and proof['marker_files']==9
+        need(proof['schema']==4 and proof['stations']==11 and proof['sable_bodies']==3 and proof['marker_files']==9
           and proof['players']==proof['clients']==proof['routes']==0 and not proof['player_release'])
-        print('TLC_UNIFIED_EXPORT_ELEVEN_COMPLETE archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0',flush=True)
+        print('TLC_UNIFIED_EXPORT_JOINT_COMPLETE archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0',flush=True)
     print(f'TLC_UNIFIED_CORE_COMPLETE stations=11 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))

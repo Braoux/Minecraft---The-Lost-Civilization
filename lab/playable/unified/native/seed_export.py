@@ -16,6 +16,7 @@ import re
 import stat
 import tarfile
 import sable_roster
+import joint_export_contract as joint
 
 from closed_pack import ROOT, build as pack_build
 
@@ -113,9 +114,36 @@ def unknown_directory(n,dim,rel):
     exc.path_sha256=sha(n.encode('ascii'))
     return exc
 
+def joint_regions():
+    import joint_inventory as j
+    need(type(joint.SEED_MASKS) is dict and set(joint.SEED_MASKS)==set(j.TYPES)
+         and all(type(v) is int and 0<=v<1<<len(j.PAIRS) for v in joint.SEED_MASKS.values()),"joint_inventory_hold")
+    mask=joint.SEED_MASKS['hold']|joint.SEED_MASKS['region_dir']|joint.SEED_MASKS['slot']|joint.SEED_MASKS['slot_dir']
+    regions=frozenset(pair for i,pair in enumerate(j.PAIRS) if mask&(1<<i))
+    need(regions==ELEVEN_REGIONS,"joint_inventory_hold")
+    return regions
 def scope_contract(schema):
-    need(type(schema) is int and schema in (1,2),"export_schema")
+    need(type(schema) is int and schema in (1,2,joint.SCHEMA),"export_schema")
+    if schema==joint.SCHEMA:return joint_regions(),ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3
     return (SABLE_REGIONS,SABLE_ACTIVE_REGIONS,MARKERS,10,2) if schema==1 else (ELEVEN_REGIONS,ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3)
+def joint_inventory_match(files,dirs,*,cold=False,lock=True):
+    import joint_inventory as j
+    expected=joint.COLD_MASKS if cold else joint.SEED_MASKS
+    expected_files=joint.COLD_FILES if cold else joint.SEED_FILES
+    expected_dirs=joint.COLD_DIRS if cold else joint.SEED_DIRS
+    need(type(expected) is dict and type(expected_files) is int and type(expected_dirs) is int,"joint_inventory_hold")
+    # Light roster calculation from already validated metadata. Personal dirs
+    # were empty and excluded on import; the source has lock, import omits it.
+    masks={t:0 for t in j.TYPES}
+    for is_dir,names in ((False,files),(True,dirs)):
+        for name in names:
+            try:result=j.classify(name,is_dir)
+            except ValueError:raise Refused("joint_inventory") from None
+            if result:
+                pair,kind=result;masks[kind]|=1<<j.PAIRS.index(pair)
+    # Dirs are exact path inventory (source contains empty personal roots).
+    dir_count_ok=(len(dirs)==expected_dirs if lock else expected_dirs-3<=len(dirs)<=expected_dirs and not (set(dirs)&{'playerdata','advancements','stats'}))
+    need(masks==expected and len(files)==expected_files-(not lock) and dir_count_ok,"joint_inventory")
 def in_sable_regions(m,regions=SABLE_REGIONS):
     return bool(m) and (int(m[1]),int(m[2])) in regions
 
@@ -188,7 +216,7 @@ def validate_markers(data,*,schema=1):
     roster=((".cart",1,b""),(".stocks",3,b""),(".camp-stock",2,b""),
        (".train-stock",1,(FLOAT+b"\n")*3),(".crew-train-stock",1,(FLOAT+b"\n")*3),
        (".ground-stock",1,SLOT+b"\n"),(".naval-stock",1,SLOT+b"\n"+(FLOAT+b"\n")*3))
-    if schema==2:roster+=((".sub415-stock",1,SLOT+b"\n"),)
+    if schema!=1:roster+=((".sub415-stock",1,SLOT+b"\n"),)
     for n,count,tail in roster:
         raw=data[n];need(re.fullmatch((UUID+b"\n")*count+tail,raw),"marker_format")
         lines=raw.splitlines();ids+=lines[:count]
@@ -202,12 +230,12 @@ def validate_markers(data,*,schema=1):
     return data
 def scan(world,original,*,schema=1,marker_data=None,lock=True,stale=None):
     _,active_regions,_,_,body_count=scope_contract(schema)
-    need((schema==1 and marker_data is None and lock is True or schema==2 and type(marker_data) is dict) and type(lock) is bool,"scan_contract")
-    need(stale is None or schema==2 and lock is True and type(stale) is dict and not stale,"canonical_scan_contract")
+    need((schema==1 and marker_data is None and lock is True or schema in (2,joint.SCHEMA) and type(marker_data) is dict) and type(lock) is bool,"scan_contract")
+    need(stale is None or schema in (2,joint.SCHEMA) and lock is True and type(stale) is dict and not stale,"canonical_scan_contract")
     need(world.is_absolute() and world.resolve()==world and world.is_dir(),"world_root")
     need(type(original) is dict and all(type(k) is str and type(v) is str and re.fullmatch(r"[a-f0-9]{64}",v) for k,v in original.items()),"original_inventory")
     validator=pinned_naval();parser=pinned_stock_nbt();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
-    try:observer=sable_roster.Observer(marker_data,parser) if schema==2 else None
+    try:observer=sable_roster.Observer(marker_data,parser) if schema!=1 else None
     except sable_roster.Refused as exc:raise Refused(str(exc)) from None
     files={};dirs=set();seen=set();total=0;activeR=set();activeS=set();countR=0
     # The owned runner has already stopped both processes. Explicit walk
@@ -278,11 +306,14 @@ def scan(world,original,*,schema=1,marker_data=None,lock=True,stale=None):
     for d in dirs:
         m=EXTDIR.fullmatch(d)
         if m:need(d[:-2]+(".slvls" if m[3] is not None else ".slvlr") in files,"sable_orphan")
+    if schema==joint.SCHEMA:joint_inventory_match(files,dirs,lock=lock)
     return files,dirs
 def export(*,source,cold,original,expected_markers,destination,source_commit,source_run):
     return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=1)
 def export_eleven(*,source,cold,original,expected_markers,destination,source_commit,source_run,canonical_context=None):
     return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=2,canonical_context=canonical_context)
+def export_joint(*,source,cold,original,expected_markers,destination,source_commit,source_run,canonical_context=None):
+    return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=joint.SCHEMA,canonical_context=canonical_context)
 def _export(*,source,cold,original,expected_markers,destination,source_commit,source_run,schema,canonical_context=None):
     """Only call after verified native seed+cold and exact runner identity checks.
 
@@ -299,24 +330,26 @@ def _export(*,source,cold,original,expected_markers,destination,source_commit,so
         before,dirs=scan(source/WORLD,original)
         marker_data=markers(source,expected_markers);markers(cold,marker_data)
     else:
-        marker_data=markers(source,expected_markers,schema=2);markers(cold,marker_data,schema=2)
-        before,dirs=scan(source/WORLD,original,schema=2,marker_data=marker_data)
+        marker_data=markers(source,expected_markers,schema=schema);markers(cold,marker_data,schema=schema)
+        before,dirs=scan(source/WORLD,original,schema=schema,marker_data=marker_data)
     canonical_receipt=None
-    need(canonical_context is None or schema==2,"canonical_schema")
+    need(canonical_context is None or schema!=1,"canonical_schema")
     if canonical_context is not None:
         from seed_export11_canonical import verified_receipt
-        canonical_receipt=verified_receipt(canonical_context,source,cold,original,marker_data)
+        canonical_receipt=verified_receipt(canonical_context,source,cold,original,marker_data,schema=schema)
     entries={"world/"+k:v for k,v in before.items() if k!=LOCK}
     entries.update({"markers/"+k:{"bytes":len(v),"sha256":sha(v)} for k,v in marker_data.items()})
     manifest={"schema":schema,"kind":"closed synthetic seed candidate only","source_commit":source_commit,
       "source_run":source_run,"minecraft":"1.21.1","neoforge":"21.1.268","java":21,"profile":"union",
       "players":0,"clients":0,"routes":0,"player_release":False,"native_seed_cold":True,
       "original_unchanged":True,"files":entries}
-    if schema==2:
+    if schema!=1:
         # Exact scoped empty/parent directories needed for post-import scan,
         # excluding empty personal-use directories (no playerdata in export).
         public_dirs=sorted(dirs-{"playerdata","advancements","stats"})
         manifest.update(stations=stations,sable_bodies=bodies,marker_files=len(marker_data),canonical_cold=canonical_receipt is not None,canonical_receipt=canonical_receipt,directories=public_dirs)
+    if schema==joint.SCHEMA:
+        manifest.update(fixture=joint.FIXTURE,chunks=joint.CHUNKS,landing_points=joint.LANDINGS,sable_overlap=joint.SABLE_OVERLAP,foreign_overlap=joint.FOREIGN_OVERLAP,inventory_run=joint.INVENTORY_RUN,inventory_source=joint.INVENTORY_SOURCE)
     body=json_bytes(manifest)
     need(not destination.exists() and not destination.is_symlink(),"output_exists")
     destination.mkdir(mode=0o700)
@@ -343,16 +376,18 @@ def _export(*,source,cold,original,expected_markers,destination,source_commit,so
             need(scan(source/WORLD,original)==(before,dirs),"source_changed")
             markers(source,marker_data);markers(cold,marker_data)
         else:
-            need(scan(source/WORLD,original,schema=2,marker_data=marker_data)==(before,dirs),"source_changed")
-            markers(source,marker_data,schema=2);markers(cold,marker_data,schema=2)
+            need(scan(source/WORLD,original,schema=schema,marker_data=marker_data)==(before,dirs),"source_changed")
+            markers(source,marker_data,schema=schema);markers(cold,marker_data,schema=schema)
             if canonical_context is not None:
-                need(verified_receipt(canonical_context,source,cold,original,marker_data)==canonical_receipt,"canonical_receipt")
+                need(verified_receipt(canonical_context,source,cold,original,marker_data,schema=schema)==canonical_receipt,"canonical_receipt")
         with tarpath.open("rb") as f:archive_sha=hashlib.file_digest(f,"sha256").hexdigest()
         proof={"schema":schema,"source_commit":source_commit,"source_run":source_run,"native_seed_cold":True,
           "source_unchanged":True,"stations":stations,"world_files":len(before)-1,"marker_files":len(marker_data),
           "players":0,"clients":0,"routes":0,"player_release":False,"archive_bytes":tarpath.stat().st_size,
           "archive_sha256":archive_sha,"manifest_sha256":sha(body)}
-        if schema==2:proof.update(sable_bodies=bodies,canonical_cold=canonical_receipt is not None,normalization_pages=len(canonical_receipt["pages"]) if canonical_receipt else 0,directory_count=len(public_dirs))
+        if schema!=1:proof.update(sable_bodies=bodies,canonical_cold=canonical_receipt is not None,normalization_pages=len(canonical_receipt["pages"]) if canonical_receipt else 0,directory_count=len(public_dirs))
+        if schema==joint.SCHEMA:
+            proof.update(fixture=joint.FIXTURE,chunks=joint.CHUNKS,landing_points=joint.LANDINGS,sable_overlap=joint.SABLE_OVERLAP,foreign_overlap=joint.FOREIGN_OVERLAP,inventory_run=joint.INVENTORY_RUN,inventory_source=joint.INVENTORY_SOURCE)
         with (destination/"proof.json").open("xb") as f:f.write(json_bytes(proof))
         return proof
     except Exception:
