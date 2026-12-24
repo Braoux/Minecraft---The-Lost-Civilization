@@ -20,3 +20,9 @@
 /lab/playable/selector/session_report.py text eol=lf
 /lab/playable/selector/report_receipt.py text eol=lf
 /lab/playable/selector/README-SESSION-REPORT.md text eol=lf
+
+# Exact bytes for the native local Windows launcher and offline AST gate.
+/lab/playable/unified/player/*.ps1 text eol=lf
+/lab/playable/unified/player/*.bat text eol=lf
+/lab/playable/unified/native/player/transport/Transport.ps1 text eol=lf
+/tests/unified-windows-launcher/Verify.ps1 text eol=lf
