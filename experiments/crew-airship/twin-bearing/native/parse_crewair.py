@@ -19,6 +19,9 @@ REFUSED=re.compile(r'REFUSED stage=(scope|fixture|actor|chunks|cold|setup|idle|f
 BALANCE=re.compile(r'(PRE_BALANCE|BALANCE) mass=(\d{1,6}\.\d{3}) com_x=(-?\d{1,2}\.\d{3}) com_y=(\d{1,2}\.\d{3}) com_z=(-?\d{1,2}\.\d{3}) arm=(\d{1,2}\.\d{3})')
 FORCE_BALANCE=re.compile(r'FORCE_BALANCE tick=(\d{1,6}) line_x=(-?\d{1,2}\.\d{3}) arm=(\d{1,2}\.\d{3})')
 STRESS=re.compile(r'ROTOR_STRESS capacity=(\d{1,9}\.\d{2}) stress=(\d{1,9}\.\d{2}) bearing=(\d{1,9}\.\d{2})')
+NETWORK=re.compile(r'ROTOR_NETWORK side=(left|right) members=(\d{1,2}) sources=(\d{1,2}) live_members=(\d{1,2}) live_sources=(\d{1,2}) stale=(\d{1,2}) owned=([01]) exact=([01])')
+NETWORK_MAINT=re.compile(r'ROTOR_NETWORK_MAINTENANCE side=(left|right) performed=1')
+NETWORK_FINAL=re.compile(r'ROTOR_NETWORK_FINAL side=(left|right) members=3 sources=1 capacity=(\d{1,9}\.\d{2}) stress=(\d{1,9}\.\d{2}) bearing=(\d{1,9}\.\d{2})')
 SPEED=re.compile(r'SPEED_RESULT forward=(\d{1,3}\.\d{3}) span_ticks=160 mean=(\d{1,2}\.\d{3}) alignment=(\d{1,2}\.\d{3})')
 FINAL_TRIM=re.compile(r'LAND_FINAL_TRIM tick=(\d{1,6}) clearance=(\d{1,2}\.\d{3}) vy=(-?\d{1,2}\.\d{3}) neutral=(\d{1,6}\.\d{2}) target=(\d{1,4})')
 OTHER=re.compile(r'(?:MASS mass=\d{1,6}\.\d{3}|TRIM neutral_gas=\d{1,6}\.\d{3} strength=\d{1,6}\.\d{3})')
@@ -27,7 +30,7 @@ def parse(raw,rc,mode):
     if len(raw)>MAX_LOG or mode not in ('seed','cold'):return False,[]
     try:lines=raw.decode('utf-8','strict').splitlines()
     except UnicodeError:return False,[]
-    marks=[];indices=[];names=[];balance_ok=True;stress_ok=True;speed_ok=True;land_ok=True;touchdown_seen=False
+    marks=[];indices=[];names=[];balance_ok=True;stress_ok=True;speed_ok=True;land_ok=True;touchdown_seen=False;network_final=[];network_maint=set()
     for i,line in enumerate(lines):
         if re.search('joined the game|logged in with entity id',line,re.I):return False,marks
         if line.startswith(P):v=line
@@ -41,6 +44,9 @@ def parse(raw,rc,mode):
         elif m:=MOTION_OBS.fullmatch(marker):name=m[1]
         elif m:=BALANCE.fullmatch(marker):name=m[1];balance_ok=balance_ok and float(m[6])<=.5
         elif m:=FORCE_BALANCE.fullmatch(marker):name='FORCE_BALANCE';balance_ok=balance_ok and float(m[3])<=.5
+        elif m:=NETWORK.fullmatch(marker):name='ROTOR_NETWORK';stress_ok=stress_ok and all(int(v)<=24 for v in m.groups()[1:6]) and m[7]=='1' and m[8]=='1'
+        elif m:=NETWORK_MAINT.fullmatch(marker):name='ROTOR_NETWORK_MAINTENANCE';stress_ok=stress_ok and m[1] not in network_maint;network_maint.add(m[1])
+        elif m:=NETWORK_FINAL.fullmatch(marker):name='ROTOR_NETWORK_FINAL';cap,load,bearing=map(float,m.groups()[1:]);stress_ok=stress_ok and 0<bearing<=load<=cap;network_final.append(m[1])
         elif m:=STRESS.fullmatch(marker):name='ROTOR_STRESS';capacity,stress,bearing=map(float,m.groups());stress_ok=stress_ok and 0<bearing<=stress<=capacity
         elif m:=SPEED.fullmatch(marker):name='SPEED_RESULT';forward,mean,aligned=map(float,m.groups());speed_ok=speed_ok and forward>=48 and mean>=6 and .9<=aligned<=1.001 and abs(mean-forward/8)<=.001
         elif m:=FINAL_TRIM.fullmatch(marker):name='LAND_FINAL_TRIM';land_ok=land_ok and .199<=float(m[2])<=.651 and abs(float(m[3]))<=.201 and 0<int(m[5])<float(m[4])
@@ -53,7 +59,7 @@ def parse(raw,rc,mode):
         expect=['NAMESPACE_LOOPBACK_ONLY','SCOPE','FORCED_HELD','CONTAINER_BOUND','COLD','FORCED_RELEASED','PASS'];valid=[n for n in names if n!='LAND_HULL_FLOOR']==expect and names.count('LAND_HULL_FLOOR')<=1
     else:
         pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE FORCED_HELD CONTAINER_BOUND SETUP_MOTORS ASSEMBLED PRE_BALANCE ROTORS_ASSEMBLED BALANCE ROTOR_OBS ROTOR_STRESS FORCE_BALANCE ROTOR_SPIN ROTOR_COAST SETUP_MOTORS BALANCE MASS IDLE TRIM(?: FILL)+ LIFT(?: HOVER_OBS){5,} HOVER(?: CRUISE_OBS ROTOR_STRESS FORCE_BALANCE CRUISE){8,} SPEED_RESULT TRANSLATION(?: STOP_OBS){6,} STOP(?: LAND_APPROACH_OBS| LAND_FINAL_TRIM| LAND_HULL_FLOOR)+ LAND_NEAR_FLOOR(?: LAND_SETTLE_OBS| LAND_HULL_FLOOR)+ LANDED ROTORS_RESTORED SEED FORCED_RELEASED PASS'
-        valid=re.fullmatch(pattern,' '.join(n for n in names if n!='ROTOR_HULL_FLOOR')) is not None and touchdown_seen and [m for m in marks if m.startswith(P+'SETUP_MOTORS')]==[P+'SETUP_MOTORS knob=16 generated=-16 count=2',P+'SETUP_MOTORS knob=128 generated=-128 count=2']
+        valid=re.fullmatch(pattern,' '.join(n for n in names if n not in ('ROTOR_HULL_FLOOR','ROTOR_NETWORK','ROTOR_NETWORK_FINAL','ROTOR_NETWORK_MAINTENANCE'))) is not None and touchdown_seen and network_final==[side for _ in range(names.count('ROTOR_STRESS')) for side in ('left','right')] and [m for m in marks if m.startswith(P+'SETUP_MOTORS')]==[P+'SETUP_MOTORS knob=16 generated=-16 count=2',P+'SETUP_MOTORS knob=128 generated=-128 count=2']
     if not valid or marks[1]!=P+f'SCOPE mode={mode} actors=0' or marks[-1]!=P+f'PASS mode={mode}':return False,marks
     stop=[i for i in range(indices[-1]+1,len(lines)) if re.search(r'\bStopping server\b',lines[i])]
     saved=[i for i in range(stop[0]+1,len(lines)) if re.search(r'\bAll dimensions are saved\b',lines[i])] if len(stop)==1 else []
