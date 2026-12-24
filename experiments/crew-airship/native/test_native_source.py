@@ -1,0 +1,29 @@
+import hashlib,re,sys,tempfile,unittest
+from pathlib import Path
+from parse_crewair import parse,MAX_LOG,P
+import run_crewair as runner
+
+B=Path(__file__).parent
+TELE='tick=100 capacity=455 gas=80.00 fill=70.00 lift=100.00 up=0.980 rpm_left=0.00 rpm_right=0.00 thrust_left=0.000 thrust_right=0.000 pressure=0.9000'
+
+def proof(mode):
+    m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0']
+    if mode=='seed':m+=['ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE,'HOVER '+TELE]+['CRUISE '+TELE]*8+['TRANSLATION '+TELE,'STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
+    else:m+=['COLD parent=1 cells=649 actors=0']
+    return ('\n'.join(P+v for v in m+[f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
+class Test(unittest.TestCase):
+    def test_seed_cold(self):
+        for mode in ('seed','cold'):self.assertTrue(parse(proof(mode),0,mode)[0])
+    def test_refusals(self):
+        for raw,rc in [(proof('seed').replace(b'TLC_CREWAIR_LIFT',b'TLC_CREWAIR_UNKNOWN'),0),(proof('seed')+b'User joined the game',0),(proof('seed').replace(b'All dimensions are saved',b''),0),(proof('seed'),1),(b'x'*(MAX_LOG+1),0)]:self.assertFalse(parse(raw,rc,'seed')[0])
+    def test_incomplete(self):self.assertFalse(parse(proof('seed').replace((P+'CRUISE '+TELE+'\n').encode(),b'',1),0,'seed')[0])
+    def test_locked_activation(self):
+        data=(B/'CrewAirshipNative.java').read_bytes();self.assertEqual(data.count(b'ACTIVATION=false'),1);self.assertEqual(hashlib.sha256(runner.activate(data)).hexdigest(),runner.ACTIVE)
+        with self.assertRaises(RuntimeError):runner.activate(data+b' ')
+    def test_no_actor_or_force_injection(self):
+        raw=(B/'CrewAirshipNative.java').read_text();self.assertNotRegex(raw,r'(?i)fakeplayer|\.teleportTo\(|\.setDeltaMovement\(|applyLinearAndAngularImpulse\(|setTrackingSubLevel\(')
+        self.assertIn('p.serverPort==0',raw);self.assertIn('ps.getWhiteListNames().length==0',raw);self.assertIn('body.getClass().getName().equals(S+"sublevel.ServerSubLevel")',raw)
+    def test_inactive_host_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(RuntimeError):runner.gate(Path(d))
+if __name__=='__main__':unittest.main()

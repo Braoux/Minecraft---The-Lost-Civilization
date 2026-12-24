@@ -1,0 +1,38 @@
+"""Bounded marker-only validation; no raw logs or false server claims."""
+import re
+MAX_LOG=8<<20
+P='TLC_CREWAIR_'
+LOGGER=re.compile(r'^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_CREWAIR_[A-Za-z0-9_= .-]+)$')
+TELEMETRY=re.compile(r'(IDLE|FILL|LIFT|HOVER|CRUISE|TRANSLATION|STOP|LAND) tick=(\d{1,6}) capacity=(\d{1,6}) gas=(-?\d{1,6}\.\d{2}) fill=(-?\d{1,6}\.\d{2}) lift=(-?\d{1,6}\.\d{2}) up=(-?\d{1,2}\.\d{3}) rpm_left=(-?\d{1,6}\.\d{2}) rpm_right=(-?\d{1,6}\.\d{2}) thrust_left=(-?\d{1,8}\.\d{3}) thrust_right=(-?\d{1,8}\.\d{3}) pressure=(\d{1,3}\.\d{4})')
+SIMPLE={
+ 'NAMESPACE_LOOPBACK_ONLY','SCOPE mode=seed actors=0','SCOPE mode=cold actors=0','ASSEMBLED cells=649 parent=1 workstations=4',
+ 'SEED parent=1 cells=649 actors=0','COLD parent=1 cells=649 actors=0','PASS mode=seed','PASS mode=cold'}
+REFUSED=re.compile(r'REFUSED stage=(scope|fixture|actor|chunks|cold|setup|idle|fill|hover|cruise|stop|land) phase=[0-6]')
+OTHER=re.compile(r'(?:MASS mass=\d{1,6}\.\d{3}|TRIM neutral_gas=\d{1,6}\.\d{3} strength=\d{1,6}\.\d{3})')
+
+def parse(raw,rc,mode):
+    if len(raw)>MAX_LOG or mode not in ('seed','cold'):return False,[]
+    try:lines=raw.decode('utf-8','strict').splitlines()
+    except UnicodeError:return False,[]
+    marks=[];indices=[];names=[]
+    for i,line in enumerate(lines):
+        if re.search('joined the game|logged in with entity id',line,re.I):return False,marks
+        if line.startswith(P):v=line
+        elif m:=LOGGER.fullmatch(line):v=m[1]
+        elif P in line:return False,marks
+        else:continue
+        marker=v[len(P):]
+        if marker in SIMPLE or REFUSED.fullmatch(marker) or OTHER.fullmatch(marker):name=marker.split()[0]
+        elif m:=TELEMETRY.fullmatch(marker):name=m[1]
+        else:return False,marks
+        marks.append(v);indices.append(i);names.append(name)
+    if rc!=0 or not marks or any(n=='REFUSED' for n in names):return False,marks
+    if mode=='cold':
+        expect=['NAMESPACE_LOOPBACK_ONLY','SCOPE','COLD','PASS'];valid=names==expect
+    else:
+        pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE ASSEMBLED MASS IDLE TRIM(?: FILL)+ LIFT HOVER(?: CRUISE){8,} TRANSLATION STOP(?: LAND)* SEED PASS'
+        valid=re.fullmatch(pattern,' '.join(names)) is not None
+    if not valid or marks[1]!=P+f'SCOPE mode={mode} actors=0' or marks[-1]!=P+f'PASS mode={mode}':return False,marks
+    stop=[i for i in range(indices[-1]+1,len(lines)) if re.search(r'\bStopping server\b',lines[i])]
+    saved=[i for i in range(stop[0]+1,len(lines)) if re.search(r'\bAll dimensions are saved\b',lines[i])] if len(stop)==1 else []
+    return len(saved)==1,marks

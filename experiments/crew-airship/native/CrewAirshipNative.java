@@ -1,0 +1,155 @@
+package fr.tlc.crewair;
+
+import com.google.gson.JsonParser;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraft.network.chat.Component;
+
+/** CLOSED disposable native stock witness. No fake player, no simulated force or motion. */
+@Mod("tlc_crew_airship_proof")
+public final class CrewAirshipNative {
+    private static final boolean ACTIVATION=false;
+    private static final String P="tlc.crewair.qa.", WORLD="tlc-crew-airship", S="dev.ryanhcode.sable.";
+    private static final String FIXTURE_SHA="cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7";
+    private static final String BURNER="dev.eriksonn.aeronautics.content.blocks.hot_air.hot_air_burner.HotAirBurnerBlockEntity";
+    private static final String BALLOON="dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.ServerBalloon";
+    private static final long SEED=4071202026L;
+    private static final BlockPos ANCHOR=new BlockPos(0,80,40);
+    // Flat owned flight arena (near origin); exact preflight plus continuous transformed hull checks.
+    private static final int XMIN=-35,XMAX=35,ZMIN=-100,ZMAX=100,YMIN=79,YMAX=155;
+    private static final TicketType<ChunkPos> T=TicketType.create("tlc_crew_airship",Comparator.comparingLong(ChunkPos::toLong));
+    private record Cell(BlockPos pos,BlockState exact,boolean powerMutable){}
+    private record Frame(Vec3 center,Vec3 forward,double up,double angular,double gas,double lift,double filled,int capacity,double left,double right,double thrustLeft,double thrustRight,double pressure){}
+    private final Map<BlockPos,Cell> cells=new LinkedHashMap<>();
+    private final Set<ChunkPos> chunks=new LinkedHashSet<>();
+    private DedicatedServer server; private ServerLevel level; private Path root;private String mode,nonce;
+    private Object container,body; private UUID id; private BlockPos plot; private int slot;
+    private long began,at,phaseAt;private int phase,stable,cruiseSamples;private boolean finished,scoped;
+    private Frame baseline,hoverStart,cruiseStart,stopStart;private Vec3 lastStop;private double neutralGas,mass,strength;private int knob=-1;
+    private String stage="scope";
+    public CrewAirshipNative(){if(ACTIVATION&&Boolean.getBoolean(P+"armed")){NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);NeoForge.EVENT_BUS.addListener(this::login);}}
+    private static void must(boolean c){if(!c)throw new IllegalStateException("guard");}
+    private static boolean mod(String id,String expected){return ModList.get().getModContainerById(id).map(m->expected.equals(m.getModInfo().getVersion().toString())).orElse(false);}
+    private void scope(){
+        var p=server.getProperties();var ps=server.getPlayerList();
+        must(server.isSameThread()&&server.usesAuthentication()&&p.onlineMode&&p.enforceSecureProfile&&ps.getPlayerCount()==0&&level.players().isEmpty()
+             &&WORLD.equals(p.levelName)&&"127.0.0.1".equals(p.serverIp)&&"127.0.0.1".equals(server.getLocalIp())&&p.serverPort==0
+             &&!p.enableRcon&&!p.enableQuery&&!p.enableStatus&&!p.enableJmxMonitoring&&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getWhiteListNames().length==0&&ps.getOps().getUserList().length==0
+             &&level.getSeed()==SEED&&level.getChunkSource().getGenerator() instanceof FlatLevelSource&&level.getForcedChunks().isEmpty());
+        must(mod("minecraft","1.21.1")&&mod("neoforge","21.1.268")&&mod("create","6.0.10")&&mod("sable","2.0.6")&&mod("aeronautics_bundled","1.3.3")
+             &&!ModList.get().isLoaded("tlc_atlas")&&!ModList.get().isLoaded("tlc_expedition")&&!ModList.get().isLoaded("immersive_aircraft")&&!ModList.get().isLoaded("sodium")&&!ModList.get().isLoaded("create_submarine"));
+    }
+    private void login(PlayerEvent.PlayerLoggedInEvent e){if(scoped&&!finished){if(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p&&p.connection!=null)p.connection.disconnect(Component.literal("Laboratoire fermé."));stage="actor";finish(false);}}
+    private static Object call(Object o,String name)throws ReflectiveOperationException{return o.getClass().getMethod(name).invoke(o);}
+    private static Object call(Object o,String name,Class<?> p,Object v)throws ReflectiveOperationException{return o.getClass().getMethod(name,p).invoke(o,v);}
+    private static double num(Object o,String name)throws ReflectiveOperationException{double d=((Number)call(o,name)).doubleValue();must(Double.isFinite(d));return d;}
+    private static Vec3 vector(Object o)throws ReflectiveOperationException{return new Vec3(num(o,"x"),num(o,"y"),num(o,"z"));}
+    private static <U extends Comparable<U>> BlockState property(BlockState s,Property<U> p,String value){return s.setValue(p,p.getValue(value).orElseThrow());}
+    private static BlockState expected(String name){int n=name.indexOf('[');ResourceLocation k=ResourceLocation.parse(n<0?name:name.substring(0,n));Block b=BuiltInRegistries.BLOCK.get(k);must(BuiltInRegistries.BLOCK.getKey(b).equals(k));BlockState s=b.defaultBlockState();if(n>=0)for(String a:name.substring(n+1,name.length()-1).split(",")){String[] v=a.split("=",-1);must(v.length==2);var prop=b.getStateDefinition().getProperty(v[0]);must(prop!=null);s=property(s,prop,v[1]);}return s;}
+    private void loadFixture()throws Exception{
+        Path f=root.resolve("crew-airship-fixture.json");must(Files.isRegularFile(f,LinkOption.NOFOLLOW_LINKS)&&Files.size(f)<150_000);byte[] raw=Files.readAllBytes(f);must(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw)).equals(FIXTURE_SHA));
+        var o=JsonParser.parseString(new String(raw,StandardCharsets.UTF_8)).getAsJsonObject();must(!o.get("activation").getAsBoolean()&&o.get("blocks").getAsInt()==649);
+        for(var item:o.getAsJsonArray("cells")){var row=item.getAsJsonObject();var pos=new BlockPos(row.get("x").getAsInt(),row.get("y").getAsInt(),row.get("z").getAsInt());String v=row.get("state").getAsString();must(Math.abs(pos.getX())<=4&&pos.getY()>=0&&pos.getY()<=11&&Math.abs(pos.getZ())<=7);Cell c=new Cell(pos,expected(v),v.startsWith("minecraft:lever[")||v.startsWith("create:clutch[")||v.startsWith("aeronautics:adjustable_burner["));must(cells.put(pos,c)==null);}
+        must(cells.size()==649);
+    }
+    private void started(ServerStartedEvent e){if(!(e.getServer() instanceof DedicatedServer d))return;server=d;level=d.overworld();try{
+        scope();mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");root=Path.of(System.getProperty(P+"root",""));must(Set.of("seed","cold").contains(mode)&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
+        must(root.resolve(WORLD).toRealPath().equals(root.resolve(WORLD))&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(root.resolve(WORLD)));
+        Path seal=root.resolve(".tlc-seal");String expected="TLC_CREW_AIRSHIP "+mode+" "+nonce+"\n";must(Files.isRegularFile(seal,LinkOption.NOFOLLOW_LINKS)&&Files.size(seal)==expected.length()&&Files.readString(seal,StandardCharsets.US_ASCII).equals(expected));
+        scoped=true;stage="fixture";loadFixture();
+        if(mode.equals("seed")){must(!Files.exists(root.resolve(".body"),LinkOption.NOFOLLOW_LINKS));level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,server);}else{
+            Path marker=root.resolve(".body");must(Files.isRegularFile(marker,LinkOption.NOFOLLOW_LINKS)&&Files.size(marker)<60);String value=Files.readString(marker,StandardCharsets.US_ASCII);String[] parts=value.split(" ");must(parts.length==2);id=UUID.fromString(parts[0]);slot=Integer.parseInt(parts[1].trim());must(value.equals(id+" "+slot+"\n")&&slot>=0&&slot<1048576);}
+        for(int x=XMIN>>4;x<=XMAX>>4;x++)for(int z=ZMIN>>4;z<=ZMAX>>4;z++){ChunkPos q=new ChunkPos(x,z);chunks.add(q);level.getChunkSource().addRegionTicket(T,q,2,q,false);}
+        began=System.nanoTime();at=level.getGameTime();phaseAt=at;System.out.println("TLC_CREWAIR_SCOPE mode="+mode+" actors=0");
+    }catch(Exception e1){finish(false);}}
+    private void guard(){scope();must(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)&&System.nanoTime()-began<180_000_000_000L);}
+    private List<?> bodies()throws Exception{return (List<?>)call(container,"getAllSubLevels");}
+    private BitSet slots()throws Exception{return (BitSet)call(container,"getOccupancy");}
+    private void nativeContainer()throws Exception{Class<?> base=Class.forName(S+"api.sublevel.SubLevelContainer");container=base.getMethod("getContainer",ServerLevel.class).invoke(null,level);must(container!=null&&call(container,"getLevel")==level);}
+    private void preflight(){
+        must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
+        for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)for(int y=YMIN;y<=YMAX;y++)must(level.getBlockState(new BlockPos(x,y,z)).isAir());
+        // Bounded same owned world, no clearing, external actors or overwrite.
+        for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)level.setBlockAndUpdate(new BlockPos(x,YMIN,z),Blocks.STONE.defaultBlockState());
+    }
+    private boolean matches(Cell c,BlockState actual){if(!actual.is(c.exact.getBlock()))return false;for(var p:c.exact.getProperties()){if(c.powerMutable&&p==BlockStateProperties.POWERED)continue;if(!actual.hasProperty(p)||!actual.getValue(p).equals(c.exact.getValue(p)))return false;}return true;}
+    private void set(BlockPos p,BlockState b){must(level.getBlockState(p).isAir());must(level.setBlockAndUpdate(p,b));}
+    private void motorSettings()throws Exception{
+        for(int x:new int[]{-4,4}){var p=ANCHOR.offset(x,1,1);var motor=level.getBlockEntity(p);must(motor!=null&&motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"));var knob=motor.getClass().getField("generatedSpeed").get(motor);call(knob,"setValue",int.class,32);must(num(knob,"getValue")==32&&num(motor,"getGeneratedSpeed")==32);}
+    }
+    private void seedSetup()throws Exception{
+        nativeContainer();must(bodies().isEmpty()&&slots().isEmpty());preflight();
+        // Place support/main solids before adjacent lever states; never use external force.
+        for(Cell c:cells.values())if(!(c.exact.getBlock() instanceof LeverBlock))set(ANCHOR.offset(c.pos),c.exact);
+        for(Cell c:cells.values())if(c.exact.getBlock() instanceof LeverBlock){BlockPos p=ANCHOR.offset(c.pos);must(c.exact.canSurvive(level,p));set(p,c.exact);}
+        for(Cell c:cells.values())must(matches(c,level.getBlockState(ANCHOR.offset(c.pos))));
+        motorSettings();Class<?> bci=Class.forName(S+"companion.math.BoundingBox3ic");Object area=Class.forName(S+"companion.math.BoundingBox3i").getConstructor(int.class,int.class,int.class,int.class,int.class,int.class).newInstance(-4,80,33,4,91,47);
+        List<BlockPos> source=cells.keySet().stream().map(ANCHOR::offset).toList();body=Class.forName(S+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci).invoke(null,level,ANCHOR,source,area);
+        must(body!=null&&body.getClass().getName().equals(S+"sublevel.ServerSubLevel"));id=(UUID)call(body,"getUniqueId");plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");must(id!=null&&!plot.equals(ANCHOR));slot=slots().nextSetBit(0);verifyBody();
+        for(BlockPos b:source)must(level.getBlockState(b).isAir());
+        for(Cell c:cells.values()){Vec3 l=Vec3.atCenterOf(plot.offset(c.pos)),w=transform(l);must(w.distanceTo(Vec3.atCenterOf(ANCHOR.offset(c.pos)))<=.005);}
+        System.out.println("TLC_CREWAIR_ASSEMBLED cells=649 parent=1 workstations=4");
+    }
+    private void verifyBody()throws Exception{must(bodies().size()==1&&bodies().getFirst()==body&&slots().cardinality()==1&&slots().get(slot)&&id.equals(call(body,"getUniqueId"))&&call(body,"getLevel")==level&&!Boolean.TRUE.equals(call(body,"isRemoved"))&&plot.equals(call(call(body,"getPlot"),"getCenterBlock")));}
+    private Vec3 transform(Vec3 local)throws Exception{Object pose=call(body,"logicalPose");return (Vec3)call(pose,"transformPosition",Vec3.class,local);}
+    private void toggle(BlockPos rel,boolean powered){BlockPos p=plot.offset(rel);BlockState s=level.getBlockState(p);must(s.getBlock() instanceof LeverBlock);if(s.getValue(BlockStateProperties.POWERED)!=powered)((LeverBlock)s.getBlock()).pull(s,level,p,null);must(level.getBlockState(p).getValue(BlockStateProperties.POWERED)==powered);}
+    private double pressureAt(Vec3 p)throws Exception{
+        Class<?> dim=Class.forName(S+"physics.config.dimension_physics.DimensionPhysicsData"),vc=Class.forName("org.joml.Vector3dc"),v=Class.forName("org.joml.Vector3d");Object at=v.getConstructor(double.class,double.class,double.class).newInstance(p.x,p.y,p.z);double pressure=((Number)dim.getMethod("getAirPressure",net.minecraft.world.level.Level.class,vc).invoke(null,level,at)).doubleValue();must(Double.isFinite(pressure)&&pressure>0);return pressure;
+    }
+    private void heatTarget(double total)throws Exception{
+        int target=(int)Math.round(total/2.0);must(target>=1&&target<=500);if(target==knob)return;
+        for(int z:new int[]{-3,3}){var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));Object k=null;for(Object o:(Collection<?>)call(b,"getAllBehaviours"))if(o.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.hot_air.hot_air_burner.HotAirBurnerValueBehaviour")){must(k==null);k=o;}must(k!=null);call(k,"setValue",int.class,target);must(num(k,"getValue")==target);}knob=target;
+    }
+    private void heat(boolean on){for(int z:new int[]{-3,3})toggle(new BlockPos(0,4,z),on);}
+    private void thrust(boolean on){for(int x:new int[]{-4,4})toggle(new BlockPos(x,2,0),!on);}
+    private Frame sample(boolean heat,boolean moving)throws Exception{
+        verifyBody();for(Cell c:cells.values())must(matches(c,level.getBlockState(plot.offset(c.pos))));
+        Object pose=call(body,"logicalPose");Vec3 scale=vector(call(pose,"scale"));must(scale.distanceTo(new Vec3(1,1,1))<.001);
+        Vec3 center=transform(Vec3.atCenterOf(plot)),up=transform(Vec3.atCenterOf(plot.above())).subtract(center).normalize(),forward=transform(Vec3.atCenterOf(plot.north())).subtract(center).normalize();must(Double.isFinite(center.x)&&Double.isFinite(center.y)&&Double.isFinite(center.z)&&up.y>.65);
+        // Full convex bounding box corners keep all fixture cells inside owned clear volume.
+        for(int x:new int[]{-4,5})for(int y:new int[]{0,12})for(int z:new int[]{-7,8}){Vec3 w=transform(new Vec3(plot.getX()+x,plot.getY()+y,plot.getZ()+z));must(w.x>=XMIN+1&&w.x<=XMAX&&w.z>=ZMIN+1&&w.z<=ZMAX&&w.y>=YMIN+.94&&w.y<=YMAX-1);}
+        must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
+        var handleClass=Class.forName(S+"api.physics.handle.RigidBodyHandle");var vec=Class.forName("org.joml.Vector3d");Object handle=handleClass.getMethod("of",Class.forName(S+"sublevel.ServerSubLevel")).invoke(null,body);must(handle!=null&&Boolean.TRUE.equals(call(handle,"isValid")));double angular=vector(call(handle,"getAngularVelocity",vec,vec.getConstructor().newInstance())).length();
+        double gas=0;Object balloon=null;int associations=0;for(int z:new int[]{-3,3}){var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));double signal=num(b,"getSignalStrength"),out=num(b,"getGasOutput");must(heat?signal==15&&out>0:signal==0&&out==0);gas+=out;Object q=call(b,"getBalloon");if(q!=null){associations++;must(q.getClass().getName().equals(BALLOON)&&Boolean.TRUE.equals(call(q,"isValid")));if(balloon==null)balloon=q;else must(q==balloon);}}
+        int cap=balloon==null?0:(int)num(balloon,"getCapacity");double lift=balloon==null?0:num(balloon,"getTotalLift"),filled=balloon==null?0:num(balloon,"getTotalFilledVolume");if(balloon!=null){must(cap>0&&filled>=0&&filled<=cap+.01&&lift>=0&&((Collection<?>)call(balloon,"getHeaters")).size()<=2);if(associations!=2)cap=0;else must(((Collection<?>)call(balloon,"getHeaters")).size()==2);}
+        double[] rpm=new double[2],force=new double[2];double pressure=0;int i=0;for(int x:new int[]{-4,4}){must(level.getBlockState(plot.offset(x,1,0)).getValue(BlockStateProperties.POWERED)==!moving);var b=level.getBlockEntity(plot.offset(x,1,-1));must(b!=null&&b.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.propeller.small.wooden.WoodenPropellerBlockEntity")&&call(b,"getBlockDirection")==net.minecraft.core.Direction.NORTH);rpm[i]=num(b,"getSpeed");force[i]=num(b,"getScaledThrust");double p=num(b,"getCurrentAirPressure");must(p>=0);pressure+=p;i++;}
+        double air=pressureAt(transform(Vec3.atCenterOf(plot.offset(0,8,0))));return new Frame(center,forward,up.y,angular,gas,lift,filled,cap,rpm[0],rpm[1],force[0],force[1],air);
+    }
+    private void mark(String msg,Frame f){System.out.printf(Locale.ROOT,"TLC_CREWAIR_%s tick=%d capacity=%d gas=%.2f fill=%.2f lift=%.2f up=%.3f rpm_left=%.2f rpm_right=%.2f thrust_left=%.3f thrust_right=%.3f pressure=%.4f%n",msg,level.getGameTime()-at,f.capacity,f.gas,f.filled,f.lift,f.up,f.left,f.right,f.thrustLeft,f.thrustRight,f.pressure);}
+    private static double horizontal(Frame a,Frame b){return Math.hypot(a.center.x-b.center.x,a.center.z-b.center.z);}
+    private void next(int n){phase=n;phaseAt=level.getGameTime();stable=0;}
+    private void tick(ServerTickEvent.Post e){if(!scoped||finished||e.getServer()!=server)return;try{
+        guard();long now=level.getGameTime(),dt=now-phaseAt;if(phase==0){if(dt<100)return;stage="chunks";for(var c:chunks)must(level.hasChunk(c.x,c.z));if(mode.equals("cold")){stage="cold";nativeContainer();must(bodies().size()==1&&slots().cardinality()==1&&slots().get(slot));body=bodies().getFirst();must(id.equals(call(body,"getUniqueId")));plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");verifyBody();for(Cell c:cells.values())must(matches(c,level.getBlockState(plot.offset(c.pos))));Frame f=sample(false,false);must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&f.up>=.94);System.out.println("TLC_CREWAIR_COLD parent=1 cells=649 actors=0");finish(true);return;}stage="setup";seedSetup();next(1);return;}
+        if(phase==1){stage="idle";if(dt<40)return;baseline=sample(false,false);Object tracker=call(body,"getMassTracker");mass=num(tracker,"getMass");must(mass>0&&mass<100000);System.out.printf(Locale.ROOT,"TLC_CREWAIR_MASS mass=%.3f%n",mass);mark("IDLE",baseline);must(baseline.pressure>0);Object burner=level.getBlockEntity(plot.offset(0,5,-3));strength=num(call(burner,"getLiftingGasType"),"getLiftStrength");must(strength>0);neutralGas=mass/(strength*baseline.pressure);must(neutralGas>0&&neutralGas*1.08<455);System.out.printf(Locale.ROOT,"TLC_CREWAIR_TRIM neutral_gas=%.3f strength=%.3f%n",neutralGas,strength);heatTarget(neutralGas*1.08);heat(true);next(2);return;}
+        if(phase==2){stage="fill";if(dt<10)return;Frame f=sample(true,false);if(dt%20==0)mark("FILL",f);must(dt<1800);if(f.capacity>0)must(f.capacity*strength*f.pressure>mass*1.02);if(f.capacity>0&&f.filled>0&&f.lift>0&&f.center.y-baseline.center.y>=3){mark("LIFT",f);neutralGas=mass/(strength*f.pressure);heatTarget(neutralGas);hoverStart=f;next(3);}return;}
+        if(phase==3){stage="hover";Frame f=sample(true,false);if(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-hoverStart.center.y)<=2&&horizontal(f,hoverStart)<=2)stable++;else stable=0;must(dt<300);if(stable>=100){mark("HOVER",f);thrust(true);cruiseStart=f;next(4);}return;}
+        if(phase==4){stage="cruise";if(dt<20)return;Frame f=sample(true,true);must(f.up>=.94&&Math.abs(f.center.y-cruiseStart.center.y)<=4&&f.angular<=.3&&f.left*f.right>0&&f.thrustLeft>.01&&f.thrustRight>.01);if(dt%20==0){cruiseSamples++;mark("CRUISE",f);}if(dt>=160){Vec3 displacement=f.center.subtract(cruiseStart.center);double forward=displacement.x*cruiseStart.forward.x+displacement.z*cruiseStart.forward.z;must(cruiseSamples>=8&&forward>=48&&forward/(dt/20.0)>=6&&forward>=horizontal(cruiseStart,f)*.9);thrust(false);next(5);stopStart=f;mark("TRANSLATION",f);}return;}
+        if(phase==5){stage="stop";if(dt<20)return;Frame f=sample(true,false);must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&f.up>=.94&&Math.abs(f.center.y-stopStart.center.y)<=3);if(dt%20==0){if(dt>=120){must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);mark("STOP",f);heat(false);next(6);}lastStop=f.center;}return;}
+        if(phase==6){stage="land";if(dt<20)return;Frame f=sample(false,false);if(dt%100==0)mark("LAND",f);must(dt<1800);if(f.center.y-baseline.center.y<=.5&&f.up>=.94){stable++;}else stable=0;if(stable>=100){verifyBody();Files.writeString(root.resolve(".body"),id+" "+slot+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);System.out.println("TLC_CREWAIR_SEED parent=1 cells=649 actors=0");finish(true);}return;}
+        }catch(Exception failure){finish(false);}}
+    private void finish(boolean ok){if(finished)return;finished=true;try{if(scoped&&!ok&&body!=null&&plot!=null&&server.getPlayerList().getPlayerCount()==0){try{verifyBody();thrust(false);heat(false);}catch(Exception ignored){}}System.out.println(ok?"TLC_CREWAIR_PASS mode="+mode:"TLC_CREWAIR_REFUSED stage="+stage+" phase="+phase);if(scoped){for(var c:chunks)level.getChunkSource().removeRegionTicket(T,c,2,c);server.halt(false);}}catch(Exception ignored){}}
+}
