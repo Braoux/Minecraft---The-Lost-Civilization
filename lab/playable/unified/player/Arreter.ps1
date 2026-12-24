@@ -1,7 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $Container = 'tlc-lab-unifie-010-player'
-$owner = docker inspect --format '{{index .Config.Labels "org.tlc.lab"}}' $Container
-if ($LASTEXITCODE -ne 0 -or $owner -ne 'tlc-unified-player-010') {
+$containerJson = docker container inspect $Container
+if ($LASTEXITCODE -ne 0) {
+    Write-Host 'Aucun serveur actif reconnu; rien ne sera arrete.'
+    exit 1
+}
+$containerInfo = @(($containerJson -join "`n") | ConvertFrom-Json)[0]
+if ($containerInfo.Config.Labels.'org.tlc.lab' -ne 'tlc-unified-player-010') {
     Write-Host 'Aucun serveur actif reconnu; rien ne sera arrete.'
     exit 1
 }

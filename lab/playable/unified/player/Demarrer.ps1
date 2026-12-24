@@ -35,12 +35,11 @@ try {
     $existing = docker ps -a --filter "name=^/${Container}$" --format '{{.Names}}'
     Check 'Inventaire des conteneurs'
     if ($existing -eq $Container) {
-        $owner = docker inspect --format '{{index .Config.Labels "org.tlc.lab"}}' $Container
+        $containerJson = docker container inspect $Container
         Check 'Verification du conteneur'
-        if ($owner -ne $Label) { throw 'Conteneur du meme nom non reconnu. Aucune suppression.' }
-        $running = docker inspect --format '{{.State.Running}}' $Container
-        Check 'Etat du conteneur'
-        if ($running -eq 'true') { throw 'Le serveur du laboratoire est deja lance. Utilisez ARRETER.bat pour le fermer proprement.' }
+        $containerInfo = @(($containerJson -join "`n") | ConvertFrom-Json)[0]
+        if ($containerInfo.Config.Labels.'org.tlc.lab' -ne $Label) { throw 'Conteneur du meme nom non reconnu. Aucune suppression.' }
+        if ($containerInfo.State.Running -eq $true) { throw 'Le serveur du laboratoire est deja lance. Utilisez ARRETER.bat pour le fermer proprement.' }
         Save-Report
         docker rm $Container | Out-Host
         Check 'Nettoyage du conteneur termine'
@@ -50,9 +49,10 @@ try {
     Check 'Construction du serveur'
     docker volume create --label "org.tlc.lab=$Label" $Volume | Out-Host
     Check 'Volume de carte'
-    $volumeOwner = docker volume inspect --format '{{index .Labels "org.tlc.lab"}}' $Volume
+    $volumeJson = docker volume inspect $Volume
     Check 'Verification du volume'
-    if ($volumeOwner -ne $Label) { throw 'Volume non reconnu. Aucune modification.' }
+    $volumeInfo = @(($volumeJson -join "`n") | ConvertFrom-Json)[0]
+    if ($volumeInfo.Labels.'org.tlc.lab' -ne $Label) { throw 'Volume non reconnu. Aucune modification.' }
     docker run --rm --network none --mount "type=volume,source=$Volume,target=/data" -e TLC_EULA=accepted $Image seed
     Check 'Generation de la carte'
     Write-Host 'Demarrage du serveur. Laissez cette fenetre ouverte.'
