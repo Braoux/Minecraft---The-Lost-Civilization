@@ -42,5 +42,6 @@ jobs:
           persist-credentials: false
       - run: python3 -B lab/playable/unified/test_unified.py
       - run: python3 -B lab/playable/unified/native/test_closed.py
+      - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/audit.py > /tmp/tlc-unified-inventory.json
       - run: python3 -B lab/playable/unified/hub.py --out /tmp/tlc-unified-hub.zip

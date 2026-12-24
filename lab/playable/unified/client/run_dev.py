@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Fresh owned hosted ModDevGradle dev-menu smoke. Never connects, never uses an account.
+Only public exact mod jars in private disposable project, no original saves."""
+import hashlib,json,os,re,resource,shutil,subprocess,sys,time
+from pathlib import Path
+from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
+sys.path.insert(0,str(HERE.parent/'native'))
+import run_closed as common
+c=common.c;r=common.r
+BRANCH='refs/heads/ci/546-unified-client-dev-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-dev-once.yml'
+GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
+MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
+NS='''set -euo pipefail
+ip link set lo up
+test "$(ip -o link show | wc -l)" -eq 1
+test "$(ip -o link show | awk -F': ' '{print $2}')" = lo
+test -z "$(ip -o -4 route show default)"
+test -z "$(ip -o -6 route show default)"
+ulimit -f 65536
+ulimit -c 0
+echo TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY
+exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+  --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
+  env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 \
+  xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$6" -p "$7" --offline --no-daemon --max-workers=2 runClient
+'''
+stage='gate'
+def need(v):
+    if not v:raise RuntimeError('refused')
+def gate(lab):
+    e=os.environ
+    need(e.get('TLC_UNIFIED_CLIENT_ARMED')=='yes' and e.get('GITHUB_ACTIONS')=='true' and e.get('RUNNER_ENVIRONMENT')=='github-hosted'
+        and e.get('RUNNER_OS')=='Linux' and e.get('GITHUB_REPOSITORY')=='Braoux/Minecraft---The-Lost-Civilization'
+        and e.get('GITHUB_ACTOR')=='Braoux' and e.get('GITHUB_TRIGGERING_ACTOR')=='Braoux' and e.get('GITHUB_RUN_ATTEMPT')=='1'
+        and e.get('GITHUB_EVENT_NAME')=='push' and e.get('GITHUB_REF')==BRANCH and os.getuid()!=0)
+    pin=e.get('TLC_UNIFIED_CLIENT_SOURCE','');head=e.get('GITHUB_SHA','')
+    need(re.fullmatch(r'[0-9a-f]{40}',pin) and re.fullmatch(r'[0-9a-f]{40}',head) and pin!=head)
+    need(c.git('rev-parse','HEAD')==head and c.git('rev-list','--parents','-n1','HEAD')==head+' '+pin
+         and c.git('diff-tree','--no-commit-id','--name-status','--no-renames','-r','HEAD')=='A\t'+WORKFLOW
+         and not c.git('status','--porcelain'))
+    temp=Path(e['RUNNER_TEMP']).resolve()
+    need(lab.is_absolute() and lab.resolve()==lab and lab.parent==temp and lab.name.startswith('tlc-unified-client.') and lab.is_dir() and not list(lab.iterdir()))
+def bounded(cmd,cwd,env,log,seconds,limit=16<<20):
+    began=time.monotonic();abort=None
+    def caps():
+        resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_FSIZE,(256<<20,256<<20))
+    with log.open('xb') as f:
+        proc=subprocess.Popen(cmd,cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,close_fds=True,start_new_session=True,preexec_fn=caps)
+        try:
+            while proc.poll() is None:
+                if log.stat().st_size>limit:abort='log_limit';break
+                if time.monotonic()-began>seconds:abort='deadline';break
+                time.sleep(.5)
+        finally:
+            if proc.poll() is None or c.group_exists(proc.pid):
+                if abort is None:abort='group_remaining'
+                c.stop_group(proc)
+            need(not c.group_exists(proc.pid) and proc.poll() is not None)
+    with log.open('rb') as f:raw=f.read(limit+1)
+    return proc.returncode,abort,raw
+def diagnostics(raw):
+    patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
+        'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
+        'dependency':rb'Missing or unsupported mandatory dependencies|ModLoadingException|ModLoadingIssue',
+        'graphics':rb'OpenGL|GLFW error|Unsupported graphics|GLXBad|Failed to create window',
+        'gradle_resolution':rb'Could not resolve|Could not download|No cached version',
+        'compile':rb'ClientMenuProof\.java:\d+: error:','memory':rb'OutOfMemoryError','xvfb':rb'xvfb-run: error'}
+    codes=[key for key,pattern in patterns.items() if re.search(pattern,raw,re.I)]
+    print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
+    for line in raw.splitlines():
+        # Report only synthetic diagnostic marker / bounded Java class symbol.
+        if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world'):
+            print(line.decode('ascii'),flush=True)
+        if re.fullmatch(rb'\s*symbol:\s+(?:method|variable|class) [A-Za-z0-9_$.(), <>\[\]?]+',line):
+            print('TLC_UNIFIED_CLIENT_COMPILE_SYMBOL '+line.strip().decode('ascii')[:180],flush=True)
+def main(lab):
+    global stage
+    gate(lab);os.umask(0o077)
+    stage='tools';java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
+    need(all(shutil.which(x) for x in ('curl','unzip','xvfb-run','Xvfb','xauth','sudo','unshare')))
+    home=lab/'home';home.mkdir();gh=lab/'gradle-home';gh.mkdir()
+    env={'HOME':str(home),'GRADLE_USER_HOME':str(gh),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'}
+    stage='project';project=lab/'project';project.mkdir()
+    for name in ('settings.gradle','build.gradle'):shutil.copyfile(HERE/name,project/name)
+    shutil.copytree(HERE/'src',project/'src')
+    run=project/'run';run.mkdir()
+    index=prefetch(run/'mods',r.fetch);verify(run/'mods',index)
+    candidate=pack_bytes(index);r.exclusive(lab/'candidate-index-only.mrpack',candidate)
+    print('TLC_UNIFIED_CLIENT_INDEX sha256='+hashlib.sha256(candidate).hexdigest()+' jars=10 playable=0',flush=True)
+    # No account data, saves, servers.dat or quick-play flags in the test instance.
+    r.exclusive(run/'options.txt',b'fullscreen:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:60\n')
+    stage='gradle_download';z=lab/'gradle.zip'
+    q,abort,raw=bounded(['curl','-fsSL','--retry','2','--max-time','150','https://services.gradle.org/distributions/gradle-9.2.1-bin.zip','-o',str(z)],lab,env,lab/'gradle-download.log',180)
+    need(q==0 and abort is None and r.sha(z)==GRADLE_SHA)
+    q,abort,raw=bounded(['unzip','-q',str(z),'-d',str(lab)],lab,env,lab/'gradle-unzip.log',90)
+    need(q==0 and abort is None);gradle=lab/'gradle-9.2.1/bin/gradle';need(gradle.is_file())
+    stage='dev_prefetch'
+    base=[str(gradle),'-p',str(project),'--no-daemon','--max-workers=2']
+    q,abort,raw=bounded(base+['classes','prepareClientRun','tlcPrefetchRuntimeClasspath'],project,env,lab/'prefetch.log',900)
+    if q!=0 or abort:diagnostics(raw);need(False)
+    q,abort,raw=bounded(base+['--offline','classes','prepareClientRun','tlcPrefetchRuntimeClasspath'],project,env,lab/'offline.log',240)
+    if q!=0 or abort:diagnostics(raw);need(False)
+    verify(run/'mods',index)
+    need(not (run/'saves').exists() and not (run/'servers.dat').exists())
+    stage='render'
+    cmd=['timeout','--kill-after=15s','360s','sudo','-n','unshare','--net','--pid','--fork','--kill-child','--mount-proc','/bin/bash','-c',NS,
+         'tlc-dev-client',str(os.getuid()),str(os.getgid()),str(home),str(gh),str(java),str(gradle),str(project)]
+    q,abort,raw=bounded(cmd,project,env,lab/'render-private.log',390,24<<20)
+    lines=raw.splitlines()
+    marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in lines if b'TLC_UNIFIED_CLIENT_' in x]
+    expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',MARK]
+    # No session credential, no gameplay or player evidence, no raw graphics log.
+    if q!=0 or abort or marks!=expected:
+        diagnostics(raw);print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
+    verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
+    print(MARK.decode(),flush=True)
+    print('TLC_UNIFIED_CLIENT_DEV_COMPLETE clean_exit=1 exact_mods=10 world=0 account=0 release=0',flush=True)
+if __name__=='__main__':
+    try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
+    except Exception:print(f'TLC_UNIFIED_CLIENT_NATIVE_REFUSED stage={stage}',file=sys.stderr);raise SystemExit(2)
