@@ -42,6 +42,8 @@ jobs:
           "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingStorageRuntimeProof=true
           jar tf "$jar" > "$RUNNER_TEMP/storage-entries"
           grep -Fx 'fr/tlc/expedition/core/WorkFundingSavedData.class' "$RUNNER_TEMP/storage-entries"
+          grep -Fx 'fr/tlc/expedition/core/CrewVoyageSavedData.class' "$RUNNER_TEMP/storage-entries"
+          grep -Fx 'fr/tlc/expedition/core/CrewVoyageCheckpointCodec.class' "$RUNNER_TEMP/storage-entries"
           grep -Fx 'fr/tlc/lab/FundingStorageRuntimeProof.class' "$RUNNER_TEMP/storage-entries"
           "$gradle" -p "$module" --no-daemon clean jar -PtlcFundingTransferProbe=true
           jar tf "$jar" > "$RUNNER_TEMP/transfer-entries"

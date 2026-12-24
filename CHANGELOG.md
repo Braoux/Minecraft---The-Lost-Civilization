@@ -1,5 +1,10 @@
 # Changelog
 
+## 24 décembre 18h19 Paris — première persistance native de l'équipage
+
+- #687 : codec v1, incarnation d'autorité nouvelle et reprise suspendue, aucun rôle automatiquement restauré ; quatre CI vertes, deux JVM de test distinctes.
+- Nouveau SavedData immuable et [banc local](tests/crew-checkpoint-native/README.md) : trois démarrages MC 1.21.1/NeoForge/Core réels en namespace lo-only, checkpoint écrit et relu, clone altéré refusé et source intacte. Données de modèle synthétiques, aucun joueur ni déblocage, aucune modification du pack ou de l'alpha.
+
 ## 24 décembre 17h37 Paris — alpha 0.3.5, outils de livraison séparés
 
 - [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) vérification du dernier couple TAR/empreinte en un clic, sans Docker, extraction ou lecture du monde actif ; [CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte, y compris vrai batch Windows en dossier éphémère. ZIP d'installation original inchangé.

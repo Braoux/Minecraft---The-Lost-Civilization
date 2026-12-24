@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 18h19 Paris — checkpoint d'équipage #120
+
+[#687](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/687), [banc SavedData](../tests/crew-checkpoint-native/README.md) : trois processus Minecraft synthétiques réels, vérification native physique du fichier de checkpoint, reprise de modèle sans autorité, corruption clone refusée ; zéro joueur. Les essais hôte ordinaire étaient refusés par UDP, le run correct se fait en nouveau namespace user/net lo-only sans route externe. Ne pas répéter cette preuve sans changement. Prochain raccord : checkpoint du vrai véhicule et monde, authentification, actions de bord ; aucun changement alpha ni tunnel.
+
 ## 24 décembre 17h37 Paris — ordre de reprise actuel (lundi / véhicules)
 
 - P0-LIVRAISON #346/#75/#351 : reprendre le PC hôte lorsque disponible, garder le ZIP 0.3.5 et son identité, connexion locale réelle avant tunnel Playit Minecraft Java unique. Ne pas répéter [Docker Core 51622599845](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51622599845), le TAR Docker fictif ou la restauration native privée déjà attestés ; ces essais sans acteur ne sont pas un démarrage Windows réel de la campagne.
