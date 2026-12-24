@@ -1,4 +1,16 @@
 {
+  "foundation_prefix_qualification": {
+    "hosted_waiting_only": true,
+    "install": "dpkg_exact_ok",
+    "job": 159458228471,
+    "local_owner_tail_qualified": false,
+    "prefix_sha256": "316b9dbe7cb7e816812b0822158a444d83b66c97029775db7bc03e55e34a5033",
+    "run": 51591648339,
+    "source_commit": "e317cb0cb94819673de96144ef33c432cb6c9533",
+    "source_legacy_host": true,
+    "trigger_commit": "8d1d84b0646c37169ca0b283e318d1c2ef0cb62e",
+    "waiting_dockerfile_sha256": "725d54ce066b1487d5985e536609764e5170f53d2d886fa06c36e6f0863cd4cd"
+  },
   "inrelease_sha256": {
     "noble": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
     "noble-security": "a25b6ce52452f729025a06045ecbe9a1641c966f8e0797ea9c0b8ae92e077790",

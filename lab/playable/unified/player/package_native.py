@@ -13,8 +13,8 @@ EXPECTED={'proof_sha256':'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b7375
  'source_commit':'39486b5b430f4d4c7040d765a7ebbf06e33bbbc6','source_run':'51585870517','schema':2,'stations':11}
 SEED_SHA='a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8'
 PROFILE_SHA='f8f32961ace5525997aa931095831e7581b008888a5b0506b0ebd58de51df7cd'
-FOUNDATION_SHA='c2df5ed1d06495cfbf8b7c73ecda1a1d32d604130c7e57a6ffd416c2f565902f'
-FOUNDATION_LOCK_SHA='d44896186d54f11a1fe68f6e0b6129096ac29319e053a009de7bbf5ce911370b'
+FOUNDATION_SHA='02bc87ec27872aeebd7a1f63e9ee01d30e79fed396b9136db0e6b71de9d9d47b'
+FOUNDATION_LOCK_SHA='af519a87183317e5c61078e1effd553ed0c5d9452a4ebf5bfffaf64e034f2716'
 TRANSPORT='lab/playable/unified/native/player/transport/Transport.ps1'
 RELAY='lab/playable/unified/native/player/transport/relay.py'
 RELAY_ALIAS='lab/playable/unified/player/transport/relay.py'
