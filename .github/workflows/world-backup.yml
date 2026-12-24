@@ -5,6 +5,9 @@ on:
       - "server/world_backup.py"
       - "tests/test_world_backup.py"
       - "server/alpha_tar_restore.py"
+      - "server/alpha_backup_check.py"
+      - "server/Verifier-sauvegarde.cmd"
+      - "tests/test_alpha_backup_check.py"
       - "server/check_anvil_absence.py"
       - "server/check_capsule_preflight.py"
       - "server/build_anvil_region.py"
@@ -32,6 +35,7 @@ jobs:
         run: python -B tests/windows_alpha_stat_diagnostic.py
       - run: python tests/test_world_backup.py -v
       - run: python tests/test_alpha_tar_restore.py -v
+      - run: python -B tests/test_alpha_backup_check.py -v
       - run: python tests/test_check_anvil_absence.py -v
       - run: python tests/test_check_capsule_preflight.py -v
       - run: python tests/test_build_anvil_region.py -v

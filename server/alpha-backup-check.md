@@ -1,0 +1,13 @@
+# Vérifier la dernière sauvegarde locale de l'alpha (#346)
+
+Le lanceur privé 0.3.5 exporte un TAR Docker et son fichier SHA-256 lorsque le serveur identifié a été arrêté proprement. Cette brique rend la vérification stricte #349/#359 utilisable sans terminal :
+
+- après **Sauvegarder-alpha.cmd**, lancer **Verifier-sauvegarde.cmd** (les quatre fichiers Verifier-sauvegarde.cmd, alpha_backup_check.py, alpha_tar_restore.py et world_backup.py doivent provenir d'un même paquet vérifié) ;
+- l'outil examine les couples de noms exacts émis par le lanceur dans le dossier local %LOCALAPPDATA%\TLC-Campaign-Alpha\backups. Il choisit l'archive à la date de modification la plus récente seulement si son ordre est cohérent avec les timestamps des noms ; pas de repli silencieux sur une copie plus ancienne en cas de corruption ;
+- sélection ambiguë, couple incomplet, fichier .partial, lien/reparse, alias à plusieurs liens, borne dépassée, ou changement de sélection pendant la lecture : refus. Ne rien effacer en cas de refus. Une sauvegarde ancienne peut être évaluée séparément avec le [vérificateur TAR](alpha-tar-restore.md), sans présenter ce résultat comme celui de la dernière sauvegarde ;
+- le parseur existant vérifie l'empreinte, la structure, les limites, la relecture et la stabilité du TAR. Le dossier et le roster des archives sont relus ensuite. La sélection est une observation, pas un verrou global sur l'ensemble du dossier : procéder hors d'une autre opération de sauvegarde, sur un disque local et sous contrôle exclusif ;
+- transmettre uniquement TLC_BACKUP_CHECK_PASS ... ou TLC_BACKUP_CHECK_REFUSED stage=... . Les champs sont agrégés : nombre d'entrées fichiers hors verrou de session et octets, sans noms, chemins, positions, identité, contenu ni archive. Aucun envoi automatique.
+
+Cette vérification ne lance rien : ni Docker, ni Minecraft, ni accès au volume actif, ni restauration. Elle établit **uniquement** l'intégrité de la dernière archive lisible et son format restaurable selon #349. Pas d'authenticité cryptographique, de preuve de fermeture effective du conteneur ou de lignée, de durabilité après panne, de restauration effectivement exécutée ou de partie humaine. En cas d'incident, conserver les sauvegardes et demander une procédure de restauration sur une **copie isolée**, jamais écraser le monde actif. Le ZIP alpha déjà livré n'est pas modifié.
+
+CI : fixtures locales avec vrais TAR, contrôle positif et négatifs (hash, absence de compagnon, sauvegarde incomplète, ordre ambigu, lien dur, changement pendant vérification) ; test du vrai lanceur CMD Windows en dossier éphémère, sans Docker ni donnée réelle.
