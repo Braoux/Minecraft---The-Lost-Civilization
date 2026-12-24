@@ -87,4 +87,19 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
+    def test_exact_common_storage_compile_members(self):
+        import run_closed,zipfile
+        name='common-storage-lib-neoforge-1.21.1-0.0.10.jar'
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d);mods=base/'mods';mods.mkdir()
+            members=[f'META-INF/jars/common-storage-lib-{n}-neoforge-1.21.1-0.0.10.jar' for n in ('data','lookup','resources')]
+            with zipfile.ZipFile(mods/name,'w') as z:
+                for n in members:z.writestr(n,b'fixture')
+            paths=run_closed.stock_compile_refs(base,mods)
+            self.assertEqual(len(paths),3);self.assertTrue(all(p.read_bytes()==b'fixture' for p in paths))
+            # Extra nested members must fail closed instead of being compiled.
+            extra=base/'extra';extra.mkdir();mods2=extra/'mods';mods2.mkdir()
+            with zipfile.ZipFile(mods2/name,'w') as z:
+                for n in members+['surprise.jar']:z.writestr(n,b'fixture')
+            with self.assertRaises(RuntimeError):run_closed.stock_compile_refs(extra,mods2)
 if __name__=='__main__':unittest.main()

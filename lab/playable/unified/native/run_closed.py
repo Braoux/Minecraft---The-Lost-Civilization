@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-stocks-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-stocks-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-stocks-nested-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-stocks-nested-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -70,6 +70,20 @@ def activate(raw):
     need(hashlib.sha256(raw).hexdigest()==JAVA_PIN and raw.count(b'ACTIVATION=false')==1)
     result=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true')
     need(hashlib.sha256(result).hexdigest()==ACTIVE_PIN);return result
+def stock_compile_refs(lab,mods):
+    # Same exact three ordinary Common Storage compile modules as the
+    # already qualified Ad Astra stock compile. Outer JAR bytes verified
+    # before this function. Do not copy/expose these jars to the runtime.
+    nested=lab/'compile-only-nested';nested.mkdir()
+    with ZipFile(mods/'common-storage-lib-neoforge-1.21.1-0.0.10.jar') as z:
+        names={f'META-INF/jars/common-storage-lib-{n}-neoforge-1.21.1-0.0.10.jar' for n in ('data','lookup','resources')}
+        need(len(z.infolist())==len({i.filename for i in z.infolist()}))
+        need({i.filename for i in z.infolist() if i.filename.endswith('.jar')}==names)
+        for name in sorted(names):
+            i=z.getinfo(name);need(0<i.file_size<=8<<20 and not i.flag_bits&1)
+            raw=z.read(i);need(len(raw)==i.file_size)
+            p=nested/Path(name).name;r.exclusive(p,raw)
+    return sorted(nested.iterdir())
 def compile_host(lab,java,d,mods,entries):
     need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and all(digest(B/n)==pin for n,pin in STOCK_PINS.items()))
     source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
@@ -81,6 +95,7 @@ def compile_host(lab,java,d,mods,entries):
     need(len(entries)==9)
     for name,e in entries.items():
         f=mods/name;union_profile.verify_bytes(name,e,f.read_bytes());need(f.is_file() and f.resolve()==f);refs.append(f)
+    refs.extend(stock_compile_refs(lab,mods))
     out=lab/'classes';out.mkdir()
     with (lab/'compile-private.log').open('xb') as f:
         q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT),*(str(B/n) for n in STOCK_PINS)],
