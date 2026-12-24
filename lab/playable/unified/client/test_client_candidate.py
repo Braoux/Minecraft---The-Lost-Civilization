@@ -1,4 +1,7 @@
 import unittest,io,zipfile,json,hashlib,tempfile
+from unittest.mock import patch
+from contextlib import redirect_stdout
+import run_dev
 from pathlib import Path
 from run_dev import repeat_fingerprints,phase_fingerprints,failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY,PRESSURE,pressure_config_ok
 from client_candidate import *
@@ -159,5 +162,38 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertLess(p,src.index('e.getScreen().onClose()',p))
         self.assertLess(src.index('e.getScreen().onClose()',p),src.index('phase("pressure_callback_return"',p))
         self.assertLess(src.index('phase("pressure_callback_return"',p),src.index('TLC_UNIFIED_CLIENT_PRESSURE_PASS',p))
+    def test_abort_receipt_before_any_parse_or_diagnostic(self):
+        sink=io.StringIO()
+        with patch.object(run_dev,'render_markers',side_effect=MemoryError('/private/path')) as probe, redirect_stdout(sink):
+            self.assertIsNone(run_dev.render_outcome(143,'log_limit',b'x'))
+            probe.assert_not_called()
+            self.assertIsNone(run_dev.render_outcome(0,None,b'x'))
+            probe.assert_called_once()
+        raw=sink.getvalue()
+        self.assertIn('RENDER_OUTCOME bytes=1 reason=log_limit exit=143',raw)
+        self.assertIn('NOT_PROVEN reason=log_limit exit=143',raw)
+        self.assertIn('DIAGNOSTIC_REFUSED part=route kind=MemoryError',raw)
+        self.assertNotIn('/private/path',raw)
+    def test_diagnostics_sections_survive_repeat_failure(self):
+        sink=io.StringIO()
+        raw=b'[Render thread/ERROR] NoSuchMethodError: foundry.veil.Render.foo\n'
+        with patch.object(run_dev,'repeat_fingerprints',side_effect=ValueError('/private/path')),redirect_stdout(sink):
+            run_dev.diagnostics(raw)
+        out=sink.getvalue()
+        self.assertIn('DIAGNOSTIC_START bytes=',out)
+        self.assertIn('OBSERVATION bytes=',out)
+        self.assertIn('kind=NoSuchMethodError symbol=foundry.veil.Render.foo',out)
+        self.assertIn('DIAGNOSTIC_REFUSED part=repeat_console kind=ValueError',out)
+        self.assertNotIn('/private/path',out)
+    def test_capture_limit_line_flood_and_oversized_markers(self):
+        cap=(24<<20)+1
+        flood=b'x\n'*(cap//2)
+        pre=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START']
+        post=[MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+        self.assertEqual(render_markers(flood+b'\n'.join(pre+[SAFETY,PRESSURE]+post)),'deep_seas_safety_pressure_closed')
+        self.assertIsNone(render_markers(MARK+b'x'*cap))
+        self.assertIsNone(render_markers((MARK+b'\n')*10))
+        self.assertEqual(list(run_dev.diagnostic_lines(b'x'*cap+b'\nvalid')), [b'valid'])
+        self.assertEqual(list(run_dev.diagnostic_lines(flood)),[])
 if __name__=='__main__':unittest.main()
 

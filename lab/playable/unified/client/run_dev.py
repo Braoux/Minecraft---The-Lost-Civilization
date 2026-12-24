@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-render-repeat-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-render-repeat-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-stream-diagnostic-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-stream-diagnostic-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
 SAFETY=b'TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1'
@@ -104,6 +104,27 @@ def memory_events():
         vals=dict(line.split() for line in path.read_text().splitlines())
         return {key:int(vals[key]) for key in ('oom','oom_kill') if key in vals}
     except (OSError,ValueError):return {}
+# Avoid materializing splitlines() for a 24 MiB flood containing millions of
+# short rows. Match spans in the captured prefix; copy only a bounded nonempty
+# row. Rows shorter than three bytes have no diagnostic content.
+# Long rows stay private.
+def diagnostic_lines(raw,limit=2048):
+    for match in re.finditer(rb'[^\r\n]{3,}',raw):
+        if match.end()-match.start()<=limit:
+            yield match.group()
+
+def exception_kind(error):
+    # Fixed allowlist only; never export exception text or arbitrary class.
+    for cls in (MemoryError,UnicodeError,OverflowError,IndexError,KeyError,TypeError,ValueError,OSError,re.error,RuntimeError,AssertionError,NameError):
+        if isinstance(error,cls):return cls.__name__
+    return 'OtherException'
+
+def diagnostic_guard(part,operation):
+    try:return operation()
+    except Exception as error:
+        print(f'TLC_UNIFIED_CLIENT_DIAGNOSTIC_REFUSED part={part} kind={exception_kind(error)}',flush=True)
+        return None
+
 # Runtime logs may contain paths, arguments, or unrelated warning text. Emit
 # only bounded error types, severity, and Java symbols in known public namespaces.
 _FAILURE = re.compile(rb'\b(NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IncompatibleClassChangeError|VerifyError|UnsatisfiedLinkError|ExceptionInInitializerError|BootstrapMethodError|MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError|ModLoadingException|ModLoadingIssue|OutOfMemoryError)\b')
@@ -124,7 +145,7 @@ def failure_fingerprints(raw):
         if row not in hits and counts.get(level,0)<48:
             hits[row]=None;counts[level]=counts.get(level,0)+1
     context=None
-    for line in raw.splitlines():
+    for line in diagnostic_lines(raw):
         # Keep the whole diagnostic bounded; ignore very long/unstructured lines.
         if len(line)>2048:context=None;continue
         level_match=_LEVEL.search(line)
@@ -178,7 +199,7 @@ def linker_fingerprints(raw):
     # Only exact relevant exception lines, including a nested caused-by line. A fixed
     # context label is evidence of log proximity, not a causal thread match.
     found=set();thread='unknown';level='UNKNOWN'
-    for line in raw.splitlines():
+    for line in diagnostic_lines(raw):
         if len(line)>2048:continue
         header=re.search(rb'\[([^\]/\r\n]{1,100})/(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]',line)
         if header:
@@ -200,7 +221,7 @@ def linker_fingerprints(raw):
 def repeat_fingerprints(raw):
     def signatures():
         context=('unknown','UNKNOWN')
-        for line in raw.splitlines():
+        for line in diagnostic_lines(raw):
             if len(line)>2048:continue
             level_match=None
             header=re.search(rb'\[([^\]/\r\n]{1,100})/(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]',line)
@@ -237,18 +258,24 @@ def repeat_fingerprints(raw):
         if row in exact:exact[row]+=1
     return sorted(((row,count) for row,count in exact.items() if count>=2),key=lambda x:(-x[1],x[0]))[:12]
 def report_fingerprints(raw,source):
-    for (thread,level,kind,symbol),count in repeat_fingerprints(raw):
-        print(f'TLC_UNIFIED_CLIENT_REPEAT source={source} context_thread={thread} context_level={level} kind={kind} symbol={symbol} count={count}',flush=True)
-    for level,kind,symbol in failure_fingerprints(raw):
-        print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
-    for thread,level,library,reason in linker_fingerprints(raw):
-        print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
+    def failures():
+        for level,kind,symbol in failure_fingerprints(raw):
+            print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
+    def linker():
+        for thread,level,library,reason in linker_fingerprints(raw):
+            print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
+    def repeats():
+        for (thread,level,kind,symbol),count in repeat_fingerprints(raw):
+            print(f'TLC_UNIFIED_CLIENT_REPEAT source={source} context_thread={thread} context_level={level} kind={kind} symbol={symbol} count={count}',flush=True)
+    diagnostic_guard('failure_'+source,failures)
+    diagnostic_guard('linker_'+source,linker)
+    diagnostic_guard('repeat_'+source,repeats)
 _WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|onboarding|safety|pressure|title)')
 def watch_fingerprints(raw):
     # The Java probe emits fixed labels. Refuse duplicates/excess and
     # non-exact rows; do not echo arbitrary JVM or library content.
     result=[]
-    for line in raw.splitlines():
+    for line in diagnostic_lines(raw):
         if _WATCH_PATTERN.fullmatch(line):
             if line not in result and len(result)<12:result.append(line)
     return result
@@ -257,7 +284,7 @@ _SCREEN_KEY=rb'(?:none|other|(?:menu|gui|title|options|accessibility|multiplayer
 _SCREEN_PATTERN=re.compile(rb'TLC_CLIENT_SCREEN event='+_SCREEN_CLASS+rb' actual='+_SCREEN_CLASS+rb' overlay='+_SCREEN_CLASS+rb' key='+_SCREEN_KEY)
 def screen_fingerprints(raw):
     result=[]
-    for line in raw.splitlines():
+    for line in diagnostic_lines(raw):
         if len(line)<=650 and _SCREEN_PATTERN.fullmatch(line) and line not in result and len(result)<8:
             if all(len(x.split(b'=',1)[1])<=160 for x in line.split()[1:]):result.append(line)
     return result
@@ -265,13 +292,13 @@ _PHASE_PATTERN=re.compile(rb'TLC_CLIENT_PHASE stage=(?:first_render|safety_obser
 def phase_fingerprints(raw):
     result=[]
     stages=set()
-    for line in raw.splitlines():
+    for line in diagnostic_lines(raw):
         if _PHASE_PATTERN.fullmatch(line):
             stage=line.split()[1]
             if stage not in stages:
                 result.append(line);stages.add(stage)
     return result
-def diagnostics(raw):
+def observation(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
         'dependency':rb'Missing or unsupported mandatory dependencies|ModLoadingException|ModLoadingIssue',
@@ -284,16 +311,40 @@ def diagnostics(raw):
         'render_thread':rb'Render thread','title':rb'TLC_UNIFIED_CLIENT_MENU_PASS'}
     print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
     print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
-    report_fingerprints(raw,'console')
-    for mark in watch_fingerprints(raw)+screen_fingerprints(raw)+phase_fingerprints(raw):print(mark.decode('ascii'),flush=True)
-    for line in raw.splitlines():
+def report_screen_phases(raw):
+    for mark in phase_fingerprints(raw)+screen_fingerprints(raw)+watch_fingerprints(raw):print(mark.decode('ascii'),flush=True)
+
+def report_markers(raw):
+    emitted=set()
+    for line in diagnostic_lines(raw):
         # Report only synthetic diagnostic marker / bounded Java class symbol.
         if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world',b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen',b'TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget',b'TLC_UNIFIED_CLIENT_REFUSED stage=pressure_widget',ONBOARDING,SAFETY,PRESSURE):
-            print(line.decode('ascii'),flush=True)
+            if line.strip() not in emitted:
+                emitted.add(line.strip());print(line.strip().decode('ascii'),flush=True)
         if re.fullmatch(rb'\s*symbol:\s+(?:method|variable|class) [A-Za-z0-9_$.(), <>\[\]?]+',line):
-            print('TLC_UNIFIED_CLIENT_COMPILE_SYMBOL '+line.strip().decode('ascii')[:180],flush=True)
+            row=line.strip().decode('ascii')[:180]
+            if row not in emitted and len(emitted)<32:
+                emitted.add(row);print('TLC_UNIFIED_CLIENT_COMPILE_SYMBOL '+row,flush=True)
+
+def diagnostics(raw):
+    # Print bounded receipt before reading any diagnostic content. Each
+    # diagnostic section can fail independently without hiding the outcome.
+    print(f'TLC_UNIFIED_CLIENT_DIAGNOSTIC_START bytes={len(raw)}',flush=True)
+    diagnostic_guard('observation',lambda:observation(raw))
+    diagnostic_guard('screens',lambda:report_screen_phases(raw))
+    diagnostic_guard('markers',lambda:report_markers(raw))
+    diagnostic_guard('fingerprints',lambda:report_fingerprints(raw,'console'))
+
 def render_markers(raw):
-    marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in raw.splitlines() if b'TLC_UNIFIED_CLIENT_' in x]
+    # Only the six exact routes may pass; do not allocate a row list for
+    # every line, or unbounded marker suffixes. A tenth marker can never pass.
+    marks=[];prefix=b'TLC_UNIFIED_CLIENT_';start=0
+    while (at:=raw.find(prefix,start))>=0:
+        if len(marks)>=9:return None
+        ends=[pos for separator in (b'\n',b'\r') if (pos:=raw.find(separator,at))>=0]
+        end=min(ends,default=len(raw))
+        if end-at>2048:return None
+        marks.append(raw[at:end].strip());start=end+1
     expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
     if marks==expected:return 'direct'
     if marks==expected[:4]+[ONBOARDING]+expected[4:]:return 'onboarding_closed'
@@ -302,6 +353,13 @@ def render_markers(raw):
     if marks==expected[:4]+[SAFETY,PRESSURE]+expected[4:]:return 'deep_seas_safety_pressure_closed'
     if marks==expected[:4]+[ONBOARDING,SAFETY,PRESSURE]+expected[4:]:return 'onboarding_safety_pressure_closed'
     return None
+def render_outcome(q,abort,raw):
+    print(f'TLC_UNIFIED_CLIENT_RENDER_OUTCOME bytes={len(raw)} reason={abort or "none"} exit={q}',flush=True)
+    route=None if q!=0 or abort else diagnostic_guard('route',lambda:render_markers(raw))
+    if route is None:
+        print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True)
+    return route
+
 def pressure_config_ok(raw):
     return re.findall(rb'(?m)^\s*pressureModel\s*=\s*"([A-Z]+)"\s*$',raw)==[b'HYBRID']
 def main(lab):
@@ -342,18 +400,21 @@ def main(lab):
     q,abort,raw=bounded(cmd,project,env,lab/'render-private.log',390,24<<20)
     mem_after=memory_events()
     print('TLC_UNIFIED_CLIENT_RENDER_BUDGET seconds='+str(round(time.monotonic()-began))+' '+','.join(k+'_delta='+str(max(0,mem_after[k]-mem_before[k])) for k in sorted(mem_before.keys()&mem_after.keys())),flush=True)
-    route=render_markers(raw)
-    # No session credential, no gameplay or player evidence, no raw graphics log.
-    if q!=0 or abort or route is None:
-        diagnostics(raw)
-        latest=private_diagnostic_log(run/'logs'/'latest.log')
-        if latest:report_fingerprints(latest,'latest')
-        crash_dir=run/'crash-reports'
-        if crash_dir.is_dir() and crash_dir.resolve()==crash_dir:
-            for path in sorted(crash_dir.glob('crash-*.txt'))[-2:]:
-                crash=private_diagnostic_log(path)
-                if crash:report_fingerprints(crash,'crash')
-        print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
+    # Report the observed process outcome before any potentially failing parse.
+    # An aborted process is never eligible for a marker route, even if it
+    # printed a menu marker. Diagnostic exceptions cannot mask this refusal.
+    route=render_outcome(q,abort,raw)
+    if route is None:
+        diagnostic_guard('console',lambda:diagnostics(raw))
+        def supplemental():
+            latest=private_diagnostic_log(run/'logs'/'latest.log')
+            if latest:diagnostic_guard('latest',lambda:report_fingerprints(latest,'latest'))
+            crash_dir=run/'crash-reports'
+            if crash_dir.is_dir() and crash_dir.resolve()==crash_dir:
+                for path in sorted(crash_dir.glob('crash-*.txt'))[-2:]:
+                    crash=private_diagnostic_log(path)
+                    if crash:diagnostic_guard('crash',lambda:report_fingerprints(crash,'crash'))
+        diagnostic_guard('supplemental',supplemental);need(False)
     verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
     if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:
         stage='pressure_config';need(pressure_config_ok(private_diagnostic_log(run/'config'/'create_submarine-server.toml',65536)))
@@ -367,4 +428,4 @@ def main(lab):
     print('TLC_UNIFIED_CLIENT_DEV_COMPLETE clean_exit=1 exact_mods=10 world=0 account=0 release=0',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
-    except Exception:print(f'TLC_UNIFIED_CLIENT_NATIVE_REFUSED stage={stage}',file=sys.stderr);raise SystemExit(2)
+    except Exception as error:print(f'TLC_UNIFIED_CLIENT_NATIVE_REFUSED stage={stage} kind={exception_kind(error)}',file=sys.stderr,flush=True);raise SystemExit(2)

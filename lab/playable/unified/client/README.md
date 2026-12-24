@@ -118,3 +118,17 @@ a native rendered screen, callback entry and callback return; safety and
 pressure PASS now follow actual native return. All existing strict menu,
 config, offline isolation and cap gates are preserved. No player config,
 dependency, profile, or graphics substitutions; no release qualification.
+
+### Capture-limit diagnostics hardening (candidate)
+Run 51578712906 / job 159415099693 passed the exact source gate/tests,
+printed the ten-JAR index and render budget (38 seconds), then failed with
+generic stage=render before any observation, repeat or screen marker.
+The exact Python exception and pressure callback are not established.
+The previous marker parser materialized all log rows even for an aborted
+process. This revision prints the bounded exit/abort/size evidence before
+any parsing, refuses non-clean outcomes without scanning menu markers,
+uses a bounded direct marker scan and row spans instead of splitlines
+lists, and reports only fixed diagnostic exception classes and substeps.
+An isolated diagnostic failure cannot erase the refusal or suppress the
+other sections. No raw log, player config, profile, dependency, isolation,
+or capture-cap change; no live client qualification implied.
