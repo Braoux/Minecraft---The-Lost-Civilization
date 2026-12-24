@@ -58,7 +58,7 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
     private StockPlayerAccess stockAccess;
     private StockReadback stockReadback;
     private GroundControlAdapter groundControl;
-    private boolean stockRouteProof;
+    private boolean stockRouteProof,trialHooks;
     private SessionJournal journal;
     private UUID worldId,sessionId,railId;
     private Set<String> expectedWhitelist=Set.of();
@@ -162,7 +162,22 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
                 filePin(roster,expectedRoster,"SHA-256");stockRouteProof=true;
             }catch(Exception invalid){stockRouteProof=false;stockReadback=null;System.out.println("TLC_STOCK_ACCESS_ROSTER_DEGRADED");}
         }
+        if(StockPlayerAccess.targetTrial()){
+            must(stockRouteProof&&GroundControlAdapter.trialMode());
+            trialHooks=trialHandler("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket","tlc$guard",ServerPlayer.class)
+                &&trialHandler("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket","tlc$after",ServerPlayer.class)
+                &&trialHandler("com.simibubi.create.content.contraptions.actors.trainControls.ControlsInputPacket","tlc$guard",ServerPlayer.class)
+                &&trialHandler("dev.simulated_team.simulated.network.packets.SteeringWheelPacket","tlc$guard",Class.forName("foundry.veil.api.network.handler.ServerPacketContext",false,getClass().getClassLoader()));
+            must(trialHooks);
+        }
         bound=true;
+    }
+    private boolean trialHandler(String target,String suffix,Class<?> context)throws Exception{
+        Class<?> c=Class.forName(target,false,getClass().getClassLoader());
+        Class<?> cb=Class.forName("org.spongepowered.asm.mixin.injection.callback.CallbackInfo",false,getClass().getClassLoader());
+        return Arrays.stream(c.getDeclaredMethods()).filter(m->(m.getName().startsWith("handler$")||m.getName().equals(suffix))
+            &&m.getName().endsWith(suffix)&&m.getReturnType()==Void.TYPE
+            &&Arrays.equals(m.getParameterTypes(),new Class<?>[]{context,cb})).count()==1;
     }
     private boolean baseScope(){
         if(server==null||level==null||!server.isSameThread())return false;
@@ -236,6 +251,8 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
                 public boolean admitted(ServerPlayer p){return allowed(p);}
                 public boolean initialStockReady(){return stockFixtureReady(StockTransitWitness.Station.GROUND);}
                 public UUID groundId(){return stockReadback==null?null:stockReadback.groundId();}
+                public void trialFault(){UnifiedPlayerHost.this.refuse();}
+                public boolean transformedHooks(){return trialHooks;}
                 public boolean exclusivelyInGround(ServerPlayer p){
                     AABB body=GroundControlAdapter.projectedBody(p);
                     if(body==null||!StockPlayerAccess.contains(StockTransitWitness.Station.GROUND,body))return false;
@@ -266,6 +283,12 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
                 boolean fixtures=hub()&&stations.fixture(UnifiedPlayerStations.Station.CREATE,true);
                 for(var point:List.of(TransitSafety.Point.HUB,TransitSafety.Point.CREATE_PAD,TransitSafety.Point.CREATE_ENTRY,TransitSafety.Point.CREATE_RETURN))
                     fixtures&=TransitSafety.safe(level,point,null,TransitSafety.standingWitness(point));
+                if(StockPlayerAccess.targetTrial()){
+                    fixtures&=stockRouteProof&&trialHooks&&stockReadback.ready(StockTransitWitness.Station.GROUND)&&stockReadback.ready(StockTransitWitness.Station.TRAIN);
+                    for(var station:List.of(StockTransitWitness.Station.GROUND,StockTransitWitness.Station.TRAIN))
+                        for(var point:List.of(station.pad,station.entry,station.exit))
+                            fixtures&=StockTransitWitness.check(level,point,null,StockTransitWitness.standing(point))==StockTransitWitness.Check.OK;
+                }
                 stable=fixtures?stable+1:0;if(stable<3)return;
                 // Fresh or persisted owner world only. Native spawn configured after checking exact hub; never force-teleport returning players.
                 level.setDefaultSpawnPos(TransitSafety.Point.HUB.block,0f);
@@ -388,6 +411,15 @@ public final class UnifiedPlayerHost implements UnifiedPlayerStations.Owner, Sto
     @Override public boolean stockAccessApproved(){return stockRouteProof&&stockReadback!=null;}
     @Override public boolean stockFixtureReady(StockTransitWitness.Station station){
         return admitted(level)&&stockAccessApproved()&&journal!=null&&!journal.isClosed()&&stockReadback.ready(station);
+    }
+    @Override public boolean groundTrialCanEnter(ServerPlayer p){
+        if(!StockPlayerAccess.targetTrial())return true;
+        if(groundControl==null||!groundControl.canEnter(p))return false;
+        for(var q:server.getPlayerList().getPlayers())if(q!=p){
+            AABB foreign=GroundControlAdapter.projectedBody(q);
+            if(foreign==null||StockPlayerAccess.overlaps(StockTransitWitness.Station.GROUND,foreign))return false;
+        }
+        return true;
     }
     @Override public void groundTransit(ServerPlayer p,boolean entering){
         if(groundControl==null)return;

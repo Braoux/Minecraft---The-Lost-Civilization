@@ -19,7 +19,7 @@ BRIDGE_PIN='75e5e945a72b5428af3203863438afc65c12d404d5a15fd3c81772dc73e5f7db'
 FOUNDATION_PIN='02bc87ec27872aeebd7a1f63e9ee01d30e79fed396b9136db0e6b71de9d9d47b'
 FOUNDATION_DIAGNOSTICS_PIN='02427f86e40600d90ca0bfd64882053133aed4de4c1c0cad83e1a782665f690b'
 FOUNDATION_PREFIX_PIN='316b9dbe7cb7e816812b0822158a444d83b66c97029775db7bc03e55e34a5033'
-STOCK_SOURCE_PINS='2840e13d3e14d28f6cce26802fe16add4e3a6c22e6daf1235bb16e197081b600'
+STOCK_SOURCE_PINS='a5912cd5e33633d1839d5d6dd2ecc37d1add67192fbc16cd0168e80fde9d2c21'
 STOCK_PROOF_SOURCE='9db30402e9539ae92463231c18591e5ab4d6893c'
 STOCK_PROOF_RUN='51605554455'
 P='lab/playable/unified/player/'
@@ -129,8 +129,8 @@ def patch_file(path,changes):
     raw=path.read_bytes()
     for old,new in changes:raw=patch_once(raw,old,new)
     path.write_bytes(raw)
-HOST_SOURCE_PIN='1a6f1bd4bc81660164ec50f8bc16a47ef2c0a97eac31550d822f5dd0611bea52'
-BUILD_SOURCE_PIN='712675bfb530fa81709ddcd7bff9a69e9560de9382f0cc9f24a5e22ceb6d641e'
+HOST_SOURCE_PIN='2c68d3d4325f23b217c0cbbbb5562f1c6631bac5a42ba021544e63163b7d081b'
+BUILD_SOURCE_PIN='0456ad6040b5223ed2100d027053db8a0374b7b34a225027c3c0287c09ec5000'
 PREFLIGHT=b'TLC_NATIVE_STOCK64_PREFLIGHT train_interaction=1 train_controls=1 ground_steering=1 roster=1 routes=0 controls=0 players=0'
 def private_host_preflight(raw):
     need(sha(raw)==HOST_SOURCE_PIN,'host_source_pin')

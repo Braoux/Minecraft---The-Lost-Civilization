@@ -23,6 +23,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * cross-station transfer, actor creation, event registration or auth changes. */
 final class StockPlayerAccess {
     private static final boolean STOCK_ROUTES_ACTIVE=false;
+    private static final boolean TARGET_TRIAL_ACTIVE=false; // Separate bounded player experiment, never a proof.
     private static final boolean HABITABLE_ROUTE_BOUND=false; // Requires fresh exact 27-point common proof.
     static final String ROUTE_PROOF_SOURCE="9db30402e9539ae92463231c18591e5ab4d6893c";
     static final String ROUTE_PROOF_RUN="51605554455";
@@ -40,6 +41,7 @@ final class StockPlayerAccess {
         boolean stockFixtureReady(StockTransitWitness.Station station); // actual independently bound fixture readback
         boolean recordStock(SessionJournal.Event event,SessionJournal.Outcome result);
         void groundTransit(ServerPlayer p,boolean entering);
+        boolean groundTrialCanEnter(ServerPlayer p);
     }
     private final ServerLevel level;
     private final Owner owner;
@@ -72,16 +74,20 @@ final class StockPlayerAccess {
         StockTransitWitness.Station.CAMP,"Foyer et animaux");
     static boolean contains(StockTransitWitness.Station station,AABB body){return ROOMS.containsKey(station)&&TransitSafety.inside(ROOMS.get(station),body);}
     static boolean overlaps(StockTransitWitness.Station station,AABB body){return ROOMS.containsKey(station)&&body!=null&&ROOMS.get(station).intersects(body);}
-    static boolean sourceLock(){return STOCK_ROUTES_ACTIVE&&HABITABLE_ROUTE_BOUND;}
+    static boolean targetTrial(){return TARGET_TRIAL_ACTIVE;}
+    private static boolean inScope(StockTransitWitness.Station s){
+        return !TARGET_TRIAL_ACTIVE||s==StockTransitWitness.Station.GROUND||s==StockTransitWitness.Station.TRAIN;
+    }
+    static boolean sourceLock(){return STOCK_ROUTES_ACTIVE&&(HABITABLE_ROUTE_BOUND||TARGET_TRIAL_ACTIVE);}
     boolean enabled(){return sourceLock()&&owner.stockAccessApproved();}
     private boolean scoped(){return enabled()&&owner.admitted(level)&&level.getServer().isSameThread();}
     boolean insideRoom(ServerPlayer p){
-        return enabled()&&p.level()==level&&ROOMS.values().stream().anyMatch(b->TransitSafety.inside(b,p.getBoundingBox()));
+        return enabled()&&p.level()==level&&ROOMS.entrySet().stream().filter(e->inScope(e.getKey())).anyMatch(e->TransitSafety.inside(e.getValue(),p.getBoundingBox()));
     }
     /** Bounded local recovery envelope; ordinary return uses exact exit floor.
      * Emergency hub-only move requires a separate voluntary stable-body check. */
     boolean insideWalkRecovery(ServerPlayer p){
-        return enabled()&&p.level()==level&&ROOMS.values().stream().anyMatch(b->TransitSafety.inside(
+        return enabled()&&p.level()==level&&ROOMS.entrySet().stream().filter(e->inScope(e.getKey())).map(Map.Entry::getValue).anyMatch(b->TransitSafety.inside(
             new AABB(b.minX-8,-64,b.minZ-8,b.maxX+8,b.maxY+8,b.maxZ+8),p.getBoundingBox()));
     }
     boolean acceptsLoginPosition(ServerPlayer p){return insideRoom(p)||insideWalkRecovery(p);}
@@ -99,8 +105,8 @@ final class StockPlayerAccess {
     private boolean transfer(ServerPlayer p,StockTransitWitness.Station station,boolean enter){
         final var from=enter?station.pad:station.exit;
         final var to=enter?station.entry:StockTransitWitness.HUB;
-        if(!scoped()||!owner.hubReady()||!pair(station,from,to,enter)||!authenticatedDismounted(level,p))return false;
-        if(enter){if(!owner.stockFixtureReady(station)||!physicallySafe(level,from,p,p.getBoundingBox()))return false;}
+        if(!scoped()||!inScope(station)||!owner.hubReady()||!pair(station,from,to,enter)||!authenticatedDismounted(level,p))return false;
+        if(enter){if(TARGET_TRIAL_ACTIVE&&station==StockTransitWitness.Station.GROUND&&!owner.groundTrialCanEnter(p))return false;if(!owner.stockFixtureReady(station)||!physicallySafe(level,from,p,p.getBoundingBox()))return false;}
         else if(StockTransitWitness.stoodAtExit(level,station,p)!=StockTransitWitness.Check.OK)return false;
         Vec3 dest=to.center(),delta=dest.subtract(p.position());
         if(!physicallySafe(level,to,p,p.getBoundingBox().move(delta.x,delta.y,delta.z)))return false;
@@ -185,6 +191,7 @@ final class StockPlayerAccess {
         if(e.getLevel()!=level||e.getHand()!=InteractionHand.MAIN_HAND||e.getFace()!=Direction.UP
             ||!(e.getEntity() instanceof ServerPlayer p)||!scoped())return false;
         for(var station:StockTransitWitness.Station.values()){
+            if(!inScope(station))continue;
             boolean enter=e.getPos().equals(station.pad.block().below());
             boolean back=e.getPos().equals(station.exit.block().below());
             if(!enter&&!back)continue;
@@ -199,7 +206,7 @@ final class StockPlayerAccess {
                 // blocked and cannot silently turn into access or reset.
                 boolean ok=(!enter||!p.isShiftKeyDown())&&transfer(p,station,enter);
                 result=ok?SessionJournal.Outcome.PASS:SessionJournal.Outcome.BLOCKED;
-                if(ok&&enter){p.sendSystemMessage(Component.literal(LABELS.get(station)+" : visite de banc stocké, conduite non qualifiée. "+returnHint(station)));}
+                if(ok&&enter){p.sendSystemMessage(Component.literal(LABELS.get(station)+(TARGET_TRIAL_ACTIVE?" : essai expérimental, résultat non acquis. ":" : visite de banc stocké, conduite non qualifiée. ")+returnHint(station)));}
                 else if(!ok){p.displayClientMessage(Component.literal(enter?"Banc en attente, occupé ou non vérifié. Aucun reset automatique.":"Retour temporairement bloqué : attendre une dalle libre, descendre du véhicule."),true);}
             }catch(RuntimeException refused){result=SessionJournal.Outcome.FAIL;}
             // Return must not strand a real actor if report writing fails.
@@ -213,7 +220,7 @@ final class StockPlayerAccess {
         if(!scoped())return;
         var ready=new ArrayList<String>();var degraded=new ArrayList<String>();
         for(var station:StockTransitWitness.Station.values()){
-            boolean ok=false;try{ok=owner.stockFixtureReady(station);}catch(RuntimeException ignored){}
+            boolean ok=false;try{ok=inScope(station)&&owner.stockFixtureReady(station);}catch(RuntimeException ignored){}
             (ok?ready:degraded).add(LABELS.get(station));
         }
         p.sendSystemMessage(Component.literal("Bancs consultables (stock, pas conduite) : "+(ready.isEmpty()?"aucun":String.join(", ",ready))));

@@ -53,6 +53,7 @@ final class Ground64InteractionPolicy {
         boolean menuGuardReady(Vehicle kind);
         boolean motionEnvelopeReady(Vehicle kind);
         boolean safeDismount(Vehicle kind,ServerPlayer player);
+        boolean motionTrialAllowed(Vehicle kind);
     }
     private final ServerLevel level;
     private final Owner owner;
@@ -75,7 +76,7 @@ final class Ground64InteractionPolicy {
         if(id==null||ZERO.equals(id)||!p.getUUID().equals(owner.operator(kind))||!p.getUUID().equals(p.getGameProfile().getId())
             ||!s.usesAuthentication()||!s.enforceSecureProfile()||!list.isUsingWhitelist()||!list.isWhiteListed(p.getGameProfile())
             ||list.getPlayer(p.getUUID())!=p||list.getOps().getUserList().length!=0
-            ||!owner.landingQualified(kind)||!owner.nativePacketHooksReady(kind)||!owner.motionEnvelopeReady(kind))return false;
+            ||!owner.landingQualified(kind)||!owner.nativePacketHooksReady(kind)||(!owner.motionEnvelopeReady(kind)&&!owner.motionTrialAllowed(kind)))return false;
         // The owner cannot accidentally map the same stock body to two actions.
         for(Vehicle other:Vehicle.values())if(other!=kind&&id.equals(owner.stockId(other)))return false;
         return contains(bounds(kind),worldBounds(p));
@@ -116,12 +117,12 @@ final class Ground64InteractionPolicy {
         try{return level.getBlockState(pos).equals(BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK),literal,false).blockState());}
         catch(Exception failure){return false;}
     }
-    private boolean brakes(ServerSubLevel rig){
+    boolean brakes(ServerSubLevel rig){
         for(int x:new int[]{0,2})for(int z:new int[]{-2,2})
             if(level.getSignal(mapped(rig,new BlockPos(x,1,z)),net.minecraft.core.Direction.UP)!=15)return false;
         return true;
     }
-    private boolean seatedDriver(ServerPlayer p,ServerSubLevel rig){
+    boolean seatedDriver(ServerPlayer p,ServerSubLevel rig){
         if(!(p.getVehicle() instanceof SeatEntity seat)||seat.isRemoved()||seat.level()!=level||!seat.getPassengers().contains(p))return false;
         return Sable.HELPER.getContaining(seat)==rig&&Sable.HELPER.getVehicleSubLevel(p)==rig&&seat.blockPosition().equals(mapped(rig,DRIVER));
     }

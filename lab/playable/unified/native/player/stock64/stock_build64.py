@@ -27,14 +27,14 @@ SOURCE_PINS={
  'lab/playable/unified/native/player/PlayerPins.java':'271db45cb96272baac41919484bf50f3d246d72c2d893cabfe54e6538a470265',
  'lab/playable/unified/native/player/UnifiedPlayerStations.java':'ab5a6ea8021318e7dccb92956308a96676379bf0b59ec102ed69c3301aab50bc',
  'lab/playable/unified/native/player/stock64/neoforge.stock64.mods.toml':'48444970442b151c51d2fb760f63876124080af970d1fe14247927d424334130',
- 'lab/playable/unified/native/player/stock64/StockPlayerAccess.java':'cbd062c151af469aaa7d4ac595a89f869f9d468c382476ebee0b4d746b42eabb',
+ 'lab/playable/unified/native/player/stock64/StockPlayerAccess.java':'dd500be2126e8a68951b6e9ea404990a9dcfaad48f4d87b983fdd39f6ab310d0',
  'lab/playable/unified/native/player/stock64/StockReadback.java':'082471fd387ef2e067b9ac2f9bf3735c778ba0e14a12258bbad3260a236b4c17',
- 'lab/playable/unified/native/player/stock64/UnifiedPlayerHost.java':'1a6f1bd4bc81660164ec50f8bc16a47ef2c0a97eac31550d822f5dd0611bea52',
+ 'lab/playable/unified/native/player/stock64/UnifiedPlayerHost.java':'2c68d3d4325f23b217c0cbbbb5562f1c6631bac5a42ba021544e63163b7d081b',
  'tests/ground-speed-64-native/src/main/java/GroundPlan.java':'8145a46416e81d293873122e53d8f2baf439619e35a76ecc57bd78bf0f5e9059',
  'tests/ground-player-mode/src/main/java/GroundWitness.java':'45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01',
  'tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitablePlan.java':'9d7a306a8c22b1a6f9bef469f88e56cab7c56a0a1ccc296b35f923312b22adca',
- 'lab/playable/unified/native/player/stock64/Ground64InteractionPolicy.java':'9655aca4cd2588f80b853beed4cc00e665c92b7e6829198632c2e0ab43928931',
- 'lab/playable/unified/native/player/stock64/GroundControlAdapter.java':'b8756304411d570bfa77cc1dfd848d6d8b9551546d4d1e7f53ea1b290a5e363d',
+ 'lab/playable/unified/native/player/stock64/Ground64InteractionPolicy.java':'31713db4895c5d7ca95102a46a9ef7deba7b83ca8d2a723be464dc742806002c',
+ 'lab/playable/unified/native/player/stock64/GroundControlAdapter.java':'42c6185d65a71f2814c2e503700bb6cdfff9df926c411e4e9513f84fd8ab7edb',
  'lab/playable/unified/native/player/stock64/GroundSteeringWitness.java':'bef115f0b891b99f9527fcb8480fb558499e12edad3d89ba3e5ae0d0b99fa554',
  'lab/playable/unified/native/player/stock64/SteeringWheelGuardMixin.java':'ca14f581218225b2d1d6d69e4a57678ec3c6371fc783859f6535d738efc81c54',
  'lab/playable/unified/native/player/stock64/tlc_ground_control.mixins.json':'03aa92628d148f5252789ac9d38252e448306c635d812dd8b1f0794ad5baa9d9',
@@ -50,6 +50,7 @@ SOURCE_PINS={
 LOCKED_SOURCE_PINS=dict(SOURCE_PINS)
 CORRECTED_GROUND_EXPORT=None
 JOINT_SOURCE_REVIEWED=False
+TARGET_TRIAL_BUILD_ARMED=False
 def approved_export():
     need(STOCK_BUILD_ARMED and s.ARMED and JOINT_SOURCE_REVIEWED and joint.exact(STOCK_APPROVED_EXPORT)
       and STOCK_APPROVED_EXPORT==HABITABLE_EXPORT==CORRECTED_GROUND_EXPORT,'stock_habitable_export_hold')
@@ -138,6 +139,15 @@ def sources(active=False):
             old=b'"package":"fr.tlc.unified"'
             need(raw.count(old)==1,'train_mixin_package')
             raw=raw.replace(old,b'"package":"fr.tlc.unified.trainmixin"')
+        if active and TARGET_TRIAL_BUILD_ARMED:
+            if name in {'StockPlayerAccess.java','GroundControlAdapter.java'}:
+                old=b'TARGET_TRIAL_ACTIVE=false;'
+                need(raw.count(old)==1,'target_trial_source_lock')
+                raw=raw.replace(old,b'TARGET_TRIAL_ACTIVE=true;')
+            elif name=='TrainInteractionGate.java':
+                old=b'TRAIN_PACKET_GATE_ACTIVE=false;'
+                need(raw.count(old)==1,'target_trial_source_lock')
+                raw=raw.replace(old,b'TRAIN_PACKET_GATE_ACTIVE=true;')
         result[name]=raw
     return result
 

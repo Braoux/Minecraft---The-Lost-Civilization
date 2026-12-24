@@ -15,6 +15,7 @@ import ground64_lineage as joint
 LOCAL_ACTIVE=False
 STOCK_LOCAL_ACTIVE=False
 STOCK_HABITABLE_ROUTE_BOUND=False
+TARGET_TRIAL_OWNER_ACTIVE=False
 STOCK_ROUTE_PROOF_SOURCE="9db30402e9539ae92463231c18591e5ab4d6893c"
 STOCK_ROUTE_PROOF_RUN="51605554455"
 LOCAL_PORT=25565
@@ -160,7 +161,7 @@ def verify_stock_roster(root,info):
     pin=info['stock_roster_sha256'];need(re.fullmatch(r'[a-f0-9]{64}',pin) is not None and s.digest(p)==pin,'stock_roster_pin');return pin
 
 def stock_properties(root,info):
-    need(STOCK_HABITABLE_ROUTE_BOUND and re.fullmatch(r"[a-f0-9]{40}",STOCK_ROUTE_PROOF_SOURCE) is not None
+    need((STOCK_HABITABLE_ROUTE_BOUND or (TARGET_TRIAL_OWNER_ACTIVE and sb.TARGET_TRIAL_BUILD_ARMED)) and re.fullmatch(r"[a-f0-9]{40}",STOCK_ROUTE_PROOF_SOURCE) is not None
         and re.fullmatch(r"[1-9][0-9]{0,13}",STOCK_ROUTE_PROOF_RUN) is not None,"habitable_route_hold")
     need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE,'stock_activation');sb.approved_export()
     joint.lineage(info)
