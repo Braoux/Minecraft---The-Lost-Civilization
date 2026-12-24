@@ -27,15 +27,19 @@ personnelle. Il ne modifie aucun laboratoire existant.
   La révision précédente du paquet, source `8cb0d1c`, reste historique :
   ZIP verrouillé SHA256
   `aa566937d3f0485d1b81b29ad6698256743b35eabfeef4e214ec510934a72b39`.
-  Le reçu de l'export 11, son archive et les empreintes profil/fondation
-  restent exactement les mêmes; seul le lot source du paquet est révisé.
+  Le reçu de l'export 11, son archive et l'empreinte profil restent
+  exactement les mêmes. La fondation est révisée séparément, sans
+  changement des sources natives figées au commit 3354a9d.
   Les anciennes
   références .mrpack.base64 sous source/ sont exclusivement des
   métadonnées d'audit nécessaires aux pins; ne jamais les importer.
   Aucun autre fichier .mrpack à utiliser.
 - Dockerfile de base Temurin Linux amd64 exact SHA, installation Python
-  et dépendances système sur snapshot Ubuntu signé exact. Cette image
-  complète n'a pas été construite ou exécutée par le présent assembleur.
+  et dépendances système sur snapshot Ubuntu signé exact. Le préfixe
+  d'installation dpkg direct et collation C a réellement passé le run
+  51591648339, avec WAITING/arrêt propre de l'ancien host; le présent
+  assembleur réutilise ses octets exacts et la queue locale inchangée.
+  L'image locale complète de ce lot reste à construire et à qualifier.
 - Empreintes du contenu, manifeste source exact, reçu export conservé
   intégralement, verrou de release `release-lock.json` explicitement
   inactif. Le constructeur exige deux constructions indépendantes en
@@ -47,8 +51,9 @@ personnelle. Il ne modifie aucun laboratoire existant.
    **uniquement dans un répertoire/temporaire de build relu**; vérifier
    roster JAR 17 classes + TOML, asset pins, source d'origine, profil,
    réception effective du profil sécurisé (service authentique).
-2. Faire une preuve réelle WAITING/arrêt propre sans acteur, sur
-   infrastructure dédiée. Une JVM fraîche sans accès réseau au service
+2. Refaire la preuve réelle WAITING/arrêt propre sans acteur pour ce
+   code propriétaire actuel; la preuve réelle précédente 51591648339
+   appartient au host antérieur et ne qualifie pas ce lot. Une JVM fraîche sans accès réseau au service
    officiel ne peut pas valider le profil sécurisé effectif. Pas de
    désactivation de l'authentification, clés fictives, proxy arbitraire,
    ni simulation assimilée à la preuve. Le NAT Docker standard n'est pas
