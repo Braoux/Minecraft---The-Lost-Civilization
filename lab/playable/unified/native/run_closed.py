@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-naval-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-naval-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-naval-diag-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-naval-diag-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -29,9 +29,9 @@ r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-STOCK_PINS={"NavalStockStation.java": '0ea37bf7661dae208308f2194b84dd3e6c0226e98f38def941e3b29dea853787', 'GroundStockStation.java': 'e80ce663385ae8549c3a199ef63dcc54b4bcd02bb1e6fd60ccc65be2d3619325', 'SableLedger.java': '586d800faea7dd43b711a34a438a5716e20b881cea93281b4b2f21fce5e32ba4', 'StockStations.java': 'a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110', 'AirStockStation.java': 'eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f', 'SpaceStockStation.java': '434bc4871a9878ae2f9b282c5fe2e9237c5c694a252652ea72ad56b8ea5d5274', 'AncillaryStations.java': '8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d', 'TrainStockStation.java': 'dd8be3a642c18f0285054ae5b79fc28c1334996f684658e97baf24e2af5ea718'}
-JAVA_PIN='13cdb255d230fba16c2c8ea7fc3b21c4db5cb791f9e10bd7732a222b322f4345'
-ACTIVE_PIN='acbdac98bf627f88d4b45a33f98cf4bc1506a61c810dd34849d06984ebe374ff'
+STOCK_PINS={"NavalStockStation.java": 'da706a41f32a2d62eee11487be566b25545b20cba06478ac1361b7dffdd4d0d5', 'GroundStockStation.java': 'e80ce663385ae8549c3a199ef63dcc54b4bcd02bb1e6fd60ccc65be2d3619325', 'SableLedger.java': '586d800faea7dd43b711a34a438a5716e20b881cea93281b4b2f21fce5e32ba4', 'StockStations.java': 'a34e8f67d4e95e1acc8f51b3a6e6a251cae59f8cc4387e0291a3e2554a965110', 'AirStockStation.java': 'eaff771795c5b80ee140ebc5f339f587d7af109580c8ad5b07572560dfb4011f', 'SpaceStockStation.java': '434bc4871a9878ae2f9b282c5fe2e9237c5c694a252652ea72ad56b8ea5d5274', 'AncillaryStations.java': '8d354e5d5b8f486fed25454e1932c2cfbe71d10cafa8d7fbecdaa27b75b4d735', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d', 'TrainStockStation.java': 'dd8be3a642c18f0285054ae5b79fc28c1334996f684658e97baf24e2af5ea718'}
+JAVA_PIN='e317c7b4894753753c8f672b3e51d1b8dd87b19b46d9dfff34da5318d2991554'
+ACTIVE_PIN='7a4403e06a2fefdd5736a7159f8ca3918c781dcfb0c82a4ab3bcaea498cb08ae'
 TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail

@@ -44,7 +44,7 @@ final class NavalStockStation {
     private int slot,ticks,samples,verifySamples;
     private BlockPos center,engine;
     private BlockEntity be;
-    private Pose initial,steady,stocked,saved;
+    private Pose initial,steady,stocked,saved,lastPose;
     private Vec3 berth;
     private enum Phase {NEW,INSTALLED,ASSEMBLED,STOCKED,READY}
     private Phase phase=Phase.NEW;
@@ -57,6 +57,18 @@ final class NavalStockStation {
         this.level=level;this.ledger=ledger;this.ground=ground;receipt=root.resolve(".naval-stock");
     }
     String gate(){return gate;}
+    String refusalMetrics(){
+        Pose p=lastPose;
+        int dx=p==null||initial==null?-1:mm(Math.abs(p.x-initial.x));
+        int dz=p==null||initial==null?-1:mm(Math.abs(p.z-initial.z));
+        int drop=p==null||initial==null?0:mm(initial.y-p.y);
+        int height=p==null?0:mm(p.y-O.getY());
+        int steadyH=p==null||steady==null?-1:mm(p.horiz(steady));
+        int steadyV=p==null||steady==null?-1:mm(Math.abs(p.y-steady.y));
+        return "TLC_UNIFIED_CORE_NAVAL_METRICS tick="+Math.min(ticks,500)+" samples="+Math.min(samples,81)
+            +" pose="+(p==null?0:1)+" dx_mm="+dx+" dz_mm="+dz+" drop_mm="+drop+" height_mm="+height+" steady_h_mm="+steadyH+" steady_v_mm="+steadyV;
+    }
+    private static int mm(double n){return (int)Math.round(Math.max(-999999,Math.min(999999,n*1000.0)));}
     boolean begun(){return phase!=Phase.NEW;}
     boolean ready(){return phase==Phase.READY;}
     private static void must(boolean v){if(!v)throw new IllegalStateException("naval stock guard");}
@@ -154,22 +166,23 @@ final class NavalStockStation {
         must(be!=null&&be.getClass().getName().equals("com.maxenonyme.highseas.block.entity.BoatEngineBlockEntity"));
     }
     private void checkRig(int coal,boolean parked)throws ReflectiveOperationException{
+        gate="rig_identity";
         must(ledger.body(id)==rig&&id.equals(call(rig,"getUniqueId"))&&call(rig,"getLevel")==level
             &&!(boolean)call(rig,"isRemoved")&&center.equals(call(call(rig,"getPlot"),"getCenterBlock"))&&level.getBlockEntity(engine)==be);
         int seats=0,engines=0;
         for(var e:hull.entrySet()){
-            var p=center.offset(e.getKey().subtract(ANCHOR));var observed=level.getBlockState(p);must(observed.equals(e.getValue()));
+            gate="rig_hull_state";var p=center.offset(e.getKey().subtract(ANCHOR));var observed=level.getBlockState(p);must(observed.equals(e.getValue()));
             String key=BuiltInRegistries.BLOCK.getKey(observed.getBlock()).toString();
             if(key.equals(SEAT))seats++;
-            if(!key.equals(ENGINE))must(level.getBlockEntity(p)==null);
+            if(!key.equals(ENGINE)){gate="rig_foreign_be";must(level.getBlockEntity(p)==null);}
             if(key.equals(ENGINE)){
-                engines++;var f=(SimpleContainer)call(be,"getFuelSlot");
-                must(f.getContainerSize()==1&&(coal==0?f.isEmpty():f.getItem(0).is(Items.COAL)&&f.getItem(0).getCount()==coal)
-                    &&!(boolean)call(be,"hasDriver")&&!(boolean)call(be,"hasFuel")&&Math.abs(number(be,"getThrottle"))<=0.001&&Math.abs(number(be,"getSteer"))<=0.001);
-                if(parked)must(!(boolean)call(be,"isEnabled")&&number(be,"getThrottleCap")==2);
+                engines++;gate="rig_fuel";var f=(SimpleContainer)call(be,"getFuelSlot");
+                must(f.getContainerSize()==1&&(coal==0?f.isEmpty():f.getItem(0).is(Items.COAL)&&f.getItem(0).getCount()==coal));
+                gate="rig_controls";must(!(boolean)call(be,"hasDriver")&&!(boolean)call(be,"hasFuel")&&Math.abs(number(be,"getThrottle"))<=0.001&&Math.abs(number(be,"getSteer"))<=0.001);
+                if(parked){gate="rig_disabled";must(!(boolean)call(be,"isEnabled")&&number(be,"getThrottleCap")==2);}
             }
         }
-        must(seats==3&&engines==1);
+        gate="rig_cell_counts";must(seats==3&&engines==1);
     }
     private Vec3 checkBerth()throws Exception{
         Vec3 a=(Vec3)be.getClass().getMethod("helmAnchor",BlockPos.class,Direction.class).invoke(null,engine,Direction.NORTH);
@@ -217,16 +230,16 @@ final class NavalStockStation {
             gate="assemble";must(t==20);assemble();phase=Phase.ASSEMBLED;return;
         }
         if(phase==Phase.ASSEMBLED){
-            gate="settle";checkRig(0,false);Pose p=pose();must(Math.abs(p.x-initial.x)<=2&&Math.abs(p.z-initial.z)<=2&&p.y>O.getY()-4&&p.y<O.getY()+6);
+            gate="settle";checkRig(0,false);gate="settle_pose";Pose p=pose();lastPose=p;gate="settle_bounds";must(Math.abs(p.x-initial.x)<=2&&Math.abs(p.z-initial.z)<=2&&p.y>O.getY()-4&&p.y<O.getY()+6);
             if(t==120)steady=p;
-            if(t>=120){samples++;must(steady!=null&&p.near(steady,.5,.25));}
+            if(t>=120){samples++;gate="settle_window";must(steady!=null&&p.near(steady,.5,.25));}
             if(t==200){
-                check(after,false);must(samples==81&&initial.y-p.y>=1.5&&p.y>=O.getY()-1&&p.y<=O.getY()+1.5);
+                gate="settle_layout";check(after,false);gate="settle_depth";must(samples==81&&initial.y-p.y>=1.5&&p.y>=O.getY()-1&&p.y<=O.getY()+1.5);
                 gate="stock";stock();phase=Phase.STOCKED;
             }
             return;
         }
-        gate="idle";must(phase==Phase.STOCKED);checkRig(8,true);Pose p=pose();must(p.near(stocked,.5,.25));
+        gate="idle";must(phase==Phase.STOCKED);checkRig(8,true);gate="idle_pose";Pose p=pose();lastPose=p;must(p.near(stocked,.5,.25));
         if(++verifySamples==20){
             check(after,true);must(checkBerth().distanceTo(berth)<=.5);ground.verify();
             gate="receipt";saved=p;String raw=id+"\n"+slot+"\n"+Double.toHexString(p.x)+"\n"+Double.toHexString(p.y)+"\n"+Double.toHexString(p.z)+"\n";

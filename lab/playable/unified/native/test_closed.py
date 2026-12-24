@@ -181,5 +181,16 @@ class ClosedTest(unittest.TestCase):
         for mode,marker in [('seed',b'NAVAL_SEED_VALIDATED'),('cold',b'NAVAL_COLD_SECOND')]:
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
             self.assertIsNone(parse(raw.replace(b'distinct_bodies=2',b'distinct_bodies=1'),0,mode,'union'))
+    def test_naval_refusal_measurement_bound(self):
+        src=(HERE/'NavalStockStation.java').read_text()
+        for gate in ('rig_identity','rig_hull_state','rig_fuel','rig_controls','settle_bounds','settle_window','settle_depth'):
+            self.assertIn('gate="'+gate+'"',src)
+        self.assertIn('initial.y-p.y>=1.5',src)
+        self.assertIn('p.near(steady,.5,.25)',src)
+        self.assertIn('Math.min(999999,n*1000.0)',src)
+        raw=b'TLC_UNIFIED_CORE_NAVAL_METRICS tick=120 samples=1 pose=1 dx_mm=10 dz_mm=20 drop_mm=1750 height_mm=10 steady_h_mm=0 steady_v_mm=0'
+        self.assertEqual(diagnostics(raw),[raw.decode()])
+        self.assertEqual(diagnostics(raw+b'/private/path'),[])
+        self.assertIsNone(parse(self.raw('seed')+b'\n'+raw,0,'seed','union'))
 if __name__=='__main__':unittest.main()
 
