@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 20h51 Paris — vrai readback schéma7 et garde propriétaire #546/#289/#407
+
+[Probe réel](../lab/playable/unified/native/player/stock7/README.md) : #702 fusionnée/CI51655261537 verte ; vrais refus32591 sol0/train1/crew0 et81837 garde log_side commune, anciens stocks et preuve 29 points intacts. Correctif appels Sable typés avec side7/identité/slot/plot inchangés. Nouveau serveur réel99625 depuis TAR exact, JAR preuve distinct48 classes, sol/train/crew parked PASS avec marqueurs stricts, 12 stocks/4 corps/29 points, Forced vide, source intacte, aucun acteur/route/release. Recompile 52 classes67412 et 15 tests hors jeu (7+3+5), revue GO. Protocole WAIT→BODY→TRIAL→READY, stop/save logger exact + transport fermé ; pas de propriétaire ni client activé. Prochaine porte préparation/lanceur unique, pas de répétition readback. Alpha inchangée.
+
 ## 24 décembre 20h42 Paris — propriétaire schéma7 et quatre corps #546/#289/#407
 
 [Contrat source verrouillée](../lab/playable/unified/native/player/stock7/README.md) : #701 fusionnée/CI51654380843 verte ; roster strict par import temporaire 1221 B/10 reçus/12 UUID/4 slots, seal PLAYER_3 lien archive/proof/provenance, aucun faux run. Java lecture slot→corps native distincte, état ciblé dirigeable au repos, six chunks additionnels, anciennes gardes secure/whitelist intactes. Sept tests hors jeu et vrai javac21 52 classes/105 Core/9 union/17 nested, zéro activation, revue indépendante GO. Prochaine preuve native readback puis nouveau propriétaire/lanceur et essai réel. Alpha inchangée.

@@ -33,7 +33,7 @@ class Contract(unittest.TestCase):
     def test_java_source_separate_and_read_only(self):
         from pathlib import Path
         raw=Path(__file__).with_name('StockReadback.java').read_text()
-        for value in ('TLC_STOCK_ACCESS_7','identities.size()==12','crewAirship.slot','getSubLevel",int.class,int.class','r.slot&127,r.slot>>7','crewAirshipReady()','getLinearVelocity','getAngularVelocity','getGasOutput','getScaledThrust','EntityCreationType.CHECK'):
+        for value in ('TLC_STOCK_ACCESS_7','identities.size()==12','crewAirship.slot','nativeContainer.getLogSideLength()','side!=7','nativeContainer.getSubLevel(r.slot&127,r.slot>>7)','nativeSlot!=b','nativeContainer!=container.value()','crewAirshipReady()','getLinearVelocity','getAngularVelocity','getGasOutput','getScaledThrust','EntityCreationType.CHECK'):
             self.assertIn(value,raw)
         for value in ('setBlock(','setValue(','setDeltaMovement(','teleportTo(','allocateSubLevel(','new FakePlayer','addListener('):
             self.assertNotIn(value,raw)

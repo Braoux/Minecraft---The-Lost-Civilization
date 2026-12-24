@@ -32,6 +32,8 @@ final class StockReadback {
     private final Pose train,crew;
     private final UUID rocket,plane,airship,wolf,cat;
     private final Set<UUID> identities=new HashSet<>();
+    private String diagnostic="scope";
+    String diagnostic(){return diagnostic;}
     private static final String ARCHIVE="1a4441b829f01c83ad462e28cee79f9c6c099c469135987da11a692d2f33fadc";
     private static final String PROOF="225ed7643c817be477456ef92ea7fa57cd4988db61ddccccf6f852789b9f59d7";
     private static final String PROVENANCE="bcebb34536b87d88159e11a99dd051baf35d4f32086453711a2cfae7a3317790";
@@ -151,22 +153,28 @@ final class StockReadback {
      * equality of two unordered sets. Sable pinned getSubLevel(x,z) reads
      * relative 128x128 slots using x+(z<<7), no loading/allocation. */
     private Map<UUID,Object> sableBodies()throws ReflectiveOperationException{
-        var container=GroundWitness.container(level);var ids=new HashMap<UUID,Object>();var slots=new BitSet();
+        diagnostic="container";var container=GroundWitness.container(level);var ids=new HashMap<UUID,Object>();var slots=new BitSet();
         List<Sable> roster=List.of(ground,naval,sub,crewAirship);
         for(Sable r:roster)slots.set(r.slot);
-        if(!container.occupied().equals(slots)||container.bodies().size()!=4
-            ||!Integer.valueOf(7).equals(GroundWitness.call(container.value(),"getLogSideLength")))return null;
+        diagnostic="occupancy";if(!container.occupied().equals(slots)||container.bodies().size()!=4)return null;
+        // Use the typed pinned native API here, not the reflective boxed
+        // width comparison which refused the actual four-body restore.
+        diagnostic="log_side";var nativeContainer=dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        if(nativeContainer!=container.value())return null;
+        int side=nativeContainer.getLogSideLength();
+        if(side!=7){diagnostic=side>=0&&side<=16?"log_side_"+side:"log_side_invalid";return null;}
+        diagnostic="identity";
         for(Object b:container.bodies()){
             if(b==null||GroundWitness.call(b,"getLevel")!=level||!Boolean.FALSE.equals(GroundWitness.call(b,"isRemoved"))
                 ||!(GroundWitness.call(b,"getUniqueId") instanceof UUID id)||ids.put(id,b)!=null)return null;
         }
-        if(!ids.keySet().equals(Set.of(ground.id,naval.id,sub.id,crewAirship.id)))return null;
+        diagnostic="id_set";if(!ids.keySet().equals(Set.of(ground.id,naval.id,sub.id,crewAirship.id)))return null;
         for(Sable r:roster){
-            Object b=ids.get(r.id),nativeSlot=container.value().getClass().getMethod("getSubLevel",int.class,int.class)
-                .invoke(container.value(),r.slot&127,r.slot>>7);
-            if(nativeSlot!=b||GroundWitness.call(GroundWitness.call(b,"getPlot"),"getSubLevel")!=b)return null;
+            diagnostic="slot_lookup";Object b=ids.get(r.id),nativeSlot=nativeContainer.getSubLevel(r.slot&127,r.slot>>7);
+            if(nativeSlot!=b)return null;
+            diagnostic="plot_owner";if(GroundWitness.call(GroundWitness.call(b,"getPlot"),"getSubLevel")!=b)return null;
         }
-        return ids;
+        diagnostic="sable_ok";return ids;
     }
     private static AABB bounds(Object body)throws ReflectiveOperationException{
         Object box=GroundWitness.call(body,"boundingBox");double[] a=new double[6];String[] fields={"minX","minY","minZ","maxX","maxY","maxZ"};
@@ -182,13 +190,13 @@ final class StockReadback {
     }
     private boolean sable(Sable selected,StockTransitWitness.Station station)throws ReflectiveOperationException{
         Map<UUID,Object> ids=sableBodies();if(ids==null)return false;
-        Object body=ids.get(selected.id);AABB box=bounds(body);
+        diagnostic="ground_bounds";Object body=ids.get(selected.id);AABB box=bounds(body);
         if(box==null||!StockPlayerAccess.contains(station,box))return false;
-        if(selected.saved!=null){
+        diagnostic="saved_pose";if(selected.saved!=null){
             Vec3 actual=vec(GroundWitness.call(GroundWitness.call(body,"logicalPose"),"position"));
             if(!Double.isFinite(actual.x)||!Double.isFinite(actual.y)||!Double.isFinite(actual.z)||actual.distanceTo(selected.saved)>.6)return false;
         }
-        return true;
+        diagnostic="stock_ok";return true;
     }
     /** Initial parked crew airship readback: no global zero-actor assumption.
      * Refuse if local physical reserve occupied, pose/drift or stock idle
@@ -197,12 +205,12 @@ final class StockReadback {
         if(!level.getServer().isSameThread()||!level.getForcedChunks().isEmpty())return false;
         try{
             Map<UUID,Object> ids=sableBodies();if(ids==null)return false;
-            Object body=ids.get(crewAirship.id);AABB box=bounds(body);
+            diagnostic="crew_bounds";Object body=ids.get(crewAirship.id);AABB box=bounds(body);
             if(box==null||!TransitSafety.inside(CREW_RESERVE,box)
                 ||!level.getEntitiesOfClass(Entity.class,CREW_RESERVE).isEmpty())return false;
-            for(int x=4598>>4;x<=4618>>4;x++)for(int z=30>>4;z<=55>>4;z++)
+            diagnostic="crew_chunks";for(int x=4598>>4;x<=4618>>4;x++)for(int z=30>>4;z<=55>>4;z++)
                 if(level.getChunkSource().getChunkNow(x,z)==null)return false;
-            Object plot=GroundWitness.call(body,"getPlot");BlockPos center=(BlockPos)GroundWitness.call(plot,"getCenterBlock");
+            diagnostic="crew_pose";Object plot=GroundWitness.call(body,"getPlot");BlockPos center=(BlockPos)GroundWitness.call(plot,"getCenterBlock");
             if(center.equals(CREW_ANCHOR))return false;
             Object pose=GroundWitness.call(body,"logicalPose");
             for(int x:new int[]{-7,8})for(int y:new int[]{0,14})for(int z:new int[]{-7,8}){
@@ -212,13 +220,13 @@ final class StockReadback {
             }
             // Same exact read-only native body handle and velocity thresholds
             // as closed stock proof. No tick, force, teleport or actuator.
-            Class<?> hc=Class.forName("dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle"),vc=Class.forName("org.joml.Vector3d");
+            diagnostic="crew_velocity";Class<?> hc=Class.forName("dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle"),vc=Class.forName("org.joml.Vector3d");
             Object handle=hc.getMethod("of",Class.forName("dev.ryanhcode.sable.sublevel.ServerSubLevel")).invoke(null,body);
             if(handle==null||!Boolean.TRUE.equals(GroundWitness.call(handle,"isValid")))return false;
             Vec3 v=vec(handle.getClass().getMethod("getLinearVelocity",vc).invoke(handle,vc.getConstructor().newInstance()));
             Vec3 av=vec(handle.getClass().getMethod("getAngularVelocity",vc).invoke(handle,vc.getConstructor().newInstance()));
             if(!(Math.hypot(v.x,v.z)<=.05&&Math.abs(v.y)<=.05&&av.length()<=.01))return false;
-            for(int side:new int[]{-1,1})for(boolean receive:new boolean[]{false,true}){
+            diagnostic="crew_links";for(int side:new int[]{-1,1})for(boolean receive:new boolean[]{false,true}){
                 BlockPos at=receive?center.offset(side*7,3,-1):center.offset(side,1,-7);
                 var state=blockState(plot,at);var be=blockEntity(plot,at);
                 if(state==null||be==null||!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("create:redstone_link")
@@ -226,7 +234,7 @@ final class StockReadback {
                    ||state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
                    ||num(be,receive?"getReceivedSignal":"getSignal")!=0)return false;
             }
-            for(int x:new int[]{-7,7}){
+            diagnostic="crew_motors";for(int x:new int[]{-7,7}){
                 var prop=blockEntity(plot,center.offset(x,5,-1));var motor=blockEntity(plot,center.offset(x,5,1));
                 if(prop==null||motor==null||!prop.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.propeller.small.wooden.WoodenPropellerBlockEntity")
                    ||!motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity")
@@ -234,7 +242,7 @@ final class StockReadback {
                    ||!Boolean.FALSE.equals(GroundWitness.call(prop,"isActive"))||num(prop,"getSpeed")!=0||num(prop,"getThrust")!=0
                    ||num(prop,"getScaledThrust")!=0||num(prop,"getAirflow")!=0||prop.getClass().getField("rotationSpeed").getFloat(prop)!=0)return false;
             }
-            for(int z:new int[]{-3,3}){
+            diagnostic="crew_heat";for(int z:new int[]{-3,3}){
                 var lever=blockState(plot,center.offset(0,4,z));var b=blockEntity(plot,center.offset(0,5,z));
                 if(lever==null||!lever.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
                    ||lever.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)||b==null
@@ -247,7 +255,7 @@ final class StockReadback {
                 Object balloon=GroundWitness.call(b,"getBalloon");
                 if(balloon!=null&&!(num(balloon,"getTotalFilledVolume")<=.01&&num(balloon,"getTotalLift")<=.01))return false;
             }
-            var roofLever=blockState(plot,center.offset(1,13,0));var roofDock=blockState(plot,center.offset(0,13,0));
+            diagnostic="crew_roof";var roofLever=blockState(plot,center.offset(1,13,0));var roofDock=blockState(plot,center.offset(0,13,0));
             return roofLever!=null&&roofDock!=null&&roofLever.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
                 &&!roofLever.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
                 &&roofDock.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
