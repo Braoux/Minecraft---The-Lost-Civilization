@@ -28,15 +28,17 @@ class TestSmoke(unittest.TestCase):
             spec=s.docker_spec(root,{'world':str(uuid.uuid4()),'session':str(uuid.uuid4()),'names':'FixtureOnly','host_sha256':'2'*64,'export_schema':2,'export_commit':'a'*40,'export_run':'123','export_proof_sha256':'b'*64},image)
             self.assertIn('--network=none',spec);self.assertIn('--read-only',spec);self.assertIn('--pull=never',spec);self.assertIn('--cap-drop=ALL',spec)
             self.assertNotIn('--publish',spec);self.assertNotIn('--privileged',spec);self.assertNotIn('whitelist add',spec)
+            self.assertEqual(spec[spec.index('--log-driver'):spec.index('--log-driver')+6],['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1'])
     def test_inspect_scope_rejects_host_network_and_mount(self):
         with tempfile.TemporaryDirectory() as td,patch.object(s.os,'getuid',return_value=1000),patch.object(s.os,'getgid',return_value=1000):
             root=Path(td).resolve();image='sha256:'+'1'*64
             spec={'Image':image,'HostConfig':{'NetworkMode':'none','PortBindings':{},'PublishAllPorts':False,'Privileged':False,
-                'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=64m'}},
+                'ReadonlyRootfs':True,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'Tmpfs':{'/tmp':'rw,noexec,nosuid,size=64m'},
+                'LogConfig':{'Type':'json-file','Config':{'max-size':'1m','max-file':'1'}}},
                 'Mounts':[{'Type':'bind','Source':str(root),'Destination':'/data/play','RW':True}],
                 'Config':{'User':'1000:1000','WorkingDir':'/data/play','Entrypoint':['java']}}
             s.inspect_scope(spec,root,image)
-            for name,value in [('NetworkMode','host'),('PortBindings',{'25586/tcp':[{}]}),('Privileged',True),('ReadonlyRootfs',False)]:
+            for name,value in [('NetworkMode','host'),('PortBindings',{'25586/tcp':[{}]}),('Privileged',True),('ReadonlyRootfs',False),('LogConfig',{'Type':'local','Config':{'max-size':'1m','max-file':'1'}}),('LogConfig',{'Type':'json-file','Config':{}}),('LogConfig',{'Type':'json-file','Config':{'max-size':'1m','max-file':'1','env':'PRIVATE'}})]:
                 bad=json.loads(json.dumps(spec));bad['HostConfig'][name]=value
                 with self.assertRaises(s.Refused):s.inspect_scope(bad,root,image)
             bad=json.loads(json.dumps(spec));bad['Mounts'].append({'Type':'bind','Source':'/var/run/docker.sock','Destination':'/var/run/docker.sock','RW':True})

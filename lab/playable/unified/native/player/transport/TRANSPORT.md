@@ -47,6 +47,7 @@ octet ni le protocole et ne lit aucune identité.
   # --network <id-du-bridge> --label org.tlc.transport.session=<session>
   # --publish 127.0.0.1:25565:25566/tcp
   # --user 10000:10000 --cap-drop ALL --security-opt no-new-privileges
+  # --log-driver json-file --log-opt max-size=1m --log-opt max-file=1
   # --mount type=volume,source=<volume-natif-possédé>,target=/data
   ```
 
@@ -74,7 +75,18 @@ octet ni le protocole et ne lit aucune identité.
   un seul pair, endpoint/IP/gateway, capacités Linux, utilisateur non-root,
   montage unique volume /data, publication config/effective exacte, et
   écoute Windows effective exclusivement 127.0.0.1 (Get-NetTCPConnection).
-  Il n'affiche aucun inspect brut. Le port local ne doit pas déjà être occupé.
+  Il vérifie également le logging Docker par conteneur, exactement
+  `json-file` avec `max-size=1m` et `max-file=1`, aucune option
+  supplémentaire. Il n'affiche aucun inspect brut. Le port local ne doit pas déjà être occupé.
+  Ce choix s'appuie sur le véritable bridge et passage loopback avec arrêt
+  explicite du [run Linux synthétique 51589385824](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51589385824),
+  pas sur une inférence depuis un test pur. L'expiration du bail a ensuite
+  été réellement vérifiée sur runner frais, passage loopback et nettoyage
+  détenu réussis ([run 51590669825](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51590669825)).
+  Ce sont deux preuves synthétiques Linux Docker; Windows/Prism/Java
+  authentifié restent distincts et non équivalents. Ne pas modifier le daemon pour remplacer
+  une configuration non conforme, ne jamais collecter les logs bruts.
+  Voir [options Docker json-file](https://docs.docker.com/engine/logging/drivers/json-file/).
 - Le contrôleur ne lance le relais qu'après ces vérifications, par
   `docker exec -i` à UID 10000, et lui accorde des baux de 12 secondes
   renouvelés après chaque vérification (cycle de deux secondes plus appels
@@ -113,8 +125,10 @@ Les tests présents exécutent réellement un relais TCP mais uniquement sur des
 adresses de boucle locale Linux éphémères, avec octets synthétiques (pas
 Minecraft). Les contrôles d'interface/route/listener sont testés par fixtures,
 les baux par vrais pipes, les contrôles Windows par audit statique.
-Aucune exposition réseau externe; aucune action Docker, Windows, Prism, JVM,
-authentification ou mod Minecraft effectuée.
+Aucune exposition réseau externe dans ces essais synthétiques. Les deux
+preuves Linux Docker réelles ci-dessus sont distinctes des tests purs
+présents dans ce fichier; aucune qualification équivalente Windows, Prism,
+JVM authentifiée ou gameplay n'est établie.
 
 Avant activation, qualification isolée : Docker Desktop de version admise,
 source vue par relais strictement gateway, listener Windows réel sur loopback,

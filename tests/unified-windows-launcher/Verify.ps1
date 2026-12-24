@@ -48,9 +48,9 @@ function RunPS([string]$script,[string[]]$a=@()) {
 }
 try {
     $startFile=Join-Path $Player 'Demarrer.ps1';$stopFile=Join-Path $Player 'Arreter.ps1'
-    Check-Test ((Digest $startFile) -ceq '76eeb36d92edd5495f375ac0bdd5ec1b61dfe4af03ff98545ed5b3ea4058add4') 'start_exact_pin'
+    Check-Test ((Digest $startFile) -ceq '4d968ee2eab715f5a3b39eaced213332ca0d103c516adc59ca0d2f9a93ccb62e') 'start_exact_pin'
     Check-Test ((Digest $stopFile) -ceq '3e414c72e63d2182c8fcc582f07ae1c20be3a10b281b61453bc90252ae3804f7') 'stop_exact_pin'
-    Check-Test ((Digest $Transport) -ceq 'a5575d12870969cef48270811fdd89b0a3c270957ad525766ebeb8728238b470') 'transport_exact_pin'
+    Check-Test ((Digest $Transport) -ceq 'f51887dac30df528e8a50fac433c4e91954954da8005df4f265c77db145025ee') 'transport_exact_pin'
     Check-Test ((Digest (Join-Path $Player 'DEMARRER.bat')) -ceq 'e68f27b9267c4e6b2b19d6273e9b9e592211683186e72955617fa3386286bfdf') 'start_batch_pin'
     Check-Test ((Digest (Join-Path $Player 'ARRETER.bat')) -ceq '03887bf5ce30dca76d7ad20dbcd0131524eb6854bf7c8e294fd2ab649294e6cc') 'stop_batch_pin'
     $start=Parse $startFile;$stop=Parse $stopFile;$relay=Parse $Transport
@@ -60,7 +60,29 @@ try {
     Check-Test ($startText.IndexOf('Need ($LocalEnabled -and') -lt $startText.IndexOf('Get-Command docker.exe') -and $startText.IndexOf('Need ($LocalEnabled -and') -ge 0) 'start_guard_order'
     Check-Test ($stopText.IndexOf('if (-not $LocalEnabled)') -lt $stopText.IndexOf('Get-Command docker.exe') -and $stopText.IndexOf('if (-not $LocalEnabled)') -ge 0) 'stop_guard_order'
     Check-Test ($relayText.Contains('TLC_TRANSPORT_REFUSED') -and $relayText.Contains('127.0.0.1') -and $relayText.Contains('25566/tcp')) 'relay_contract'
+    Check-Test ($startText.Contains('max-size=1m') -and $startText.Contains('max-file=1') -and $startText.Contains('json-file') -and $startText.Contains('Need-Bounded-Log $c.HostConfig.LogConfig')) 'start_bounded_logger'
+    Check-Test ($relayText.Contains('HostConfig.LogConfig') -and $relayText.Contains('Need-Bounded-Log $c.LogConfig')) 'transport_bounded_logger'
     Write-Host ('TLC_WINDOWS_AST_PASS shell='+$ExpectedMajor+' scripts=3')
+    # Execute only each exact pure LogConfig guard, never a Docker command.
+    foreach ($ast in @($start,$relay)) {
+        . ([ScriptBlock]::Create((FunctionText $ast 'Need')+"`n"+(FunctionText $ast 'Need-Bounded-Log')))
+        $goodLog=ConvertFrom-Json '{"Type":"json-file","Config":{"max-size":"1m","max-file":"1"}}'
+        Need-Bounded-Log $goodLog
+        foreach ($raw in @(
+            '{"Type":"local","Config":{"max-size":"1m","max-file":"1"}}',
+            '{"Type":"json-file","Config":{}}',
+            '{"Type":"json-file","Config":{"max-size":"-1","max-file":"1"}}',
+            '{"Type":"json-file","Config":{"max-size":"1m","max-file":1}}',
+            '{"Type":"json-file","Config":{"MAX-SIZE":"1m","max-file":"1"}}',
+            '{"Type":"json-file","Config":{"max-size":"1m","max-file":"1","env":"PRIVATE"}}'
+        )) {
+            $rejected=$false
+            try {Need-Bounded-Log (ConvertFrom-Json $raw)} catch {$rejected=$true}
+            Check-Test $rejected 'logger_rejection'
+        }
+    }
+    Write-Host 'TLC_WINDOWS_BOUNDED_LOG_PASS helpers=2 refused=12 runtime=0'
+
     # Execute exact locked scripts in a path with spaces. Mock command
     # discovery as well as both docker spellings; any attempt leaves a
     # sentinel and throws before a real executable can be reached.

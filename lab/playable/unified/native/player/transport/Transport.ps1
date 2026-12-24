@@ -28,6 +28,11 @@ function Private-IPv4([string]$Address) {
     $ip = $null
     return ([System.Net.IPAddress]::TryParse($Address,[ref]$ip) -and $ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and $ip.ToString() -ceq $Address)
 }
+function Need-Bounded-Log($Log) {
+    Need ($null -ne $Log -and $null -ne $Log.Config)
+    $keys=@($Log.Config.PSObject.Properties.Name)
+    Need ($null -ne $Log -and $Log.Type -is [string] -and $Log.Type -ceq 'json-file' -and $keys.Count -eq 2 -and @($keys | Where-Object { $_ -cnotin @('max-size','max-file') }).Count -eq 0 -and $Log.Config.'max-size' -is [string] -and $Log.Config.'max-size' -ceq '1m' -and $Log.Config.'max-file' -is [string] -and $Log.Config.'max-file' -ceq '1')
+}
 function Mapping($Ports) {
     Need (Same-Keys $Ports @('25566/tcp'))
     $p = @($Ports.'25566/tcp')
@@ -50,7 +55,7 @@ function Gate {
     Need ($n.Options.'com.docker.network.bridge.enable_ip_masquerade' -ceq 'true' -and [string]::IsNullOrEmpty($n.Options.'com.docker.network.bridge.trusted_host_interfaces'))
     Need (Same-Keys $n.Containers @($ContainerId))
     # One bounded field projection, not full inspect (no env, credentials or command line).
-    $fields='{"Running":{{json .State.Running}},"Labels":{{json .Config.Labels}},"Privileged":{{json .HostConfig.Privileged}},"PublishAllPorts":{{json .HostConfig.PublishAllPorts}},"Mode":{{json .HostConfig.NetworkMode}},"User":{{json .Config.User}},"CapDrop":{{json .HostConfig.CapDrop}},"CapAdd":{{json .HostConfig.CapAdd}},"SecurityOpt":{{json .HostConfig.SecurityOpt}},"Devices":{{json .HostConfig.Devices}},"PidMode":{{json .HostConfig.PidMode}},"Mounts":{{json .Mounts}},"Bindings":{{json .HostConfig.PortBindings}},"Ports":{{json .NetworkSettings.Ports}},"Networks":{{json .NetworkSettings.Networks}}}'
+    $fields='{"Running":{{json .State.Running}},"Labels":{{json .Config.Labels}},"Privileged":{{json .HostConfig.Privileged}},"PublishAllPorts":{{json .HostConfig.PublishAllPorts}},"Mode":{{json .HostConfig.NetworkMode}},"User":{{json .Config.User}},"CapDrop":{{json .HostConfig.CapDrop}},"CapAdd":{{json .HostConfig.CapAdd}},"SecurityOpt":{{json .HostConfig.SecurityOpt}},"Devices":{{json .HostConfig.Devices}},"PidMode":{{json .HostConfig.PidMode}},"Mounts":{{json .Mounts}},"Bindings":{{json .HostConfig.PortBindings}},"LogConfig":{{json .HostConfig.LogConfig}},"Ports":{{json .NetworkSettings.Ports}},"Networks":{{json .NetworkSettings.Networks}}}'
     $c = Json @('inspect','--type','container','--format',$fields,$ContainerId)
     Need ($c.Running -eq $true -and $c.Labels.'org.tlc.transport.session' -ceq $SessionId)
     Need ($c.Privileged -eq $false -and $c.PublishAllPorts -eq $false -and $c.Mode -cin @($NetworkId,$n.Name) -and $c.User -ceq '10000:10000')
@@ -59,6 +64,7 @@ function Gate {
     Need (@($c.SecurityOpt).Count -eq 1 -and @($c.SecurityOpt)[0] -cin @('no-new-privileges','no-new-privileges=true'))
     Need (($null -eq $c.Devices -or @($c.Devices).Count -eq 0) -and [string]::IsNullOrEmpty($c.PidMode))
     Need (@($c.Mounts).Count -eq 1 -and $c.Mounts[0].Type -ceq 'volume' -and $c.Mounts[0].Destination -ceq '/data' -and $c.Mounts[0].RW -eq $true)
+    Need-Bounded-Log $c.LogConfig
     Mapping $c.Bindings
     Mapping $c.Ports
     $nets=$c.Networks
