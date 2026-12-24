@@ -128,9 +128,9 @@ public final class CrewVoyageRolesTest {
         check(cap.observeContribution(f(cap),A,DRIVER,id(10000))==DUPLICATE);
         check(cap.observeContribution(f(cap),A,DRIVER,id(99999))==REFUSED);
         check(cap.observe(f(cap),Set.of(B,C,D),false)==APPLIED); // cap cannot obstruct revocation
-        var wrongVehicle=new CrewVoyageRoles.Fence(id(50),id(61),f(cap).revision());
+        var wrongVehicle=new CrewVoyageRoles.Fence(id(50),id(61),f(cap).incarnation(),f(cap).revision());
         check(cap.observe(wrongVehicle,CREW,true)==REFUSED);
-        var wrongSession=new CrewVoyageRoles.Fence(id(51),id(60),f(cap).revision());
+        var wrongSession=new CrewVoyageRoles.Fence(id(51),id(60),f(cap).incarnation(),f(cap).revision());
         check(cap.claim(wrongSession,A,DRIVER)==REFUSED);
         var tooMany=new HashSet<UUID>();for(int i=0;i<9;i++)tooMany.add(id(800+i));
         check(cap.observe(f(cap),tooMany,true)==REFUSED&&cap.snapshot().aboard()==0);
