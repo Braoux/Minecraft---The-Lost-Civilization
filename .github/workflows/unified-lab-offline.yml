@@ -4,6 +4,7 @@ on:
     paths:
       - 'lab/playable/unified/**'
       - 'tests/airship-cruise407-native/**'
+      - 'tests/airship-boost407-native/**'
       - 'lab/playable/datapack/**'
       - 'lab/playable/candidates/rail290/datapack/**'
       - 'tests/camp-home519-520/**'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'lab/playable/unified/**'
       - 'tests/airship-cruise407-native/**'
+      - 'tests/airship-boost407-native/**'
       - 'lab/playable/datapack/**'
       - 'lab/playable/candidates/rail290/datapack/**'
       - 'tests/camp-home519-520/**'
@@ -80,6 +82,7 @@ jobs:
       - run: python3 -B lab/playable/unified/player/stock7/test_waiting_probe.py
       - run: python3 -B lab/playable/unified/player/stock7/test_package_stock7_trial.py
       - run: python3 -B tests/airship-cruise407-native/test_parser.py
+      - run: python3 -B tests/airship-boost407-native/test_parser.py
       - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/test_evidence.py
       - run: python3 -B lab/playable/unified/test_session_report.py
