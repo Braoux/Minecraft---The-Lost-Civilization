@@ -1,0 +1,16 @@
+import pathlib,unittest,tomllib
+B=pathlib.Path(__file__).parent
+S=(B/'ShipLaunchProof.java').read_text(); D=tomllib.loads((B/'neoforge.mods.toml').read_text())
+class Boundary(unittest.TestCase):
+ def test_locked_scope(self):
+  self.assertEqual(S.count('ACTIVATION=false'),1); self.assertIn('ps.getPlayerCount()==0',S); self.assertIn('p.serverPort==0',S);self.assertIn('enableRcon',S); self.assertIn('mode.equals("seed")',S)
+ def test_only_stock_motion(self):
+  for s in ('SubLevelWarper','warpConnectedSubLevels','setDeltaMovement','addLinearAndAngularVelocity','applyImpulse','logicalPose().position().set','sable$physicsTick','FakePlayer','fordereLandungAn','steuere('):self.assertNotIn(s,S)
+  for s in ('getSpeed()','isSpeedRequirementFulfilled()','isOverStressed()','eng.brennt()','setBlockAndUpdate','LeverBlock.POWERED','eng.tank.getFluidAmount()','body(orbit)','maxY>500'):self.assertIn(s,S)
+ def test_finite_initial_fuel(self):
+  self.assertEqual(S.count('.tank.fill('),1);self.assertIn('4000),IFluidHandler.FluidAction.EXECUTE)==4000',S);self.assertIn('eng.tank.getFluidAmount()<4000',S)
+ def test_no_direct_player_claim(self):
+  self.assertIn('automatic_orbit=1 cutoff=1 players=0 pilot=0',S);self.assertIn('burnSamples>=20',S);self.assertIn('if(++stable<20)return',S)
+ def test_exact_descriptor(self):
+  a=D['dependencies']['tlc_ship_launch_proof'];self.assertEqual({x['modId']:x['versionRange'] for x in a},{'create_aeronauten':'[0.2.0-alpha6c]','dimensional_sable':'[1.1.0]'})
+if __name__=='__main__':unittest.main()

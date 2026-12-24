@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_ship_launch_proof"
+version="0.0.1"
+displayName="TLC stock isolated ship launch proof"
+[[dependencies.tlc_ship_launch_proof]]
+modId="create_aeronauten"
+type="required"
+versionRange="[0.2.0-alpha6c]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.tlc_ship_launch_proof]]
+modId="dimensional_sable"
+type="required"
+versionRange="[1.1.0]"
+ordering="AFTER"
+side="BOTH"
