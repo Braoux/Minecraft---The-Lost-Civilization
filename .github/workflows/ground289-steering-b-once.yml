@@ -1,0 +1,100 @@
+name: Ground289 steering corrected B fresh native proof one shot
+'on':
+  push:
+    branches: [ci/289-ground-steering-b-once-20261224]
+    paths: [.github/workflows/ground289-steering-b-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-ground289-steering-b-once-20261224
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == 'c6ccb85521b734a3b8fba7846a4feb22f3a625ad' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: 'c6ccb85521b734a3b8fba7846a4feb22f3a625ad'
+      DEADLINE_UTC: '2026-12-24T14:10:00+00:00'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/289-ground-steering-b-once-20261224
+      WORKFLOW: .github/workflows/ground289-steering-b-once.yml
+      MESSAGE: 'qa(#289): arm fresh corrected steering B proof once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_GROUND_STEERING_B_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          e194214323c0d5b0e8515b83bd3b0bc888c0491aec0bf4c6b4f3a8570cb98292  tests/ground-steering-corrected/A-BASELINE.json
+          ce6786f68636f110c94d3ae5a684ee8dd2358a33f81b437486f23bdc0f93cad2  tests/ground-steering-corrected/README.md
+          2bd250bd87be9d546df6b82bda129f106818e84aa1650d43a8612249dff19b72  tests/ground-steering-corrected/parse_result.py
+          26c3b7eab8b261349d18a1e2fe113de744200081c02dea50e47ad4297455912d  tests/ground-steering-corrected/run_once.py
+          16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5  tests/ground-steering-corrected/src/main/java/GroundPlan.java
+          8a6b3106c7a908b8b0d8c66cce92fb1523d35589b54a7310f2b578fccfe2e989  tests/ground-steering-corrected/src/main/java/GroundSteeringClosedProbe.java
+          5bd61f531a5ea1a515cc4de08946045cfd28bd57e87e78ad470e9817439e358e  tests/ground-steering-corrected/src/main/java/GroundSteeringPrepare.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-steering-corrected/src/main/java/GroundWitness.java
+          f7823ce1e6af29df8ef499e96c6d41ae1f66f751cb2f90377d417d537eb39f23  tests/ground-steering-corrected/src/main/resources/META-INF/neoforge.mods.toml
+          9ae157bfcb3558bbd13ca140f8fdee4973c47f2242de1eceef6fc7c5cca9383c  tests/ground-steering-corrected/test_steering.py
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact independent corrected steering B diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY2'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_GROUND_STEERING_B_WRAPPER_REFUSED stage=deadline")
+          PY2
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_GROUND_STEERING_B_ARMED=yes TLC_GROUND_STEERING_B_SOURCE="$PIN"
+          python3 -B tests/ground-steering-corrected/test_steering.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-ground-steering-b.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -B tests/ground-steering-corrected/run_once.py "$lab"
