@@ -14,37 +14,55 @@
     "entity_chunks": 162
   },
   "client": {
-    "status": "exact_candidate_client_unproven",
+    "status": "exact_dev_menu_native_proven",
     "sodium_modrinth_version": "S3DUMfBo",
     "index_sha256": "19878fdb3cc71b81566270623810df06f2c5167d7cf7c0ac7fbbfb51e8cdc588",
-    "run": 51540153283,
-    "render_exit": -9,
-    "diagnostic_run": 51542266879,
+    "run": 51582181085,
+    "render_exit": 0,
     "account": false,
     "connection": false,
-    "render_seconds": 375,
-    "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
+    "render_seconds": 34,
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51570742112,
-    "latest_render_seconds": 38,
-    "latest_render_exit": 143,
-    "latest_render_log_bytes": 25165825,
+    "latest_render_run": 51582181085,
+    "latest_render_seconds": 34,
+    "latest_render_exit": 0,
+    "latest_render_log_bytes": 136515,
     "latest_render_phases": [
-      "namespace",
-      "xauth",
-      "display",
-      "gradle_start",
-      "gradle",
-      "run_task",
-      "minecraft",
-      "render_thread"
+      {
+        "stage": "first_render",
+        "screen": "safety"
+      },
+      {
+        "stage": "safety_observed",
+        "screen": "safety"
+      },
+      {
+        "stage": "safety_callback_enter",
+        "screen": "safety"
+      },
+      {
+        "stage": "safety_callback_return",
+        "screen": "pressure"
+      },
+      {
+        "stage": "pressure_observed",
+        "screen": "pressure"
+      },
+      {
+        "stage": "pressure_widget_verified",
+        "screen": "pressure"
+      },
+      {
+        "stage": "pressure_callback_enter",
+        "screen": "pressure"
+      },
+      {
+        "stage": "pressure_callback_return",
+        "screen": "title"
+      }
     ],
-    "latest_render_categories": [
-      "linkage",
-      "dependency",
-      "graphics"
-    ],
-    "title_proven": false,
+    "latest_render_categories": [],
+    "title_proven": true,
     "fingerprint_run": 51564951459,
     "fingerprints": [
       {
@@ -75,8 +93,8 @@
         "reason": "unknown"
       }
     ],
-    "latest_render_result": "log_limit_refusal",
-    "latest_render_screen": null,
+    "latest_render_result": "native_dev_menu_pass",
+    "latest_render_screen": "title",
     "onboarding_run": 51564951459,
     "onboarding_observed": false,
     "safety_source_commit": "f477fee3a95553e1a3d231b6a699f75515a8c4b1",
@@ -95,28 +113,111 @@
       "safety_checkbox_callback_proven": true,
       "pressure_selection_proven": false
     },
-    "latest_render_title_frames": 0,
-    "pressure_selection_proven": false,
-    "latest_render_fingerprints": [
-      {
-        "source": "console",
-        "level": "UNKNOWN",
-        "kind": "ModLoadingException",
-        "symbol": null
-      },
-      {
-        "source": "console",
-        "level": "UNKNOWN",
-        "kind": "UnsatisfiedLinkError",
-        "symbol": null
-      },
-      {
-        "source": "console",
-        "level": "WARN",
-        "kind": "ClassNotFoundException",
-        "symbol": null
-      }
-    ]
+    "latest_render_title_frames": 40,
+    "pressure_selection_proven": true,
+    "latest_render_fingerprints": [],
+    "initial_attempt": {
+      "run": 51540153283,
+      "render_exit": -9,
+      "render_seconds": 375,
+      "diagnostic_run": 51542266879,
+      "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process"
+    },
+    "previous_log_limit": {
+      "run": 51570742112,
+      "job": 159388601679,
+      "render_seconds": 38,
+      "exit": 143,
+      "log_bytes": 25165825,
+      "phases": [
+        "namespace",
+        "xauth",
+        "display",
+        "gradle_start",
+        "gradle",
+        "run_task",
+        "minecraft",
+        "render_thread"
+      ],
+      "categories": [
+        "linkage",
+        "dependency",
+        "graphics"
+      ],
+      "fingerprints": [
+        {
+          "source": "console",
+          "level": "UNKNOWN",
+          "kind": "ModLoadingException",
+          "symbol": null
+        },
+        {
+          "source": "console",
+          "level": "UNKNOWN",
+          "kind": "UnsatisfiedLinkError",
+          "symbol": null
+        },
+        {
+          "source": "console",
+          "level": "WARN",
+          "kind": "ClassNotFoundException",
+          "symbol": null
+        }
+      ],
+      "result": "log_limit_refusal",
+      "screen": null,
+      "title_frames": 0,
+      "pressure_selection_proven": false
+    },
+    "previous_capture_refusal": {
+      "run": 51578712906,
+      "job": 159415099693,
+      "render_seconds": 38,
+      "result": "generic_render_refusal_before_diagnostics",
+      "exact_cause_proven": false
+    },
+    "previous_post_render_refusal": {
+      "run": 51580428051,
+      "exit": 0,
+      "log_bytes": 139767,
+      "result": "generic_post_render_refusal",
+      "postcheck_gate": null,
+      "qualified": false,
+      "exact_cause_proven": false
+    },
+    "job": 159426704510,
+    "source": "cc3e38c71d5398186cb12a6a096ee4657f96899e",
+    "latest_render_route": "deep_seas_safety_pressure_closed",
+    "postchecks_passed": [
+      "run_root",
+      "mod_pins",
+      "server_paths",
+      "account_paths",
+      "saves",
+      "pressure_config",
+      "phase_evidence"
+    ],
+    "save_scope": {
+      "state": "empty",
+      "entries": 0
+    },
+    "safety_screen_frames": 20,
+    "safety_qa_only": true,
+    "pressure_screen_frames": 20,
+    "pressure_qa_only": true,
+    "pressure_config": {
+      "model": "HYBRID",
+      "synthetic": true
+    },
+    "official_artifact_jars": 10,
+    "loaded_mod_ids_marker": 11,
+    "clean_exit": true,
+    "world": false,
+    "gpu_qualified": false,
+    "native_dev_menu_proven": true,
+    "player_release": false,
+    "windows_prism_test": false,
+    "authenticated_player_test": false
   },
   "release": {
     "ready": false,
