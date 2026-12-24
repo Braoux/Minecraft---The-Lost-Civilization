@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 21h44 — présence dans la cabine #120 :** [adaptateur verrouillé](runtime/expedition-core/CREW-SABLE-PRESENCE.md), observation géométrique conservatrice compilée contre Sable exact ; le tracking client ne prouve pas le contact. 45 contrôles purs, autorité d’équipage non activée, marche réelle encore à mesurer.
+
+
 **24/12 21h40 — dirigeable quatre hélices #407 :** [preuve native](tests/airship-boost407-native/README.md) 4,49 b/s contre 2,50 sur même coque 724, +79 %. Coupure indépendante puis arrêt stable, cible6 et tests humains ouverts. [Scénario de quatre postes](docs/design/crew-airship-trial-fr.md) préparé en parallèle, aucun stock ou alpha changé.
 
 
