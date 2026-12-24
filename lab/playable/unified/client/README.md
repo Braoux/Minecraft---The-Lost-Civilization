@@ -103,3 +103,18 @@ requires 20 actual frames, the exact confirm widget, native close and a
 single HYBRID assignment in the generated disposable config before menu proof.
 Never ship that config or mark the player's screens as seen; player pressure
 and accessibility settings remain a separate decision.
+
+### Repeat flood diagnosis (candidate; no runtime qualification)
+Run 51570742112 (job 159388601679) reached the render thread, then hit
+the unchanged 24 MiB log cap after 38 s and stopped with exit 143; no
+screen tuple, watchdog, safety, pressure or title proof was observed.
+The prior run reached pressure but that does not establish this run
+reached the callback. Existing filtered categories alone cannot identify
+the dominant repeated failure. The bounded two-pass heavy-hitter
+diagnostic reports up to twelve repeated exact counts for shortlisted
+public signatures from the captured prefix, without raw messages,
+paths, arbitrary labels or payload hashes. Fixed phase markers distinguish
+a native rendered screen, callback entry and callback return; safety and
+pressure PASS now follow actual native return. All existing strict menu,
+config, offline isolation and cap gates are preserved. No player config,
+dependency, profile, or graphics substitutions; no release qualification.

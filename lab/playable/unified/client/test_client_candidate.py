@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY,PRESSURE,pressure_config_ok
+from run_dev import repeat_fingerprints,phase_fingerprints,failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY,PRESSURE,pressure_config_ok
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -141,5 +141,23 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
             self.assertEqual(private_diagnostic_log(q),b'')
             self.assertEqual(private_diagnostic_log(root),b'')
             self.assertEqual(private_diagnostic_log(root/'absent'),b'')
+    def test_repeat_heavy_hitters_exact_and_bounded(self):
+        spam=b'[Render thread/ERROR] java.lang.NoSuchMethodError: foundry.veil.Render.foo private/path\n'
+        noisy=b'\n'.join(b'[WARN] ClassNotFoundException: net.minecraft.X'+str(i).encode() for i in range(500))
+        raw=noisy+b'\n'+spam*125+b'[Render thread/WARN] /private/secret\n'*3
+        self.assertIn((('render','ERROR','NoSuchMethodError','foundry.veil.Render.foo'),125),repeat_fingerprints(raw))
+        self.assertFalse(any('secret' in str(x) or 'private' in str(x) for x in repeat_fingerprints(raw)))
+        self.assertEqual(len(repeat_fingerprints(b'\n'.join((b'[ERROR] NoSuchMethodError: net.minecraft.X'+str(i).encode()+b'\n')*10 for i in range(30)))),12)
+        self.assertEqual(repeat_fingerprints(b'[Render thread/INFO] unrelated\n'*200),[])
+    def test_phase_witness_native_return_order(self):
+        a=b'TLC_CLIENT_PHASE stage=pressure_callback_enter screen=pressure'
+        b=b'TLC_CLIENT_PHASE stage=pressure_callback_return screen=title'
+        self.assertEqual(phase_fingerprints(b'\n'.join([a,a,b,b.replace(b'title',b'/private')])),[a,b])
+        self.assertEqual(phase_fingerprints(a+b' trailing'),[])
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        p=src.index('phase("pressure_callback_enter"')
+        self.assertLess(p,src.index('e.getScreen().onClose()',p))
+        self.assertLess(src.index('e.getScreen().onClose()',p),src.index('phase("pressure_callback_return"',p))
+        self.assertLess(src.index('phase("pressure_callback_return"',p),src.index('TLC_UNIFIED_CLIENT_PRESSURE_PASS',p))
 if __name__=='__main__':unittest.main()
 
