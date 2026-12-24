@@ -83,7 +83,7 @@ class ClosedTest(unittest.TestCase):
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();}',source)
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
@@ -112,7 +112,7 @@ class ClosedTest(unittest.TestCase):
             for forbidden in ('setDefaultSpawnPos','getGameRules()','addRegionTicket','.teleport','setTame('):
                 self.assertNotIn(forbidden,src)
         source=(HERE/'UnifiedCoreHost.java').read_text();self.assertEqual(source.count('ancillary.seed()'),1)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();}',source)
         for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
     def test_bounded_stock_diagnostics(self):
@@ -140,7 +140,7 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('if(++idle>=21)',src)
         host=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(host.count('trainStock.begin()'),1)
-        self.assertIn('if(!trainStock.ready()||!crewStock.ready()||!ground.ready())return;',host)
+        self.assertIn('if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready())return;',host)
         raw=self.raw('seed')
         self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'TRAIN_SEED_VALIDATED' not in x),0,'seed','union'))
     def test_crew_distinct_native_contract(self):
@@ -169,6 +169,17 @@ class ClosedTest(unittest.TestCase):
         self.assertEqual(host.count('ground.begin()'),1)
         for mode,marker in [('seed',b'GROUND_SEED_VALIDATED'),('cold',b'GROUND_COLD_SECOND')]:
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
-            self.assertIsNone(parse(raw.replace(b'slots=1 blocks=53',b'slots=2 blocks=53'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'slots=2 blocks=53',b'slots=1 blocks=53'),0,mode,'union'))
+    def test_naval_stock_shared_ledger(self):
+        src=(HERE/'NavalStockStation.java').read_text();ledger=(HERE/'SableLedger.java').read_text()
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        for fragment in ('new BlockPos(768,-53,-1024)','ground.verify();ledger.verify();check(expected,false)','slot=ledger.register(rig);ground.verify()','samples==81','++verifySamples==20','ledger.bind(id,slot)','checkBerth()'):
+            self.assertIn(fragment,src)
+        self.assertIn('!expected.containsValue(slot)',ledger)
+        self.assertIn('else if(!naval.ready())',host)
+        self.assertIn('addChunks(751,785,-1045,-1003)',host)
+        for mode,marker in [('seed',b'NAVAL_SEED_VALIDATED'),('cold',b'NAVAL_COLD_SECOND')]:
+            raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'distinct_bodies=2',b'distinct_bodies=1'),0,mode,'union'))
 if __name__=='__main__':unittest.main()
 

@@ -139,3 +139,21 @@ mêmes dix JAR et index, thread de rendu atteint, 141679 octets privés,
 de bibliothèque partagée manquante (famille inconnue) dans un contexte
 render/ERROR ; aucun lien causal ni identifiant de bibliothèque démontré.
 Le client et la release restent bloqués, sans conclure à un conflit des mods.
+
+
+**Sol commun prouvé** [51562140167](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51562140167)
+sur 6b6bb1b6… : 20 classes compilées, 146 chunks, neuf stations, même corps et
+slot Sable, 53 composants, quatre freins, huit charbons, 141 fichiers source
+inchangés; aucun acteur, accès, conduite ou archive.
+
+## Candidat naval commun
+
+Le bassin et les 58 cellules du bateau #294 reprennent le RLE exact
+fd590779… (18060 garde, 2319 solides, 6003 eau), translatés au centre
+(768,-53,-1024). Installation après le sol, deux identités et deux slots
+distincts dans le registre commun, preuve du sol avant et après assemblage.
+Le bateau doit s'enfoncer par sa physique native, conserver 81 échantillons
+de pose bornée puis 20 échantillons stockés, 3 sièges, un moteur désactivé
+avec 8 charbons, quai et trois panneaux. Le cold relit les deux reçus,
+sans aucune mutation supplémentaire. 162 chunks ; neuf précédentes preuves
+restent obligatoires. Candidat, pas de test pilotage, transit ni publication.

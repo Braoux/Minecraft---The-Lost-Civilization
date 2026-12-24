@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 final class SableLedger {
     private final ServerLevel level;
     private final Map<UUID,Integer> expected=new LinkedHashMap<>();
-    private boolean bound;
+    private boolean bound,observed;
     SableLedger(ServerLevel level){this.level=level;}
     private static void must(boolean v){if(!v)throw new IllegalStateException("Sable ledger guard");}
     private record Snapshot(Map<UUID,Object> bodies,BitSet slots){}
@@ -27,20 +27,20 @@ final class SableLedger {
     }
     private BitSet slots(){
         BitSet b=new BitSet();
-        for(int slot:expected.values()){must(slot>=0&&!b.get(slot));b.set(slot);}
+        for(int slot:expected.values()){must(slot>=0&&slot<1_048_576&&!b.get(slot));b.set(slot);}
         return b;
     }
     void initialize()throws ReflectiveOperationException{
         must(!bound&&expected.isEmpty());
-        Snapshot s=snapshot();must(s.bodies.isEmpty()&&s.slots.isEmpty());bound=true;
+        Snapshot s=snapshot();must(s.bodies.isEmpty()&&s.slots.isEmpty());bound=true;observed=true;
     }
     void bind(UUID id,int slot){
-        must(!bound&&expected.isEmpty()&&id!=null&&slot>=0);
+        must(!observed&&id!=null&&slot>=0&&slot<1_048_576&&!expected.containsKey(id)&&!expected.containsValue(slot));
         expected.put(id,slot);bound=true;
         // Cold identities are checked only after native entity/chunk readiness.
     }
     private Snapshot verified()throws ReflectiveOperationException{
-        must(bound);Snapshot s=snapshot();
+        must(bound);Snapshot s=snapshot();observed=true;
         must(s.bodies.keySet().equals(expected.keySet())&&s.slots.equals(slots()));return s;
     }
     void verify()throws ReflectiveOperationException{verified();}
