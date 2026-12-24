@@ -3,6 +3,7 @@ import re
 MAX_LOG=8<<20
 PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
+PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=[0-8]'
 MARKS={
  'seed':[
  'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=162 players=0',
@@ -17,6 +18,7 @@ MARKS={
  'TLC_UNIFIED_CORE_CREATE_RESET rail_preserved=1 hub_preserved=1',
  TRAVEL,
  'TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1',
+ PARK_WITNESS,
  'TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2',
  'TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21',

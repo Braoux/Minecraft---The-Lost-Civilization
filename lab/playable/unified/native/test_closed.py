@@ -1,11 +1,11 @@
 import sys,unittest,tempfile,hashlib
 from pathlib import Path
 from closed_pack import ROOT,build,install
-from parse_closed import MARKS,TRAVEL,parse,diagnostics,UNION_MARK
+from parse_closed import MARKS,TRAVEL,PARK_WITNESS,parse,diagnostics,UNION_MARK
 HERE=Path(__file__).resolve().parent
 class ClosedTest(unittest.TestCase):
     def raw(self,mode):
-        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+UNION_MARK+'\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else x for x in MARKS[mode])+'\n').encode()
+        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+UNION_MARK+'\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else 'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0' if x==PARK_WITNESS else x for x in MARKS[mode])+'\n').encode()
     def test_seed_cold(self):
         for mode in MARKS:self.assertEqual(len(parse(self.raw(mode),0,mode,'union')),len(MARKS[mode])+1)
     def test_missing_reordered_duplicate(self):
@@ -197,6 +197,12 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('must(found.isEmpty())',src)
         cart=b'TLC_UNIFIED_CORE_CART_TICK_GAP phase=6 prior=101 actual=103 post_prior=100 post_actual=102 same_game_tick=1'
         self.assertEqual(diagnostics(cart),[cart.decode()])
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertIn('phase==6&&observed==lastCartTick&&cartPosts==lastCartPosts',host)
+        self.assertIn('++idleGaps<=8&&++idleConsecutiveGaps<=2',host)
+        self.assertIn('if(!cartTick)return;',host)
+        self.assertIsNone(parse(self.raw('seed').replace(b'samples=45 gaps=0',b'samples=45 gaps=9'),0,'seed','union'))
+        self.assertIsNone(parse(self.raw('seed').replace(b'samples=45 gaps=0',b'samples=44 gaps=0'),0,'seed','union'))
         self.assertIsNone(parse(self.raw('seed')+b'\n'+raw,0,'seed','union'))
 if __name__=='__main__':unittest.main()
 
