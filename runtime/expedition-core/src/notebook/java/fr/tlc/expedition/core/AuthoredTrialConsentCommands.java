@@ -1,0 +1,500 @@
+package fr.tlc.expedition.core;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.MessageArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import fr.tlc.expedition.core.SharedPhaseNotes.AudienceStamp;
+import fr.tlc.expedition.core.SharedPhaseNotes.Change;
+import fr.tlc.expedition.core.TrialClock.Post;
+
+/** Opt-in online-mode dedicated-server integration. No automatic registration; current shared read only on request. */
+public final class AuthoredTrialConsentCommands implements AutoCloseable {
+    private static final String COMMAND = "tlc-notes";
+    private static final String PREFIX = "/" + COMMAND;
+    private static final String ACTION = "tlc_consent_action";
+    private static final Pattern REPLY = Pattern.compile("^(confirm|decline) ([a-f0-9-]{36})$");
+    private static final Pattern WITHDRAW = Pattern.compile("^withdraw ([0-9]{1,19}) (first|second)$");
+    private static final Pattern VIEW = Pattern.compile("^view(?: ([1-9][0-9]{0,2}))?$");
+    private static final int PAGE_SIZE = 8;
+    private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
+    private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
+    private record Live(ExpeditionAudienceRoster.Member member, ServerPlayer player,
+                        ServerGamePacketListenerImpl listener) {}
+    private record Attachment(ServerPlayer player, ServerGamePacketListenerImpl listener, AuthoredPhaseTrialHost.Session session) {}
+    private record Prompt(AuthoredPhaseTrialHost.Session session, AuthoredPhaseTrialHost.ConsentKey key,
+                          UUID challenge, AudienceStamp stamp, long displayedAt) {}
+
+    private final ServerLevel level;
+    private final MinecraftServer server;
+    private final ExpeditionAudienceRoster roster;
+    private final AuthoredPhaseTrialHost host;
+    private final Map<UUID, Prompt> prompts = new HashMap<>();
+    private final Map<UUID, Attachment> attachments = new HashMap<>();
+    private Map<UUID, Live> listed = Map.of();
+    private boolean closed;
+    // Existing historical journal primitive, private to this trial lifetime.
+    // Old constructor/lifecycle remains disabled; no persistence or global share.
+    private ObservationJournalState notebook;
+    private final Map<UUID,Long> notebookRequestTicks = new HashMap<>();
+
+    public AuthoredTrialConsentCommands(ServerLevel level, UUID trial, int quietTicks,
+            AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
+            Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access) {
+        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false);
+    }
+
+    /** Trusted owner opt-in only, scoped to this one disposable trial.
+     * No existing lifecycle enables it; never make this a client parameter. */
+    public AuthoredTrialConsentCommands(ServerLevel level, UUID trial, int quietTicks,
+            AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
+            Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access,
+            boolean enablePrivateNotebook) {
+        this.level = Objects.requireNonNull(level);
+        server = level.getServer();
+        requireThread();
+        if (!server.isDedicatedServer() || !server.usesAuthentication() || !server.enforceSecureProfile())
+            throw new IllegalStateException("authenticated dedicated server required");
+        roster = new ExpeditionAudienceRoster(trial, UUID.randomUUID());
+        // Site eligibility and current audience are separate: revocation of the audience
+        // does not prevent an otherwise eligible actor from deleting their quarantined data.
+        host = new AuthoredPhaseTrialHost(level, trial, quietTicks, first, second, eligibleAtSite, access,
+            (scope, actor) -> scope == level ? current(actor) : Optional.empty());
+        notebook = enablePrivateNotebook ? new ObservationJournalState() : null;
+    }
+
+    private void requireThread() {
+        if (!server.isSameThread()) throw new IllegalStateException("server thread required");
+    }
+
+    private boolean live(ServerPlayer p, ServerGamePacketListenerImpl listener) {
+        return !closed && server.usesAuthentication() && server.enforceSecureProfile() && server.getLevel(level.dimension()) == level
+            && p != null && listener != null && !(p instanceof FakePlayer) && !p.isRemoved() && p.isAlive()
+            && p.serverLevel() == level && p.connection == listener && listener.isAcceptingMessages()
+            && server.getPlayerList().getPlayer(p.getUUID()) == p;
+    }
+
+    private Optional<AudienceStamp> current(ServerPlayer actor) {
+        if (actor == null || !live(actor, actor.connection)) return Optional.empty();
+        var own = listed.get(actor.getUUID());
+        if (own == null || own.player() != actor || !allLive()) return Optional.empty();
+        return roster.current(own.member());
+    }
+
+    private boolean allLive() {
+        for (var entry : listed.values())
+            if (!live(entry.player(), entry.listener()) ||
+                !entry.member().profileName().equals(entry.player().getGameProfile().getName()))
+                return false;
+        return true;
+    }
+
+    /** Explicit trusted author operation only; identities are resolved in the vanilla PlayerList. */
+    public boolean replaceAuthorized(Collection<UUID> complete) {
+        requireThread();
+        if (closed) return false;
+        if (complete == null || complete.size() > ExpeditionAudienceRoster.MAX_DISPLAYED) return revoke();
+        var next = new HashMap<UUID, Live>();
+        var members = new ArrayList<ExpeditionAudienceRoster.Member>();
+        for (UUID id : complete) {
+            if (id == null || next.containsKey(id) || next.size() >= ExpeditionAudienceRoster.MAX_DISPLAYED)
+                return revoke();
+            var actor = server.getPlayerList().getPlayer(id);
+            if (actor == null || !live(actor, actor.connection)) return revoke();
+            final ExpeditionAudienceRoster.Member member;
+            try { member = new ExpeditionAudienceRoster.Member(id, actor.getGameProfile().getName()); }
+            catch (IllegalArgumentException invalid) { return revoke(); }
+            next.put(id, new Live(member, actor, actor.connection));
+            members.add(member);
+        }
+        // A reconnect or replaced listener never revives a prior exact revision, even if
+        // the complete authorized UUID/name set is again identical.
+        boolean sameBindings = sameBindings(next);
+        if (!sameBindings) {
+            for (var old : listed.values()) {
+                var replacement = next.get(old.member().id());
+                if (replacement != null && (old.player() != replacement.player()
+                    || old.listener() != replacement.listener())) {
+                    roster.replace(List.of());
+                    break;
+                }
+            }
+        }
+        if (!roster.replace(members)) return revoke();
+        listed = Map.copyOf(next);
+        if (!sameBindings) prompts.clear();
+        return true;
+    }
+
+    private boolean sameBindings(Map<UUID, Live> next) {
+        if (next.size() != listed.size()) return false;
+        for (var entry : next.entrySet()) {
+            var a = entry.getValue();
+            var b = listed.get(entry.getKey());
+            if (b == null || a.player() != b.player() || a.listener() != b.listener()
+                || !a.member().equals(b.member())) return false;
+        }
+        return true;
+    }
+
+    private boolean revoke() {
+        roster.replace(List.of());
+        listed = Map.of();
+        prompts.clear();
+        return false;
+    }
+
+    private Optional<AuthoredPhaseTrialHost.Session> attachBound(ServerPlayer actor) {
+        var c=actor.connection;var id=actor.getUUID();
+        if(!attachments.containsKey(id)&&attachments.size()>=AuthoredPhaseTrialHost.MAX_ACTORS)return Optional.empty();
+        var session=host.attach(actor);
+        if(session.isEmpty()){
+            var old=attachments.get(id);
+            if(old!=null&&old.player()==actor&&old.listener()==c)departed(actor,c);
+            return Optional.empty();
+        }
+        attachments.put(id,new Attachment(actor,c,session.get()));
+        return session;
+    }
+
+    /** Trusted lifecycle hook, mandatory at actual scope departure/logout/despawn, even within a tick.
+     * Exact departing identity and listener must match. A stale detach cannot revoke the replacement.
+     */
+    public void departed(ServerPlayer actor,ServerGamePacketListenerImpl listener){
+        requireThread();
+        if(closed||actor==null||listener==null)return;
+        UUID id=actor.getUUID();
+        var binding=attachments.get(id);
+        if(binding!=null&&binding.player()==actor&&binding.listener()==listener){
+            attachments.remove(id,binding);
+            host.detach(actor,listener,binding.session());
+            prompts.remove(id);
+            notebookRequestTicks.remove(id);
+        }
+        var listedMember=listed.get(id);
+        if(listedMember!=null&&listedMember.player()==actor&&listedMember.listener()==listener)revoke();
+    }
+
+    /** Synchronous first-party lifecycle only: resolve retained exact old listener(s)
+     * by object identity, not UUID alone and not the current mutable p.connection.
+     * Asynchronous integrations must instead carry and use the exact departing pair.
+     */
+    void departedTrackedActor(ServerPlayer old){
+        requireThread();
+        if(closed||old==null)return;
+        var attachment=attachments.get(old.getUUID());
+        var member=listed.get(old.getUUID());
+        if(attachment!=null&&attachment.player()==old)departed(old,attachment.listener());
+        if(member!=null&&member.player()==old)departed(old,member.listener());
+    }
+
+    /** Opt-in fixed server phase before observe/consent. No auto-regrant on return. */
+    public boolean advance() {
+        requireThread();
+        if (closed) return false;
+        for(var a:List.copyOf(attachments.values()))if(!live(a.player(),a.listener()))departed(a.player(),a.listener());
+        if (!allLive()) revoke();
+        long tick = level.getGameTime();
+        prompts.entrySet().removeIf(e -> tick < e.getValue().displayedAt() ||
+            tick-e.getValue().displayedAt() > SharedPhaseNotes.OFFER_TTL);
+        return host.advance();
+    }
+
+    /** Forward only actual NeoForge server events, never synthesize an event from client fields. */
+    public boolean observe(PlayerInteractEvent.RightClickBlock event) {
+        requireThread();
+        if (event == null || event.getLevel() != level || !(event.getEntity() instanceof ServerPlayer actor)
+            || current(actor).isEmpty()) return false;
+        var session = attachBound(actor);
+        if (session.isEmpty()) return false;
+        var attempt = host.observe(event, session.get());
+        if (attempt.status() == PhaseObservationCoordinator.Status.UNQUALIFIED)
+            prompts.remove(actor.getUUID());
+        if (attempt.consent().isEmpty()) return false;
+        var key = attempt.consent().get();
+        prompts.remove(actor.getUUID());
+        final Prompt[] prompt = new Prompt[1];
+        boolean shown = host.presentOwn(actor, session.get(), key, preview -> {
+            var own = listed.get(actor.getUUID());
+            if (own == null || !current(actor).filter(preview.audience()::equals).isPresent()) return false;
+            var audience = roster.recipients(own.member(), preview.audience());
+            if (audience.isEmpty()) return false;
+            String names = audience.get().stream().map(ExpeditionAudienceRoster.Member::profileName)
+                .collect(Collectors.joining(", "));
+            UUID token = UUID.randomUUID();
+            actor.sendSystemMessage(Component.literal("Lecture personnelle non partagée : "
+                + preview.value() + " (" + (preview.post() == Post.FIRST ? "poste 1" : "poste 2")
+                + ", phase " + preview.phase() + "). Destinataires exacts, vous inclus : " + names
+                + ".\nPour partager : " + PREFIX + " confirm " + token
+                + "\nPour décliner : " + PREFIX + " decline " + token
+                + (notebook == null ? "" : "\nGarder pour vous (sans partager) : " + PREFIX + " garder " + token
+                    + "\nCarnet facultatif : " + PREFIX + " carnet")
+                + "\nRetrait : " + PREFIX + " withdraw " + preview.phase() + " "
+                + (preview.post() == Post.FIRST ? "first" : "second")
+                + ". Tout oublier : " + PREFIX + " forget"
+                + ". Lire les notes déjà partagées : " + PREFIX + " view"));
+            prompt[0] = new Prompt(session.get(), key, token, preview.audience(), level.getGameTime());
+            return true;
+        });
+        if (!shown || prompt[0] == null || prompts.size() >= AuthoredPhaseTrialHost.MAX_ACTORS) {
+            host.decline(actor, session.get(), key);
+            return false;
+        }
+        prompts.put(actor.getUUID(), prompt[0]);
+        return true;
+    }
+
+    /** Called only by an opt-in author registration hook with this server's dispatcher. */
+    public void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        requireThread();
+        if (closed) throw new IllegalStateException("closed");
+        registerRoute(dispatcher, source -> !closed && source.getServer()==server ? this : null);
+    }
+
+    /** One stable command node per disposable dispatcher. A closed/missing trial returns zero. */
+    static void registerRoute(CommandDispatcher<CommandSourceStack> dispatcher,
+            Function<CommandSourceStack,AuthoredTrialConsentCommands> resolver){
+        Objects.requireNonNull(dispatcher);
+        Objects.requireNonNull(resolver);
+        if(dispatcher.getRoot().getChild(COMMAND)!=null)
+            throw new IllegalStateException("command already installed");
+        dispatcher.register(Commands.literal(COMMAND).then(Commands.argument(ACTION,MessageArgument.message())
+            .executes(context -> {
+                var target=resolver.apply(context.getSource());
+                return target==null?0:target.run(context);
+            })));
+    }
+
+    private int run(CommandContext<CommandSourceStack> context) {
+        requireThread();
+        var source = context.getSource();
+        var actor = source.getPlayer();
+        if (source.getServer() != server || source.getLevel() != level || actor == null
+            || !live(actor, actor.connection)) return 0;
+        // The vanilla dispatcher already validated the signed MessageArgument.
+        // Match its actual sender to the actor: console, functions, unsigned requests
+        // and operator /execute as a different player do not become that actor.
+        var signed = source.getSigningContext().getArgument(ACTION);
+        if (signed == null || !signed.hasSignatureFrom(actor.getUUID())) return 0;
+        String line = signed.signedContent();
+        var session = attachBound(actor);
+        if (session.isEmpty()) return 0;
+        if (notebook != null && notebookCommand(actor,session.get(),line)) return 1;
+        var view = VIEW.matcher(line);
+        if (view.matches()) {
+            showShared(actor, session.get(), view.group(1) == null ? 1 : Integer.parseInt(view.group(1)));
+            return 1;
+        }
+        if (line.equals("forget")) {
+            if(notebook!=null&&!notebookQuota(actor)){respond(actor,Change.REFUSED);return 1;}
+            prompts.remove(actor.getUUID());
+            var result=host.forgetOwn(actor, session.get());
+            // Delete personal history only when the existing host accepted
+            // this exact actor/session. Never delete on an authorization failure.
+            if(notebook!=null&&(result==Change.CHANGED||result==Change.NOT_OPEN)){
+                if(notebook.forget(actor.getUUID())==ObservationJournalState.Change.CHANGED)result=Change.CHANGED;
+            }
+            respond(actor,result);
+            return 1;
+        }
+        var withdrawal = WITHDRAW.matcher(line);
+        if (withdrawal.matches()) {
+            try {
+                long phase = Long.parseLong(withdrawal.group(1));
+                var post = withdrawal.group(2).equals("first") ? Post.FIRST : Post.SECOND;
+                // The host invalidates a same-reading pending offer; do not indiscriminately
+                // clear a different current offer for this actor.
+                respond(actor, host.withdrawOwn(actor, session.get(), phase, post));
+            } catch (NumberFormatException invalid) { respond(actor, Change.REFUSED); }
+            return 1;
+        }
+        var reply = REPLY.matcher(line);
+        var prompt = prompts.get(actor.getUUID());
+        if (!reply.matches() || prompt == null || prompt.session() != session.get()
+            || !prompt.challenge().toString().equals(reply.group(2))
+            || level.getGameTime() <= prompt.displayedAt()) {
+            respond(actor, Change.REFUSED);
+            return 1;
+        }
+        if (reply.group(1).equals("decline")) {
+            prompts.remove(actor.getUUID(), prompt);
+            host.decline(actor, session.get(), prompt.key());
+            actor.sendSystemMessage(Component.literal("Partage décliné."));
+            return 1;
+        }
+        prompts.remove(actor.getUUID(), prompt);
+        if (current(actor).filter(prompt.stamp()::equals).isEmpty()) {
+            host.decline(actor, session.get(), prompt.key());
+            respond(actor, Change.REFUSED);
+            return 1;
+        }
+        var result = host.confirmExplicit(actor, session.get(), prompt.key());
+        if (result != Change.CHANGED && result != Change.UNCHANGED)
+            host.decline(actor, session.get(), prompt.key());
+        respond(actor, result);
+        return 1;
+    }
+
+    /** Called only after the existing signed command and exact host attach.
+     * Bounded, one private-notebook command per actor/server tick. No scan
+     * of the whole historical journal and no new broadcast/quest action. */
+    private boolean notebookQuota(ServerPlayer actor){
+        long now=level.getGameTime();UUID id=actor.getUUID();Long prior=notebookRequestTicks.get(id);
+        if(now<0||(prior!=null&&now<=prior)||(prior==null&&notebookRequestTicks.size()>=AuthoredPhaseTrialHost.MAX_ACTORS))return false;
+        notebookRequestTicks.put(id,now);return true;
+    }
+    private static ObservationJournalState.Observation reading(Post post,TrialClock.Value value){
+        if(post==null||value==null||value==TrialClock.Value.UNKNOWN)return null;
+        return switch(post){
+            case FIRST -> value==TrialClock.Value.A?ObservationJournalState.Observation.FIRST_A:ObservationJournalState.Observation.FIRST_B;
+            case SECOND -> value==TrialClock.Value.A?ObservationJournalState.Observation.SECOND_A:ObservationJournalState.Observation.SECOND_B;
+        };
+    }
+    private static String label(ObservationJournalState.Observation value){
+        return switch(value){
+            case FIRST_A -> "Poste 1 : lecture A";
+            case FIRST_B -> "Poste 1 : lecture B";
+            case SECOND_A -> "Poste 2 : lecture A";
+            case SECOND_B -> "Poste 2 : lecture B";
+        };
+    }
+    private boolean notebookCommand(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,String line){
+        // A neutral entrance never reads the journal, counts notes, shows
+        // private values or announces the presence of other people's shares.
+        if(line.equals("carnet")){
+            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
+            actor.sendSystemMessage(Component.literal("Carnet facultatif. Rien ne s'affiche sans votre demande.\n"
+                + PREFIX+" carnet perso : relire vos notes uniquement.\n"
+                + PREFIX+" view : consulter les notes volontairement partagées avec le public actuel.\n"
+                + PREFIX+" carnet effacer 1 a : retirer votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b).\n"
+                + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
+                + "Une lecture n'est ni une conclusion ni une progression. Le carnet de cet essai n'est pas conservé au redémarrage."));
+            return true;
+        }
+        if(line.equals("carnet perso")){
+            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
+            int mask=notebook.read(actor.getUUID()).map(ObservationJournalState.Entry::personal).orElse(0);
+            StringBuilder body=new StringBuilder("Vos lectures personnelles gardées, sans ordre chronologique ni verdict :");
+            int count=0;
+            for(var item:ObservationJournalState.Observation.values())if((mask&item.bit)!=0){body.append("\n").append(label(item));count++;}
+            if(count==0)body.append("\nAucune note gardée.");
+            actor.sendSystemMessage(Component.literal(body.toString()));return true;
+        }
+        var erase=ERASE_OWN.matcher(line);
+        if(erase.matches()){
+            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
+            var item=reading(erase.group(1).equals("1")?Post.FIRST:Post.SECOND,
+                erase.group(2).equals("a")?TrialClock.Value.A:TrialClock.Value.B);
+            var result=notebook.erasePrivate(actor.getUUID(),item);
+            respondNotebook(actor,result,false);return true;
+        }
+        var keep=KEEP.matcher(line);
+        if(!keep.matches())return false;
+        if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
+        var prompt=prompts.get(actor.getUUID());long now=level.getGameTime();
+        if(prompt==null||prompt.session()!=session||!prompt.challenge().toString().equals(keep.group(1))
+            ||now<=prompt.displayedAt()||now-prompt.displayedAt()>SharedPhaseNotes.OFFER_TTL
+            ||current(actor).filter(prompt.stamp()::equals).isEmpty()){
+            respond(actor,Change.REFUSED);return true;
+        }
+        // Re-use the exact existing own preview revalidation. A contested,
+        // expired, replaced, foreign or unqualified offer cannot be kept.
+        // Presentation is actually performed to the authenticated actor; its
+        // return value never comes from client data. No publish/confirm call.
+        final ObservationJournalState.Observation[] selected={null};
+        boolean shown=host.presentOwn(actor,session,prompt.key(),preview->{
+            if(!preview.audience().equals(prompt.stamp())||current(actor).filter(prompt.stamp()::equals).isEmpty())return false;
+            var item=reading(preview.post(),preview.value());if(item==null)return false;
+            actor.sendSystemMessage(Component.literal("Lecture personnelle sélectionnée : "+label(item)+". Aucun partage demandé."));
+            selected[0]=item;return true;
+        });
+        if(!shown||selected[0]==null||prompts.get(actor.getUUID())!=prompt||current(actor).filter(prompt.stamp()::equals).isEmpty()){
+            respond(actor,Change.REFUSED);return true;
+        }
+        // Same actor, same preview, same scope. Retain the share challenge so
+        // an independent later affirmative command may still publish it.
+        respondNotebook(actor,notebook.record(actor.getUUID(),selected[0]),true);return true;
+    }
+    private static void respondNotebook(ServerPlayer actor,ObservationJournalState.Change result,boolean keep){
+        String message=switch(result){
+            case CHANGED -> keep?"Note gardée pour vous uniquement.":"Note personnelle retirée ; les éventuels partages restent distincts.";
+            case UNCHANGED -> keep?"Cette note est déjà dans votre carnet privé.":"Aucun changement de votre carnet privé.";
+            case NOT_OPEN -> "Aucune note personnelle concernée.";
+            case REFUSED -> "Demande non appliquée. Vos notes précédentes restent intactes.";
+        };
+        actor.sendSystemMessage(Component.literal(message));
+    }
+
+    /** No private frame. This projection includes only voluntary shares of the CURRENT audience. */
+    private void showShared(ServerPlayer actor, AuthoredPhaseTrialHost.Session session, int page) {
+        var before = current(actor);
+        if (before.isEmpty()) { respond(actor, Change.REFUSED); return; }
+        var projected = host.sharedForCurrentAudience(actor, session);
+        if (projected.isEmpty() || !before.equals(current(actor))) {
+            respond(actor, Change.REFUSED); return;
+        }
+        var rows = projected.get();
+        int start = (page-1)*PAGE_SIZE;
+        if (start >= rows.size()) {
+            actor.sendSystemMessage(Component.literal(page == 1
+                ? "Aucune note volontairement partagée dans ce public."
+                : "Aucune note sur cette page."));
+            return;
+        }
+        StringBuilder text = new StringBuilder("Notes volontaires de votre public actuel :");
+        int end = Math.min(start+PAGE_SIZE, rows.size());
+        for (var entry : rows.subList(start,end)) {
+            text.append("\nPhase ").append(entry.phase())
+                .append(" | poste 1 : ").append(values(entry.first()))
+                .append(" | poste 2 : ").append(values(entry.second()));
+        }
+        if (end < rows.size()) text.append("\nSuite : ").append(PREFIX).append(" view ").append(page+1);
+        actor.sendSystemMessage(Component.literal(text.toString()));
+    }
+
+    private static String values(java.util.Set<TrialClock.Value> values) {
+        return values.isEmpty() ? "aucune note" : values.stream().sorted(Comparator.naturalOrder())
+            .map(Enum::name).collect(Collectors.joining(", "));
+    }
+
+    private static void respond(ServerPlayer actor, Change result) {
+        actor.sendSystemMessage(Component.literal(switch (result) {
+            case CHANGED, UNCHANGED -> "Demande prise en compte.";
+            case NOT_OPEN -> "Aucune note personnelle concernée.";
+            case REFUSED, EXPIRED, CAPACITY -> "Demande non appliquée. Refaites la démarche si nécessaire.";
+        }));
+    }
+
+    @Override public void close() {
+        requireThread();
+        if (closed) return;
+        revoke();
+        closed = true;
+        attachments.clear();
+        notebookRequestTicks.clear();
+        notebook=null; // ephemeral historical journal, no persistence claim
+        host.close();
+    }
+}

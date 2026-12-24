@@ -24,7 +24,28 @@ publication héritée à la suite d'un changement d'audience.
   essai est en mémoire ; ni sauvegarde durable ni recap cross-trial.
   Cartes, photos et persistance restent ouverts.
 
-Le propriétaire du host doit opter explicitement pour le constructeur
+**Overlay de source séparé, inactif.** Le fichier historique
+`src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java`
+reste byte-identique (SHA-256
+`fdad0da4e42d594b05e2505769b7dc2bfaed77be5ac623c24ccf3122f2edea82`),
+ainsi que la preuve et les pins du laboratoire neutre existant.
+Le candidat de même nom qualifié est dans
+`src/notebook/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java`.
+Il n'appartient ni au build normal ni à la preuve historique. Un futur
+build propriétaire explicitement approuvé devra **remplacer** le seul
+fichier historique de la liste des sources par cet overlay, jamais
+compiler les deux, sans dupliquer l'enregistrement de commandes.
+Par exemple, dans un environnement de compilation NeoForge 21.1.268
+avec classpath déjà fourni (liste bornée et artefacts vérifiés) :
+
+```sh
+find src/main/java src/minecraft/java -name '*.java' ! -name AuthoredTrialConsentCommands.java -print > sources.txt
+printf '%s\n' src/notebook/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java >> sources.txt
+javac -proc:none -source 21 -target 21 -cp "$NEOFORGE_CLASSPATH" -d "$BUILD_DIR" @sources.txt
+```
+
+Compiler cet overlay ne crée aucun serveur et n'active pas le carnet.
+Le propriétaire du host doit ensuite opter explicitement pour le constructeur
 `AuthoredTrialConsentCommands(..., true)` ; le cycle de vie actuel garde
 l'ancien constructeur (option false). Toutes les requêtes restent dans le
 host dédié existant, serveur/niveau, identité native authentifiée et

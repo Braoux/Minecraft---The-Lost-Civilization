@@ -39,8 +39,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final Pattern WITHDRAW = Pattern.compile("^withdraw ([0-9]{1,19}) (first|second)$");
     private static final Pattern VIEW = Pattern.compile("^view(?: ([1-9][0-9]{0,2}))?$");
     private static final int PAGE_SIZE = 8;
-    private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
-    private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
     private record Live(ExpeditionAudienceRoster.Member member, ServerPlayer player,
                         ServerGamePacketListenerImpl listener) {}
     private record Attachment(ServerPlayer player, ServerGamePacketListenerImpl listener, AuthoredPhaseTrialHost.Session session) {}
@@ -55,23 +53,10 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private final Map<UUID, Attachment> attachments = new HashMap<>();
     private Map<UUID, Live> listed = Map.of();
     private boolean closed;
-    // Existing historical journal primitive, private to this trial lifetime.
-    // Old constructor/lifecycle remains disabled; no persistence or global share.
-    private ObservationJournalState notebook;
-    private final Map<UUID,Long> notebookRequestTicks = new HashMap<>();
 
     public AuthoredTrialConsentCommands(ServerLevel level, UUID trial, int quietTicks,
             AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
             Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access) {
-        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false);
-    }
-
-    /** Trusted owner opt-in only, scoped to this one disposable trial.
-     * No existing lifecycle enables it; never make this a client parameter. */
-    public AuthoredTrialConsentCommands(ServerLevel level, UUID trial, int quietTicks,
-            AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
-            Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access,
-            boolean enablePrivateNotebook) {
         this.level = Objects.requireNonNull(level);
         server = level.getServer();
         requireThread();
@@ -82,7 +67,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         // does not prevent an otherwise eligible actor from deleting their quarantined data.
         host = new AuthoredPhaseTrialHost(level, trial, quietTicks, first, second, eligibleAtSite, access,
             (scope, actor) -> scope == level ? current(actor) : Optional.empty());
-        notebook = enablePrivateNotebook ? new ObservationJournalState() : null;
     }
 
     private void requireThread() {
@@ -191,7 +175,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             attachments.remove(id,binding);
             host.detach(actor,listener,binding.session());
             prompts.remove(id);
-            notebookRequestTicks.remove(id);
         }
         var listedMember=listed.get(id);
         if(listedMember!=null&&listedMember.player()==actor&&listedMember.listener()==listener)revoke();
@@ -249,8 +232,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + ", phase " + preview.phase() + "). Destinataires exacts, vous inclus : " + names
                 + ".\nPour partager : " + PREFIX + " confirm " + token
                 + "\nPour décliner : " + PREFIX + " decline " + token
-                + (notebook == null ? "" : "\nGarder pour vous (sans partager) : " + PREFIX + " garder " + token
-                    + "\nCarnet facultatif : " + PREFIX + " carnet")
                 + "\nRetrait : " + PREFIX + " withdraw " + preview.phase() + " "
                 + (preview.post() == Post.FIRST ? "first" : "second")
                 + ". Tout oublier : " + PREFIX + " forget"
@@ -301,22 +282,14 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         String line = signed.signedContent();
         var session = attachBound(actor);
         if (session.isEmpty()) return 0;
-        if (notebook != null && notebookCommand(actor,session.get(),line)) return 1;
         var view = VIEW.matcher(line);
         if (view.matches()) {
             showShared(actor, session.get(), view.group(1) == null ? 1 : Integer.parseInt(view.group(1)));
             return 1;
         }
         if (line.equals("forget")) {
-            if(notebook!=null&&!notebookQuota(actor)){respond(actor,Change.REFUSED);return 1;}
             prompts.remove(actor.getUUID());
-            var result=host.forgetOwn(actor, session.get());
-            // Delete personal history only when the existing host accepted
-            // this exact actor/session. Never delete on an authorization failure.
-            if(notebook!=null&&(result==Change.CHANGED||result==Change.NOT_OPEN)){
-                if(notebook.forget(actor.getUUID())==ObservationJournalState.Change.CHANGED)result=Change.CHANGED;
-            }
-            respond(actor,result);
+            respond(actor, host.forgetOwn(actor, session.get()));
             return 1;
         }
         var withdrawal = WITHDRAW.matcher(line);
@@ -355,96 +328,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             host.decline(actor, session.get(), prompt.key());
         respond(actor, result);
         return 1;
-    }
-
-    /** Called only after the existing signed command and exact host attach.
-     * Bounded, one private-notebook command per actor/server tick. No scan
-     * of the whole historical journal and no new broadcast/quest action. */
-    private boolean notebookQuota(ServerPlayer actor){
-        long now=level.getGameTime();UUID id=actor.getUUID();Long prior=notebookRequestTicks.get(id);
-        if(now<0||(prior!=null&&now<=prior)||(prior==null&&notebookRequestTicks.size()>=AuthoredPhaseTrialHost.MAX_ACTORS))return false;
-        notebookRequestTicks.put(id,now);return true;
-    }
-    private static ObservationJournalState.Observation reading(Post post,TrialClock.Value value){
-        if(post==null||value==null||value==TrialClock.Value.UNKNOWN)return null;
-        return switch(post){
-            case FIRST -> value==TrialClock.Value.A?ObservationJournalState.Observation.FIRST_A:ObservationJournalState.Observation.FIRST_B;
-            case SECOND -> value==TrialClock.Value.A?ObservationJournalState.Observation.SECOND_A:ObservationJournalState.Observation.SECOND_B;
-        };
-    }
-    private static String label(ObservationJournalState.Observation value){
-        return switch(value){
-            case FIRST_A -> "Poste 1 : lecture A";
-            case FIRST_B -> "Poste 1 : lecture B";
-            case SECOND_A -> "Poste 2 : lecture A";
-            case SECOND_B -> "Poste 2 : lecture B";
-        };
-    }
-    private boolean notebookCommand(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,String line){
-        // A neutral entrance never reads the journal, counts notes, shows
-        // private values or announces the presence of other people's shares.
-        if(line.equals("carnet")){
-            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
-            actor.sendSystemMessage(Component.literal("Carnet facultatif. Rien ne s'affiche sans votre demande.\n"
-                + PREFIX+" carnet perso : relire vos notes uniquement.\n"
-                + PREFIX+" view : consulter les notes volontairement partagées avec le public actuel.\n"
-                + PREFIX+" carnet effacer 1 a : retirer votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b).\n"
-                + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
-                + "Une lecture n'est ni une conclusion ni une progression. Le carnet de cet essai n'est pas conservé au redémarrage."));
-            return true;
-        }
-        if(line.equals("carnet perso")){
-            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
-            int mask=notebook.read(actor.getUUID()).map(ObservationJournalState.Entry::personal).orElse(0);
-            StringBuilder body=new StringBuilder("Vos lectures personnelles gardées, sans ordre chronologique ni verdict :");
-            int count=0;
-            for(var item:ObservationJournalState.Observation.values())if((mask&item.bit)!=0){body.append("\n").append(label(item));count++;}
-            if(count==0)body.append("\nAucune note gardée.");
-            actor.sendSystemMessage(Component.literal(body.toString()));return true;
-        }
-        var erase=ERASE_OWN.matcher(line);
-        if(erase.matches()){
-            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
-            var item=reading(erase.group(1).equals("1")?Post.FIRST:Post.SECOND,
-                erase.group(2).equals("a")?TrialClock.Value.A:TrialClock.Value.B);
-            var result=notebook.erasePrivate(actor.getUUID(),item);
-            respondNotebook(actor,result,false);return true;
-        }
-        var keep=KEEP.matcher(line);
-        if(!keep.matches())return false;
-        if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
-        var prompt=prompts.get(actor.getUUID());long now=level.getGameTime();
-        if(prompt==null||prompt.session()!=session||!prompt.challenge().toString().equals(keep.group(1))
-            ||now<=prompt.displayedAt()||now-prompt.displayedAt()>SharedPhaseNotes.OFFER_TTL
-            ||current(actor).filter(prompt.stamp()::equals).isEmpty()){
-            respond(actor,Change.REFUSED);return true;
-        }
-        // Re-use the exact existing own preview revalidation. A contested,
-        // expired, replaced, foreign or unqualified offer cannot be kept.
-        // Presentation is actually performed to the authenticated actor; its
-        // return value never comes from client data. No publish/confirm call.
-        final ObservationJournalState.Observation[] selected={null};
-        boolean shown=host.presentOwn(actor,session,prompt.key(),preview->{
-            if(!preview.audience().equals(prompt.stamp())||current(actor).filter(prompt.stamp()::equals).isEmpty())return false;
-            var item=reading(preview.post(),preview.value());if(item==null)return false;
-            actor.sendSystemMessage(Component.literal("Lecture personnelle sélectionnée : "+label(item)+". Aucun partage demandé."));
-            selected[0]=item;return true;
-        });
-        if(!shown||selected[0]==null||prompts.get(actor.getUUID())!=prompt||current(actor).filter(prompt.stamp()::equals).isEmpty()){
-            respond(actor,Change.REFUSED);return true;
-        }
-        // Same actor, same preview, same scope. Retain the share challenge so
-        // an independent later affirmative command may still publish it.
-        respondNotebook(actor,notebook.record(actor.getUUID(),selected[0]),true);return true;
-    }
-    private static void respondNotebook(ServerPlayer actor,ObservationJournalState.Change result,boolean keep){
-        String message=switch(result){
-            case CHANGED -> keep?"Note gardée pour vous uniquement.":"Note personnelle retirée ; les éventuels partages restent distincts.";
-            case UNCHANGED -> keep?"Cette note est déjà dans votre carnet privé.":"Aucun changement de votre carnet privé.";
-            case NOT_OPEN -> "Aucune note personnelle concernée.";
-            case REFUSED -> "Demande non appliquée. Vos notes précédentes restent intactes.";
-        };
-        actor.sendSystemMessage(Component.literal(message));
     }
 
     /** No private frame. This projection includes only voluntary shares of the CURRENT audience. */
@@ -493,8 +376,6 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         revoke();
         closed = true;
         attachments.clear();
-        notebookRequestTicks.clear();
-        notebook=null; // ephemeral historical journal, no persistence claim
         host.close();
     }
 }
