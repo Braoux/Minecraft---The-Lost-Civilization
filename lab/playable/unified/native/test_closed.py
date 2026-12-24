@@ -1,7 +1,7 @@
 import sys,unittest,tempfile,hashlib
 from pathlib import Path
 from closed_pack import ROOT,build,install
-from parse_closed import MARKS,TRAVEL,PARK_WITNESS,parse,diagnostics,UNION_MARK
+from parse_closed import MARKS,TRAVEL,PARK_WITNESS,parse,diagnostics,UNION_MARK,STOCK_TRANSIT_MARKS,STOCK_TRANSIT_END
 HERE=Path(__file__).resolve().parent
 class ClosedTest(unittest.TestCase):
     def raw(self,mode):
@@ -248,6 +248,34 @@ class ClosedTest(unittest.TestCase):
         self.assertNotIn('from seed_export import',text)
         self.assertNotIn('TLC_UNIFIED_EXPORT_COMPLETE',text)
         self.assertIn("TLC_UNIFIED_CORE_COMPLETE stations=11",text)
+    def test_stock_transit_exact_previous_eleven_markers(self):
+        prior={'seed':'13ab2ff1a277bfd10bc4a14265baa32269dfbce82f76b80285f6db03d5cd7932','cold':'1b32ce7f08b808918723ed9e87b94cd79bcbdf043cb5e13ebdd9b5d51f5b6816'}
+        for mode,patterns in MARKS.items():
+            kept=[UNION_MARK]+[x for x in patterns if 'TLC_UNIFIED_CORE_STOCK_TRANSIT_' not in x]
+            self.assertEqual(hashlib.sha256(('\n'.join(kept)+'\n').encode()).hexdigest(),prior[mode])
+    def test_stock_transit_per_point_and_negative_fail_closed(self):
+        import run_closed
+        self.assertEqual(len(STOCK_TRANSIT_MARKS),27);self.assertEqual(len(set(STOCK_TRANSIT_MARKS)),27)
+        for file,pin in [(run_closed.STOCK_TRANSIT_WITNESS,run_closed.STOCK_TRANSIT_WITNESS_PIN),(run_closed.STOCK_TRANSIT_CLOSED,run_closed.STOCK_TRANSIT_CLOSED_PIN)]:
+            self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(),pin)
+            src=file.read_text()
+            for forbidden in ('teleportTo(', 'setBlock(', 'addRegionTicket(', 'addFreshEntity(', 'new FakePlayer(', 'performPrefixedCommand('):
+                self.assertNotIn(forbidden,src)
+        source=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertEqual(source.count('StockTransitClosed.prove(level,1,false)'),2)
+        self.assertEqual(source.count('StockTransitClosed.prove(level,2,true)'),2)
+        for mode in ('seed','cold'):
+            raw=self.raw(mode);lines=raw.splitlines()
+            for marker in STOCK_TRANSIT_MARKS+[STOCK_TRANSIT_END]:
+                b=marker.encode();self.assertIsNone(parse(b'\n'.join(x for x in lines if x!=b),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'samples=2 body_refusals=2',b'samples=1 body_refusals=2'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'sable_overlap_refusals=6',b'sable_overlap_refusals=5'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'foreign_origin_refusals=6',b'foreign_origin_refusals=5'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'point=return',b'point=entry'),0,mode,'union'))
+        marker=b'TLC_UNIFIED_CORE_STOCK_TRANSIT_OBSERVED station=ground point=pad sample=1 standing=FLOOR oversize=BODY status=REFUSED'
+        self.assertEqual(diagnostics(marker),[marker.decode()])
+        self.assertEqual(diagnostics(marker+b'/path'),[])
+        self.assertEqual(diagnostics(self.raw('seed')+b'\n'+marker)[0],marker.decode())
     def test_old_ten_trace_not_relabelled(self):
         for mode in ('seed','cold'):
             raw=self.raw(mode).replace(b'chunks=178',b'chunks=162').replace(b'stations=11',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')

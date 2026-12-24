@@ -4,6 +4,9 @@ MAX_LOG=8<<20
 PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
 PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0'
+STOCK_TRANSIT_STATIONS=('ground','train','crew120','naval','sub415','civilair','space','discovery','camp')
+STOCK_TRANSIT_MARKS=[f'TLC_UNIFIED_CORE_STOCK_TRANSIT_POINT station={station} point={role} samples=2 body_refusals=2 dry=1' for station in STOCK_TRANSIT_STATIONS for role in ('pad','entry','return')]
+STOCK_TRANSIT_END='TLC_UNIFIED_CORE_STOCK_TRANSIT_PASS points=27 samples=2 sable_overlap_refusals=6 foreign_origin_refusals=6 players=0 routes=0'
 MARKS={
  'seed':[
  'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=178 players=0',
@@ -27,6 +30,7 @@ MARKS={
  'TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20',
  'TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
  'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
+ *STOCK_TRANSIT_MARKS,STOCK_TRANSIT_END,
  'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0'],
  'cold':[
  'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=178 players=0',
@@ -46,9 +50,10 @@ MARKS={
  'TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1',
  'TLC_UNIFIED_CORE_SUB415_COLD_VALIDATED distinct_bodies=3 same_uuid=1 cells=203 corners=1624 water=17383 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
+ *STOCK_TRANSIT_MARKS,STOCK_TRANSIT_END,
  'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|submarine_seed|submarine_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|submarine_seed|submarine_cold|stock_transit_first|stock_transit_final|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
@@ -68,6 +73,8 @@ def parse(raw,code,mode,profile="core"):
     return marks
 
 TRANSIT_DIAGS=[
+ r'TLC_UNIFIED_CORE_STOCK_TRANSIT_OBSERVED station=(?:ground|train|crew120|naval|sub415|civilair|space|discovery|camp) point=(?:pad|entry|return) sample=[12] standing=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|FOREIGN|COLLISION|SABLE|ACTOR|NATIVE_ERROR) oversize=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|FOREIGN|COLLISION|SABLE|ACTOR|NATIVE_ERROR) status=(?:SAFE|REFUSED)',
+ r'TLC_UNIFIED_CORE_STOCK_TRANSIT_NEGATIVE_REFUSED family=(?:sable|foreign) sample=[12]',
  r"TLC_UNIFIED_CORE_CART_TICK_GAP phase=[0-6] prior=[0-9]{1,6} actual=[0-9]{1,6} post_prior=[0-9]{1,6} post_actual=[0-9]{1,6} same_game_tick=[01]",
  r'TLC_UNIFIED_CORE_SUB415_REFUSAL gate=[a-z_]{1,48}',
  r'TLC_UNIFIED_CORE_NAVAL_REFUSAL gate=[a-z_]{1,48}',
@@ -91,5 +98,13 @@ def diagnostics(raw):
                 if mark==UNION_MARK or re.fullmatch(REFUSAL,mark) or any(re.fullmatch(x,mark) for x in TRANSIT_DIAGS) or any(re.fullmatch(x,mark) for m in MARKS.values() for x in m):
                     out.append(mark)
     except UnicodeError:pass
+    # A failed expanded matrix has at most 27 point observations, two
+    # native negative refusals and one host refusal. Retain them ahead of
+    # prior successful markers without exposing arbitrary log content.
+    matrix=[x for x in out if x.startswith('TLC_UNIFIED_CORE_STOCK_TRANSIT_OBSERVED ') or x.startswith('TLC_UNIFIED_CORE_STOCK_TRANSIT_NEGATIVE_REFUSED ')]
+    if matrix:
+        host=[x for x in out if re.fullmatch(REFUSAL,x)]
+        rest=[x for x in out if x not in matrix and x not in host]
+        return (matrix+host+rest)[:32]
     return out[:32]
 
