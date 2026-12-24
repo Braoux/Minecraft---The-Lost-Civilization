@@ -78,40 +78,33 @@ class TestWaiting(unittest.TestCase):
         self.assertEqual(diag.summarize(b'#8 1.1 TLC_FOUNDATION_STAGE noble_download\n#8 4.2 curl: (22) secret raw URL\n'),('noble_download','http','none'))
         self.assertEqual(diag.summarize(b'#8 1.1 TLC_FOUNDATION_STAGE ready\n#8 1.2 TLC_FOUNDATION_STAGE base_java\n'),('marker_order','unknown','none'))
         self.assertEqual(diag.summarize(b'x'*17,cap=16),('log_bound','unknown','none'))
-    def test_guarded_exact_fallback_shell(self):
-        import subprocess,os
+    def test_direct_dpkg_shell(self):
+        import subprocess
         docker=(HERE/'Dockerfile.waiting').read_text()
-        # Syntax-check actual RUN, never execute complete build or downloader.
         run=docker.split('RUN ',1)[1].split('\n# Hosted',1)[0].replace('\\\n',' ')
         self.assertEqual(subprocess.run(['/bin/sh','-n','-c',run],capture_output=True).returncode,0)
-        # Execute only extracted fallback shell with synthetic command stubs.
-        frag=docker[docker.index('    && if LC_ALL=C apt-get'):docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE inventory_after'")]
-        frag='set -eu; '+frag.strip().removeprefix('&& ').replace('\\\n',' ').strip().removesuffix('\\')
-        for scenario,want_calls,want_success in [('success',0,True),('fetch',3,True),('dependency',0,False),('changed',0,False),('dpkg_fail',1,False)]:
-            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:
-                root=Path(td);bin=root/'bin';bin.mkdir()
-                stubs={
-                  'apt-get':"""#!/bin/sh
-if [ "$SCENARIO" = success ]; then exit 0; fi
-if [ "$SCENARIO" = dependency ]; then echo 'E: Unmet dependencies'; exit 100; fi
-echo 'E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?'
-exit 100
-""",
-                  'dpkg-query':"""#!/bin/sh
-if [ "$SCENARIO" = changed ]; then echo changed; else echo unchanged; fi
-""",
-                  'dpkg':"""#!/bin/sh
-if [ "$1" = --audit ]; then exit 0; fi
-echo phase >> "$CALLS"
-if [ "$SCENARIO" = dpkg_fail ]; then exit 1; fi
-exit 0
-"""}
-                for name,script in stubs.items():
-                    p=bin/name;p.write_text(script);p.chmod(0o700)
-                (root/'before-all').write_text('unchanged\n')
-                calls=root/'calls'
-                env={'PATH':str(bin)+':/usr/bin:/bin','SCENARIO':scenario,'CALLS':str(calls)}
+        self.assertNotIn('apt-get',docker)
+        self.assertNotIn('--force',docker)
+        # Exact pre/post state + metadata guards remain present in the actual RUN.
+        for marker in ('before-audit','after-audit','preexisting','cmp added-all expected-all'):
+            self.assertIn(marker,docker)
+        self.assertEqual(docker.count('dpkg-deb -f'),27)
+        self.assertEqual(docker.count('wc -c < '),9)
+        self.assertEqual(docker.count('dpkg -i '),3)
+        # Exercise only dpkg phases with a synthetic process stub; real install not executed.
+        first=docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE dpkg_phase1'")
+        last=docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE inventory_after'")
+        frag='set -eu; '+docker[first:last].strip().removeprefix('&& ').replace('\\\n',' ').strip().removesuffix('\\')
+        for fail in (0,1,2,3):
+            with self.subTest(fail=fail), tempfile.TemporaryDirectory() as td:
+                root=Path(td);bin=root/'bin';bin.mkdir();calls=root/'calls'
+                stub=bin/'dpkg';stub.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\ncount=$(wc -l < "$CALLS")\n[ "$count" -ne "$FAIL" ]\n')
+                stub.chmod(0o700)
+                env={'PATH':str(bin)+':/usr/bin:/bin','FAIL':str(fail),'CALLS':str(calls)}
                 result=subprocess.run(['/bin/sh','-c',frag],cwd=root,env=env,capture_output=True)
-                self.assertEqual(result.returncode==0,want_success,result.stderr)
-                self.assertEqual(len(calls.read_text().splitlines()) if calls.exists() else 0,want_calls)
+                self.assertEqual(result.returncode==0,fail==0,result.stderr)
+                lines=calls.read_text().splitlines();self.assertEqual(len(lines),fail or 3)
+                self.assertEqual([len(x.split())-1 for x in lines], [2,6,1][:fail or 3])
+        self.assertEqual(diag.summarize(b'#9 1.0 TLC_FOUNDATION_STAGE dpkg_phase2\n#9 2.0 dpkg: error processing package\n'),('dpkg_phase2','dpkg','none'))
+        self.assertEqual(diag.summarize(b'#9 3.0 TLC_FOUNDATION_STAGE inventory_after\n#9 4.0 TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok\n#9 5.0 TLC_FOUNDATION_STAGE ready\n'),('ready','unknown','dpkg_exact_ok'))
 if __name__=='__main__':unittest.main()

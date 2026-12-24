@@ -9,7 +9,7 @@ OUTER_SHA='26182a0e122f5676b4c6103f7c0f3142c4837068e65b3e13822ec05bce533f6a'
 MEMBERS={'proof.json':(531,'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b73757c11af2874'),
 'seed.tar.gz':(2390063,'a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8')}
 APPROVED_EXPORT={'schema':2,'stations':11,'source_commit':EXPORT_SOURCE,'source_run':EXPORT_RUN,'proof_sha256':MEMBERS['proof.json'][1]}
-BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-diag-once-20261224'
+BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-dpkg-once-20261224'
 class Refused(ValueError):pass
 def need(test,gate):
     if not test:raise Refused(gate)

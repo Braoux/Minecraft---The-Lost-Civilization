@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-diag-once-20261224'
-WORKFLOW='.github/workflows/unified546-eleven-native-waiting-foundation-diag-once.yml'
+BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-dpkg-once-20261224'
+WORKFLOW='.github/workflows/unified546-eleven-native-waiting-foundation-dpkg-once.yml'
 EXPORT={'schema':2,'stations':11,'source_commit':'39486b5b430f4d4c7040d765a7ebbf06e33bbbc6','source_run':'51585870517',
  'proof_sha256':'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b73757c11af2874'}
 ARCHIVE_SHA='a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8'
@@ -16,8 +16,8 @@ PROFILE='f8f32961ace5525997aa931095831e7581b008888a5b0506b0ebd58de51df7cd'
 SYNTHETIC='TLC_Fixture_000'
 SMOKE_PIN='6f1bc1738ee0ad1d7f2412717ad22d6b2836cda085bb2c239048761af452cbfb'
 BRIDGE_PIN='b7c5639a5966afcd5b13769e038824dd141dfcce52d3346e84f7b7cf37ada683'
-FOUNDATION_PIN='c17cd252bb77d72aa875e6be9cc0b11c66b8e35887fd421bf17397cc70a7b165'
-FOUNDATION_DIAGNOSTICS_PIN='6ee1d550cd2899aedcede3022227dee2df3f2f6dd0affd3858b8bb1584ea76b9'
+FOUNDATION_PIN='594a46783b0fb39c7766ca1353d3c3ab24def18e67a6df74bae92deaefcd63a6'
+FOUNDATION_DIAGNOSTICS_PIN='ac79c7ad0717c5b2a09c5aadd7dbbe5338847b2f89cf2e0884975123c7f1676a'
 FOUNDATION_ORIGINAL_PIN='c2df5ed1d06495cfbf8b7c73ecda1a1d32d604130c7e57a6ffd416c2f565902f'
 DOCKER=['docker','--context','default']
 ENV={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}
@@ -119,14 +119,14 @@ def build_foundation(repo,lab):
         except subprocess.TimeoutExpired:timed=True
         except (subprocess.SubprocessError,OSError):pass
     with log.open('rb') as f:raw=f.read((16<<20)+1)
-    phase,cause,apt=diag.summarize(raw)
+    phase,cause,install=diag.summarize(raw)
     if ret is None or ret.returncode!=0 or log.stat().st_size>16<<20:
-        print('TLC_NATIVE_FOUNDATION_DIAGNOSTIC phase='+phase+' cause='+('timeout' if timed else cause)+' apt='+apt,flush=True)
+        print('TLC_NATIVE_FOUNDATION_DIAGNOSTIC phase='+phase+' cause='+('timeout' if timed else cause)+' install='+install,flush=True)
         raise Refused('foundation_build')
-    if not (phase=='ready' and apt in ('local_apt_ok','dpkg_fallback_ok') and iid.is_file() and iid.resolve()==iid):
-        print('TLC_NATIVE_FOUNDATION_DIAGNOSTIC phase='+phase+' cause=receipt apt='+apt,flush=True)
+    if not (phase=='ready' and install=='dpkg_exact_ok' and iid.is_file() and iid.resolve()==iid):
+        print('TLC_NATIVE_FOUNDATION_DIAGNOSTIC phase='+phase+' cause=receipt install='+install,flush=True)
         raise Refused('foundation_receipt')
-    print('TLC_NATIVE_FOUNDATION_BUILD_PASS install='+apt,flush=True)
+    print('TLC_NATIVE_FOUNDATION_BUILD_PASS install='+install,flush=True)
     image=iid.read_text().strip();need(re.fullmatch(r'sha256:[a-f0-9]{64}',image),'foundation_image')
     doc=json.loads(command(DOCKER+['image','inspect',image]))[0]
     need(doc['Id']==image and doc['Architecture']=='amd64' and doc['Os']=='linux'

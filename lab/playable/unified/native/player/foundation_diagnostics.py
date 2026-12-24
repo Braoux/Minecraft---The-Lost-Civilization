@@ -1,14 +1,13 @@
 """Finite build phases and fixed diagnostics; never disclose raw Docker output.
-Material change from initial foundation: explicit observed local apt-fetch
-failure may use exact reviewed dpkg order, only if package DB remains identical.
+Material change after observed apt resolver refusal: install the nine exact
+verified packages in the reviewed dpkg dependency order. No apt or fallback.
 """
 import re
 PREFIX='TLC_FOUNDATION_STAGE '
 STAGES=('base_arch','base_java','base_ca','base_scratch','snapshot_keyring','noble_download','noble_hash','noble_signature',
 'noble_updates_download','noble_updates_hash','noble_updates_signature','noble_security_download','noble_security_hash','noble_security_signature',
 'deb_libpython3_stdlib','deb_libpython312_minimal','deb_libpython312_stdlib','deb_media_types','deb_netbase','deb_python3',
-'deb_python3_minimal','deb_python312','deb_python312_minimal','inventory_before','apt_install',
-'apt_fallback_guard','dpkg_phase1','dpkg_phase2','dpkg_phase3','inventory_after','python_version','javac_version','owner_group','owner_user','owner_dirs','owner_permissions','ready')
+'deb_python3_minimal','deb_python312','deb_python312_minimal','inventory_before','deb_metadata','dpkg_phase1','dpkg_phase2','dpkg_phase3','inventory_after','python_version','javac_version','owner_group','owner_user','owner_dirs','owner_permissions','ready')
 # BuildKit --progress=plain: "#7 0.123 <output>". Exact output only, not
 # RUN command summaries or shell xtrace ("+ printf ...").
 OUTPUT=re.compile(rb'^(?:#[0-9]{1,5} [0-9]+(?:\.[0-9]+)? )?(TLC_FOUNDATION_[A-Z_]+) ([a-z0-9_]{1,48})\r?$')
@@ -18,7 +17,7 @@ def mark(stage):
     return "    && printf '%s\\n' '"+PREFIX+stage+"' \\\n"
 def derive(original):
     """Deterministic derivation: exact original download/signature/SHA cmds,
-    add only receipts and guarded no-download local dpkg fallback.
+    add receipts and exact deterministic local dpkg install.
     """
     prefix=original.decode('ascii').split('COPY --chown=10000:10000 source /opt/tlc/source',1)[0]
     assert prefix.endswith('chown tlc:tlc /opt/tlc /data\n')
@@ -45,39 +44,17 @@ def derive(original):
         s=s.replace(target,mark(stage)+target,1)
     before="    && dpkg-query -W -f='${db:Status-Abbrev}\\t${Package}=${Version}\\n' | awk '$1 == \"ii\" {print $2}' | LC_ALL=C sort > before \\\n"
     assert s.count(before)==1
-    s=s.replace(before,mark('inventory_before')+before+
-        "    && dpkg-query -W -f='${db:Status-Abbrev}\\t${binary:Package}=${Version}\\n' > before-all-raw \\\n"
-        "    && LC_ALL=C sort before-all-raw > before-all \\\n"
-        "    && test -s before-all \\\n"
-        "    && dpkg --audit > before-audit \\\n"
-        "    && test ! -s before-audit \\\n",1)
+    s=s.replace(before,mark('inventory_before')+before+'    && dpkg-query -W -f=\'${db:Status-Abbrev}\\t${Package}\\t${Architecture}\\t${Version}\\n\' > before-all-raw \\\n    && LC_ALL=C sort before-all-raw > before-all \\\n    && test -s before-all \\\n    && dpkg --audit > before-audit \\\n    && test ! -s before-audit \\\n    && awk -F \'\\t\' \'$1 == "ii " {print $2 "=" $4}\' before-all | LC_ALL=C sort > before-crosscheck \\\n    && cmp before before-crosscheck \\\n    && printf \'%s\\n\' \'libpython3-stdlib\' \'libpython3.12-minimal\' \'libpython3.12-stdlib\' \'media-types\' \'netbase\' \'python3\' \'python3-minimal\' \'python3.12\' \'python3.12-minimal\' | LC_ALL=C sort > expected-names \\\n    && cut -f2 before-all | LC_ALL=C sort -u > before-names \\\n    && comm -12 before-names expected-names > preexisting \\\n    && test ! -s preexisting \\\n',1)
     apt='    && apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -y --no-install-recommends --no-download install /tmp/tlc-foundation/*.deb \\\n'
     assert s.count(apt)==1
-    fallback=mark('apt_install')+"""    && if LC_ALL=C apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -y --no-install-recommends --no-download install /tmp/tlc-foundation/*.deb > apt-private.log 2>&1; then \\
-         printf '%s\\n' 'TLC_FOUNDATION_APT_RESULT local_apt_ok'; \\
-       else \\
-         printf '%s\\n' 'TLC_FOUNDATION_STAGE apt_fallback_guard'; \\
-         if ! grep -Eq '^E: Unable to fetch some archives(,.*)?$' apt-private.log; then \\
-           printf '%s\\n' 'TLC_FOUNDATION_APT_RESULT unexpected_error'; exit 1; \\
-         fi; \\
-         grep '^E:' apt-private.log > apt-errors || exit 1; \\
-         if grep -Ev '^E: (Unable to fetch some archives(,.*)?|Failed to fetch .*)$' apt-errors > other-errors; then \\
-           printf '%s\\n' 'TLC_FOUNDATION_APT_RESULT unexpected_error'; exit 1; \\
-         else test "$?" -eq 1 || exit 1; fi; \\
-         dpkg-query -W -f='${db:Status-Abbrev}\\t${binary:Package}=${Version}\\n'  > failed-all-raw || exit 1; \\
-         LC_ALL=C sort failed-all-raw > failed-all || exit 1; \\
-         cmp before-all failed-all || exit 1; dpkg --audit > failed-audit || exit 1; test ! -s failed-audit || exit 1; \\
-         printf '%s\\n' 'TLC_FOUNDATION_APT_RESULT fetch_refused_clean_db'; \\
-         printf '%s\\n' 'TLC_FOUNDATION_STAGE dpkg_phase1'; \\
-         dpkg -i libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb || exit 1; \\
-         printf '%s\\n' 'TLC_FOUNDATION_STAGE dpkg_phase2'; \\
-         dpkg -i python3-minimal_3.12.3-0ubuntu2.1_amd64.deb media-types_10.1.0_all.deb netbase_6.4_all.deb libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb python3.12_3.12.3-1ubuntu0.19_amd64.deb libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb || exit 1; \\
-         printf '%s\\n' 'TLC_FOUNDATION_STAGE dpkg_phase3'; \\
-         dpkg -i python3_3.12.3-0ubuntu2.1_amd64.deb || exit 1; \\
-         printf '%s\\n' 'TLC_FOUNDATION_APT_RESULT dpkg_fallback_ok'; \\
-       fi \\
-"""
-    s=s.replace(apt,fallback,1)
+    direct=mark('deb_metadata')+'    && test "$(wc -c < libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb)" -eq 10080 \\\n    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Package)" = "libpython3-stdlib" \\\n    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \\\n    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb)" -eq 845298 \\\n    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Package)" = "libpython3.12-minimal" \\\n    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \\\n    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb)" -eq 2072858 \\\n    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Package)" = "libpython3.12-stdlib" \\\n    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \\\n    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < media-types_10.1.0_all.deb)" -eq 27474 \\\n    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Package)" = "media-types" \\\n    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Version)" = "10.1.0" \\\n    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Architecture)" = "all" \\\n    && test "$(wc -c < netbase_6.4_all.deb)" -eq 13112 \\\n    && test "$(dpkg-deb -f netbase_6.4_all.deb Package)" = "netbase" \\\n    && test "$(dpkg-deb -f netbase_6.4_all.deb Version)" = "6.4" \\\n    && test "$(dpkg-deb -f netbase_6.4_all.deb Architecture)" = "all" \\\n    && test "$(wc -c < python3_3.12.3-0ubuntu2.1_amd64.deb)" -eq 23004 \\\n    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Package)" = "python3" \\\n    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \\\n    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < python3-minimal_3.12.3-0ubuntu2.1_amd64.deb)" -eq 27442 \\\n    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Package)" = "python3-minimal" \\\n    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \\\n    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < python3.12_3.12.3-1ubuntu0.19_amd64.deb)" -eq 650714 \\\n    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Package)" = "python3.12" \\\n    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \\\n    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \\\n    && test "$(wc -c < python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb)" -eq 2333698 \\\n    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Package)" = "python3.12-minimal" \\\n    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \\\n    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \\\n'
+    direct+=mark('dpkg_phase1')+'    && dpkg -i libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb \\\n'
+    direct+=mark('dpkg_phase2')+'    && dpkg -i python3-minimal_3.12.3-0ubuntu2.1_amd64.deb media-types_10.1.0_all.deb netbase_6.4_all.deb libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb python3.12_3.12.3-1ubuntu0.19_amd64.deb libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb \\\n'
+    direct+=mark('dpkg_phase3')+'    && dpkg -i python3_3.12.3-0ubuntu2.1_amd64.deb \\\n'
+    s=s.replace(apt,direct,1)
+    after='    && cmp added expected \\\n'
+    assert s.count(after)==1
+    s=s.replace(after,after+"    && dpkg --audit > after-audit \\\n    && test ! -s after-audit \\\n    && dpkg-query -W -f='${db:Status-Abbrev}\\t${Package}\\t${Architecture}\\t${Version}\\n' > after-all-raw \\\n    && LC_ALL=C sort after-all-raw > after-all \\\n    && comm -23 before-all after-all > removed-all \\\n    && test ! -s removed-all \\\n    && comm -13 before-all after-all > added-all \\\n    && printf '%b\\n' 'ii \\tlibpython3-stdlib\\tamd64\\t3.12.3-0ubuntu2.1' 'ii \\tlibpython3.12-minimal\\tamd64\\t3.12.3-1ubuntu0.19' 'ii \\tlibpython3.12-stdlib\\tamd64\\t3.12.3-1ubuntu0.19' 'ii \\tmedia-types\\tall\\t10.1.0' 'ii \\tnetbase\\tall\\t6.4' 'ii \\tpython3\\tamd64\\t3.12.3-0ubuntu2.1' 'ii \\tpython3-minimal\\tamd64\\t3.12.3-0ubuntu2.1' 'ii \\tpython3.12\\tamd64\\t3.12.3-1ubuntu0.19' 'ii \\tpython3.12-minimal\\tamd64\\t3.12.3-1ubuntu0.19' | LC_ALL=C sort > expected-all \\\n    && cmp added-all expected-all \\\n    && printf '%s\\n' 'TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok' \\\n",1)
     targets=[('inventory_after',"    && dpkg-query -W -f='${db:Status-Abbrev}\\t${Package}=${Version}\\n' | awk '$1 == \"ii\" {print $2}' | LC_ALL=C sort > after"),
       ('python_version','    && test "$(python3 --version)"'),
       ('javac_version','    && test "$(javac -version 2>&1)"'),
@@ -92,17 +69,17 @@ def derive(original):
     return s.encode('ascii')
 def summarize(raw,cap=16<<20):
     if type(raw) is not bytes or len(raw)>cap:return ('log_bound','unknown','none')
-    phases=[];apt=[]
+    phases=[];install=[]
     for line in raw.splitlines():
         m=OUTPUT.fullmatch(line)
         if not m:continue
         kind,value=m[1].decode('ascii'),m[2].decode('ascii')
         if kind=='TLC_FOUNDATION_STAGE' and value in STAGES:phases.append(value)
-        if kind=='TLC_FOUNDATION_APT_RESULT' and value in ('local_apt_ok','unexpected_error','fetch_refused_clean_db','dpkg_fallback_ok'):apt.append(value)
+        if kind=='TLC_FOUNDATION_INSTALL_RESULT' and value=='dpkg_exact_ok':install.append(value)
     if phases and (len(phases)>len(STAGES) or len(set(phases))!=len(phases) or list(map(STAGES.index,phases))!=sorted(map(STAGES.index,phases))):
         return ('marker_order','unknown','none')
     phase=phases[-1] if phases else 'no_run_marker'
-    result=apt[-1] if apt else 'none'
+    result=install[0] if len(install)==1 else 'none'
     # Fixed non-sensitive category only; not a diagnosis beyond observed text.
     low=raw.lower()
     cause='unknown'

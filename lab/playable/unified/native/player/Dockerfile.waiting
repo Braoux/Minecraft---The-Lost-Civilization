@@ -60,35 +60,60 @@ RUN set -eux \
     && printf "%s\n" "88a2a37ce8d1d0bbf3a55728ece8c93b79542b9cbcac267a5431d766075498cd  python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb" | sha256sum --strict -c - \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE inventory_before' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}=${Version}\n' | awk '$1 == "ii" {print $2}' | LC_ALL=C sort > before \
-    && dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}=${Version}\n' > before-all-raw \
+    && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Architecture}\t${Version}\n' > before-all-raw \
     && LC_ALL=C sort before-all-raw > before-all \
     && test -s before-all \
     && dpkg --audit > before-audit \
     && test ! -s before-audit \
-    && printf '%s\n' 'TLC_FOUNDATION_STAGE apt_install' \
-    && if LC_ALL=C apt-get -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=- -y --no-install-recommends --no-download install /tmp/tlc-foundation/*.deb > apt-private.log 2>&1; then \
-         printf '%s\n' 'TLC_FOUNDATION_APT_RESULT local_apt_ok'; \
-       else \
-         printf '%s\n' 'TLC_FOUNDATION_STAGE apt_fallback_guard'; \
-         if ! grep -Eq '^E: Unable to fetch some archives(,.*)?$' apt-private.log; then \
-           printf '%s\n' 'TLC_FOUNDATION_APT_RESULT unexpected_error'; exit 1; \
-         fi; \
-         grep '^E:' apt-private.log > apt-errors || exit 1; \
-         if grep -Ev '^E: (Unable to fetch some archives(,.*)?|Failed to fetch .*)$' apt-errors > other-errors; then \
-           printf '%s\n' 'TLC_FOUNDATION_APT_RESULT unexpected_error'; exit 1; \
-         else test "$?" -eq 1 || exit 1; fi; \
-         dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}=${Version}\n'  > failed-all-raw || exit 1; \
-         LC_ALL=C sort failed-all-raw > failed-all || exit 1; \
-         cmp before-all failed-all || exit 1; dpkg --audit > failed-audit || exit 1; test ! -s failed-audit || exit 1; \
-         printf '%s\n' 'TLC_FOUNDATION_APT_RESULT fetch_refused_clean_db'; \
-         printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase1'; \
-         dpkg -i libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb || exit 1; \
-         printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase2'; \
-         dpkg -i python3-minimal_3.12.3-0ubuntu2.1_amd64.deb media-types_10.1.0_all.deb netbase_6.4_all.deb libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb python3.12_3.12.3-1ubuntu0.19_amd64.deb libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb || exit 1; \
-         printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase3'; \
-         dpkg -i python3_3.12.3-0ubuntu2.1_amd64.deb || exit 1; \
-         printf '%s\n' 'TLC_FOUNDATION_APT_RESULT dpkg_fallback_ok'; \
-       fi \
+    && awk -F '\t' '$1 == "ii " {print $2 "=" $4}' before-all | LC_ALL=C sort > before-crosscheck \
+    && cmp before before-crosscheck \
+    && printf '%s\n' 'libpython3-stdlib' 'libpython3.12-minimal' 'libpython3.12-stdlib' 'media-types' 'netbase' 'python3' 'python3-minimal' 'python3.12' 'python3.12-minimal' | LC_ALL=C sort > expected-names \
+    && cut -f2 before-all | LC_ALL=C sort -u > before-names \
+    && comm -12 before-names expected-names > preexisting \
+    && test ! -s preexisting \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE deb_metadata' \
+    && test "$(wc -c < libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb)" -eq 10080 \
+    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Package)" = "libpython3-stdlib" \
+    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \
+    && test "$(dpkg-deb -f libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb)" -eq 845298 \
+    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Package)" = "libpython3.12-minimal" \
+    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \
+    && test "$(dpkg-deb -f libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb)" -eq 2072858 \
+    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Package)" = "libpython3.12-stdlib" \
+    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \
+    && test "$(dpkg-deb -f libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < media-types_10.1.0_all.deb)" -eq 27474 \
+    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Package)" = "media-types" \
+    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Version)" = "10.1.0" \
+    && test "$(dpkg-deb -f media-types_10.1.0_all.deb Architecture)" = "all" \
+    && test "$(wc -c < netbase_6.4_all.deb)" -eq 13112 \
+    && test "$(dpkg-deb -f netbase_6.4_all.deb Package)" = "netbase" \
+    && test "$(dpkg-deb -f netbase_6.4_all.deb Version)" = "6.4" \
+    && test "$(dpkg-deb -f netbase_6.4_all.deb Architecture)" = "all" \
+    && test "$(wc -c < python3_3.12.3-0ubuntu2.1_amd64.deb)" -eq 23004 \
+    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Package)" = "python3" \
+    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \
+    && test "$(dpkg-deb -f python3_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < python3-minimal_3.12.3-0ubuntu2.1_amd64.deb)" -eq 27442 \
+    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Package)" = "python3-minimal" \
+    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Version)" = "3.12.3-0ubuntu2.1" \
+    && test "$(dpkg-deb -f python3-minimal_3.12.3-0ubuntu2.1_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < python3.12_3.12.3-1ubuntu0.19_amd64.deb)" -eq 650714 \
+    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Package)" = "python3.12" \
+    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \
+    && test "$(dpkg-deb -f python3.12_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \
+    && test "$(wc -c < python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb)" -eq 2333698 \
+    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Package)" = "python3.12-minimal" \
+    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Version)" = "3.12.3-1ubuntu0.19" \
+    && test "$(dpkg-deb -f python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb Architecture)" = "amd64" \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase1' \
+    && dpkg -i libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase2' \
+    && dpkg -i python3-minimal_3.12.3-0ubuntu2.1_amd64.deb media-types_10.1.0_all.deb netbase_6.4_all.deb libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb python3.12_3.12.3-1ubuntu0.19_amd64.deb libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase3' \
+    && dpkg -i python3_3.12.3-0ubuntu2.1_amd64.deb \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE inventory_after' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}=${Version}\n' | awk '$1 == "ii" {print $2}' | LC_ALL=C sort > after \
     && comm -23 before after > removed \
@@ -96,6 +121,16 @@ RUN set -eux \
     && comm -13 before after > added \
     && printf '%s\n' 'libpython3-stdlib=3.12.3-0ubuntu2.1' 'libpython3.12-minimal=3.12.3-1ubuntu0.19' 'libpython3.12-stdlib=3.12.3-1ubuntu0.19' 'media-types=10.1.0' 'netbase=6.4' 'python3=3.12.3-0ubuntu2.1' 'python3-minimal=3.12.3-0ubuntu2.1' 'python3.12=3.12.3-1ubuntu0.19' 'python3.12-minimal=3.12.3-1ubuntu0.19' | LC_ALL=C sort > expected \
     && cmp added expected \
+    && dpkg --audit > after-audit \
+    && test ! -s after-audit \
+    && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Architecture}\t${Version}\n' > after-all-raw \
+    && LC_ALL=C sort after-all-raw > after-all \
+    && comm -23 before-all after-all > removed-all \
+    && test ! -s removed-all \
+    && comm -13 before-all after-all > added-all \
+    && printf '%b\n' 'ii \tlibpython3-stdlib\tamd64\t3.12.3-0ubuntu2.1' 'ii \tlibpython3.12-minimal\tamd64\t3.12.3-1ubuntu0.19' 'ii \tlibpython3.12-stdlib\tamd64\t3.12.3-1ubuntu0.19' 'ii \tmedia-types\tall\t10.1.0' 'ii \tnetbase\tall\t6.4' 'ii \tpython3\tamd64\t3.12.3-0ubuntu2.1' 'ii \tpython3-minimal\tamd64\t3.12.3-0ubuntu2.1' 'ii \tpython3.12\tamd64\t3.12.3-1ubuntu0.19' 'ii \tpython3.12-minimal\tamd64\t3.12.3-1ubuntu0.19' | LC_ALL=C sort > expected-all \
+    && cmp added-all expected-all \
+    && printf '%s\n' 'TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok' \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE python_version' \
     && test "$(python3 --version)" = "Python 3.12.3" \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE javac_version' \
