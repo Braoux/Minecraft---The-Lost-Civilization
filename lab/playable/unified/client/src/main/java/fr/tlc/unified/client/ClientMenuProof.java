@@ -4,6 +4,7 @@ import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -12,7 +13,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Official ModDevGradle development client only; no account or server interaction. */
 @Mod("tlc_unified_client_proof")
 public final class ClientMenuProof {
-    private int frames;
+    private int frames,onboardingFrames;
+    private boolean onboardingClosed;
     private volatile boolean done;
     private volatile String screen="none";
     public ClientMenuProof(){
@@ -61,9 +63,14 @@ public final class ClientMenuProof {
     }
     private void render(ScreenEvent.Render.Post e){
         if(done)return;
-        screen=e.getScreen() instanceof TitleScreen?"title":"other";
-        if(!(e.getScreen() instanceof TitleScreen))return;
+        boolean onboarding=e.getScreen() instanceof AccessibilityOnboardingScreen;
+        boolean title=e.getScreen() instanceof TitleScreen;
+        screen=title?"title":onboarding?"onboarding":"other";
+        if(!title)frames=0;
+        if(!onboarding)onboardingFrames=0;
+        if(!title&&!onboarding)return;
         Minecraft mc=Minecraft.getInstance();
+        if(mc.screen!=e.getScreen())return;
         if(mc.level!=null||mc.player!=null||mc.getConnection()!=null){
             done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world");mc.stop();return;
         }
@@ -72,6 +79,18 @@ public final class ClientMenuProof {
             &&mod("immersive_aircraft","1.7.0+1.21.1")&&mod("ad_astra","1.16.26")&&mod("resourcefullib","3.0.12")
             &&mod("resourcefulconfig","3.0.11")&&mod("common_storage_lib","0.0.10")&&mod("sodium","0.8.12+mc1.21.1");
         if(!mods){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=versions");mc.stop();return;}
+        // The fresh disposable dev instance has no human to close the first
+        // run accessibility prompt. Exercise its native close callback once
+        // only after 20 real render events. Never install this QA mod or
+        // force an accessibility setting in any actual player profile.
+        if(onboarding){
+            if(!onboardingClosed&&++onboardingFrames==20){
+                onboardingClosed=true;
+                System.out.println("TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1");
+                e.getScreen().onClose();
+            }
+            return;
+        }
         if(++frames==40){
             done=true;System.out.println("TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0");mc.stop();
         }

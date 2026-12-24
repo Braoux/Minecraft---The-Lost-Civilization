@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,render_markers,MARK,ONBOARDING
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -78,6 +78,21 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertIn('sample<=12',src)
         self.assertIn('Thread.ofPlatform().daemon()',src)
         self.assertNotIn('printStackTrace',src)
+    def test_native_first_run_onboarding_then_title(self):
+        pre=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START']
+        post=[MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+        self.assertEqual(render_markers(b'\n'.join(pre+post)),'direct')
+        self.assertEqual(render_markers(b'\n'.join(pre+[ONBOARDING]+post)),'onboarding_closed')
+        for bad in (pre+[ONBOARDING],pre+[ONBOARDING,ONBOARDING]+post,pre+[MARK,ONBOARDING,post[-1]],pre+[ONBOARDING.replace(b'frames=20',b'frames=1')]+post):
+            self.assertIsNone(render_markers(b'\n'.join(bad)))
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        self.assertIn('instanceof AccessibilityOnboardingScreen',src)
+        self.assertIn('!onboardingClosed&&++onboardingFrames==20',src)
+        self.assertIn('e.getScreen().onClose()',src)
+        self.assertIn('mc.screen!=e.getScreen()',src)
+        self.assertIn('if(++frames==40)',src)
+        self.assertIn('onboardAccessibility:true',(HERE/'run_dev.py').read_text())
+        self.assertEqual(watch_fingerprints(b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'),[b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'])
     def test_private_diagnostic_logs_refuse_symlink_and_limit(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve();p=root/'latest.log';p.write_bytes(b'abc')

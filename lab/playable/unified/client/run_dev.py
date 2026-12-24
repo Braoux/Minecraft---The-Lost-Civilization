@@ -7,9 +7,10 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-watch-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-watch-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-onboarding-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-onboarding-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
+ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
 ip link set lo up
@@ -195,7 +196,7 @@ def report_fingerprints(raw,source):
         print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
     for thread,level,library,reason in linker_fingerprints(raw):
         print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
-_WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|title)')
+_WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|onboarding|title)')
 def watch_fingerprints(raw):
     # The Java probe emits fixed labels. Refuse duplicates/excess and
     # non-exact rows; do not echo arbitrary JVM or library content.
@@ -221,10 +222,16 @@ def diagnostics(raw):
     for mark in watch_fingerprints(raw):print(mark.decode('ascii'),flush=True)
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
-        if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world'):
+        if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world',ONBOARDING):
             print(line.decode('ascii'),flush=True)
         if re.fullmatch(rb'\s*symbol:\s+(?:method|variable|class) [A-Za-z0-9_$.(), <>\[\]?]+',line):
             print('TLC_UNIFIED_CLIENT_COMPILE_SYMBOL '+line.strip().decode('ascii')[:180],flush=True)
+def render_markers(raw):
+    marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in raw.splitlines() if b'TLC_UNIFIED_CLIENT_' in x]
+    expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+    if marks==expected:return 'direct'
+    if marks==expected[:4]+[ONBOARDING]+expected[4:]:return 'onboarding_closed'
+    return None
 def main(lab):
     global stage
     gate(lab);os.umask(0o077)
@@ -242,7 +249,7 @@ def main(lab):
     candidate=pack_bytes(index);r.exclusive(lab/'candidate-index-only.mrpack',candidate)
     print('TLC_UNIFIED_CLIENT_INDEX sha256='+hashlib.sha256(candidate).hexdigest()+' jars=10 playable=0',flush=True)
     # No account data, saves, servers.dat or quick-play flags in the test instance.
-    r.exclusive(run/'options.txt',b'fullscreen:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:60\n')
+    r.exclusive(run/'options.txt',b'fullscreen:false\nrenderDistance:4\nsimulationDistance:4\nmaxFps:60\nonboardAccessibility:true\n')
     stage='gradle_download';z=lab/'gradle.zip'
     q,abort,raw=bounded(['curl','-fsSL','--retry','2','--max-time','150','https://services.gradle.org/distributions/gradle-9.2.1-bin.zip','-o',str(z)],lab,env,lab/'gradle-download.log',180)
     need(q==0 and abort is None and r.sha(z)==GRADLE_SHA)
@@ -263,11 +270,9 @@ def main(lab):
     q,abort,raw=bounded(cmd,project,env,lab/'render-private.log',390,24<<20)
     mem_after=memory_events()
     print('TLC_UNIFIED_CLIENT_RENDER_BUDGET seconds='+str(round(time.monotonic()-began))+' '+','.join(k+'_delta='+str(max(0,mem_after[k]-mem_before[k])) for k in sorted(mem_before.keys()&mem_after.keys())),flush=True)
-    lines=raw.splitlines()
-    marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in lines if b'TLC_UNIFIED_CLIENT_' in x]
-    expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+    route=render_markers(raw)
     # No session credential, no gameplay or player evidence, no raw graphics log.
-    if q!=0 or abort or marks!=expected:
+    if q!=0 or abort or route is None:
         diagnostics(raw)
         latest=private_diagnostic_log(run/'logs'/'latest.log')
         if latest:report_fingerprints(latest,'latest')
@@ -278,7 +283,9 @@ def main(lab):
                 if crash:report_fingerprints(crash,'crash')
         print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
     verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
+    if route=='onboarding_closed':print(ONBOARDING.decode(),flush=True)
     print(MARK.decode(),flush=True)
+    print('TLC_UNIFIED_CLIENT_MENU_ROUTE '+route,flush=True)
     print('TLC_UNIFIED_CLIENT_DEV_COMPLETE clean_exit=1 exact_mods=10 world=0 account=0 release=0',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
