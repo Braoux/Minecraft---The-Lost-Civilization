@@ -17,6 +17,7 @@ import stat
 import tarfile
 import sable_roster
 import joint_export_contract as joint
+import ground64_export_contract as ground64
 
 from closed_pack import ROOT, build as pack_build
 
@@ -114,23 +115,23 @@ def unknown_directory(n,dim,rel):
     exc.path_sha256=sha(n.encode('ascii'))
     return exc
 
-def joint_regions():
+def joint_regions(contract=joint):
     import joint_inventory as j
-    need(type(joint.SEED_MASKS) is dict and set(joint.SEED_MASKS)==set(j.TYPES)
-         and all(type(v) is int and 0<=v<1<<len(j.PAIRS) for v in joint.SEED_MASKS.values()),"joint_inventory_hold")
-    mask=joint.SEED_MASKS['hold']|joint.SEED_MASKS['region_dir']|joint.SEED_MASKS['slot']|joint.SEED_MASKS['slot_dir']
+    need(type(contract.SEED_MASKS) is dict and set(contract.SEED_MASKS)==set(j.TYPES)
+         and all(type(v) is int and 0<=v<1<<len(j.PAIRS) for v in contract.SEED_MASKS.values()),"joint_inventory_hold")
+    mask=contract.SEED_MASKS['hold']|contract.SEED_MASKS['region_dir']|contract.SEED_MASKS['slot']|contract.SEED_MASKS['slot_dir']
     regions=frozenset(pair for i,pair in enumerate(j.PAIRS) if mask&(1<<i))
     need(regions==ELEVEN_REGIONS,"joint_inventory_hold")
     return regions
 def scope_contract(schema):
-    need(type(schema) is int and schema in (1,2,joint.SCHEMA),"export_schema")
-    if schema==joint.SCHEMA:return joint_regions(),ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3
+    need(type(schema) is int and schema in (1,2,joint.SCHEMA,ground64.SCHEMA),"export_schema")
+    if schema in (joint.SCHEMA,ground64.SCHEMA):return joint_regions(ground64 if schema==ground64.SCHEMA else joint),ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3
     return (SABLE_REGIONS,SABLE_ACTIVE_REGIONS,MARKERS,10,2) if schema==1 else (ELEVEN_REGIONS,ELEVEN_ACTIVE_REGIONS,ELEVEN_MARKERS,11,3)
-def joint_inventory_match(files,dirs,*,cold=False,lock=True):
+def joint_inventory_match(files,dirs,*,cold=False,lock=True,contract=joint):
     import joint_inventory as j
-    expected=joint.COLD_MASKS if cold else joint.SEED_MASKS
-    expected_files=joint.COLD_FILES if cold else joint.SEED_FILES
-    expected_dirs=joint.COLD_DIRS if cold else joint.SEED_DIRS
+    expected=contract.COLD_MASKS if cold else contract.SEED_MASKS
+    expected_files=contract.COLD_FILES if cold else contract.SEED_FILES
+    expected_dirs=contract.COLD_DIRS if cold else contract.SEED_DIRS
     need(type(expected) is dict and type(expected_files) is int and type(expected_dirs) is int,"joint_inventory_hold")
     # Light roster calculation from already validated metadata. Personal dirs
     # were empty and excluded on import; the source has lock, import omits it.
@@ -230,8 +231,8 @@ def validate_markers(data,*,schema=1):
     return data
 def scan(world,original,*,schema=1,marker_data=None,lock=True,stale=None):
     _,active_regions,_,_,body_count=scope_contract(schema)
-    need((schema==1 and marker_data is None and lock is True or schema in (2,joint.SCHEMA) and type(marker_data) is dict) and type(lock) is bool,"scan_contract")
-    need(stale is None or schema in (2,joint.SCHEMA) and lock is True and type(stale) is dict and not stale,"canonical_scan_contract")
+    need((schema==1 and marker_data is None and lock is True or schema in (2,joint.SCHEMA,ground64.SCHEMA) and type(marker_data) is dict) and type(lock) is bool,"scan_contract")
+    need(stale is None or schema in (2,joint.SCHEMA,ground64.SCHEMA) and lock is True and type(stale) is dict and not stale,"canonical_scan_contract")
     need(world.is_absolute() and world.resolve()==world and world.is_dir(),"world_root")
     need(type(original) is dict and all(type(k) is str and type(v) is str and re.fullmatch(r"[a-f0-9]{64}",v) for k,v in original.items()),"original_inventory")
     validator=pinned_naval();parser=pinned_stock_nbt();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
@@ -306,7 +307,7 @@ def scan(world,original,*,schema=1,marker_data=None,lock=True,stale=None):
     for d in dirs:
         m=EXTDIR.fullmatch(d)
         if m:need(d[:-2]+(".slvls" if m[3] is not None else ".slvlr") in files,"sable_orphan")
-    if schema==joint.SCHEMA:joint_inventory_match(files,dirs,lock=lock)
+    if schema in (joint.SCHEMA,ground64.SCHEMA):joint_inventory_match(files,dirs,lock=lock,contract=ground64 if schema==ground64.SCHEMA else joint)
     return files,dirs
 def export(*,source,cold,original,expected_markers,destination,source_commit,source_run):
     return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=1)
@@ -314,7 +315,9 @@ def export_eleven(*,source,cold,original,expected_markers,destination,source_com
     return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=2,canonical_context=canonical_context)
 def export_joint(*,source,cold,original,expected_markers,destination,source_commit,source_run,canonical_context=None):
     return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=joint.SCHEMA,canonical_context=canonical_context)
-def _export(*,source,cold,original,expected_markers,destination,source_commit,source_run,schema,canonical_context=None):
+def export_ground64(*,source,cold,original,expected_markers,destination,source_commit,source_run,ground64_fields,ground64_first_cold,canonical_context=None):
+    return _export(source=source,cold=cold,original=original,expected_markers=expected_markers,destination=destination,source_commit=source_commit,source_run=source_run,schema=ground64.SCHEMA,canonical_context=canonical_context,ground64_fields=ground64_fields,ground64_first_cold=ground64_first_cold)
+def _export(*,source,cold,original,expected_markers,destination,source_commit,source_run,schema,canonical_context=None,ground64_fields=None,ground64_first_cold=None):
     """Only call after verified native seed+cold and exact runner identity checks.
 
     destination is a new, empty-by-construction path under the owned runner
@@ -324,6 +327,20 @@ def _export(*,source,cold,original,expected_markers,destination,source_commit,so
     need(all(p.is_absolute() and p.resolve()==p for p in (source,cold,destination)) and source!=cold
          and not any(destination.is_relative_to(p) or p.is_relative_to(destination) for p in (source,cold)),"output_scope")
     _,_,_,stations,bodies=scope_contract(schema)
+    if schema==ground64.SCHEMA:
+        need(type(ground64_fields) is dict and ground64.valid(dict(ground64_fields,source_commit=source_commit,source_run=source_run)),"ground64_fields")
+        need(ground64_fields==ground64.fields(source_commit,source_run,ground64.expected(),ground64.expected(True),ground64.expected(True),ground64_fields['cold_markers_sha256'],ground64_fields['third_cold_markers_sha256']),"ground64_fields")
+        import joint_inventory as capture
+        from seed_export11_canonical import cold_receipt
+        need(isinstance(ground64_first_cold,Path) and ground64_first_cold.is_absolute() and ground64_first_cold.resolve()==ground64_first_cold
+             and ground64_first_cold not in (source,cold) and not any(ground64_first_cold.is_relative_to(p) or p.is_relative_to(ground64_first_cold) for p in (source,cold)),"ground64_cold_scope")
+        if canonical_context is not None:need(canonical_context[2]==ground64_first_cold,"ground64_cold_scope")
+        try:
+            actual=ground64.fields(source_commit,source_run,capture.inspect(source/WORLD),capture.inspect(ground64_first_cold/WORLD),capture.inspect(cold/WORLD),
+                   cold_receipt(ground64_first_cold,expected_markers,schema=schema),cold_receipt(cold,expected_markers,schema=schema))
+        except ValueError:raise Refused("ground64_inventory_hold") from None
+        need(actual==ground64_fields,"ground64_fields")
+    else:need(ground64_fields is None and ground64_first_cold is None,"ground64_schema")
     # Preserve the historical ten call sequence and result. For 11 read exact
     # seed/cold markers first, so storage roster is bound during scan.
     if schema==1:
@@ -350,6 +367,7 @@ def _export(*,source,cold,original,expected_markers,destination,source_commit,so
         manifest.update(stations=stations,sable_bodies=bodies,marker_files=len(marker_data),canonical_cold=canonical_receipt is not None,canonical_receipt=canonical_receipt,directories=public_dirs)
     if schema==joint.SCHEMA:
         manifest.update(fixture=joint.FIXTURE,chunks=joint.CHUNKS,landing_points=joint.LANDINGS,sable_overlap=joint.SABLE_OVERLAP,foreign_overlap=joint.FOREIGN_OVERLAP,inventory_run=joint.INVENTORY_RUN,inventory_source=joint.INVENTORY_SOURCE)
+    if schema==ground64.SCHEMA:manifest.update(ground64_fields)
     body=json_bytes(manifest)
     need(not destination.exists() and not destination.is_symlink(),"output_exists")
     destination.mkdir(mode=0o700)
@@ -388,6 +406,7 @@ def _export(*,source,cold,original,expected_markers,destination,source_commit,so
         if schema!=1:proof.update(sable_bodies=bodies,canonical_cold=canonical_receipt is not None,normalization_pages=len(canonical_receipt["pages"]) if canonical_receipt else 0,directory_count=len(public_dirs))
         if schema==joint.SCHEMA:
             proof.update(fixture=joint.FIXTURE,chunks=joint.CHUNKS,landing_points=joint.LANDINGS,sable_overlap=joint.SABLE_OVERLAP,foreign_overlap=joint.FOREIGN_OVERLAP,inventory_run=joint.INVENTORY_RUN,inventory_source=joint.INVENTORY_SOURCE)
+        if schema==ground64.SCHEMA:proof.update(ground64_fields)
         with (destination/"proof.json").open("xb") as f:f.write(json_bytes(proof))
         return proof
     except Exception:
