@@ -1,0 +1,38 @@
+name: Unified Windows launcher offline contract
+on:
+  push:
+    paths:
+      - 'lab/playable/unified/player/*.ps1'
+      - 'lab/playable/unified/player/*.bat'
+      - 'lab/playable/unified/native/player/transport/Transport.ps1'
+      - 'tests/unified-windows-launcher/**'
+      - '.github/workflows/unified-windows-launcher-offline.yml'
+      - '.gitattributes'
+  pull_request:
+    paths:
+      - 'lab/playable/unified/player/*.ps1'
+      - 'lab/playable/unified/player/*.bat'
+      - 'lab/playable/unified/native/player/transport/Transport.ps1'
+      - 'tests/unified-windows-launcher/**'
+      - '.github/workflows/unified-windows-launcher-offline.yml'
+      - '.gitattributes'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Windows PowerShell 5.1 AST and guarded local fixtures
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests/unified-windows-launcher/Verify.ps1 -ExpectedMajor 5
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
+      - name: PowerShell 7 AST and guarded local fixtures
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests/unified-windows-launcher/Verify.ps1 -ExpectedMajor 7
+          if ($LASTEXITCODE -ne 0) {exit $LASTEXITCODE}
