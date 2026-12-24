@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-fingerprint-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-fingerprint-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-linker-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-linker-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -104,7 +104,7 @@ def memory_events():
 # Runtime logs may contain paths, arguments, or unrelated warning text. Emit
 # only bounded error types, severity, and Java symbols in known public namespaces.
 _FAILURE = re.compile(rb'\b(NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IncompatibleClassChangeError|VerifyError|UnsatisfiedLinkError|ExceptionInInitializerError|BootstrapMethodError|MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError|ModLoadingException|ModLoadingIssue|OutOfMemoryError)\b')
-_PUBLIC_SYMBOL = re.compile(rb'(?<![A-Za-z0-9_$.\/])(?:net[./]minecraft|net[./]neoforged|net[./]caffeinemc|org[./]lwjgl|org[./]spongepowered|com[./]simibubi|foundry[./]veil|earth[./]terrarium|com[./]teamresourceful|fr[./]tlc[./]unified)(?:[./][A-Za-z_$][A-Za-z0-9_$]{0,63}){1,12}(?![A-Za-z0-9_$.\/])')
+_PUBLIC_SYMBOL = re.compile(rb'(?<![A-Za-z0-9_$.\/])(?:net[./]minecraft|net[./]neoforged|net[./]caffeinemc|com[./]mojang|dev[./]ryanhcode|com[./]sun[./]jna|org[./]lwjgl|org[./]spongepowered|com[./]simibubi|foundry[./]veil|earth[./]terrarium|com[./]teamresourceful|fr[./]tlc[./]unified)(?:[./][A-Za-z_$][A-Za-z0-9_$]{0,63}){1,12}(?![A-Za-z0-9_$.\/])')
 _LEVEL = re.compile(rb'\[(?:[^\]\r\n]{0,100}/)?(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]')
 _GRAPHICS = (
     ('glfw_error',rb'\bGLFW error\b'),('missing_context',rb'Failed to create (?:window|OpenGL context)'),
@@ -149,9 +149,49 @@ def private_diagnostic_log(path,limit=4<<20):
         with path.open('rb') as f:raw=f.read(limit+1)
         return raw if len(raw)<=limit else b''
     except OSError:return b''
+# Deliberately fixed public library families and error signatures. The failed
+# run emitted UnsatisfiedLinkError without a Java symbol; never print its free
+# text (native loader messages often include absolute cache paths).
+_NATIVE_EVIDENCE = (
+    ('lwjgl',rb'\blib(?:lwjgl|lwjgl_opengl|lwjgl_glfw|lwjgl_openal|lwjgl_stb|lwjgl_jemalloc)\.so(?:\.\d+)*\b'),
+    ('glfw',rb'\blibglfw\.so(?:\.\d+)*\b'),('opengl',rb'\blib(?:GL|GLX|GLdispatch|OpenGL|EGL)\.so(?:\.\d+)*\b'),
+    ('x11',rb'\blib(?:X11|Xext|Xrandr|Xcursor|Xinerama|Xi|Xxf86vm|xcb)\.so(?:\.\d+)*\b'),
+    ('openal',rb'\blibopenal\.so(?:\.\d+)*\b'),('wayland',rb'\blibwayland(?:-client|-cursor|-egl)?\.so(?:\.\d+)*\b'),
+    ('udev',rb'\blibudev\.so(?:\.\d+)*\b'),('cxx_runtime',rb'\blib(?:stdc\+\+|gcc_s)\.so(?:\.\d+)*\b'),
+    ('libc',rb'\blib(?:c|m|dl|pthread)\.so(?:\.\d+)*\b'),('vulkan',rb'\blibvulkan\.so(?:\.\d+)*\b'),
+    ('sable_rapier',rb'\b(?:lib)?(?:sable[_-]?native|rapier[_-]?(?:jni|java|native)?|rapier)\b'))
+_NATIVE_REASONS = (
+    ('missing_library_path',rb'java\.library\.path|Failed to locate library'),
+    ('missing_shared_object',rb'cannot open shared object file|No such file or directory'),
+    ('undefined_symbol',rb'undefined symbol|symbol lookup error'),
+    ('abi_version',rb'GLIBCXX_[0-9.]+|GLIBC_[0-9.]+|wrong ELF class|ELFCLASS(?:32|64)'),
+    ('permission',rb'Permission denied|Operation not permitted|failed to map segment'),
+    ('classloader',rb'already loaded in another classloader|already loaded in another class loader'),
+    ('native_method',rb'Native method not found|Native Library .*not found'))
+def linker_fingerprints(raw):
+    # Only exact relevant exception lines, including a nested caused-by line. A fixed
+    # context label is evidence of log proximity, not a causal thread match.
+    found=set();thread='unknown';level='UNKNOWN'
+    for line in raw.splitlines():
+        if len(line)>2048:continue
+        header=re.search(rb'\[([^\]/\r\n]{1,100})/(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]',line)
+        if header:
+            level=header.group(2).decode('ascii')
+            name=header.group(1).lower()
+            thread='render' if name==b'render thread' else 'main' if name==b'main' else 'modload' if name.startswith(b'modloading-worker') else 'other'
+        if not re.search(rb'\bUnsatisfiedLinkError\b',line):continue
+        names=[name for name,pattern in _NATIVE_EVIDENCE if re.search(pattern,line,re.I)]
+        reasons=[name for name,pattern in _NATIVE_REASONS if re.search(pattern,line,re.I)]
+        names=names or ['unknown'];reasons=reasons or ['unknown']
+        for library in names:
+            for reason in reasons:
+                if len(found)<48:found.add((thread,level,library,reason))
+    return sorted(found)[:24]
 def report_fingerprints(raw,source):
     for level,kind,symbol in failure_fingerprints(raw):
         print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
+    for thread,level,library,reason in linker_fingerprints(raw):
+        print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',

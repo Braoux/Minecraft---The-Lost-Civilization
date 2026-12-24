@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -54,6 +54,19 @@ class CandidateTest(unittest.TestCase):
         warning_spam=many.replace(b'[ERROR]',b'[WARN]')
         late=warning_spam+b'\n[ERROR] java.lang.UnsatisfiedLinkError: org.lwjgl.glfw.GLFW'
         self.assertEqual(failure_fingerprints(late)[0],('ERROR','UnsatisfiedLinkError','org.lwjgl.glfw.GLFW'))
+    def test_native_linker_reason_and_family_are_fixed_labels(self):
+        raw=b'''[Render thread/ERROR] startup issue
+Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1: cannot open shared object file
+[main/WARN] java.lang.UnsatisfiedLinkError: /private/libsecretname.so: undefined symbol: private_user
+[main/INFO] unrelated libopenal.so
+'''
+        h=linker_fingerprints(raw)
+        self.assertIn(('render','ERROR','lwjgl','missing_shared_object'),h)
+        self.assertIn(('render','ERROR','opengl','missing_shared_object'),h)
+        self.assertIn(('main','WARN','unknown','undefined_symbol'),h)
+        self.assertFalse(any('private' in str(x) or 'secret' in str(x) for x in h))
+        self.assertFalse(any('openal' in x for x in h))
+        self.assertEqual(linker_fingerprints(b'java.lang.UnsatisfiedLinkError: unknown'),[('unknown','UNKNOWN','unknown','unknown')])
     def test_private_diagnostic_logs_refuse_symlink_and_limit(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve();p=root/'latest.log';p.write_bytes(b'abc')

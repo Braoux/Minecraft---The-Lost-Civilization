@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51545629480,
+    "latest_render_run": 51548657195,
     "latest_render_seconds": 361,
     "latest_render_exit": 124,
-    "latest_render_log_bytes": 138445,
+    "latest_render_log_bytes": 138444,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -43,7 +43,23 @@
       "linkage",
       "graphics"
     ],
-    "title_proven": false
+    "title_proven": false,
+    "fingerprint_run": 51548657195,
+    "fingerprints": [
+      {
+        "source": "console_and_latest",
+        "level": "UNKNOWN",
+        "kind": "UnsatisfiedLinkError",
+        "symbol": null
+      },
+      {
+        "source": "console_and_latest",
+        "level": "WARN",
+        "kind": "ClassNotFoundException",
+        "symbol": null
+      }
+    ],
+    "linker_reason_resolved": false
   },
   "release": {
     "ready": false,
