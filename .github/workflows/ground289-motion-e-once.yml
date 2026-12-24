@@ -1,0 +1,99 @@
+name: Ground289 native stock motion E ignition guard one shot
+'on':
+  push:
+    branches: [ci/289-ground-motion-e-once-20261224]
+    paths: [.github/workflows/ground289-motion-e-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-ground289-motion-e-once-20261224
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '8964f80c634054835a252f6065425f274dce2a8f' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: '8964f80c634054835a252f6065425f274dce2a8f'
+      DEADLINE_UTC: '2026-12-24T14:47:15.364Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/289-ground-motion-e-once-20261224
+      WORKFLOW: .github/workflows/ground289-motion-e-once.yml
+      MESSAGE: 'qa(#289): arm native stock motion E ignition guard once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_GROUND_MOTION_E_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          90b90d1683ea11f142c093e6ab0550472dbabf38e38a3075b1d028fa8e263f82  tests/ground-motion-e-native/README.md
+          c35afdffdd93085071cb3bb8854f8d2df8a64f921d654dbed27ed5897d9d9b0e  tests/ground-motion-e-native/parse_result.py
+          368339383dd019b3af565d1c3bfcac78b51070999319f6335d60767fd32e2476  tests/ground-motion-e-native/run_once.py
+          09bf60f7d8a96e234e20cbe6d26f657fb4c4eeddcfe55603ae69f4aa37fbcd3c  tests/ground-motion-e-native/src/main/java/GroundMotionProbe.java
+          16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5  tests/ground-motion-e-native/src/main/java/GroundPlan.java
+          d23241a9c6bc9498f5ea0dadf944b280c1cd6ccc49de2239670274756404e300  tests/ground-motion-e-native/src/main/java/GroundSteeringPrepare.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-motion-e-native/src/main/java/GroundWitness.java
+          92491882dbb6c06b9b48494c974427ca89a33b8577f92d6fa6c2e5ad5ec757db  tests/ground-motion-e-native/src/main/resources/META-INF/neoforge.mods.toml
+          a2574fae4e3bd6d6bb6ae01da90cd79a75bb2807c84b41c13e8a4ce462b3d050  tests/ground-motion-e-native/test_motion.py
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact independent motion E diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY2'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_GROUND_MOTION_E_WRAPPER_REFUSED stage=deadline")
+          PY2
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_GROUND_MOTION_E_ARMED=yes TLC_GROUND_MOTION_E_SOURCE="$PIN"
+          python3 -B tests/ground-motion-e-native/test_motion.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-ground-motion-e.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -B tests/ground-motion-e-native/run_once.py "$lab"
