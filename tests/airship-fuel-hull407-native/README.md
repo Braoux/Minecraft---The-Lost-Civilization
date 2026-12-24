@@ -1,0 +1,33 @@
+#407 — Closed coal-driven habitable hull witness
+
+This standalone engineering witness is based on immutable main `19ac94546fea0349781ce778614f5b57f963e263`. It never changes the 698- or 724-cell witnesses, a player pack, or the campaign. It takes the prior 698-cell cabin hull and substitutes two finite-fuel stock portable engines for its two creative motors. The original wooden propellers, symmetric clutch/link controls, heaters and hull remain the same. No added global configuration, injected force, coordinates or fake actor. This cannot qualify a player's boarding, refuelling interaction, pilot, steering, touchdown, persistence across restart, or a full expedition.
+
+## Hypothesis and exact change
+
+For each side `s=-1,+1`, relative engine `(4s,2,4)` faces NORTH and is supported at `(4s,1,4)`. Native Z-axis gear sequence: large `(4s,2,3)`, small `(5s,3,3)`, large `(5s,3,2)` replacing one plank, small `(6s,4,2)`, large `(6s,4,1)`, small `(7s,5,1)` replacing creative motor. Original clutch `(7s,5,0)` remains; wooden propeller `(7s,5,-1)` faces NORTH with `reversed=false` because the native gearing sign is `-32,+64,+64,-128,-128,+256`. Four additional gear cells + engine + support per side = 12 additions, 710 unique face-connected cells, no creative motor remains. The exact native block-entity capabilities are read from the world, not a surrogate model. Interior access witness is empty foot and eye cells `(2s,1/2,4)` above the existing deck, empty `(3s,2,4)`, and a native block shape ray to the side of the engine, bounded 4.5 blocks. This is a geometry observation, not an actual ServerPlayer interaction.
+
+The native source and mapped (relocated) plot must both pass shape, engine capability, empty native fuel and exact body checks. The closed opt-in runner inserts one ordinary coal into each empty engine using its inward face native ItemHandler; simulation first must leave the inventory empty, actual insertion must leave precisely one coal. No fuel replenishment. The two independent native kinetic networks must be non-overstressed, correct signed speeds and capacity 2048 SU each; prop-active load 1024, inactive load 0. The native LIT, fuel state, remaining burn and empty inventory are observed continuously when sampling. Burn must decrease during flight and while clutch-stopped; infinite/superheated sources are refused. The existing heater trim is unchanged. Burners still use pre-existing native heat controls, not newly qualified survival heat fuel.
+
+## Run (disposable native scope only)
+
+`python -B -m unittest discover -s tests/airship-fuel-hull407-native -p 'test_*.py'`
+
+`python -B tests/airship-fuel-hull407-native/run_local.py --runtime <exact-pinned-Core-105-file-directory> --java-home <Java21> --accept-eula`
+
+The runner is a copy of the previously qualified local source with updated finite parser. It verifies exact helper/source bytes, 105 input sizes+SHA256, refuses changed input, isolates a new user and loopback-only network namespace before compile/boot, configures authentication and whitelist with no accounts, checks actual listening socket and empty player list, stops and saves, verifies no actor data/whitelist/operators/forced chunk, and rechecks input hashes. The explicit `armed=true` native startup is only in the sealed synthetic disposable world. No player release or CI activation. Raw diagnostic logs stay local and are not an evidence artifact.
+
+Native sequence: one mapped body, heater-controlled 100-tick hover, both props via original two levers for 160 ticks, two 80-tick mean windows, force-weighted COM arm <= 0.5, up >= 0.94, angular <= 0.3, altitude deviation <= 3, original clear corridor and hard speed <=12; stop with original guard until 40 consecutive stable ticks. No terminal velocity/6 b/s claim from these two short windows. The stop is an in-air stop, not landing. Parser strictly requires finite fuel and motion markers in order; synthetic tests only test refusal/report classification.
+
+## Actual result
+
+**PASS — real closed native execution**, 24 December 2026. Exit 0; Java21 compile 4 classes; 4 synthetic parser tests pass. Scope 0 actors, no public port, one body, both native interior fuel-port shapes passed before and after relocation. The two inserted coal were consumed natively from inventory, and each actual fuel burn continued across a clutch stop.
+
+- Native mass 234.500; COM relative (.504, 5.416, .633), transverse force-line arm .084 (maximum gate .5). Two independent 256 RPM gear trains, engine -32 RPM each, capacity 2048 SU per train, loaded stress 1024 SU, stopped stress 0.
+- Real 100-tick stationary hover; no simulated movement.
+- 80-tick observations: 6.7129 blocks mean 1.6782 b/s, end native 2.4401 b/s; then 9.9370 blocks mean 2.4842 b/s, end native 2.4696 b/s. Total 16.6499 blocks, 160 ticks, mean 2.0812 b/s. Nominal 20 TPS units, not measured player frame rate. Final forward alignment .9991, up .9848, angular .0063, altitude difference .9489 blocks. Final actual RPM +256 each, airflow -25.6000 each, actual positive native scaled thrust 207.3881/207.4380. The stable-40 in-air stop passed.
+- Native burn time each: warm 1561, end of driven translation 863, end of stop 744. Inventory remaining zero, precisely one ordinary coal per branch inserted. This shows a practical design distinction: clutch stop is not fuel shutoff. Much fuel was already consumed during initial fill and hover. Refuelling via the real player GUI, automatic cut-off, endurance planning and independently fuelled heating are not established here.
+- Clean server stop/save, exact loopback namespace/listener, zero actors, zero whitelist/ops, no player files, forced chunk released and persistent byte content empty; 105 input sizes+SHA256 rechecked unchanged. Successful temporary scratch removed; no raw log included.
+
+No 6 b/s claim, no terminal velocity claim, no player or four-person proof, no turning/landing/restart qualification. The 724-cell four-creative-prop boost witness remains separate, unmodified and cannot inherit this fuel proof. This is the first actual native dual-coal propulsion on a moving habitable hull, not a fully survival-ready deliverable.
+
+Independent review: GO for this closed candidate, four pure tests re-run; source and bounded reported measurements reviewed, not an independent native re-run. Future hardening: recheck the complete file roster after boot as well as hashes, check the owned process group is gone before scratch removal, retain parser-filtered aggregate receipt when available. Do not retry the same experiment merely for these source hygiene improvements.

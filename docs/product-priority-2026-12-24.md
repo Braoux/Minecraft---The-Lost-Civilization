@@ -1,5 +1,8 @@
 # Décision produit — 24 décembre 2026, 14h15 Paris
 
+**21h51 — résultat produit :** [preuve native au charbon sur coque 710](../tests/airship-fuel-hull407-native/README.md). Premier vol natif de propulsion au charbon sur coque habitable 710 : 2 charbons insérés par capability après assemblage Sable, accès ports géométrique source+plot, moteurs −32/engrenages +256, deux réseaux 2048 SU/1024 charge, 100 ticks hover puis 16,6499 blocs/160 ticks (2,4842 b/s dernière fenêtre, native fin 2,4696), up0,9848, altitude0,9489, arm0,084, arrêt stable40. Le débrayage n’arrête pas la combustion (1561→863→744 par moteur, inventaire0). Core105/Java21 exact, zéro acteur/net isolé/arrêt/save/Forced vide, source intacte. Chauffage survie, virage, atterrissage, joueur, autonomie et cible 6 b/s non qualifiés. Coques 698/724 intactes. Le [banc statique #709](../tests/airship-survival-prop407-native/README.md) reste distinct. [Point de reprise et prochaines preuves](progress-2026-12-24-2151-airship.md).
+
+
 **14h15 — réorientation produit après session joueur.** [Véhicules collectifs habitables #120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120) devient P0. Grand aéronef/dirigeable habitable en premier (#407), braquage terrestre (#289) et locomotion à bord du train (#290) en parallèle. Le laboratoire unique #546/#282 redevient outil de validation, pas priorité absolue. Les acquis de carte/campagne sont préservés.
 
 ## Retours vérifiés dans #546
