@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 22h13 — fonctionnalités d’expédition (#521/#123/#519/#520) :** [carnet privé](runtime/expedition-core/EXPEDITION-NOTEBOOK.md), [tableau d’avancement comptable](runtime/expedition-core/WORK-FUNDING-BOARD.md) et [guide de bivouac](runtime/expedition-core/CAMP-PREPARATION.md) préparés en source non activée ; [carnet physique éditable](docs/design/expedition-notebook-pack.md) : candidat recette-only privé fabriqué. Aucun nouveau banc/jeu ou changement d’alpha.
+
+
 **24/12 22h01 — [pause des essais techniques](ROADMAP.md)** : les acquis sont préservés (six PR #707–712, vapeur source verrouillée sans run). Priorité aux contenus de campagne privés, extensions additives Core0.3.5, géographie/reconstruction et fonctionnalités collectives/carnet. Aucun test natif, qualification de mod ou demande de test joueur avant nouvelle instruction ; critères non remplis ouverts. Alpha lundi indépendante.
 
 
