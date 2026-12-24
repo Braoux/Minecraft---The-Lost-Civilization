@@ -115,4 +115,8 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();}',source)
         for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
+    def test_bounded_stock_diagnostics(self):
+        raw=b'TLC_UNIFIED_CORE_STOCK_REFUSAL gate=space_seed detail=pad_pose\nTLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase=VERIFY_ANIMALS\nTLC_UNIFIED_CORE_STOCK_REFUSAL gate=space_seed detail=/private/path\n'
+        self.assertEqual(len(diagnostics(raw)),2)
+        self.assertIsNone(parse(self.raw('seed')+raw,0,'seed','union'))
 if __name__=='__main__':unittest.main()

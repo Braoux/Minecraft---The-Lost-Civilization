@@ -39,20 +39,22 @@ final class AirStockStation {
     private Entity plane,airship;
     private UUID planeId,airshipId;
     private int priorPlane=-1,priorAirship=-1;
+    private String gate="guard";
+    String gate(){return gate;}
     AirStockStation(ServerLevel l){level=l;buildFloor();}
     private static void must(boolean v){if(!v)throw new IllegalStateException("civil stock refused");}
     List<UUID> seed()throws ReflectiveOperationException{
         must(planeId==null&&airshipId==null);
-        install();plane=place(A);airship=place(B);
+        install();gate="plane";plane=place(A);gate="airship";airship=place(B);
         planeId=plane.getUUID();airshipId=airship.getUUID();must(!planeId.equals(airshipId));
-        checkActors(false);return List.of(planeId,airshipId);
+        gate="initial_actors";checkActors(false);return List.of(planeId,airshipId);
     }
     void bind(UUID a,UUID b){must(a!=null&&b!=null&&!a.equals(b));planeId=a;airshipId=b;}
     void verify(boolean stable)throws ReflectiveOperationException{
         must(planeId!=null&&airshipId!=null);
         plane=level.getEntity(planeId);airship=level.getEntity(airshipId);
-        checkStatic();clearLanes();checkActors(stable);
-        if(priorPlane>=0)must(plane.tickCount>priorPlane&&airship.tickCount>priorAirship);
+        gate="static";checkStatic();gate="lanes";clearLanes();gate="actors";checkActors(stable);
+        gate="ticks";if(priorPlane>=0)must(plane.tickCount>priorPlane&&airship.tickCount>priorAirship);
         priorPlane=plane.tickCount;priorAirship=airship.tickCount;
     }
     private void rectangle(int x0,int x1,int z0,int z1,BlockState s){for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)floor.put(new BlockPos(X+x,FLOOR,z),s);}
@@ -69,11 +71,11 @@ final class AirStockStation {
     }
     private void air(BlockPos p){must(level.getBlockState(p).isAir()&&level.getBlockEntity(p)==null);}
     void preflight(){
-        must(level.getEntities((Entity)null,ZONE).isEmpty());
-        for(var p:floor.keySet()){
+        gate="preflight_entities";must(level.getEntities((Entity)null,ZONE).isEmpty());
+        gate="preflight_floor";for(var p:floor.keySet()){
             air(p);for(int y=1;y<=4;y++)air(p.above(y));
         }
-        clearLanes();
+        gate="preflight_lanes";clearLanes();
     }
     private void clearLanes(){
         for(int x=-48;x<=47;x++)for(int z=-8;z<=8;z++)for(int y=FLOOR+1;y<=FLOOR+12;y++)air(new BlockPos(X+x,y,z));
@@ -81,14 +83,14 @@ final class AirStockStation {
     }
     private static BlockState signState(){return Blocks.OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16,0).setValue(BlockStateProperties.WATERLOGGED,false);}
     private void install(){
-        preflight();for(var e:floor.entrySet())must(level.setBlock(e.getKey(),e.getValue(),Block.UPDATE_ALL));
-        for(var e:SIGNS.entrySet()){
+        preflight();gate="write_floor";for(var e:floor.entrySet())must(level.setBlock(e.getKey(),e.getValue(),Block.UPDATE_ALL));
+        gate="write_signs";for(var e:SIGNS.entrySet()){
             must(level.setBlock(e.getKey(),signState(),Block.UPDATE_ALL));must(level.getBlockEntity(e.getKey()) instanceof SignBlockEntity);
             SignBlockEntity b=(SignBlockEntity)level.getBlockEntity(e.getKey());var t=b.getFrontText();var back=b.getBackText();
             for(int i=0;i<4;i++){Component line=Component.literal(e.getValue().get(i));t=t.setMessage(i,line);back=back.setMessage(i,line);}
             b.setText(t,true);b.setText(back,false);b.setWaxed(true);b.setChanged();
         }
-        checkStatic();clearLanes();
+        gate="static";checkStatic();gate="lanes";clearLanes();
     }
     private void checkStatic(){
         for(var e:floor.entrySet())must(level.getBlockState(e.getKey()).equals(e.getValue()));

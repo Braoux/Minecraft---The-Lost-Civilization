@@ -436,7 +436,11 @@ public final class UnifiedCoreHost {
             ++park;
             if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();}
             if(park>=45){System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0");finish(true);}
-        }catch(Exception failure){finish(false);}
+        }catch(Exception failure){
+            if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
+            if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();
+            finish(false);
+        }
     }
     private void expectTransit(TransitSafety.Point point,AABB body,TransitSafety.Check expected,String step){
         var actual=TransitSafety.check(level,point,null,body);
