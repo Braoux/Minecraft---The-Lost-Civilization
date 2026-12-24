@@ -49,6 +49,9 @@ jobs:
       - run: python3 -B lab/playable/unified/native/weather/test_weather_stock.py
       - run: python3 -B lab/playable/unified/native/player/transport/test_transport.py
       - run: python3 -B lab/playable/unified/native/test_seed_export.py
+      - run: python3 -B lab/playable/unified/native/test_seed_export_eleven.py
+      - run: python3 -B lab/playable/unified/native/test_seed_export_eleven_canonical.py
+      - run: python3 -B lab/playable/unified/native/player/test_seed_import11.py
       - run: python3 -B lab/playable/unified/client/test_client_candidate.py
       - run: python3 -B lab/playable/unified/test_evidence.py
       - run: python3 -B lab/playable/unified/test_session_report.py

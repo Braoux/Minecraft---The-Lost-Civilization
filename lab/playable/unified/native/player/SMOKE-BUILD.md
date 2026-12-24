@@ -25,16 +25,16 @@ local Docker image ID. Do not set these from environment variables.
 
 ## Recommended next integration (disabled until reviewed)
 
-1. Review the independently verified ten-station seed export proof. Bind
-   exact export `source_commit`, `source_run`, archive/proof SHA and
-   lineage. The hardcoded native seal origin is ee496cf; a later export
-   receipt must retain its actual commit/run and must be proved an exact
-   reproduction of the reviewed ten-station seed source/geometry before
-   using that origin (do not relabel an unrelated seed). Update
-   `APPROVED_EXPORT` only from such reviewed evidence. This helper rejects
-   11-station or arbitrary export receipts. Both the actual archive and
-   the complete member inventory are verified before any host start; no
-   `extractall`, imported player data, or session.lock.
+1. Review the independently verified export proof, schema1 ten or explicit
+   schema2 eleven. Bind exact actual export `source_commit`, `source_run`,
+   archive/proof SHA and coverage. The native V2 seal carries actual approved
+   receipt source/run/schema/proof, never a substituted historical seed
+   reference. Update `APPROVED_EXPORT` only from such reviewed evidence.
+   Schema2 is source candidate until an actual eleven export is available.
+   Both archive and complete member inventory are verified before any host
+   start; schema2 additionally re-proves native roster in private staging,
+   publishes no-overwrite, and checks canonical receipt when indicated.
+   No `extractall`, imported player data, or session.lock.
 2. A fresh exact owned runner/wrapper should use the existing reviewed
    closed runner's `c.prefetch` and `union_profile.prefetch` once,
    then pass its **same-run** installed path, mods, exact profile and
@@ -81,3 +81,13 @@ Run pure tests from the repository root:
 The synthetic fixtures used to exercise archive/parser/commands are not
 Minecraft world evidence. No raw private logs, username, UUID, path or
 credentials are emitted in the smoke result.
+
+## Seed receipt revision (source candidate)
+Schema2 extraction requires a separately approved exact proof SHA256,
+source_commit, source_run, schema=2, stations=11. It validates the full
+semantic three-body roster in a private staging tree and publishes only by
+atomic no-replace. Schema1 remains distinct; reviewed empty native entity/POI
+files are accepted, not arbitrary zero-byte members. Both schema paths use
+the actual proof receipt source/run in the V2 host seal, plus exact proof
+SHA256; no substitution of historical origin. This does not resolve effective
+secure-profile service egress requirements, arm the host, or qualify WAITING.

@@ -13,14 +13,15 @@ class HostTests(unittest.TestCase):
         for name,expected in {'TransitSafety.java':'95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e','SessionJournal.java':'5f2deb92a7e803b3f1f12dac34e94bdc28337084b1b5d88f33c944527c773e1d'}.items():
             self.assertEqual(hashlib.sha256((root.parent/name).read_bytes()).hexdigest(),expected)
             self.assertFalse((root/name).exists())
-        self.assertIn('ee496cf31c266628099691e324d90650a2ab28f4',host)
+        self.assertNotIn('ee496cf31c266628099691e324d90650a2ab28f4',host)
+        self.assertIn('TLC_NATIVE_PLAYER_2',host)
 
     def test_double_lock(self):
         for s in (host,stations):self.assertEqual(s.count('ACTIVATION=false;'),1)
         self.assertIn('if(ACTIVATION&&Boolean.getBoolean(P+"armed"))',host)
         self.assertNotIn('compile_host(',host)
     def test_seal(self):
-        for needle in ('Path.of("/data/play")','server.getWorldPath(LevelResource.ROOT)','privateDirectory(ROOT)','privateDirectory(REPORT)','marker=ROOT.resolve(".tlc-native-player-seal")','worldId=v4(value("world"))','sessionId=v4(value("session"))','railId=v4(line[4].strip())','ee496cf31c266628099691e324d90650a2ab28f4'):
+        for needle in ('Path.of("/data/play")','server.getWorldPath(LevelResource.ROOT)','privateDirectory(ROOT)','privateDirectory(REPORT)','marker=ROOT.resolve(".tlc-native-player-seal")','worldId=v4(value("world"))','sessionId=v4(value("session"))','railId=v4(line[7].strip())','value("exportSchema")','value("exportSource")','value("exportRun")','value("exportProof")','TLC_NATIVE_PLAYER_2'):
             self.assertIn(needle,host)
         self.assertNotIn('railId=c.getUUID',host)
     def test_pin_exact_pack(self):
