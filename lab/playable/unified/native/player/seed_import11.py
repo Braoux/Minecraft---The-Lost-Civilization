@@ -12,6 +12,7 @@ import uuid
 import seed_export
 import seed_export11_canonical
 import joint_export_contract as joint
+import ground64_export_contract as ground64
 # Schema 2 is the historical 178-chunk native lineage, not today's parser.
 # Exact old canonical export 39486b5b... / run 51585870517 recorded this
 # SHA256 of canonical JSON ([historical UNION_MARK] + historical cold MARKS).
@@ -44,6 +45,8 @@ MANIFEST_KEYS={'schema','kind','source_commit','source_run','minecraft','neoforg
  'native_seed_cold','original_unchanged','files','stations','sable_bodies','marker_files','canonical_cold','canonical_receipt','directories'}
 PERSONAL=('playerdata','advancements','stats')
 JOINT_KEYS={'fixture','chunks','landing_points','sable_overlap','foreign_overlap','inventory_run','inventory_source'}
+def extra_keys(schema):
+    return JOINT_KEYS|ground64.KEYS if schema==ground64.SCHEMA else JOINT_KEYS if schema==joint.SCHEMA else set()
 def joint_fields(p):
     return (p['fixture']==joint.FIXTURE and uint(p['chunks'],joint.CHUNKS,joint.CHUNKS)
       and uint(p['landing_points'],joint.LANDINGS,joint.LANDINGS) and uint(p['sable_overlap'],joint.SABLE_OVERLAP,joint.SABLE_OVERLAP)
@@ -54,11 +57,11 @@ def joint_fields(p):
 def proof_receipt(proof,expected,*,schema=2):
     need(type(proof) is bytes and 0<len(proof)<=16384 and type(expected) is dict
         and set(expected)=={'proof_sha256','source_commit','source_run','schema','stations'}
-        and schema in (2,joint.SCHEMA) and expected['schema']==schema and expected['stations']==11 and type(expected['schema']) is type(expected['stations']) is int
+        and schema in (2,joint.SCHEMA,ground64.SCHEMA) and expected['schema']==schema and expected['stations']==11 and type(expected['schema']) is type(expected['stations']) is int
         and hex64(expected['proof_sha256']) and sha(proof)==expected['proof_sha256']
         and commit(expected['source_commit']) and run(expected['source_run']),'proof_pin')
     p=exact(proof)
-    need(type(p) is dict and set(p)==(PROOF_KEYS|JOINT_KEYS if schema==joint.SCHEMA else PROOF_KEYS) and canonical(p)==proof and uint(p['schema'],schema,schema)
+    need(type(p) is dict and set(p)==(PROOF_KEYS|extra_keys(schema)) and canonical(p)==proof and uint(p['schema'],schema,schema)
       and p['source_commit']==expected['source_commit'] and p['source_run']==expected['source_run']
       and p['native_seed_cold'] is True and p['source_unchanged'] is True and uint(p['stations'],11,11)
       and uint(p['marker_files'],9,9) and uint(p['sable_bodies'],3,3) and zeros(p) and p['player_release'] is False
@@ -66,6 +69,7 @@ def proof_receipt(proof,expected,*,schema=2):
       and uint(p['world_files'],1,seed_export.MAX_ENTRIES-9) and uint(p['directory_count'],1,seed_export.MAX_ENTRIES)
       and hex64(p['archive_sha256']) and hex64(p['manifest_sha256']) and uint(p['archive_bytes'],1,seed_export.CAP),'proof_contract')
     if schema==joint.SCHEMA:need(joint_fields(p) and p['world_files']==joint.SEED_FILES-1,'joint_proof')
+    if schema==ground64.SCHEMA:need(ground64.valid(p) and p['world_files']==ground64.SEED_FILES-1,'ground64_proof')
     return p
 def private_name(rel):return rel.split('/')[0] in PERSONAL
 def parent_paths(rel):
@@ -76,13 +80,14 @@ def family(n,dir=False,*,schema=2):
     except seed_export.Refused:raise Refused('member_scope') from None
 def manifest(raw,p,*,schema=2):
     m=exact(raw)
-    need(type(m) is dict and set(m)==(MANIFEST_KEYS|JOINT_KEYS if schema==joint.SCHEMA else MANIFEST_KEYS) and canonical(m)==raw and uint(m['schema'],schema,schema) and m['kind']=='closed synthetic seed candidate only'
+    need(type(m) is dict and set(m)==(MANIFEST_KEYS|extra_keys(schema)) and canonical(m)==raw and uint(m['schema'],schema,schema) and m['kind']=='closed synthetic seed candidate only'
       and m['source_commit']==p['source_commit'] and m['source_run']==p['source_run'] and m['minecraft']=='1.21.1'
       and m['neoforge']=='21.1.268' and uint(m['java'],21,21) and m['profile']=='union' and zeros(m)
       and m['player_release'] is False and m['native_seed_cold'] is True and m['original_unchanged'] is True
       and m['canonical_cold'] is p['canonical_cold']
       and uint(m['stations'],11,11) and uint(m['sable_bodies'],3,3) and uint(m['marker_files'],9,9),'manifest_contract')
     if schema==joint.SCHEMA:need(joint_fields(m) and all(m[k]==p[k] for k in JOINT_KEYS),'joint_manifest')
+    if schema==ground64.SCHEMA:need(ground64.valid(m) and all(m[k]==p[k] for k in extra_keys(schema)),'ground64_manifest')
     entries=m['files'];dirs=m['directories']
     need(type(entries) is dict and len(entries)==p['world_files']+9 and type(dirs) is list and len(dirs)==p['directory_count']
       and all(type(n) is str for n in dirs) and dirs==sorted(set(dirs)) and len(entries)+len(dirs)<=seed_export.MAX_ENTRIES+9,'inventory')
@@ -105,7 +110,7 @@ def manifest(raw,p,*,schema=2):
     receipt=m['canonical_receipt']
     if p['canonical_cold']:
         need(type(receipt) is dict and set(receipt)=={'original_inventory_sha256','pages','third_cold_markers_sha256'}
-            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==(joint.COLD_MARKERS_SHA256 if schema==joint.SCHEMA else HISTORICAL_COLD_MARKERS_SHA256)
+            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==(p['third_cold_markers_sha256'] if schema==ground64.SCHEMA else joint.COLD_MARKERS_SHA256 if schema==joint.SCHEMA else HISTORICAL_COLD_MARKERS_SHA256)
             and type(receipt['pages']) is dict and len(receipt['pages'])==p['normalization_pages'],'canonical_receipt')
         for rel,page in receipt['pages'].items():
             need(rel in worlds and family(rel,schema=schema) in ('slvlr','slvls') and type(page) is dict
