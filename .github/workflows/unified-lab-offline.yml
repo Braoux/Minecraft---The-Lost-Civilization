@@ -45,6 +45,7 @@ jobs:
       - run: python3 -B lab/playable/unified/native/player/test_player_host.py
       - run: python3 -B lab/playable/unified/native/player/stock/test_stock_player_access.py
       - run: python3 -B lab/playable/unified/native/player/vehicles/test_vehicle_source.py
+      - run: python3 -B lab/playable/unified/native/player/ground_control/test_ground_control.py
       - run: python3 -B lab/playable/unified/native/player/test_finalize_session.py
       - run: python3 -B lab/playable/unified/native/player/test_smoke_build.py
       - run: python3 -B lab/playable/unified/native/player/test_bridge_waiting.py
