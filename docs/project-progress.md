@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 24 décembre 22h25 Paris — interface d’équipage et suite produit (#120)
+
+[Pupitre des rôles](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md). Le pupitre d’équipage privé #715 est intégré en source verrouillée : briefing à quai, quatre postes, candidature/libération, proposition, acceptation ou annulation d’échange signée. Identité/connexion et fence serveur exacts, aucune publication des identités tierces ; présence native actuelle ne donne aucun droit de rôle, donc aucun jeton ni attribution physique. Aucun mouvement, commande véhicule ni récompense. Compilation Java21 ciblée huit classes et CI ordinaires vertes, revue statique GO ; pas d’essai dédié ou d’activation. [Séquence d’intégration produit](product-integration-2026-12-24.md).
+
+
 ## 24 décembre 22h23 Paris — contenu d’auteur de transition (#56 / #373 / #390)
 
 [Lot privé, compte rendu sans spoiler](design/campaign-transition-author-v01.md). Nouveau petit lot privé de transition issu de sources d’auteur exactes, deux observations liées et une aide méthodologique, reprises et retour libres, collaboration facultative ; structure relative NBT Minecraft 1.21.1 fabriquée, 12 placements inertes et 5 états de palette, aucun acteur/écriture en monde. Relecture créative indépendante GO de conception, revision éditoriale v0.1.2 séparée de la version matérielle v0.1.1. Source et paquets privés conservés, aucune localisation ni indice/solution publié, aucune implantation ou qualification. Pause essais maintenue, alpha Core0.3.5 intacte.

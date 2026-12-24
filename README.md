@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 22h25 — équipage et continuité produit :** [pupitre privé des quatre postes #715](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) fusionné, choix et échange volontaires préparés sans attribution native. [Intégration des fonctionnalités](docs/product-integration-2026-12-24.md) ordonnée pour les prochaines versions ; aucun essai technique ni alpha changé.
+
+
 **24/12 22h23 — campagne :** [lot d’auteur de transition v0.1.2](docs/design/campaign-transition-author-v01.md), nouvelle micro-expédition privée et actif NBT matériel de 12 blocs préparés, révision créative indépendante. Pas de nouveau lieu canonique, de pose, d’essai ou de changement dans l’alpha. Carnet/chantier/bivouac #714 fusionnée.
 
 
