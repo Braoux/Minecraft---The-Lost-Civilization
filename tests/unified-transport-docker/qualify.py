@@ -2,6 +2,7 @@
 """One-shot GitHub-hosted Linux synthetic Docker proof, never Minecraft."""
 import hashlib
 import base64
+import errno
 from datetime import datetime,timezone,timedelta
 import ipaddress
 import json
@@ -27,8 +28,8 @@ IMAGE='docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff25
 IMAGE_CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
 IMAGE_DIGEST=IMAGE.split('@')[1]
 REPO='Braoux/Minecraft---The-Lost-Civilization'
-REF='refs/heads/ci/unified-transport-docker-json-once-20261224'
-WRAPPER='.github/workflows/unified-transport-docker-json-once.yml'
+REF='refs/heads/ci/unified-transport-docker-expiry-once-20261224'
+WRAPPER='.github/workflows/unified-transport-docker-expiry-once.yml'
 SEALED='SEALED'
 LABEL='org.tlc.transport.fixture'
 HOST=('127.0.0.1',25565)
@@ -215,7 +216,7 @@ def strict_private(value):
 # Actual hosted V4: default json-file bridge passed, explicit local
 # driver combination failed before process. Use only explicit bounded
 # json-file, not a fallback or a daemon configuration change.
-MODES={'bridge_bounded_json':False,'published_explicit':True,'published_expiry':True}
+MODES={'published_expiry':True}
 LOG_ARGS=['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1']
 
 def container_args(nid,name,nonce,echo_command,published):
@@ -384,19 +385,50 @@ def no_echo(address,source=None):
         except TimeoutError:
             raise ValueError('unexpected open idle path')
 
-def host_listeners():
-    listeners=[]
+def host_port_records(port=HOST[1]):
+    need(type(port) is int and 1024<=port<=65535)
+    target=f'{port:04X}';records=[]
     for name in ('/proc/net/tcp','/proc/net/tcp6'):
         raw=Path(name).read_text();need(len(raw)<=1<<20)
         for row in raw.splitlines()[1:]:
             p=row.split();need(len(p)>=4)
-            if p[3]=='0A' and p[1].split(':')[-1]=='63DD':listeners.append((name,p[1]))
-    return listeners
+            if p[1].split(':')[-1]==target:
+                need(re.fullmatch(r'[0-9A-F]{8,32}:[0-9A-F]{4}',p[1]) and re.fullmatch(r'[0-9A-F]{2}',p[3]))
+                records.append((name,p[1],p[3]));need(len(records)<=4096)
+    return records
 
-def host_port_free():
-    # A Docker proxy must not be confused with an unrelated pre-existing listener.
-    need(not host_listeners())
-    with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as s:s.bind(HOST)
+def host_listeners():
+    return [(name,address) for name,address,state in host_port_records() if state=='0A']
+
+def host_port_free(host=HOST,max_wait=65):
+    # Test helper may use a loopback ephemeral port; production always HOST.
+    # Never use SO_REUSEADDR or treat a live listener as stale ownership.
+    need(type(host) is tuple and len(host)==2 and host[0]=='127.0.0.1'
+         and type(host[1]) is int and 1024<=host[1]<=65535 and 0<=max_wait<=65)
+    deadline=time.monotonic()+max_wait;waiting=False
+    def records_safe():
+        records=host_port_records(host[1])
+        if any(state=='0A' for _,_,state in records):raise FixtureRefusal('host_port_listener')
+        if any(state!='06' for _,_,state in records):raise FixtureRefusal('host_port_live_socket')
+        return records
+    while True:
+        records=records_safe()
+        try:
+            with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
+                sock.bind(host)
+        except OSError as error:
+            if error.errno!=errno.EADDRINUSE:raise FixtureRefusal('host_port_bind_refused')
+            # Only observed kernel TIME_WAIT justifies a short wait. A bind
+            # conflict without such a record can be another owner; refuse.
+            records=records_safe()
+            if not records:raise FixtureRefusal('host_port_bind_in_use_unknown')
+            remaining=deadline-time.monotonic()
+            if remaining<=0:raise FixtureRefusal('host_port_time_wait_timeout')
+            if not waiting:
+                print('TLC_CLOSED_TRANSPORT_PROGRESS host_port_time_wait_wait',flush=True);waiting=True
+            time.sleep(min(.5,remaining));continue
+        records_safe()
+        return
 
 def host_port_scope():
     # Docker may use a userspace proxy or only kernel DNAT. If a listener
@@ -413,7 +445,11 @@ class Fixture:
         self.nonce=uuid.uuid4().hex;self.name='tlc-tx-'+self.nonce;self.nid=None;self.cid=None;self.proc=None
         self.stage='preflight'
     def create(self):
-        host_port_free()
+        try:host_port_free()
+        except FixtureRefusal as refused:self.stage=refused.reason;raise
+        self.stage='preflight_deadline'
+        gate(os.environ,event_payload(os.environ))
+        self.stage='preflight_resources'
         need(self.d.inspect('network',self.name,True) is None and self.d.inspect('container',self.name,True) is None)
         self.stage='network'
         args=['network','create','--driver','bridge','--ipv4=true','--ipv6=false','--label',LABEL+'='+self.nonce]
@@ -687,7 +723,7 @@ def main():
             try:python_probe(d,iid,relay,echo)
             except FixtureRefusal as refused:stage=refused.reason;raise
             print('TLC_CLOSED_TRANSPORT_PROGRESS python_inline_loopback_verified',flush=True)
-            for phase in ('bridge_bounded_json','published_explicit','published_expiry'):
+            for phase in ('published_expiry',):
                 stage='one_shot_deadline'
                 gate(os.environ,event_payload(os.environ))
                 print('TLC_CLOSED_TRANSPORT_PHASE_BEGIN '+phase,flush=True)
@@ -704,7 +740,7 @@ def main():
                     except Exception:
                         stage='owned_cleanup';raise
                 print('TLC_CLOSED_TRANSPORT_PHASE_PASS '+phase+(' published=1' if fixture.published else ' published=0 namespace_echo=1'),flush=True)
-        print('TLC_CLOSED_LINUX_TRANSPORT_PASS synthetic_echo=1 java_game=0 players=0 windows=0 auth=0 cleanup=1',flush=True)
+        print('TLC_CLOSED_LINUX_TRANSPORT_EXPIRY_PASS synthetic_echo=1 java_game=0 players=0 windows=0 auth=0 cleanup=1',flush=True)
         return 0
     except Exception:
         print('TLC_CLOSED_LINUX_TRANSPORT_REFUSED stage='+stage+' phase='+phase,flush=True);return 2

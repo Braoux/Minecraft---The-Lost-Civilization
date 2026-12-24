@@ -4,6 +4,9 @@ from datetime import datetime,timezone
 import subprocess
 import os
 import stat
+import socket
+import errno
+import time
 import sys
 from pathlib import Path
 import tempfile
@@ -125,7 +128,7 @@ class Gates(unittest.TestCase):
                 self.assertIn(flag,args)
             self.assertNotIn('--mount',args)
             self.assertEqual(args[args.index('--log-driver'):args.index('--log-driver')+len(q.LOG_ARGS)],q.LOG_ARGS)
-        self.assertEqual(list(q.MODES),['bridge_bounded_json','published_explicit','published_expiry'])
+        self.assertEqual(list(q.MODES),['published_expiry'])
         n,c=example(command);c['HostConfig']['PortBindings']={};c['NetworkSettings']['Ports']={}
         self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False),('172.21.1.2','172.21.1.1'))
         c['NetworkSettings']['Ports']=copy.deepcopy(q.MAPPING)
@@ -152,6 +155,38 @@ class Gates(unittest.TestCase):
         for row in ('00000000:63DD','0200007F:63DD'):
             with patch.object(q,'host_listeners',return_value=[('/proc/net/tcp',row)]):
                 with self.assertRaises(ValueError):q.host_port_scope()
+    def test_real_loopback_time_wait_and_live_port_refusal(self):
+        # Ephemeral loopback only. Active close by server leaves a kernel
+        # TIME_WAIT on its local port; the original strict bind can fail.
+        listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+        listener.bind(('127.0.0.1',0));host=listener.getsockname();listener.listen(1)
+        try:
+            with self.assertRaises(q.FixtureRefusal) as e:q.host_port_free(host,max_wait=0)
+            self.assertEqual(e.exception.reason,'host_port_listener')
+            client=socket.create_connection(host,timeout=2);server,_=listener.accept()
+            try:
+                server.shutdown(socket.SHUT_WR);self.assertEqual(client.recv(1),b'')
+            finally:
+                client.close();server.close()
+        finally:listener.close()
+        # The local TCP state may take a few milliseconds to transition.
+        end=time.monotonic()+1
+        while time.monotonic()<end:
+            records=q.host_port_records(host[1])
+            if records and all(state=='06' for _,_,state in records):break
+            time.sleep(.01)
+        self.assertTrue(records)
+        self.assertTrue(all(state=='06' for _,_,state in records))
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as fresh:
+            with self.assertRaises(OSError) as exc:fresh.bind(host)
+            self.assertEqual(exc.exception.errno,errno.EADDRINUSE)
+        with self.assertRaises(q.FixtureRefusal) as e:q.host_port_free(host,max_wait=0)
+        self.assertEqual(e.exception.reason,'host_port_time_wait_timeout')
+    def test_bound_port_unknown_refusal(self):
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as held:
+            held.bind(('127.0.0.1',0));host=held.getsockname()
+            with self.assertRaises(q.FixtureRefusal) as e:q.host_port_free(host,max_wait=0)
+            self.assertIn(e.exception.reason,('host_port_bind_in_use_unknown','host_port_live_socket'))
     def test_fixed_diagnostics_without_raw_output(self):
         running={'Running':True,'OOMKilled':False,'ExitCode':0,'Error':'','StartedAt':'2026-12-24T12:00:00Z'}
         exited={'Running':False,'OOMKilled':False,'ExitCode':2,'Error':'','StartedAt':'2026-12-24T12:00:00Z'}
@@ -237,7 +272,7 @@ class Gates(unittest.TestCase):
             self.assertEqual(e.exception.reason,'diagnostic_cli_timeout')
     def test_source_pins_and_no_auto_runtime(self):
         q.sha(q.RELAY,q.RELAY_SHA);q.sha(q.HERE/'echo.py',q.ECHO_SHA)
-        workflow=(q.HERE/'unified-transport-docker-json-once.yml.example').read_text()
+        workflow=(q.HERE/'unified-transport-docker-expiry-once.yml.example').read_text()
         self.assertIn('push:',workflow)
         self.assertNotIn('pull_request:',workflow);self.assertNotIn('workflow_dispatch:',workflow)
         self.assertIn('persist-credentials: false',workflow)
@@ -254,6 +289,8 @@ class Gates(unittest.TestCase):
         self.assertNotIn('docker prune',source);self.assertNotIn('apt-get',source)
         self.assertNotIn("'--mount'",source);self.assertNotIn('/fixture/',source)
         self.assertNotIn("'--log-driver','local'",source);self.assertIn('*LOG_ARGS',source)
+        self.assertIn("for phase in ('published_expiry',):",source)
+        self.assertIn('TLC_CLOSED_LINUX_TRANSPORT_EXPIRY_PASS',source)
         with tempfile.TemporaryDirectory() as td:
             cfg=q.Docker(Path(td));self.assertNotIn('DOCKER_HOST',cfg.env);self.assertNotIn('GITHUB_TOKEN',cfg.env)
 
