@@ -2,6 +2,9 @@
 import copy
 from datetime import datetime,timezone
 import subprocess
+import os
+import stat
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -113,9 +116,55 @@ class Gates(unittest.TestCase):
         for row in ('00000000:63DD','0200007F:63DD'):
             with patch.object(q,'host_listeners',return_value=[('/proc/net/tcp',row)]):
                 with self.assertRaises(ValueError):q.host_port_scope()
+    def test_fixed_diagnostics_without_raw_output(self):
+        running={'Running':True,'OOMKilled':False,'ExitCode':0,'Error':''}
+        exited={'Running':False,'OOMKilled':False,'ExitCode':2,'Error':''}
+        self.assertEqual(q.echo_state(running,b'TLC_ECHO_READY\n',b''),'ready')
+        self.assertEqual(q.echo_state(running,b'',b''),'pending')
+        self.assertEqual(q.echo_state(exited,b'TLC_ECHO_REFUSED bind\n',b''),'echo_helper_bind')
+        self.assertEqual(q.echo_state(exited,b'',b"python: can't open file '/private/test': Permission denied"),'echo_script_permission')
+        self.assertEqual(q.echo_state(exited,b'',b"python: can't open file '/private/test': No such file"),'echo_script_missing')
+        self.assertEqual(q.echo_state(exited,b'private arbitrary text',b''),'echo_process_exit_2')
+        self.assertEqual(q.echo_state(dict(exited,OOMKilled=True),b'',b''),'echo_process_oom')
+        self.assertEqual(q.echo_state(running,b'private arbitrary text',b''),'echo_unexpected_output')
+        for raw,want in [(b'failed to bind host port 127.0.0.1:25565','port_hint'),
+                         (b'failed to create endpoint private id','network_hint'),
+                         (b'permission denied /private/path','mount_or_permission_hint'),
+                         (b'OCI runtime exec private path','exec_or_runtime_hint'),
+                         (b'unknown sensitive payload','unclassified')]:
+            self.assertEqual(q.start_hint(raw),want)
+        self.assertEqual(q.logs_hint(b'configured logging driver does not support reading'),'driver_hint')
+        self.assertEqual(q.logs_hint(b'synthetic raw text'),'unclassified')
+    def test_umask_mount_source_modes(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td).resolve()
+            was=os.umask(0o077)
+            try:
+                # The prior mkdir-only behavior really does create 0700,
+                # not traversable by another UID. Revised helper corrects it.
+                old=root/'prior';old.mkdir(mode=0o755)
+                self.assertEqual(stat.S_IMODE(old.stat().st_mode),0o700)
+                config,scratch=q.setup_files(root,b'fixture relay',b'fixture echo')
+            finally:os.umask(was)
+            self.assertEqual(stat.S_IMODE(config.stat().st_mode),0o700)
+            self.assertEqual(stat.S_IMODE(scratch.stat().st_mode),0o755)
+            self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o711)
+            self.assertEqual(stat.S_IMODE((scratch/'echo.py').stat().st_mode),0o444)
+    def test_real_bounded_diagnostic_pipe(self):
+        with tempfile.TemporaryDirectory() as td:
+            cfg=q.Docker(Path(td))
+            cfg.base=[sys.executable,'-c','import sys;print("fixed");print("synthetic",file=sys.stderr)']
+            out=cfg.capture([],timeout=2)
+            self.assertEqual((out.returncode,out.stdout,out.stderr),(0,b'fixed\n',b'synthetic\n'))
+            cfg.base=[sys.executable,'-c','print("x"*70000)']
+            with self.assertRaises(q.FixtureRefusal) as e:cfg.capture([],timeout=2)
+            self.assertEqual(e.exception.reason,'diagnostic_output_bound')
+            cfg.base=[sys.executable,'-c','import time;time.sleep(2)']
+            with self.assertRaises(q.FixtureRefusal) as e:cfg.capture([],timeout=.1)
+            self.assertEqual(e.exception.reason,'diagnostic_cli_timeout')
     def test_source_pins_and_no_auto_runtime(self):
         q.sha(q.RELAY,q.RELAY_SHA);q.sha(q.HERE/'echo.py',q.ECHO_SHA)
-        workflow=(q.HERE/'unified-transport-docker-once.yml.example').read_text()
+        workflow=(q.HERE/'unified-transport-docker-diagnostic-once.yml.example').read_text()
         self.assertIn('push:',workflow)
         self.assertNotIn('pull_request:',workflow);self.assertNotIn('workflow_dispatch:',workflow)
         self.assertIn('persist-credentials: false',workflow)

@@ -1,18 +1,55 @@
 # TLC #546 — Qualification du transport Docker Linux (fixture synthétique, proposition)
 
-**Lot source seulement**, relu contre main `2e63e873905e72f8b5672ebf14900d79ac283b11`
-(#599 acquis, #604 hors de ce lot) et le relais exact SHA-256
-`97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564`.
+**Révision diagnostic source seulement**, relue contre main
+`bca68baea5de390a207e0e26694caaf28290975d` et le relais exact inchangé
+SHA-256 `97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564`.
+
+### Résultat réel précédent, sans attribution excessive
+
+[Run 51584076928 / job 159433003917](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51584076928/job/159433003917)
+a vérifié le wrapper, les pins et les six tests offline, puis refusé
+`stage=image_python_echo` à 12:22:43.977Z, 7,63 secondes après le début du
+qualificateur (pull et probe inclus). Cette étape prouve que le pin OCI/config,
+le probe Python en réseau none (imports, UID/GID), la création du bridge et
+du conteneur ont passé leurs portes. Elle ne prouve pas l'ouverture d'un
+relais ni le passage du transport. Le délai de 15 s d'attente de l'écho
+n'a pas pu expirer. Le refus se situe dans le démarrage Docker, l'arrêt
+immédiat du processus ou une sortie inattendue; les sorties d'erreur
+étaient écartées sans classification. **Cause racine exacte encore inconnue.**
+
+Une vulnérabilité reproductible de préparation a été corrigée : sous umask
+077, mkdir(mode=0755) produit réellement 0700, ce qui peut empêcher
+l'UID conteneur de traverser le bind mount. Le test local le démontre; on ne
+connaît pas l'umask effectif du run précédent, donc ce n'est pas présenté
+comme sa cause établie. Les modes privés sont maintenant imposés et vérifiés
+(0711 parent, 0700 config, 0755 source, 0444 fichiers), y compris sous umask
+restrictif. Le probe réseau none vérifie désormais le bind mount réel, les
+octets et la compilation des deux sources, le bind loopback arbitré par le
+noyau et la relecture du même driver de logs **avant toute création de bridge**.
+
+Les diagnostics de démarrage et d'écho sont séparés : indices bornés sur
+refus de port, réseau, montage/permission ou exec/runtime, logs driver,
+absence de script ou permission Python, UID/socket/bind/listen/loop/deadline,
+OOM/exit code, sortie inattendue et timeout réel. Un indice ne constitue pas
+une cause confirmée. Les lectures stdout/stderr de diagnostic ont un plafond
+effectif de 64 Kio par flux, un délai, arrêt du seul CLI et conservation de
+l'étape principale avant nettoyage; aucune sortie brute n'est publiée.
+L'image et le relais, les contraintes réseau, l'authentification future,
+les ports, l'isolation, le nombre de connexions et le nettoyage ne sont pas
+assouplis. Les étapes positives imprimées sont uniquement des marqueurs fixes.
+
+### Armement distinct
 
 Le workflow `.github/workflows/unified-transport-docker-offline.yml`
 exécute uniquement les tests purs. **Aucun workflow runtime ni dispatch manuel
-permanent n'est livré.** Le wrapper
-`tests/unified-transport-docker/unified-transport-docker-once.yml.example`
+permanent n'est livré.** L'ancien exemple/ancienne branche sont historiques,
+ne jamais les réarmer ni relancer leur job. Le nouveau wrapper
+`tests/unified-transport-docker/unified-transport-docker-diagnostic-once.yml.example`
 reste inerte. Après intégration et revue du lot, une opération distincte
 réserve la branche fixe et jamais utilisée
-`ci/unified-transport-docker-once-20261224` sur le parent exact relu.
+`ci/unified-transport-docker-diagnostic-once-20261224` sur le parent exact relu.
 Le commit d'armement doit être le seul child immédiat du parent et ajouter
-**uniquement** `.github/workflows/unified-transport-docker-once.yml`
+**uniquement** `.github/workflows/unified-transport-docker-diagnostic-once.yml`
 comme fichier régulier 100644. Avant la création de ce child, substituer
 **les deux** parents all-zero par le SHA du parent relu, une échéance UTC
 future de moins de 2 h et `UNSEALED` par `SEALED`; aucune autre mutation
@@ -47,9 +84,10 @@ corps vérifié; configuration
 `sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68`,
 corps vérifié, Python 3.12.16, Cmd python3, aucun Entrypoint ni volume/port
 déclaré. Le digest exact et l'ID config sont vérifiés après pull. Un probe
-conteneur temporaire sans réseau ni port exécute uniquement un import Python
-minimal, vérifie UID/GID et interface lo; défaut refuse avant création de
-bridge. Aucune modification du modpack ou image serveur du projet. Ce petit
+conteneur temporaire sans réseau ni port vérifie UID/GID et interface lo,
+imports, montage exact, hash/compilation des deux fichiers, bind réellement
+loopback et restitution du marqueur par le driver local; défaut refuse avant
+création de bridge. Aucune modification du modpack ou image serveur du projet. Ce petit
 runtime Python est une dépendance uniquement de la qualification synthétique,
 non une dépendance des utilisateurs ou une nouvelle infrastructure.
 
@@ -98,10 +136,12 @@ non une dépendance des utilisateurs ou une nouvelle infrastructure.
 
 ## Niveaux de qualification
 
-Les six tests offline de ce lot sont des contrôles de contrat et de pins
+Les neuf tests offline de ce lot sont des contrôles de contrat et de pins
 (push/parent/échéance, vrai Git local avec child unique et worktree propre,
 inspect synthétique, identité de nettoyage, portée du listener et absence
-d'activation automatique). Le vrai script refuse hors contexte
+d'activation automatique), des classifications de diagnostics, la reproduction
+réelle du mode sous umask 077 et un vrai subprocess local vérifiant limites
+de flux et délais sans Docker. Le vrai script refuse hors contexte
 avant Docker. La réalisation proposée exige Docker local sur un runner
 GitHub hébergé et ne peut pas être exécutée dans notre environnement courant.
 Le succès terminal éventuel

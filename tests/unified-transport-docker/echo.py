@@ -6,16 +6,26 @@ import signal
 import socket
 import time
 
+def fail(reason):
+    # Closed, source-defined reason only; never exception, IP, path or bytes.
+    print('TLC_ECHO_REFUSED '+reason,flush=True)
+    return 2
+
 def main():
-    if os.getuid()!=10000 or os.getgid()!=10000:return 2
-    listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+    if os.getuid()!=10000 or os.getgid()!=10000:return fail('uid')
+    listener=None
     clients=set();stopping=False
     def stop(*_):
         nonlocal stopping
         stopping=True
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     try:
-        listener.bind(('127.0.0.1',25565));listener.listen(16);listener.setblocking(False)
+        try:listener=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+        except OSError:return fail('socket')
+        try:listener.bind(('127.0.0.1',25565))
+        except OSError:return fail('bind')
+        try:listener.listen(16);listener.setblocking(False)
+        except OSError:return fail('listen')
         deadline=time.monotonic()+180
         print('TLC_ECHO_READY',flush=True)
         while not stopping and time.monotonic()<deadline:
@@ -31,12 +41,11 @@ def main():
                         if raw:s.sendall(raw);continue
                     except OSError:pass
                     clients.remove(s);s.close()
-        if not stopping:return 2
+        if not stopping:return fail('deadline')
         print('TLC_ECHO_STOPPED',flush=True);return 0
-    except Exception:
-        print('TLC_ECHO_REFUSED',flush=True);return 2
+    except Exception:return fail('loop')
     finally:
-        listener.close()
+        if listener is not None:listener.close()
         for c in clients:c.close()
 
 if __name__=='__main__':raise SystemExit(main())
