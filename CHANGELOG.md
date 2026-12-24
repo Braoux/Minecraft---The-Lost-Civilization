@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 20h55 Paris — build/stage propriétaire schéma7 #546
+
+- [Préparation privée fermée](lab/playable/unified/native/player/stock7/README.md) : #703 fusionnée/CI51656442264 verte. Compilation réelle93662 52 classes +3 ressources, six bascules exactes ciblées sol/train, JAR5328ab.../receipt3b2f... et dérivation e24da8..., runtime jamais démarré. Stage78918 copie privée hors /data 306 MiB, 173 fichiers/10 reçus, 12 stocks/4 corps, roster/seal PLAYER_3, exact 105 Core/9 union/JAR, droits700/600, auth effective exigée/whitelist vide/loopback25565. Réutilisation de la destination réellement refusée, contenu intact ; cinq tests hors jeu, revue GO. Aucun joueur, réseau ouvert ni ZIP prêt. Prochaine porte entrypoint/transport/supervision/protocole puis vrai WAITING sous auth effective, sans assouplissement. Alpha indépendante.
+
 ## 24 décembre 20h51 Paris — vrai readback schéma7 et garde propriétaire #546/#289/#407
 
 - [Probe réel](lab/playable/unified/native/player/stock7/README.md) : #702 fusionnée/CI51655261537 verte ; vrais refus32591 sol0/train1/crew0 et81837 garde log_side commune, anciens stocks et preuve 29 points intacts. Correctif appels Sable typés avec side7/identité/slot/plot inchangés. Nouveau serveur réel99625 depuis TAR exact, JAR preuve distinct48 classes, sol/train/crew parked PASS avec marqueurs stricts, 12 stocks/4 corps/29 points, Forced vide, source intacte, aucun acteur/route/release. Recompile 52 classes67412 et 15 tests hors jeu (7+3+5), revue GO. Protocole WAIT→BODY→TRIAL→READY, stop/save logger exact + transport fermé ; pas de propriétaire ni client activé. Prochaine porte préparation/lanceur unique, pas de répétition readback. Alpha inchangée.

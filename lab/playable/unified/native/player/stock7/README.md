@@ -28,3 +28,17 @@ python -B lab/playable/unified/native/player/stock7/run_readback_probe.py --arch
 ```
 
 **Prochain :** le vrai readback est désormais prouvé ; ne pas relancer ce probe sans changement. Porter la préparation du propriétaire local, l'entrypoint Docker et le rapport à ce seal/protocole, isoler un nouveau test volume, qualifier le propriétaire en WAITING avec la garde effective sécurisée conservée. L'accès joueur reste à faire, alpha indépendante.
+
+## 24 décembre 20h55 — construction privée et préparation fermée du propriétaire
+
+[#703 fusionnée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/703), [CI 51656442264](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51656442264) verte. Nouveau [compilateur privé](build_private_candidate.py) : dérivation exacte du compilateur verrouillé, six bascules identiques à l'essai ciblé stock64 sol/train, aucun accès supplémentaire au dirigeable, garde authentification/whitelist effective inchangée, autres verrous natifs restent faux. **Compilation réelle privée session93662 PASS**, 52 classes et trois ressources, JAR SHA256 `5328abddbd38714f805220d930e32ac281a7aed8b1ef8a5ed6c87121d23920d6`, build receipt `3b2f14d9f3c888709e820609c87edd842511899c3f127259ae8fb5fff2a329a5`, dérivation `e24da85c6d1fbcbd16d96cd64dc8764dcadb641d49ab75c9b99a4965b8c791b6`. Le JAR contient flags ciblés mais **n'a jamais démarré**, aucun artifact distribué.
+
+[Préparation propriétaire privée](stage_private_owner.py), session78918 PASS : nouveau dossier synthétique **hors /data** 306 MiB, strict import et copie byte-identique de 173 fichiers monde, 10 reçus, roster exact 12 stocks/4 corps lié au seal PLAYER_3, 105 fichiers Core et neuf JAR union copiés vérifiés, JAR propriétaire exact, répertoires700 et seal/roster600, propriétés adventure/loopback25565/auth+secure+whitelist=true, listes whitelist/OP vides, RCON/query/status/JMX désactivés. Deuxième préparation même destination réellement refusée et contenu intact. Stage-receipt SHA256 `44b9c1ad35006b857006a7c51533a1c0ac7147cf31531a0534778c78269bb250`. Aucun joueur, aucun JVM démarré, port non ouvert, aucune route activée en runtime. **Ce dossier n'est pas le lanceur jouable et ne doit pas être distribué.** Cinq tests hors jeu (2 compile +3 stage), revues indépendantes GO.
+
+```sh
+python -B lab/playable/unified/native/player/stock7/build_private_candidate.py --runtime /CHEMIN/CORE --union-cache /CHEMIN/UNION --java-home /CHEMIN/JDK21 --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --output /CHEMIN/PRIVE/NOUVEAU-BUILD --private-target-trial
+# Uniquement dans une nouvelle destination privée /tmp ou espace d'audit :
+python -B lab/playable/unified/native/player/stock7/stage_private_owner.py --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --build /CHEMIN/PRIVE/NOUVEAU-BUILD --runtime /CHEMIN/CORE --union-cache /CHEMIN/UNION --destination /CHEMIN/PRIVE/NOUVEAU-STAGE --private-stage-only
+```
+
+**Prochaine porte** : entrypoint propriétaire/transport et supervision exacts (nouveau seal, provenance locale, nouveau protocole), préparer ZIP Windows/Prism avec monde séparé et instructions FR, puis observer le vrai WAITING sous garde secure effective. Ne pas neutraliser les contrôles d'authentification pour obtenir un démarrage isolé. Si egress auth indisponible, conserver le refus et passer à une tâche indépendante. Premier lancement alpha 0.3.5 reste prioritaire pour lundi, indépendant du lab.
