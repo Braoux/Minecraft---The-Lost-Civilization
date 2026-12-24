@@ -24,11 +24,11 @@ class EvidenceTest(unittest.TestCase):
     def test_states_distinct(self):
         data=read('evidence.json');states={s['id']:s for s in data['stations']}
         for s in states.values():
-            self.assertIn(s['state'],('native_mechanical','native_stock','candidate','reserved'))
+            self.assertIn(s['state'],('native_mechanical','native_stock','native_fixture','candidate','reserved'))
             self.assertTrue(s['proof'])
             if s['state'].startswith('native_'):
                 self.assertIsInstance(s['run'],int)
         self.assertEqual({i for i,s in states.items() if s['state']=='native_mechanical'},{'create','rail'})
         self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space'})
-        self.assertEqual({i for i,s in states.items() if s['state']=='candidate'},{'camp','discovery'})
+        self.assertEqual({i for i,s in states.items() if s['state']=='native_fixture'},{'camp','discovery'})
 if __name__=='__main__':unittest.main()
