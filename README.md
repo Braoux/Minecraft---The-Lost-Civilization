@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 23h15 — préparation d’expédition et campagne :** [composition privée d’actifs #728](docs/design/author-material-composite.md), [tranche départ/atelier/retour #730](docs/design/campaign-expedition-return-author-v01.md) et [prochaine observation](docs/design/campaign-next-observation-author-v01.md) fabriquées, sans implantation. [Récapitulatif choisi](runtime/expedition-core/EXPEDITION-RECAP.md), [six livres de bord](runtime/expedition-core/CREW-AIRSHIP-BRIEFING.md) et [fiche d’emprise #729](runtime/expedition-core/WORK-FOOTPRINT-CARD.md) fusionnés ; [deux plans de passage #732](docs/design/route-repair-patterns.md) préparés. Aucun essai Minecraft ni alpha modifiée.
+
+
 **24/12 22h56 — carnet et cartographie :** [#724 raccord du carnet durable aux commandes](runtime/expedition-core/EXPEDITION-NOTEBOOK-INTEGRATION.md) fusionné, overlay optionnel, historique intact. [Carnet cartographique physique](docs/design/expedition-photography-candidates.md) : quatre pages éditables, paquet réellement fabriqué et conservé non installé. Aucun stockage opérationnel, test de jeu ni alpha changé.
 
 
