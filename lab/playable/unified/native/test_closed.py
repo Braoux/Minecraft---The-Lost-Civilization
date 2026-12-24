@@ -83,7 +83,7 @@ class ClosedTest(unittest.TestCase):
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();submarine.cold();}',source)
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
@@ -112,7 +112,7 @@ class ClosedTest(unittest.TestCase):
             for forbidden in ('setDefaultSpawnPos','getGameRules()','addRegionTicket','.teleport','setTame('):
                 self.assertNotIn(forbidden,src)
         source=(HERE/'UnifiedCoreHost.java').read_text();self.assertEqual(source.count('ancillary.seed()'),1)
-        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();}',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();submarine.cold();}',source)
         for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
     def test_bounded_stock_diagnostics(self):
@@ -140,7 +140,7 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('if(++idle>=21)',src)
         host=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(host.count('trainStock.begin()'),1)
-        self.assertIn('if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready())return;',host)
+        self.assertIn('if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready()||!submarine.ready())return;',host)
         raw=self.raw('seed')
         self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'TRAIN_SEED_VALIDATED' not in x),0,'seed','union'))
     def test_crew_distinct_native_contract(self):
@@ -169,7 +169,7 @@ class ClosedTest(unittest.TestCase):
         self.assertEqual(host.count('ground.begin()'),1)
         for mode,marker in [('seed',b'GROUND_SEED_VALIDATED'),('cold',b'GROUND_COLD_SECOND')]:
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
-            self.assertIsNone(parse(raw.replace(b'slots=2 blocks=53',b'slots=1 blocks=53'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'slots=3 blocks=53',b'slots=2 blocks=53'),0,mode,'union'))
     def test_naval_stock_shared_ledger(self):
         src=(HERE/'NavalStockStation.java').read_text();ledger=(HERE/'SableLedger.java').read_text()
         host=(HERE/'UnifiedCoreHost.java').read_text()
@@ -180,7 +180,35 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('addChunks(751,785,-1045,-1003)',host)
         for mode,marker in [('seed',b'NAVAL_SEED_VALIDATED'),('cold',b'NAVAL_COLD_SECOND')]:
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
-            self.assertIsNone(parse(raw.replace(b'distinct_bodies=2',b'distinct_bodies=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'distinct_bodies=3',b'distinct_bodies=2'),0,mode,'union'))
+    def test_sub415_exact_common_fixture(self):
+        src=(HERE/'SubmarineStockStation.java').read_text()
+        original=(ROOT/'tests/submarine-player-host/Submarine415StationEntry.java').read_text()
+        for start,end in [('private static final Box[] STATIC','private static final Cell[] HULL'),('private static final Cell[] HULL','private static final Board[] BOARDS')]:
+            self.assertEqual(src[src.index(start):src.index(end)],original[original.index(start):original.index(end)])
+        self.assertIn('DX=1792,DZ=-1024',src)
+        import json,re
+        plan=json.loads((HERE.parent/'plan.json').read_text())
+        # Every authored station coordinate lies in the existing reserved volume
+        # and all 16 translated chunks covered by the original closed ticket set.
+        station=next(x for x in plan['stations'] if x['id']=='sub415')
+        for line in src.splitlines():
+            match=re.search(r'new (Box|Cell|Board)\((-?\d+),(-?\d+),(-?\d+)(?:,(-?\d+),(-?\d+),(-?\d+))?',line)
+            if not match:continue
+            coords=[tuple(map(int,match.group(i,i+1,i+2))) for i in ([2,5] if match[1]=='Box' else [2])]
+            for x,y,z in coords:
+                x+=1792;z-=1024
+                self.assertTrue(all(lo<=v<=hi for lo,v,hi in zip(station['min'],(x,y,z),station['max'])))
+                self.assertTrue(1760<=x<=1823 and -1056<=z<=-993)
+        self.assertIn('slot=ledger.register(body)',src)
+        self.assertIn('ledger.bind(identity,slot)',src)
+        self.assertIn('need(count==17383)',src)
+        self.assertIn('need(count==1624)',src)
+        self.assertIn('need(elapsed<40)',src)
+        self.assertIn('if(elapsed==21)',src)
+        self.assertIn('identity.equals(sealedAt.invoke(level,p))',src)
+        for mode,marker in [('seed',b'SUB415_SEED_VALIDATED'),('cold',b'SUB415_COLD_VALIDATED')]:
+            raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker not in x),0,mode,'union'))
     def test_naval_refusal_measurement_bound(self):
         src=(HERE/'NavalStockStation.java').read_text()
         for gate in ('rig_identity','rig_hull_state','rig_fuel','rig_controls','settle_bounds','settle_window','settle_depth','actor_scope','foreign_entities','tick_state'):
