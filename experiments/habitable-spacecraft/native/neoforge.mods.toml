@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="tlc_habitat_proof"
+version="0.0.1"
+displayName="TLC native isolated habitat proof"
+[[dependencies.tlc_habitat_proof]]
+modId="astronautics"
+type="required"
+versionRange="[0.6,0.6]"
+ordering="AFTER"
+side="BOTH"
