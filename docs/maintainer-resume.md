@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 20h24 Paris — import strict schéma6 et restauration native
+
+[Importateur et banc froid du TAR](../lab/playable/unified/native/crew_airship/README.md), archive réelle 08cab6... vérifiée et extraite de façon non-écrasante, 173 fichiers/10 reçus, puis nouveau froid depuis extraction (12 stocks/4 corps/29 points/19 pads), source TAR intacte. Ne pas refaire le froid sans changement ; relier au lanceur unique, routes et rapport puis vraie qualification Windows/Prism/clients. Alpha indépendante.
+
 ## 24 décembre 20h15 Paris — sauvegarde commune quatre corps Sable
 
 [Preuve locale et archive schéma6](../lab/playable/unified/native/crew_airship/README.md) : 216 chunks, 19 pads, 12 stocks, 4 corps, 29 points. Deux seed/cold isolés réussis, prior295/build199/park45, source et reçus intacts, zéro acteur. Export privé 2 798 992 B SHA08cab6... après 8 pages nettoyées et troisième cold réel, schema6 distinct, aucun joueur ni route ni release. Ne pas répéter : prochaine tranche importateur et vérificateur de provenance schéma6, paquet client/serveur unique et accès joueur, pas d'utilisation des anciens imports/locks. Alpha lundi indépendante.
