@@ -5,8 +5,8 @@ import hashlib,io,json,os,re,resource,shutil,signal,stat,subprocess,sys,tarfile,
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-eleven-direct-waiting-once-20261224'
-WORKFLOW='.github/workflows/unified546-eleven-direct-waiting-once.yml'
+BRANCH='refs/heads/ci/546-unified-eleven-direct-waiting-artifact-once-20261224'
+WORKFLOW='.github/workflows/unified546-eleven-direct-waiting-artifact-once.yml'
 EXPORT={'schema':2,'stations':11,'source_commit':'39486b5b430f4d4c7040d765a7ebbf06e33bbbc6','source_run':'51585870517',
  'proof_sha256':'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b73757c11af2874'}
 ARCHIVE_SHA='a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8'
