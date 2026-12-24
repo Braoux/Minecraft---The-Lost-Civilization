@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 20h42 Paris — propriétaire schéma7 et quatre corps #546/#289/#407
+
+- [Contrat source verrouillée](lab/playable/unified/native/player/stock7/README.md) : #701 fusionnée/CI51654380843 verte ; roster strict par import temporaire 1221 B/10 reçus/12 UUID/4 slots, seal PLAYER_3 lien archive/proof/provenance, aucun faux run. Java lecture slot→corps native distincte, état ciblé dirigeable au repos, six chunks additionnels, anciennes gardes secure/whitelist intactes. Sept tests hors jeu et vrai javac21 52 classes/105 Core/9 union/17 nested, zéro activation, revue indépendante GO. Prochaine preuve native readback puis nouveau propriétaire/lanceur et essai réel. Alpha inchangée.
+
 ## 24 décembre 20h37 Paris — restauration du TAR schéma7 #289/#407/#546
 
 - [Lecteur strict et vrai froid](lab/playable/unified/native/crew_airship/README.md) : #700 fusionnée/CI51653992126 verte, provenance liée au head334fc35 (22 blobs), archive1a4441b..., import réel 173 fichiers/10 reçus, ancien schéma6 et réimport même cible refusés. Session52820 froid réel du TAR, JAR preuve e679078e... prélaunch exact (aucun plan32 recompilé), 12 stocks/4 corps/29 points/19 pads intacts, Forced vide, aucun acteur/route/release. Cinq tests hors jeu, revue GO. Ne pas répéter : porter l'autorité du lanceur/readback quatre corps, routes joueur et rapport. Alpha inchangée.

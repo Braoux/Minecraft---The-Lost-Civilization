@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 20h42 — propriétaire schéma7, source verrouillée #546/#289/#407 :** [roster/readback et compilation](lab/playable/unified/native/player/stock7/README.md), 12 UUID/4 slots, seal provenance distinct, 52 classes exactes. Sept tests hors jeu, aucun joueur ni route activée ; preuve native du readback et raccord lanceur à suivre. Alpha inchangée.
+
 **24/12 20h37 — schéma7 import et froid réel #289/#407/#546 :** [lecteur strict](lab/playable/unified/native/crew_airship/README.md), 173 fichiers/10 reçus, nouvelle restauration exacte avec JAR 64 épinglé, ancienne archive et écrasement refusés, 12 stocks/4 corps/29 points intacts. Lanceur et routes joueur restent ouverts. Alpha inchangée.
 
 **24/12 20h34 — voiture 64 + dirigeable dans une carte #289/#407/#546 :** [preuve native et export schéma7](lab/playable/unified/native/crew_airship/README.md), trois vrais démarrages, 12 stocks, quatre corps, 29 points, stock terrestre F à géométrie vérifiée et huit pages normalisées. Aucun joueur ni nouvelle mesure de conduite ; provenance, import et lanceur restent à relier. Alpha inchangée.
