@@ -6,8 +6,11 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -26,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.ScoreHolder;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.common.NeoForge;
@@ -64,6 +68,12 @@ public final class UnifiedCoreHost {
         new BlockPos(94,71,7),List.of("HUB","Marche sur or","pour revenir",""),
         new BlockPos(110,71,7),List.of("RESET ATELIER","Marche sur rouge","Remet en état","cette station"));
     private final Set<ChunkPos> held=new HashSet<>();
+    private final Set<ChunkPos> weatherHeld=new HashSet<>();
+    private static final ResourceKey<Level> WEATHER_DIM=ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(UnifiedWeatherStock.DIMENSION));
+    private ServerLevel weatherLevel;
+    private UnifiedWeatherStock weather;
+    private long weatherStart=Long.MIN_VALUE;
+    private int weatherMask=0,weatherSamples=0;
     private DedicatedServer server;
     private ServerLevel level;
     private Path root;
@@ -108,8 +118,9 @@ public final class UnifiedCoreHost {
         if("union".equals(profile)){
             must(mod("create_submarine","3.4.8")&&mod("create_high_seas","0.1.2")&&mod("immersive_aircraft","1.7.0+1.21.1")
                 &&mod("ad_astra","1.16.26")&&mod("resourcefullib","3.0.12")&&mod("resourcefulconfig","3.0.11")&&mod("common_storage_lib","0.0.10"));
-            var loaded=new HashSet<String>();for(var world:server.getAllLevels())loaded.add(world.dimension().location().toString());
-            must(loaded.containsAll(Set.of("ad_astra:earth_orbit","ad_astra:glacio","ad_astra:glacio_orbit","ad_astra:mars","ad_astra:mars_orbit","ad_astra:mercury","ad_astra:mercury_orbit","ad_astra:moon","ad_astra:moon_orbit","ad_astra:venus","ad_astra:venus_orbit")));
+            var loaded=new HashSet<String>();for(var world:server.getAllLevels()){must(world.players().isEmpty()&&world.getForcedChunks().isEmpty()&&loaded.add(world.dimension().location().toString()));}
+            must(FMLEnvironment.production&&loaded.equals(Set.of("minecraft:overworld","minecraft:the_nether","minecraft:the_end",UnifiedWeatherStock.DIMENSION,"ad_astra:earth_orbit","ad_astra:glacio","ad_astra:glacio_orbit","ad_astra:mars","ad_astra:mars_orbit","ad_astra:mercury","ad_astra:mercury_orbit","ad_astra:moon","ad_astra:moon_orbit","ad_astra:venus","ad_astra:venus_orbit")));
+            must(weatherLevel==null||weatherLevel==server.getLevel(WEATHER_DIM));
         }else must("core".equals(profile)&&!ModList.get().isLoaded("create_submarine")&&!ModList.get().isLoaded("immersive_aircraft")&&!ModList.get().isLoaded("ad_astra"));
     }
     private void guard(){
@@ -154,12 +165,18 @@ public final class UnifiedCoreHost {
             addChunks(736,863,1016,1031);addChunks(1760,1887,1016,1031);
             addChunks(746,790,-52,52);addChunks(751,785,-1045,-1003);addChunks(1760,1823,-1056,-993);
             must("union".equals(profile)&&held.size()==178);
+            weatherLevel=server.getLevel(WEATHER_DIM);must(weatherLevel!=null&&weatherLevel!=level&&weatherLevel.getForcedChunks().isEmpty());
+            weather=new UnifiedWeatherStock(weatherLevel);
+            for(int x=-1;x<=0;x++)for(int z=-1;z<=0;z++)weatherHeld.add(new ChunkPos(x,z));
+            must(weatherHeld.size()==4);
             stocks=new StockStations(level,root);ancillary=new AncillaryStations(level,root);trainStock=new TrainStockStation(level,root,false);crewStock=new TrainStockStation(level,root,true);trainStock.pairWith(crewStock);var ledger=new SableLedger(level);ground=new GroundStockStation(level,root,ledger);naval=new NavalStockStation(level,root,ledger,ground);submarine=new SubmarineStockStation(level,root,ledger,naval);
             if(mode.equals("cold")){stocks.cold();ancillary.cold();trainStock.cold();crewStock.cold();ground.cold();naval.cold();submarine.cold();}
             started=System.nanoTime();phaseStart=level.getGameTime();
             for(var c:held)level.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
+            for(var c:weatherHeld)weatherLevel.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
             if("union".equals(profile))System.out.println("TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0");
             System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=178 players=0%n",mode);
+            System.out.println("TLC_UNIFIED_CORE_WEATHER_SCOPE dimension=tlc_unified:weather_test weather_chunks=4 dimensions=15 players=0 controls=0");
         }catch(Exception failure){finish(false);}
     }
     private CompoundTag state(ResourceLocation id){return server.getCommandStorage().get(id);}
@@ -211,6 +228,7 @@ public final class UnifiedCoreHost {
         System.out.println("TLC_UNIFIED_CORE_ANCILLARY_INSTALLED camp_blocks=307 containers=4 animals=2 discovery_blocks=8 spawn_preserved=1");
         stage="ground_install";ground.begin();
         stage="train_install";trainStock.begin();System.out.println("TLC_UNIFIED_CORE_TRAIN_TRACK track=128 stations_expected=2");
+        stage="weather_install";weather.install();weatherStart=weatherLevel.getGameTime();must(weatherStart==level.getGameTime());
         next();
     }
     private boolean block(BlockPos p,String id){return BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).equals(ResourceLocation.parse(id));}
@@ -384,6 +402,21 @@ public final class UnifiedCoreHost {
         System.out.println("TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1");
         next();
     }
+    private void tickWeather(long now){
+        stage="weather_sample";must(weatherStart!=Long.MIN_VALUE&&weatherLevel.getGameTime()==now);
+        long age=now-weatherStart;must(age>=1);
+        if(age<120||weather.ready())return;
+        must(age==120+weatherSamples);
+        var sample=weather.sample();weatherSamples++;
+        weatherMask|=1<<((sample.rain()?1:0)+(sample.thunder()?2:0));
+        must(weatherSamples<=21&&weather.ready()==(weatherSamples==21));
+    }
+    private void finishWeather(String mode){
+        stage="weather_verify";must(weather.ready()&&weatherSamples==21&&weatherMask>=1&&weatherMask<=15);
+        weather.verifyReady();
+        System.out.printf(Locale.ROOT,"TLC_UNIFIED_CORE_WEATHER_%s_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=%d primary_same_tick=1 controls=0 actors=0 client=0%n",
+            mode,weatherMask);
+    }
     private void next(){phase++;phaseStart=level.getGameTime();stable=0;}
     private void tick(ServerTickEvent.Post e){
         if(done||!scoped||e.getServer()!=server)return;
@@ -392,7 +425,7 @@ public final class UnifiedCoreHost {
             // The closed host has no players or persistent forced chunks.
             // Keep the native world idle timer from suspending entity work
             // during this bounded synthetic proof; never call entity.tick().
-            level.resetEmptyTime();
+            level.resetEmptyTime();weatherLevel.resetEmptyTime();
             stage="wall_budget";must(System.nanoTime()-started<120_000_000_000L);
             long now=level.getGameTime();
             if(phase>0){stage="tick_budget";must(now==lastActiveGameTime+1&&now-phaseStart<=500);lastActiveGameTime=now;}
@@ -401,13 +434,17 @@ public final class UnifiedCoreHost {
                 ||!level.areEntitiesLoaded(c.toLong())||!level.isPositionEntityTicking(new BlockPos((c.x<<4)+8,70,(c.z<<4)+8))){
                 must(phase==0);settle=0;return;
             }
+            stage="weather_chunks";
+            if(!weather.chunksReady()){must(phase==0);settle=0;return;}
             if(phase==0&&++settle<3)return;
             if(phase==0){
                 System.out.println("TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3");
                 lastActiveGameTime=now;
                 if(mode.equals("seed")){install();return;}
+                stage="weather_cold";weather.cold();weatherStart=weatherLevel.getGameTime();must(weatherStart==now);
                 next();return;
             }
+            tickWeather(now);
             if(mode.equals("seed")){
                 if(!ground.ready()){stage="ground_seed";ground.tickSeed();}
                 else if(!naval.ready()){stage="naval_seed";if(!naval.begun())naval.begin();else naval.tickSeed();}
@@ -421,7 +458,7 @@ public final class UnifiedCoreHost {
                 stage="cold";must(phase==1);
                 long elapsed=now-phaseStart;
                 if(elapsed>=40&&!submarine.ready()){stage="submarine_cold";submarine.tickCold();}
-                if(elapsed!=40&&elapsed!=80&&!(elapsed>80&&submarine.ready()))return;
+                if(elapsed!=40&&elapsed!=80&&!(elapsed>80&&submarine.ready()&&weather.ready()))return;
                 hub(false);createLayout();railLayout(false);var c=cart();onlyCart(c);must(parked(c)&&createActive(true));
                 stage="stocks_cold";stocks.verify(true);stage="ancillary_cold";ancillary.verify();stage="train_cold";trainStock.verify();stage="crew_cold";crewStock.verify();stage="ground_cold";ground.verify();stage="naval_cold";naval.verify();
                 if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1");System.out.println("TLC_UNIFIED_CORE_TRAIN_COLD_FIRST same_train=1 parked=1");System.out.println("TLC_UNIFIED_CORE_CREW_COLD_FIRST distinct_trains=2 same_train=1 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=3 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_FIRST distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1");System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
@@ -433,12 +470,13 @@ public final class UnifiedCoreHost {
                 System.out.println("TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=3 blocks=53 coal=8 brakes=4");
                 System.out.println("TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1");
                 }
-                if(!submarine.ready())return;
+                if(!submarine.ready()||!weather.ready())return;
                 stage="submarine_cold";submarine.verify();
                 System.out.println("TLC_UNIFIED_CORE_SUB415_COLD_VALIDATED distinct_bodies=3 same_uuid=1 cells=203 corners=1624 water=17383 samples=21 motors=4 downstream_zero=1 players=0 dive=0");
+                finishWeather("COLD");
                 for(var point:TransitSafety.Point.values())expectTransit(point,TransitSafety.standingWitness(point),TransitSafety.Check.OK,"point");
                 System.out.println("TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0");
-                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0");finish(true);return;
+                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=12 players=0 routes=0");finish(true);return;
             }
             if(phase==1){
                 stage="initial";if(now-phaseStart<3)return;
@@ -470,9 +508,10 @@ public final class UnifiedCoreHost {
             }
             stage="park";must(phase==6);checkParked();must(createActive(true));
             if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready()||!submarine.ready())return;
+            if(!weather.ready())return;
             ++park;
             if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();stage="train_seed";trainStock.verify();stage="crew_seed";crewStock.verify();stage="ground_seed";ground.verify();stage="naval_seed";naval.verify();stage="submarine_seed";submarine.verify();}
-            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0");System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");System.out.println("TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0");finish(true);}
+            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0");System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");System.out.println("TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0");finishWeather("SEED");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=12 players=0 routes=0");finish(true);}
         }catch(Exception failure){
             if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
             if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();
@@ -519,6 +558,8 @@ public final class UnifiedCoreHost {
         if(!success)System.out.println("TLC_UNIFIED_CORE_REFUSED stage="+stage+" phase="+phase);
         if(scoped&&server!=null){
             try{for(var c:held)level.getChunkSource().removeRegionTicket(T,c,TICKET_RADIUS,c,false);held.clear();}
+            catch(Exception f){System.out.println("TLC_UNIFIED_CORE_REFUSED stage=cleanup phase="+phase);}
+            try{if(weatherLevel!=null)for(var c:weatherHeld)weatherLevel.getChunkSource().removeRegionTicket(T,c,TICKET_RADIUS,c,false);weatherHeld.clear();}
             catch(Exception f){System.out.println("TLC_UNIFIED_CORE_REFUSED stage=cleanup phase="+phase);}
             server.halt(false);
         }
