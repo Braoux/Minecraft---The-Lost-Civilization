@@ -70,6 +70,7 @@ public final class UnifiedCoreHost {
     private String mode,nonce,profile;
     private UUID cartId;
     private StockStations stocks;
+    private AncillaryStations ancillary;
     private Vec3 parkedPosition;
     private boolean scoped,done,midpoint;
     private long started,phaseStart,lastActiveGameTime;
@@ -145,12 +146,14 @@ public final class UnifiedCoreHost {
             guard();kinetic=Class.forName("com.simibubi.create.content.kinetics.base.KineticBlockEntity");
             addChunks(-31,31,-31,31);addChunks(89,115,-13,13);addChunks(197,227,-6,6);
             addChunks(4046,4145,-22,33);addChunks(-776,-760,-8,8);
-            must("union".equals(profile)&&held.size()==72);
-            stocks=new StockStations(level,root);if(mode.equals("cold"))stocks.cold();
+            addChunks(-770,-742,-1026,-1010);addChunks(-1803,-1781,1016,1035);
+            must("union".equals(profile)&&held.size()==82);
+            stocks=new StockStations(level,root);ancillary=new AncillaryStations(level,root);
+            if(mode.equals("cold")){stocks.cold();ancillary.cold();}
             started=System.nanoTime();phaseStart=level.getGameTime();
             for(var c:held)level.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
             if("union".equals(profile))System.out.println("TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0");
-            System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=72 players=0%n",mode);
+            System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=82 players=0%n",mode);
         }catch(Exception failure){finish(false);}
     }
     private CompoundTag state(ResourceLocation id){return server.getCommandStorage().get(id);}
@@ -198,6 +201,8 @@ public final class UnifiedCoreHost {
         railLayout(false);System.out.println("TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0");
         stage="stocks_install";stocks.seed();
         System.out.println("TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000");
+        stage="ancillary_install";ancillary.seed();
+        System.out.println("TLC_UNIFIED_CORE_ANCILLARY_INSTALLED camp_blocks=307 containers=4 animals=2 discovery_blocks=8 spawn_preserved=1");
         next();
     }
     private boolean block(BlockPos p,String id){return BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).equals(ResourceLocation.parse(id));}
@@ -391,12 +396,13 @@ public final class UnifiedCoreHost {
                 long elapsed=now-phaseStart;
                 if(elapsed!=40&&elapsed!=80)return;
                 hub(false);createLayout();railLayout(false);var c=cart();onlyCart(c);must(parked(c)&&createActive(true));
-                stage="stocks_cold";stocks.verify(true);
-                if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1");System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
+                stage="stocks_cold";stocks.verify(true);stage="ancillary_cold";ancillary.verify();
+                if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1");System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
                 System.out.println("TLC_UNIFIED_CORE_STOCK_COLD_SECOND same_uuids=3 fuel_preserved=1 stock_tick_progress=3");
+                System.out.println("TLC_UNIFIED_CORE_ANCILLARY_COLD_SECOND same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");
                 for(var point:TransitSafety.Point.values())expectTransit(point,TransitSafety.standingWitness(point),TransitSafety.Check.OK,"point");
                 System.out.println("TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0");
-                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=4 players=0 routes=0");finish(true);return;
+                save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0");finish(true);return;
             }
             if(phase==1){
                 stage="initial";if(now-phaseStart<3)return;
@@ -428,8 +434,8 @@ public final class UnifiedCoreHost {
             }
             stage="park";must(phase==6);checkParked();must(createActive(true));
             ++park;
-            if(park==24||park==45){stage="stocks_seed";stocks.verify(true);}
-            if(park>=45){System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=4 players=0 routes=0");finish(true);}
+            if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();}
+            if(park>=45){System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=6 players=0 routes=0");finish(true);}
         }catch(Exception failure){finish(false);}
     }
     private void expectTransit(TransitSafety.Point point,AABB body,TransitSafety.Check expected,String step){

@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-stocks-nested-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-stocks-nested-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-ancillary-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-ancillary-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -29,9 +29,9 @@ r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-STOCK_PINS={'StockStations.java': 'd7775688bb8cce705085835af510699e441be1bc2aeb651e36f58c8b53843d92', 'AirStockStation.java': '956034d08b3efbb6b534c939621180d59e9be04057e6cffa438c95bdbfa1bf64', 'SpaceStockStation.java': '061ff60427d673a20e855f49e72c3a3995b77967a536c036131713fc9c3d30a7'}
-JAVA_PIN='3dfaac59a5c6eab222440caebde410216693d9d8cdeeb2d267d86e312f821b62'
-ACTIVE_PIN='f036dd8110d80d68a23cee830873da4485ed532fe155bea4da78af2b4ad34549'
+STOCK_PINS={'StockStations.java': 'd7775688bb8cce705085835af510699e441be1bc2aeb651e36f58c8b53843d92', 'AirStockStation.java': '956034d08b3efbb6b534c939621180d59e9be04057e6cffa438c95bdbfa1bf64', 'SpaceStockStation.java': '061ff60427d673a20e855f49e72c3a3995b77967a536c036131713fc9c3d30a7', 'AncillaryStations.java': 'd581c2bb312d26e205c50f8a35661e75b9f5feb20588e7938fd9e246071f6f75', 'CampStockStation.java': 'dfb3d38e9240b980b12c53b28655f7a7225754663a0a09dbf98893b6219e7047', 'DiscoveryStockStation.java': 'bf9227859d3df31ece2b5816e40285a76107477266f3750c530fef5d174ed25d'}
+JAVA_PIN='7c1a87dd2f83a8391cdcaaaebd0fcf1387eeaa1df5cb33b79676de379ce32996'
+ACTIVE_PIN='37fce3c891e89331f5a1efda23598005882902b3ad9f5bc25ddcd514b3109c41'
 TRANSIT_PIN='95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
@@ -84,6 +84,14 @@ def stock_compile_refs(lab,mods):
             raw=z.read(i);need(len(raw)==i.file_size)
             p=nested/Path(name).name;r.exclusive(p,raw)
     return sorted(nested.iterdir())
+def camp_recipe():
+    # Generate exact already qualified resource; no arbitrary recipe argument.
+    author=ROOT/'tests/camp-home519-520/camp_fixture.py'
+    need(digest(author)=='900c45e83f2de0ee9ca538d77a4f9f9c529f758ae9dab8549b71174b2c2cfc72')
+    sys.path.insert(0,str(author.parent))
+    from camp_fixture import build,canonical
+    raw=canonical(build());need(len(raw)==108293 and hashlib.sha256(raw).hexdigest()=='b1291f8ece91b30efb1363c33e3dac0b4c0fe7df39922bb9baf4af31bf72e717')
+    return raw
 def compile_host(lab,java,d,mods,entries):
     need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN and all(digest(B/n)==pin for n,pin in STOCK_PINS.items()))
     source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
@@ -105,7 +113,7 @@ def compile_host(lab,java,d,mods,entries):
         # Only diagnostics in own synthetic source; do not emit raw tool paths, env, or dependencies.
         raw=(lab/'compile-private.log').read_text(errors='replace')[:65536]
         for line in raw.splitlines():
-            m=re.search(r'(?:UnifiedCoreHost|TransitSafety|StockStations|AirStockStation|SpaceStockStation)\.java:(\d+): error: (.+)',line)
+            m=re.search(r'(?:UnifiedCoreHost|TransitSafety|StockStations|AirStockStation|SpaceStockStation|AncillaryStations|CampStockStation|DiscoveryStockStation)\.java:(\d+): error: (.+)',line)
             if m:
                 msg=m[2];kind=next((x for x in ('cannot find symbol','incompatible types','has private access','no suitable method','is already defined','does not exist') if x in msg),'other')
                 print(f'TLC_UNIFIED_COMPILE_DIAGNOSTIC line={m[1]} kind={kind}',flush=True)
@@ -114,13 +122,14 @@ def compile_host(lab,java,d,mods,entries):
                 print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
     need(q.returncode==0)
     cs=r.files(out,8<<20)
-    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class','fr/tlc/unified/StockStations.class','fr/tlc/unified/AirStockStation.class','fr/tlc/unified/AirStockStation$Spec.class','fr/tlc/unified/SpaceStockStation.class'})
+    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class','fr/tlc/unified/StockStations.class','fr/tlc/unified/AirStockStation.class','fr/tlc/unified/AirStockStation$Spec.class','fr/tlc/unified/SpaceStockStation.class','fr/tlc/unified/AncillaryStations.class','fr/tlc/unified/CampStockStation.class','fr/tlc/unified/CampStockStation$Phase.class','fr/tlc/unified/DiscoveryStockStation.class'})
     jar=lab/'tlc-unified-core-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
+        z.writestr(ZipInfo('camp_recipe.json',(1980,1,1,0,0,0)),camp_recipe(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
-    with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml'})
-    print('TLC_UNIFIED_CORE_COMPILED classes=8 minecraft=0',flush=True)
+    with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml','camp_recipe.json'})
+    print('TLC_UNIFIED_CORE_COMPILED classes=12 minecraft=0',flush=True)
     return jar
 def properties():
     p=c.properties('0'*32)
@@ -197,14 +206,15 @@ def main(lab):
     attempt=c.bounded_marker(source,'.attempt');need(attempt==b'ONE CLOSED INSTALL\n')
     cart=c.bounded_marker(source,'.cart');need(re.fullmatch(rb'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n',cart) is not None)
     stocks=c.bounded_marker(source,'.stocks');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){3}',stocks) is not None and len(set(stocks.splitlines()))==3)
+    animals=c.bounded_marker(source,'.camp-stock');need(re.fullmatch(rb'(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\n){2}',animals) is not None and len(set([cart.strip(),*stocks.splitlines(),*animals.splitlines()]))==6)
     stage='cold_copy';parent=lab/'cold';parent.mkdir();cold=mk(parent,nonce,d,mods,host,'cold',profile,entries);check_runtime(cold,host,lib,entries,profile)
     shutil.copytree(source/WORLD,cold/WORLD);need(inventory(cold)==original)
-    r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart);r.exclusive(cold/'.stocks',stocks)
+    r.exclusive(cold/'.attempt',attempt);r.exclusive(cold/'.cart',cart);r.exclusive(cold/'.stocks',stocks);r.exclusive(cold/'.camp-stock',animals)
     stage='cold';run(cold,nonce,java,'cold',profile)
     stage='final';check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
     need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
-    need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks);inventory(cold);need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
-    print(f'TLC_UNIFIED_CORE_COMPLETE stations=4 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
+    need(c.bounded_marker(source,'.stocks')==stocks and c.bounded_marker(cold,'.stocks')==stocks and c.bounded_marker(source,'.camp-stock')==animals and c.bounded_marker(cold,'.camp-stock')==animals);inventory(cold);need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
+    print(f'TLC_UNIFIED_CORE_COMPLETE stations=6 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))
     except Exception:
