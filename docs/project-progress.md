@@ -1,5 +1,11 @@
 # Journal de reprise
 
+## 24 décembre 16h18 Paris — démarrage stock64 réel et priorité de livraison
+
+- #671 fusionnée (`32a4587504e0c10bbb5ffc4d69b95e7f9e064ced`). [Run 51611792307](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51611792307) : archive schéma5 exacte, 11 stations, 52 classes, trois Mixins, roster et WAITING natifs, arrêt propre et réseau supprimé ; zéro acteur, routes, controls, READY, journal et release ; destination egress non qualifiée. Les routes et activations restent verrouillées. CI source verte et 62 tests automatisés.
+- #675 : arrêt des micro-variantes de vol rapide/atterrissage après refus stabilité, ne pas retarder la session terrestre/ferroviaire. #676 protocole court préparé. #646 étude SpaceCraft clôturée; référence de design, mod incompatible au Core.
+- Objectif de livraison : début de campagne durable lundi 28 décembre, mises à jour régulières. #346/#75/#351/#356 P0-LIVRAISON, conserver Core 0.3.5 et sauvegardes, vérifier vrai lancement et accès coopératif ; aucun remplacement du monde ni spoiler. Le laboratoire reste support d'essais ciblés. Les chantiers #120/#289/#290/#407 poursuivent les incréments déjà engagés en parallèle.
+
 ## 24 décembre 15h45 Paris — archive 64 et décollage spatial natif
 
 - #668 [export schéma5 51605554455](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51605554455) : 64RPM dans 11 stations/210 chunks, inventaires réels seed161/cold182/third182,60dirs et mêmes masques sûrs, six pages canoniques normalisées, source intacte. Export et import stricts distincts de 32, archive SHA256 af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3 2558426 octets, preuve 317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd, artifact17774884360 vérifié indépendamment et conservé. Source intégrée, aucun joueur/release ni ancien reçu réattribué.
