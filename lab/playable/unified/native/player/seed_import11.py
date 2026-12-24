@@ -11,7 +11,11 @@ import sys
 import uuid
 import seed_export
 import seed_export11_canonical
-from parse_closed import MARKS,UNION_MARK
+# Schema 2 is the historical 178-chunk native lineage, not today's parser.
+# Exact old canonical export 39486b5b... / run 51585870517 recorded this
+# SHA256 of canonical JSON ([historical UNION_MARK] + historical cold MARKS).
+# Keep fixed across subsequent fixture changes; new lineages need own proof.
+HISTORICAL_COLD_MARKERS_SHA256='147f6bf9e5720af4c3eaddccd6a7e19855cca46b436f540902c41d8c9ce9b0a6'
 
 class Refused(ValueError):pass
 def need(test,gate):
@@ -90,7 +94,7 @@ def manifest(raw,p):
     receipt=m['canonical_receipt']
     if p['canonical_cold']:
         need(type(receipt) is dict and set(receipt)=={'original_inventory_sha256','pages','third_cold_markers_sha256'}
-            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==sha(canonical([UNION_MARK]+MARKS['cold']))
+            and hex64(receipt['original_inventory_sha256']) and receipt['third_cold_markers_sha256']==HISTORICAL_COLD_MARKERS_SHA256
             and type(receipt['pages']) is dict and len(receipt['pages'])==p['normalization_pages'],'canonical_receipt')
         for rel,page in receipt['pages'].items():
             need(rel in worlds and family(rel) in ('slvlr','slvls') and type(page) is dict
