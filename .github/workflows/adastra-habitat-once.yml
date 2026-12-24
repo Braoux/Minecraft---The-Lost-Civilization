@@ -1,0 +1,110 @@
+# Inert until the exact reviewed source parent and deadline are substituted, SEALED=yes.
+name: Ad Astra independent fixed lunar habitat native seed and cold once
+'on':
+  push:
+    branches: [ci/558-adastra-habitat-once-20261224]
+    paths: [.github/workflows/adastra-habitat-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-adastra-habitat-once-20261224
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.repository.owner.id == 41698399 && github.event.sender.id == 41698399 && github.event.before == '75cf7f5703d118089301ff2421944754dabb7470' && github.event.created == false && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      PIN: '75cf7f5703d118089301ff2421944754dabb7470'
+      DEADLINE_UTC: '2026-12-24T14:43:05.101Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/558-adastra-habitat-once-20261224
+      WORKFLOW: .github/workflows/adastra-habitat-once.yml
+      MESSAGE: 'qa(#558): arm independent Ad Astra habitat seed cold once'
+    steps:
+      - name: Gate exact push before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY_GATE'
+          import datetime as dt,json,os,re,sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_ADASTRA_HABITAT_WRAPPER_REFUSED gate=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization","GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_REPOSITORY_ID":"1505696439","GITHUB_REPOSITORY_OWNER_ID":"41698399","GITHUB_ACTOR":"Braoux","GITHUB_ACTOR_ID":"41698399","GITHUB_TRIGGERING_ACTOR":"Braoux","GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"]) and e["PIN"]!=e["GITHUB_SHA"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux" and j["repository"]["owner"]["id"]==41698399 and j["repository"]["id"]==1505696439 and j["sender"]["login"]=="Braoux" and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY_GATE
+          test "$(id -u)" != 0
+          grep -qx 'ID=ubuntu' /etc/os-release
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify sole trigger and exact source closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          test -z "$(git status --porcelain)"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          a00ef3b4e0295ba209ab7bf81aafe3db5640a6cb3e111f47f35ae975bd620bf7  experiments/habitable-spacecraft/adastra-native/AdAstraHabitatProof.java
+          736f75123bf6f390474241405ebe64abb4894c419de49aefdcb8ac02ca735b52  experiments/habitable-spacecraft/adastra-native/neoforge.mods.toml
+          92125f2fc46ff5a22e8bb47f40cc9a6c4e872cc9783f139cc159cce47d32e4df  experiments/habitable-spacecraft/adastra-native/README.md
+          674b8a3baa6b73c089df3b76191d40846a468d51d2db32a35f8e9b22933fa906  experiments/habitable-spacecraft/adastra-native/test_source.py
+          56f30a92cea68b821a6d4baf3ca1f31fbde053ee70a5950545f0b4f0b5f08cdb  experiments/habitable-spacecraft/adastra-native/run_adastra_habitat.py
+          ded9cab938419cb5b70870acd06bb7e7c5aa3e17970cbe6d5d6324b189ca0f7d  experiments/habitable-spacecraft/adastra-native/parse_adastra_habitat.py
+          dba4918354e405b60490f0c973878ad04c5a517dc1f322629ce26c56ee822701  experiments/habitable-spacecraft/adastra-native/test_runner_offline.py
+          38f4e7ab22c3d62c733a8507a5bb154e668dd5e6b387ea595cf3ec0d6c626980  lab/playable/candidates/adastra-stock/ad-astra-stock-profile.json
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Offline protocol and exact native proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          unset GITHUB_TOKEN GH_TOKEN GITHUB_ENTERPRISE_TOKEN GH_ENTERPRISE_TOKEN ACTIONS_RUNTIME_TOKEN ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL PYTHONPATH PYTHONHOME
+          test "$(id -u)" != 0
+          python3 -I -B - <<'PY_DEADLINE'
+          import datetime as dt,os,sys
+          e=os.environ
+          deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if not (e["SEALED"]=="yes" and deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-dt.datetime.now(dt.timezone.utc)<=dt.timedelta(hours=1)):
+              sys.exit("TLC_ADASTRA_HABITAT_WRAPPER_REFUSED gate=deadline")
+          PY_DEADLINE
+          python3 -B experiments/habitable-spacecraft/adastra-native/test_source.py
+          python3 -B experiments/habitable-spacecraft/adastra-native/test_runner_offline.py
+          scratch=$(mktemp -d "$RUNNER_TEMP/tlc-adastra-habitat.XXXXXXXX")
+          python3 -I -B - <<'PY_DEADLINE'
+          import datetime as dt,os,sys
+          e=os.environ
+          deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if not (e["SEALED"]=="yes" and deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-dt.datetime.now(dt.timezone.utc)<=dt.timedelta(hours=1)):
+              sys.exit("TLC_ADASTRA_HABITAT_WRAPPER_REFUSED gate=deadline")
+          PY_DEADLINE
+          env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+            GITHUB_ACTOR="$GITHUB_ACTOR" GITHUB_TRIGGERING_ACTOR="$GITHUB_TRIGGERING_ACTOR" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_OS="$RUNNER_OS" \
+            GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REPOSITORY_OWNER_ID="$GITHUB_REPOSITORY_OWNER_ID" GITHUB_ACTOR_ID="$GITHUB_ACTOR_ID" \
+            RUNNER_TEMP="$RUNNER_TEMP" JAVA_HOME_21_X64="$JAVA_HOME_21_X64" TLC_ADASTRA_HABITAT_ARMED=yes TLC_ADASTRA_HABITAT_SOURCE="$PIN" TLC_ADASTRA_HABITAT_DEADLINE="$DEADLINE_UTC" \
+            python3 -B experiments/habitable-spacecraft/adastra-native/run_adastra_habitat.py "$scratch"
