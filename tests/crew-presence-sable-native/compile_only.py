@@ -29,7 +29,7 @@ def main():
     manifest=json.loads(pinned(root,'tests/crew-checkpoint-native/inputs.json',MANIFEST).read_bytes());spec={x['path']:x for x in manifest['files']};need(len(spec)==len(manifest['files'])==105)
     actual={p.relative_to(runtime).as_posix():p for d in ('libraries','mods') for p in (runtime/d).rglob('*') if p.is_file()};need(set(actual)==set(spec) and all(p.resolve()==p and not p.is_symlink() and p.stat().st_size==spec[n]['bytes'] and sha(p)==spec[n]['sha256'] for n,p in actual.items()))
     sable=pinned(runtime,'mods/sable-neoforge-1.21.1-2.0.6.jar',SABLE)
-    src=LOT/'runtime/expedition-core';files=[role,src/'src/main/java/fr/tlc/expedition/core/CrewDeckPresence.java',src/'src/minecraft/java/fr/tlc/expedition/core/CrewSablePresenceAdapter.java',src/'src/main/java/fr/tlc/expedition/core/CrewPresenceObservation.java',src/'model-tests/CrewDeckPresenceTest.java']
+    src=LOT/'runtime/expedition-core';files=[role,src/'src/main/java/fr/tlc/expedition/core/CrewDeckPresence.java',src/'src/sable/java/fr/tlc/expedition/core/CrewSablePresenceAdapter.java',src/'src/main/java/fr/tlc/expedition/core/CrewPresenceObservation.java',src/'model-tests/CrewDeckPresenceTest.java']
     before={str(p):sha(p) for p in files};need(b'ACTIVATION=false;' in files[2].read_bytes())
     libs=runtime/'libraries';patched=libs/'net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar';srg=libs/'net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar'
     others=[p for p in sorted(libs.rglob('*.jar')) if p!=patched and not p.is_relative_to(libs/'net/minecraft/server')]

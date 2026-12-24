@@ -1,6 +1,6 @@
 # #120 — observation de présence dans la cabine mobile Sable (candidat verrouillé)
 
-**Source seulement.** Base examinée `71f36eb16463fffe1d6948478ecb16da27c6e55d`. Aucun joueur, aucun processus Minecraft, aucune route/action, aucun changement de stock commun, aucun spoiler. Le modèle `CrewVoyageRoles` et son checkpoint natif restent byte-identiques. Aucun événement, handler, commande, paquet, mixin ou enregistrement runtime ajouté. `CrewSablePresenceAdapter.ACTIVATION=false`.
+**Source seulement.** Base examinée `71f36eb16463fffe1d6948478ecb16da27c6e55d`. Aucun joueur, aucun processus Minecraft, aucune route/action, aucun changement de stock commun, aucun spoiler. Le modèle `CrewVoyageRoles` et son checkpoint natif restent byte-identiques. Aucun événement, handler, commande, paquet, mixin ou enregistrement runtime ajouté. `CrewSablePresenceAdapter.ACTIVATION=false`. L’adaptateur natif réside volontairement dans le source set optionnel `src/sable/java`, **hors** compilation NeoForge nue `src/minecraft/java` et hors cœur pur. Le banc de compilation dédié utilise le JAR Sable exact ; aucune dépendance ou gate de la CI du cœur bare n’est modifiée.
 
 ## Découverte de compatibilité critique
 
