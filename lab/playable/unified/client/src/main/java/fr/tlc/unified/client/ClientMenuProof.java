@@ -20,7 +20,7 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod("tlc_unified_client_proof")
 public final class ClientMenuProof {
     private int frames,onboardingFrames,otherFrames,safetyFrames,pressureFrames;
-    private boolean safetyClosed,pressureClosed;
+    private boolean safetyClosed,pressureClosed,firstRenderReported,safetyObserved,pressureObserved;
     private long otherSince;
     private Screen otherScreen;
     private final Set<String> screenTuples=new HashSet<>();
@@ -86,6 +86,17 @@ public final class ClientMenuProof {
         }
         return "other";
     }
+    private static String screenKind(Screen s){
+        if(s==null)return "none";
+        if(s instanceof TitleScreen)return "title";
+        if(s instanceof AccessibilityOnboardingScreen)return "onboarding";
+        if(s.getClass().getName().equals("com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen")&&titleKey(s).equals("create_submarine.safety.title"))return "safety";
+        if(s.getClass().getName().equals("com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen")&&titleKey(s).equals("create_submarine.pressure_choice.title"))return "pressure";
+        return "other";
+    }
+    private static void phase(String stage,Screen actual){
+        System.out.printf("TLC_CLIENT_PHASE stage=%s screen=%s%n",stage,screenKind(actual));
+    }
     private void render(ScreenEvent.Render.Post e){
         if(done)return;
         boolean onboarding=e.getScreen() instanceof AccessibilityOnboardingScreen;
@@ -103,6 +114,7 @@ public final class ClientMenuProof {
         String tuple="event="+identity(e.getScreen())+" actual="+identity(mc.screen)+" overlay="+identity(mc.getOverlay())+" key="+titleKey(mc.screen);
         if(screenTuples.size()<8&&screenTuples.add(tuple))System.out.println("TLC_CLIENT_SCREEN "+tuple);
         if(mc.screen!=e.getScreen())return;
+        if(!firstRenderReported){firstRenderReported=true;phase("first_render",mc.screen);}
         if(!title&&!onboarding&&!safety&&!pressure){
             if(otherScreen!=mc.screen){otherScreen=mc.screen;otherFrames=0;otherSince=System.nanoTime();}
             // Do not click or dismiss unknown UI. A stable real screen is
@@ -138,6 +150,7 @@ public final class ClientMenuProof {
         // the native reduced-effects checkbox, then exercise the native
         // close callback. Never ship this QA mod or any seen/config state.
         if(safety){
+            if(!safetyObserved){safetyObserved=true;phase("safety_observed",mc.screen);}
             if(!safetyClosed&&++safetyFrames==20){
                 Checkbox option=null;
                 for(var entry:e.getScreen().children()){
@@ -151,8 +164,10 @@ public final class ClientMenuProof {
                 if(!option.selected())option.onPress();
                 if(!option.selected()){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget");mc.stop();return;}
                 safetyClosed=true;
-                System.out.println("TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1");
+                phase("safety_callback_enter",mc.screen);
                 e.getScreen().onClose();
+                phase("safety_callback_return",mc.screen);
+                System.out.println("TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1");
             }
             return;
         }
@@ -162,6 +177,7 @@ public final class ClientMenuProof {
         // different model or persist any player config. The runner separately
         // verifies the newly generated config on disk.
         if(pressure){
+            if(!pressureObserved){pressureObserved=true;phase("pressure_observed",mc.screen);}
             if(!pressureClosed&&++pressureFrames==20){
                 int confirm=0;
                 for(var entry:e.getScreen().children())
@@ -171,8 +187,11 @@ public final class ClientMenuProof {
                     done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=pressure_widget");mc.stop();return;
                 }
                 pressureClosed=true;
-                System.out.println("TLC_UNIFIED_CLIENT_PRESSURE_PASS frames=20 native_confirm=1 qa_only=1");
+                phase("pressure_widget_verified",mc.screen);
+                phase("pressure_callback_enter",mc.screen);
                 e.getScreen().onClose();
+                phase("pressure_callback_return",mc.screen);
+                System.out.println("TLC_UNIFIED_CLIENT_PRESSURE_PASS frames=20 native_confirm=1 qa_only=1");
             }
             return;
         }
