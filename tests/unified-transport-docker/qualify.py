@@ -8,7 +8,9 @@ import os
 from pathlib import Path
 import re
 import select
+import selectors
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -19,13 +21,13 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 RELAY=ROOT/'lab/playable/unified/native/player/transport/relay.py'
 RELAY_SHA='97482b04da29aa5a12e95d3442d32dfef851f950c6081943911c4770d5502564'
-ECHO_SHA='e2fce552c5ee4fde7b39a4fc1537c5b3a8d9859ece76c701dcb07c2ed801d2cb'
+ECHO_SHA='0b8277f5cd9f2c05095de3e6f2ca85680884467638622c747f4964510fee42f0'
 IMAGE='docker.io/library/python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2'
 IMAGE_CONFIG='sha256:979e616872f487315bfcbf0363702aec93e81d3caa74ffd134082fa0e0631c68'
 IMAGE_DIGEST=IMAGE.split('@')[1]
 REPO='Braoux/Minecraft---The-Lost-Civilization'
-REF='refs/heads/ci/unified-transport-docker-once-20261224'
-WRAPPER='.github/workflows/unified-transport-docker-once.yml'
+REF='refs/heads/ci/unified-transport-docker-diagnostic-once-20261224'
+WRAPPER='.github/workflows/unified-transport-docker-diagnostic-once.yml'
 SEALED='SEALED'
 LABEL='org.tlc.transport.fixture'
 HOST=('127.0.0.1',25565)
@@ -37,6 +39,63 @@ HEX64=re.compile('[a-f0-9]{64}')
 PRIVATE=tuple(ipaddress.IPv4Network(v) for v in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))
 def need(condition):
     if not condition:raise ValueError('fixture refused')
+
+class FixtureRefusal(ValueError):
+    def __init__(self,reason):
+        need(re.fullmatch(r'[a-z][a-z0-9_]{0,63}',reason) is not None)
+        self.reason=reason
+        super().__init__('fixture refused')
+
+def start_hint(raw):
+    # These are classification hints only. Never return raw daemon text.
+    data=raw.lower()
+    if any(x in data for x in (b'address already in use',b'port is already allocated',b'failed to bind host port')):return 'port_hint'
+    if any(x in data for x in (b'failed to set up container networking',b'failed to create endpoint',b'iptables',b'nftables')):return 'network_hint'
+    if any(x in data for x in (b'mount',b'permission denied',b'read-only file system')):return 'mount_or_permission_hint'
+    if any(x in data for x in (b'executable file not found',b'no such file or directory',b'oci runtime')):return 'exec_or_runtime_hint'
+    return 'unclassified'
+
+def logs_hint(raw):
+    data=raw.lower()
+    if b'logging driver' in data or b'log driver' in data:return 'driver_hint'
+    if b'no such container' in data:return 'missing_hint'
+    if b'permission denied' in data:return 'permission_hint'
+    return 'unclassified'
+
+ECHO_REASONS={b'uid',b'socket',b'bind',b'listen',b'deadline',b'loop'}
+def echo_state(state,out,err):
+    # Docker process metadata and exact source marker only; no raw output.
+    if state.get('OOMKilled') is True:return 'echo_process_oom'
+    for line in out.splitlines():
+        prefix=b'TLC_ECHO_REFUSED '
+        if line.startswith(prefix) and line[len(prefix):] in ECHO_REASONS:
+            return 'echo_helper_'+line[len(prefix):].decode('ascii')
+    lower=err.lower()
+    if b"can't open file" in lower and b'permission denied' in lower:return 'echo_script_permission'
+    if b"can't open file" in lower and b'no such file' in lower:return 'echo_script_missing'
+    if b'syntaxerror' in lower:return 'echo_script_syntax'
+    if state.get('Running') is not True:
+        if state.get('Error'):return 'echo_process_'+start_hint(str(state['Error']).encode('utf-8','replace')[:65536])
+        code=state.get('ExitCode')
+        if type(code) is int and code in (0,1,2,126,127,137,143):return 'echo_process_exit_'+str(code)
+        return 'echo_process_exit_other'
+    if out.splitlines()==[b'TLC_ECHO_READY'] and not err:return 'ready'
+    if not out and not err:return 'pending'
+    return 'echo_unexpected_output'
+
+def setup_files(root,relay,echo):
+    config=root/'config';config.mkdir(mode=0o700);config.chmod(0o700)
+    scratch=root/'fixture';scratch.mkdir(mode=0o755)
+    # mkdir modes alone are subject to runner umask; explicitly set the
+    # exact read-only shared source traversal modes, never expose config.
+    root.chmod(0o711);scratch.chmod(0o755)
+    for name,data in (('relay.py',relay),('echo.py',echo)):
+        f=scratch/name
+        with f.open('xb') as out:out.write(data)
+        f.chmod(0o444)
+    need(stat.S_IMODE(root.stat().st_mode)==0o711 and stat.S_IMODE(config.stat().st_mode)==0o700
+         and stat.S_IMODE(scratch.stat().st_mode)==0o755 and all(stat.S_IMODE((scratch/n).stat().st_mode)==0o444 for n in ('relay.py','echo.py')))
+    return config,scratch
 
 def gate(env,payload,now=None):
     if now is None:now=datetime.now(timezone.utc)
@@ -148,6 +207,38 @@ class Docker:
             if optional:return None
             raise ValueError('docker command refused')
         return result.stdout
+    def capture(self,args,timeout=12):
+        # Restricted to bounded readiness/diagnostic calls. No raw bytes leave
+        # this process; classify fixed markers and standard error hints only.
+        command=self.base+list(args)
+        try:
+            proc=subprocess.Popen(command,env=self.env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0)
+        except OSError:raise FixtureRefusal('diagnostic_cli_unavailable')
+        deadline=time.monotonic()+timeout
+        data=[bytearray(),bytearray()]
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(proc.stdout,selectors.EVENT_READ,0)
+                selector.register(proc.stderr,selectors.EVENT_READ,1)
+                while selector.get_map():
+                    remaining=deadline-time.monotonic()
+                    if remaining<=0:raise FixtureRefusal('diagnostic_cli_timeout')
+                    ready=selector.select(remaining)
+                    if not ready:raise FixtureRefusal('diagnostic_cli_timeout')
+                    for key,_ in ready:
+                        raw=os.read(key.fd,4096)
+                        if not raw:selector.unregister(key.fileobj);continue
+                        if len(data[key.data])+len(raw)>65536:raise FixtureRefusal('diagnostic_output_bound')
+                        data[key.data].extend(raw)
+            try:code=proc.wait(timeout=max(0,deadline-time.monotonic()))
+            except subprocess.TimeoutExpired:raise FixtureRefusal('diagnostic_cli_timeout')
+            return subprocess.CompletedProcess(command,code,bytes(data[0]),bytes(data[1]))
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                try:proc.wait(timeout=3)
+                except subprocess.TimeoutExpired:pass
+            proc.stdout.close();proc.stderr.close()
     def json(self,args,optional=False):
         value=self.call(args,optional=optional)
         return None if value is None else json.loads(value,object_pairs_hook=object_unique)
@@ -235,6 +326,7 @@ class Fixture:
         for k,v in OPTIONS.items():args+=['--opt',k+'='+v]
         self.nid=self.d.call(args+[self.name]).decode('ascii').strip();need(HEX64.fullmatch(self.nid))
         net=self.d.inspect('network',self.nid);need(owned(net,self.nid,self.name,self.nonce,'network') and not net.get('Containers'))
+        print('TLC_CLOSED_TRANSPORT_PROGRESS network_created',flush=True)
         self.stage='container'
         args=['container','create','--platform','linux/amd64','--name',self.name,'--label',LABEL+'='+self.nonce,
               '--network',self.nid,'--publish','127.0.0.1:25565:25566/tcp','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
@@ -244,15 +336,29 @@ class Fixture:
               '--log-driver','local','--log-opt','max-size=1m','--log-opt','max-file=1',
               '--entrypoint','python3',IMAGE,'-B','/fixture/echo.py']
         self.cid=self.d.call(args).decode('ascii').strip();need(HEX64.fullmatch(self.cid))
-        self.stage='image_python_echo'
-        self.d.call(['container','start',self.cid],timeout=25)
+        print('TLC_CLOSED_TRANSPORT_PROGRESS container_created',flush=True)
+        self.stage='echo_start'
+        try:
+            start=self.d.capture(['container','start',self.cid],timeout=25)
+            if start.returncode:raise FixtureRefusal('echo_start_'+start_hint(start.stderr))
+        except FixtureRefusal as refused:self.stage=refused.reason;raise
+        print('TLC_CLOSED_TRANSPORT_PROGRESS container_started',flush=True)
         end=time.monotonic()+15
         while time.monotonic()<end:
-            c=self.d.inspect('container',self.cid);need(c['State']['Running'])
-            marks=self.d.call(['container','logs','--tail','8',self.cid]).splitlines()
-            if marks==[b'TLC_ECHO_READY']:break
-            need(not marks);time.sleep(.2)
-        else:raise ValueError('echo not ready')
+            self.stage='echo_inspect'
+            c=self.d.inspect('container',self.cid)
+            self.stage='echo_logs'
+            try:
+                logs=self.d.capture(['container','logs','--tail','8',self.cid])
+                if logs.returncode:raise FixtureRefusal('echo_logs_cli_'+logs_hint(logs.stderr))
+                status=echo_state(c['State'],logs.stdout,logs.stderr)
+                if status=='ready':break
+                if status!='pending':raise FixtureRefusal(status)
+            except FixtureRefusal as refused:self.stage=refused.reason;raise
+            time.sleep(.2)
+        else:
+            self.stage='echo_ready_timeout';raise ValueError('echo not ready')
+        print('TLC_CLOSED_TRANSPORT_PROGRESS echo_ready',flush=True)
         self.stage='topology'
         self.ip,self.gateway=self.check()
     def check(self):
@@ -344,28 +450,64 @@ def engine(d):
          and 'PYTHON_VERSION=3.12.16' in image['Config'].get('Env',[]))
     return image['Id']
 
-def python_probe(d,image_id):
+def python_probe(d,image_id,scratch):
     # Fail before any bridge or published port if exact reviewed image lacks
-    # Python/required stdlib. No package install, image build or fallback.
+    # Python/stdlib or the same read-only sources cannot be opened, hashed,
+    # compiled, loopback-bound and log-read at uid10000.
     nonce=uuid.uuid4().hex;name='tlc-py-'+nonce;cid=None
     need(d.inspect('container',name,True) is None)
-    code='import os,socket,fcntl,select,threading,ipaddress;assert os.getuid()==10000 and os.getgid()==10000;assert {n for _,n in socket.if_nameindex()}=={"lo"};print("TLC_PYTHON_PROBE_PASS")'
+    code='''import os,socket,fcntl,select,threading,ipaddress,hashlib
+from pathlib import Path
+stage="uid"
+try:
+ assert os.getuid()==10000 and os.getgid()==10000
+ stage="namespace"
+ assert {n for _,n in socket.if_nameindex()}=={"lo"}
+ stage="source"
+ for name,want in (("relay.py","RELAY_SHA_PLACEHOLDER"),("echo.py","ECHO_SHA_PLACEHOLDER")):
+  p=Path("/fixture")/name
+  assert p.is_file() and not p.is_symlink() and p.stat().st_size<=65536
+  raw=p.read_bytes()
+  assert hashlib.sha256(raw).hexdigest()==want
+  compile(raw,name,"exec")
+ stage="loopback"
+ with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as s:
+  s.bind(("127.0.0.1",25565));s.listen(1)
+ print("TLC_PYTHON_PROBE_PASS",flush=True)
+except Exception:
+ print("TLC_PYTHON_PROBE_REFUSED "+stage,flush=True)
+ raise SystemExit(2)
+'''.replace('RELAY_SHA_PLACEHOLDER',RELAY_SHA).replace('ECHO_SHA_PLACEHOLDER',ECHO_SHA)
     try:
         args=['container','create','--platform','linux/amd64','--name',name,'--label',LABEL+'='+nonce,
               '--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--no-healthcheck',
               '--user','10000:10000','--memory','128m','--pids-limit','32','--cpus','0.5',
               '--tmpfs','/data:rw,noexec,nosuid,nodev,size=16m','--tmpfs','/tmp:rw,noexec,nosuid,nodev,size=16m',
+              '--mount','type=bind,src='+str(scratch)+',dst=/fixture,readonly',
+              '--log-driver','local','--log-opt','max-size=1m','--log-opt','max-file=1',
               '--entrypoint','python3',IMAGE,'-B','-c',code]
         cid=d.call(args).decode('ascii').strip();need(HEX64.fullmatch(cid))
         c=d.inspect('container',cid);need(owned(c,cid,name,nonce,'container') and c['Image']==image_id
              and c['HostConfig']['NetworkMode']=='none' and not c['HostConfig']['PortBindings']
              and c['HostConfig']['ReadonlyRootfs'] is True and c['HostConfig']['CapDrop']==['ALL']
              and c['Config']['Entrypoint']==['python3'] and c['Config']['User']=='10000:10000'
-             and c['Config'].get('Healthcheck',{}).get('Test')==['NONE']
-             and all(m['Type']=='tmpfs' and m['Destination'] in ('/data','/tmp') for m in c['Mounts']))
-        output=d.call(['container','start','-a',cid],timeout=20)
+             and c['Config']['Cmd']==['-B','-c',code] and c['Config'].get('Healthcheck',{}).get('Test')==['NONE'])
+        mounts=c['Mounts'];bind=[m for m in mounts if m['Type']=='bind']
+        need(len(bind)==1 and bind[0]['Source']==str(scratch) and bind[0]['Destination']=='/fixture' and bind[0]['RW'] is False
+             and all(m['Type']=='bind' or (m['Type']=='tmpfs' and m['Destination'] in ('/data','/tmp')) for m in mounts))
+        result=d.capture(['container','start','-a',cid],timeout=20)
         c=d.inspect('container',cid)
-        need(output.splitlines()==[b'TLC_PYTHON_PROBE_PASS'] and not c['State']['Running'] and c['State']['ExitCode']==0)
+        if result.returncode or c['State']['ExitCode']!=0:
+            prefix=b'TLC_PYTHON_PROBE_REFUSED '
+            for line in result.stdout.splitlines():
+                if line.startswith(prefix) and line[len(prefix):] in (b'uid',b'namespace',b'source',b'loopback'):
+                    raise FixtureRefusal('python_probe_'+line[len(prefix):].decode('ascii'))
+            raise FixtureRefusal('python_probe_start_'+start_hint(result.stderr))
+        if result.stdout.splitlines()!=[b'TLC_PYTHON_PROBE_PASS'] or result.stderr or c['State']['Running']:
+            raise FixtureRefusal('python_probe_attach_output')
+        logs=d.capture(['container','logs','--tail','8',cid])
+        if logs.returncode:raise FixtureRefusal('python_probe_logs_cli_'+logs_hint(logs.stderr))
+        if logs.stdout.splitlines()!=[b'TLC_PYTHON_PROBE_PASS'] or logs.stderr:raise FixtureRefusal('python_probe_logs_output')
     finally:
         c=d.inspect('container',cid or name,True)
         if c is not None:
@@ -387,17 +529,14 @@ def main():
         relay=sha(RELAY,RELAY_SHA);echo=sha(HERE/'echo.py',ECHO_SHA)
         stage='engine_image'
         with tempfile.TemporaryDirectory(prefix='tlc-tx-') as td:
-            root=Path(td).resolve();config=root/'config';config.mkdir(mode=0o700)
-            scratch=root/'fixture';scratch.mkdir(mode=0o755)
-            # Parent directory must permit traversal by container uid for bind,
-            # while Docker config remains private and outside the mounted root.
-            root.chmod(0o711)
-            for name,data in (('relay.py',relay),('echo.py',echo)):
-                f=scratch/name;f.write_bytes(data);f.chmod(0o444)
+            root=Path(td).resolve();config,scratch=setup_files(root,relay,echo)
             d=Docker(config);iid=engine(d)
+            print('TLC_CLOSED_TRANSPORT_PROGRESS exact_image_verified',flush=True)
             stage='image_python_probe'
             gate(os.environ,event_payload(os.environ))
-            python_probe(d,iid)
+            try:python_probe(d,iid,scratch)
+            except FixtureRefusal as refused:stage=refused.reason;raise
+            print('TLC_CLOSED_TRANSPORT_PROGRESS python_mount_loopback_logs_verified',flush=True)
             for expire in (False,True):
                 stage='one_shot_deadline'
                 gate(os.environ,event_payload(os.environ))
@@ -405,7 +544,9 @@ def main():
                 try:
                     fixture.prove(expire)
                 except Exception:
-                    stage=fixture.stage;raise
+                    stage=fixture.stage
+                    print('TLC_CLOSED_TRANSPORT_PRIMARY_REFUSED stage='+stage,flush=True)
+                    raise
                 finally:
                     try:fixture.cleanup()
                     except Exception:
