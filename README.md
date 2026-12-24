@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 19h19 — commandes natives de cabine #407 :** [banc 698 cellules](tests/airship-pilot407-native/README.md), réel : décollage, hover 100 ticks, translation 16,8842 blocs en 160 ticks (2,1105 blocs/s), arrêt contrôlé puis virages différentiels −30,0920° / +29,8787° après arrêt. Zéro joueur, aucun changement alpha ; confort de pilotage, départ/arrivée horizontale au quai, marche à bord, vitesse 6 et coopération restent ouverts.
+
 **24/12 18h58 — dirigeable amarré persistant :** [banc froid #407](tests/airship-dock407-cold-native/README.md) : vraie sauvegarde à quai, copie indépendante redémarrée, même véhicule et orientation (drift 0,000004 bloc), vrai handle d'amarrage recréé, puis désamarrage et vol stationnaire. Source sauvegardée intacte, aucun joueur ; pilotage, route complète et prise des quatre postes restent à faire.
 
 **24/12 18h50 — dirigeable habitable et amarrage réel #407 :** [banc 692 blocs](tests/airship-dock407-native/README.md) : vraie ascension verticale, hover, amarrage natif à quai prédéfini et tenue sous portance réduite, libération après reprise de portance et hover indépendant. Dérive 0,000008 bloc pendant maintien, zéro joueur. Reste route horizontale au quai, froideur/persistance, pilotage et marche réelle à bord. Aucun changement de l'alpha.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 19h19 Paris — commandes de cabine et virages natifs #407
+
+- [Banc réel 698 cellules](tests/airship-pilot407-native/README.md) : exact Core/Java21 isolé, deux leviers cabine et deux paires de liens Create, hover100, translation16,8842 blocs /160 ticks, 2,1105 blocs/s, align.0,9999, arrêt40 ticks stables, deux virages distincts (−10,4095° puis −30,0920° après arrêt ; +10,2405° puis +29,8787°). Arrêt propre, zéro acteur, Forced vide, source intacte. Premier échec mode deferred et réglage des liens, corrigés par initialisation native fresh avant tick ; deux refus raw rotor dt20 malgré RPM/force0, puis borne propagation sur virage. Correctif stock audité : cinétique et force mesurées à zéro/tolérance dès20, rotor décroit à 0,85, individuel, inactif dès80 et 40 stables, seuils physiques inchangés. Cinq tests parseur synthétiques, revue indépendante GO. Aucun joueur, flux créatif de test, ni 6 blocs/s, touchdown, confort de pilotage ou marche à bord. Alpha inchangée ; #407 ouvert.
+
 ## 24 décembre 18h58 Paris — reprise à quai du dirigeable
 
 - #407 : [banc froid natif](tests/airship-dock407-cold-native/README.md) en deux vrais processus, corps 692 verrouillé à l'arrêt, copie vérifiée puis relock natif sans réensemencer, UUID/slot et orientation reconnus, dérive 0,000004, basis delta 0, maintien 40 ticks, vrai départ et hover, original intact, 0 joueur. Aucun monde joueur/alpha touché.

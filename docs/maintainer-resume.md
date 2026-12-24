@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 19h19 Paris — commandes natives 698 cellules
+
+[Banc pilote](../tests/airship-pilot407-native/README.md) réel, 698 cellules, 2 leviers et liens séparés, hover100, translation16,8842 blocs et arrêt, deux virages opposés puis arrêt à environ ±30°. Preuve distincte de l'amarrage/cold 692. Ne pas répéter sans changement. Prochaine tranche : réduire l'inertie de lacet pour conduite intuitive, proposer un cockpit accessible et départ/arrivée horizontale au quai, puis accès joueur réel. Alpha lundi indépendante.
+
 ## 24 décembre 18h58 Paris — persistance froide réelle du dirigeable
 
 [Banc froid](../tests/airship-dock407-cold-native/README.md) : copie du monde jetable amarré, même UUID, slot, position/orientation, vrai relock native, relâchement/hover, source inchangée. Ne pas répéter le froid sans changement ; prochaine tranche stock contrôles de pilotage et accès en cabine, puis vraie session joueur. L'alpha ne dépend pas de cet aéronef.
