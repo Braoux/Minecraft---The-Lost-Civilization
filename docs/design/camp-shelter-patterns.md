@@ -1,0 +1,18 @@
+# #519 — petits abris de bivouac, modèles optionnels à construire
+
+Deux propositions de **construction Vanilla libre**, pas de tente magique, de machine d’installation, de stockage portable ou de nouveau réglage global. Les joueurs gardent le choix du lieu, de l’équipement, de la taille et de ce qu’ils laissent sur place. Les plans sont génériques et sans lien avec une localisation de campagne : aucun endroit du monde n’est réservé par ce document.
+
+| Modèle | Encombrement relatif | Matériaux effectivement posés | Usage possible |
+|---|---|---|---|
+| Halte légère | 5 × 4 × 4 | 12 bûches de sapin, 20 dalles de sapin, 8 laines blanches (40 blocs) | Un couchage apporté, matériel choisi, passage traversant |
+| Halte collective | 7 × 5 × 4 | 12 bûches de sapin, 35 dalles de sapin, 12 laines blanches (59 blocs) | Jusqu’à quatre couchages envisagés, 5 blocs de largeur libre au centre ; conserver une circulation et deux sorties |
+
+Ces chiffres sont les stocks de blocs du dessin, pas un prix en matière brute ou un montant débité. À titre d’organisation du stock Vanilla, si rien n’est disponible, quatre fabrications de dalles (12 planches, 3 bûches supplémentaires) fournissent les 20 dalles de la halte légère avec 4 dalles en réserve ; six fabrications (18 planches, 5 bûches supplémentaires, 2 planches restantes) fournissent les 35 dalles collectives avec 1 dalle en réserve. Les 12 bûches de poteaux ne sont pas transformées. Aucun matériau n’est requis avant que les joueurs choisissent réellement de construire. Quatre poteaux aux coins, côtés partiels en laine, couverture en dalles. Les deux ouvertures opposées et la hauteur intérieure sont libres sur le plan, aucun remplacement de sol ni mobiliers imposés. Une table, un coffre, des lits, une cuisine, une lumière ou des équipements de retour restent facultatifs et apportés par les joueurs. Placer les sources de chaleur et la cuisson à distance des matériaux combustibles, sur une aire dégagée non combustible, jamais sous cette couverture. Le dessin ne revendique aucun effet contre les intempéries, la température, les créatures ou les dégâts.
+
+## Utilisation envisagée
+
+1. Choisir un terrain libre et sûr avec deux voies de retour ; si le sol ou le passage est occupé, choisir ailleurs ou construire autrement. Sortir les matériaux de son propre inventaire seulement si on le souhaite. Le [guide de préparation](../../runtime/expedition-core/CAMP-PREPARATION.md) est complémentaire, il ne déplace aucun item.
+2. Monter les poteaux, les côtés puis la couverture, garder une allée traversante. Les quatre joueurs, ou un seul, décident de l’usage de la halte ; jamais de quota de présence, de sommeil imposé ni de récompense pour répétition.
+3. Laisser volontairement l’abri ou le démonter à la main avec les moyens Vanilla disponibles. Pas de garantie de récupération intégrale si un bloc est cassé ou perdu, pas de réapparition automatique, ni de téléportation ou de verrou narratif. Ne pas détruire une construction d’un autre joueur sans accord.
+
+La [source relative générique](camp-shelters-relative-plans.json) a réellement été compilée avec le [générateur d’actifs matériels](author-structure-pack.md) : deux NBT, 99 cellules au total et trois membres dans un ZIP privé de préparation. Pas d’installation, pose, génération de monde ou validation native. Revue indépendante statique GO de conception, accès et matériaux cohérents au niveau du plan. Le confort, les conditions météo, la vraie mise en place et le démontage, les coûts en temps et le retour 1/4 joueurs restent ouverts. La source publique peut être utilisée comme plan de construction, pas comme autorisation de placer une structure. Les tests de #519 demeurent suspendus.
