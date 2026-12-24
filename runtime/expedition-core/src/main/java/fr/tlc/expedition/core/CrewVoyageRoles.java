@@ -2,6 +2,8 @@ package fr.tlc.expedition.core;
 
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,13 +23,35 @@ public final class CrewVoyageRoles {
     public enum Phase { PREPARATION, ACTIVE, PAUSED_UNCREDITED, MODEL_COMPLETE }
     public enum Result { APPLIED, REFUSED, DUPLICATE }
     public static final int MAX_ABOARD=8, MAX_OBSERVATIONS=1024;
-    public record Fence(UUID session, UUID vehicle, long revision) {}
+    /** Session stays stable across a checkpoint; incarnation never grants authority across a restart. */
+    public record Fence(UUID session, UUID vehicle, UUID incarnation, long revision) {}
+    /** Internal causal evidence, server-side only; never export actors or events in a player report. */
+    public record Contribution(UUID event,UUID actor,Role role) {
+        public Contribution {
+            Objects.requireNonNull(event);Objects.requireNonNull(actor);Objects.requireNonNull(role);
+        }
+    }
+    /** Safe checkpoint only: no owners, presence, offer, safety or credited terminal state. */
+    public record Checkpoint(UUID session,UUID vehicle,List<Contribution> ledger) {
+        public Checkpoint {
+            Objects.requireNonNull(session);Objects.requireNonNull(vehicle);Objects.requireNonNull(ledger);
+            if(ledger.size()>MAX_OBSERVATIONS)throw new IllegalArgumentException("crew checkpoint bound");
+            ledger=List.copyOf(ledger);
+            Set<UUID> seen=new HashSet<>();
+            for(var item:ledger)if(!seen.add(item.event()))throw new IllegalArgumentException("duplicate crew event");
+        }
+        /** External storage must still enforce exact prior digest and save boundary. */
+        public boolean extendsPrior(Checkpoint prior){
+            return prior!=null&&session.equals(prior.session)&&vehicle.equals(prior.vehicle)
+                &&ledger.size()>=prior.ledger.size()&&ledger.subList(0,prior.ledger.size()).equals(prior.ledger);
+        }
+    }
     public record Offer(UUID proposer, Role from, UUID recipient, Role to, Fence fence) {}
     /** Internal authority snapshot, not an exportable player report. */
     public record Snapshot(Fence fence,Phase phase,boolean safe,Map<Role,UUID> owners,
                            int aboard, Set<Role> observedRoles, int distinctContributors, boolean pendingExchange) {}
 
-    private final UUID session,vehicle;
+    private final UUID session,vehicle,incarnation=UUID.randomUUID();
     private final Mode mode;
     private long revision;
     private Phase phase=Phase.PREPARATION;
@@ -35,14 +59,14 @@ public final class CrewVoyageRoles {
     private Set<UUID> aboard=Set.of();
     private final EnumMap<Role,UUID> owners=new EnumMap<>(Role.class);
     private final EnumMap<Role,Set<UUID>> contributions=new EnumMap<>(Role.class);
-    private final Set<UUID> observations=new HashSet<>();
+    private final Map<UUID,Contribution> observations=new LinkedHashMap<>();
     private Offer offer;
 
     public CrewVoyageRoles(UUID session,UUID vehicle,Mode mode){
         this.session=Objects.requireNonNull(session);this.vehicle=Objects.requireNonNull(vehicle);this.mode=Objects.requireNonNull(mode);
         for (Role r:Role.values()) contributions.put(r,new HashSet<>());
     }
-    private Fence fence(){return new Fence(session,vehicle,revision);}
+    private Fence fence(){return new Fence(session,vehicle,incarnation,revision);}
     private boolean current(Fence expected){return fence().equals(expected) && phase!=Phase.MODEL_COMPLETE && revision<Long.MAX_VALUE;}
     private void changed(){revision++;offer=null;}
     private boolean owns(UUID actor,Role role){return actor!=null && role!=null && aboard.contains(actor) && actor.equals(owners.get(role));}
@@ -110,10 +134,39 @@ public final class CrewVoyageRoles {
      */
     public synchronized Result observeContribution(Fence expected,UUID actor,Role role,UUID event){
         if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
-        if(observations.contains(event))return Result.DUPLICATE;
+        if(observations.containsKey(event))return Result.DUPLICATE;
         if(observations.size()>=MAX_OBSERVATIONS)return Result.REFUSED;
-        observations.add(event);contributions.get(role).add(actor);return Result.APPLIED;
+        record(new Contribution(event,actor,role));return Result.APPLIED;
     }
+    private void record(Contribution c){
+        observations.put(c.event(),c);contributions.get(c.role()).add(c.actor());
+    }
+
+    /** Snapshot only after the trusted native adapter observed safe handoff. The
+     * caller must fence the actual world save and the checkpoint together. This
+     * does not stop or save Minecraft and must never be driven by a client.
+     */
+    public synchronized Optional<Checkpoint> checkpoint(Fence expected){
+        if(!current(expected)||mode!=Mode.TEAM||!safe||offer!=null
+            ||(phase!=Phase.ACTIVE&&phase!=Phase.PAUSED_UNCREDITED))return Optional.empty();
+        return Optional.of(new Checkpoint(session,vehicle,List.copyOf(observations.values())));
+    }
+
+    /** Restore only an independently selected checkpoint of this session/vehicle.
+     * New authority incarnation, revision zero, no live claims or safe status;
+     * historical evidence alone cannot resume or grant credit. A trusted host
+     * must ensure one live model, same saved world, genuine presence and safe
+     * re-entry. Never use as an automatic fallback on missing/corrupt state.
+     */
+    public static CrewVoyageRoles recover(UUID session,UUID vehicle,Checkpoint checkpoint){
+        if(checkpoint==null||!checkpoint.session().equals(session)||!checkpoint.vehicle().equals(vehicle))
+            throw new IllegalArgumentException("wrong crew checkpoint identity");
+        var recovered=new CrewVoyageRoles(session,vehicle,Mode.TEAM);
+        recovered.phase=Phase.PAUSED_UNCREDITED;
+        for(var c:checkpoint.ledger())recovered.record(c);
+        return recovered;
+    }
+
     /** Assignment-independent matching: four different currently aboard role holders
      * must have made four different complementary contributions, possibly before swaps.
      * One actor contributing to all posts can never satisfy this matching.
