@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import tarfile
 
 from closed_pack import ROOT, build as pack_build
@@ -182,7 +183,7 @@ def markers(root,expected):
             need(valid,"marker_pose")
     need(len(ids)==len(set(ids))==10 and b"00000000-0000-0000-0000-000000000000" not in ids and len(set(slots))==2,"marker_identity")
     return data
-def scan(world,original):
+def scan(world,original,*,stale=None):
     need(world.is_absolute() and world.resolve()==world and world.is_dir(),"world_root")
     need(type(original) is dict and all(type(k) is str and type(v) is str and re.fullmatch(r"[a-f0-9]{64}",v) for k,v in original.items()),"original_inventory")
     validator=pinned_naval();parser=pinned_stock_nbt();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
@@ -227,9 +228,11 @@ def scan(world,original):
                         elif fam in ("region","entities","poi"):validator.verify_mca(raw)
                         else:
                             count,clean=validator.verify_page(raw,fam)
-                            # No stale/deallocated bytes exported. A canonicalized copy
-                            # would need its own qualified cold proof, not this exporter.
-                            need(clean,"sable_stale_hold")
+                            # Only the separate canonical donor preparation can
+                            # explicitly request this private stale-page inventory.
+                            if not clean:
+                                need(stale is not None,"sable_stale_hold")
+                                stale[n]={"bytes":len(raw),"sha256":sha(raw)}
                             if count:
                                 if fam=="slvlr":activeR.add(n.removesuffix(".slvlr"));countR+=count
                                 else:activeS.add(n.rsplit(".",2)[0])
@@ -248,7 +251,91 @@ def scan(world,original):
         m=EXTDIR.fullmatch(d)
         if m:need(d[:-2]+(".slvls" if m[3] is not None else ".slvlr") in files,"sable_orphan")
     return files,dirs
-def export(*,source,cold,original,expected_markers,destination,source_commit,source_run):
+def canonical_algorithm():
+    # Exact previously approved standalone naval Sable 2.0.6 page algorithm.
+    # Only use its bytewise canonical_page, never its single-world policy.
+    p=ROOT/"tests/naval-player-host/naval_sable_canonical.py"
+    need(sha(p.read_bytes())=="aa9f6fc0bbdda79879ef17547435d1a1c6eb85e22aa218cbf8567d9429377a3e","canonical_pin")
+    validator=pinned_naval()
+    spec=importlib.util.spec_from_file_location("unified_pinned_sable_canonical",p)
+    module=importlib.util.module_from_spec(spec)
+    saved=sys.modules.get("naval_world_gate")
+    sys.modules["naval_world_gate"]=validator
+    try:spec.loader.exec_module(module)
+    finally:
+        if saved is None:del sys.modules["naval_world_gate"]
+        else:sys.modules["naval_world_gate"]=saved
+    return module,validator
+
+def canonical_bytes(raw,n,algorithm,validator):
+    fam=family(n,False);need(fam in ("slvlr","slvls"),"canonical_family")
+    # Prior algorithm proves exact unchanged header, record offsets, record
+    # compressed size/type/payload and live signature, and cleans only
+    # allocated trailing slack or unallocated sectors. No structure rewritten.
+    try:
+        cleaned,receipt=algorithm.canonical_page(raw,fam)
+        count,clean=validator.verify_page(cleaned,fam)
+    except validator.Refused:raise Refused("canonical_format") from None
+    need(receipt["before_sha256"]==sha(raw) and receipt["after_sha256"]==sha(cleaned)
+        and receipt["bytes"]==len(raw)==len(cleaned) and receipt["records"]==count
+        and receipt["zeroed_nonzero_bytes"]>0 and clean,"canonical_proof")
+    return cleaned,receipt
+
+def canonical_plan(source,original,expected_markers):
+    need(source.is_absolute() and source.resolve()==source,"canonical_source")
+    markers(source,expected_markers)
+    stale={};before,dirs=scan(source/WORLD,original,stale=stale)
+    algorithm,validator=canonical_algorithm()
+    wanted=dict(original);receipts={}
+    for n,item in sorted(stale.items()):
+        raw=secure_read(source/WORLD/n)
+        need(item=={"bytes":len(raw),"sha256":sha(raw)},"canonical_source_changed")
+        _,proof=canonical_bytes(raw,n,algorithm,validator)
+        receipts[n]=proof;wanted[n]=proof["after_sha256"]
+    need(scan(source/WORLD,original,stale={})==(before,dirs),"canonical_source_changed")
+    return before,dirs,wanted,receipts
+
+def verify_canonical(source,original,donor,donor_index,expected_markers):
+    before,dirs,wanted,receipts=canonical_plan(source,original,expected_markers)
+    need(receipts and donor_index==wanted,"canonical_inventory")
+    after,donor_dirs=scan(donor/WORLD,donor_index)
+    need(donor_dirs==dirs and set(after)==set(before),"canonical_inventory")
+    algorithm,validator=canonical_algorithm()
+    for n,proof in receipts.items():
+        raw=secure_read(source/WORLD/n)
+        cleaned,again=canonical_bytes(raw,n,algorithm,validator)
+        need(again==proof and secure_read(donor/WORLD/n)==cleaned,"canonical_live_changed")
+    markers(donor,expected_markers)
+    need(scan(source/WORLD,original,stale={})==(before,dirs),"canonical_source_changed")
+    return {"original_inventory_sha256":sha(json_bytes(original)),"pages":receipts}
+
+def prepare_canonical(source,original,donor,expected_markers):
+    """Prepare a separate synthetic donor. Never start, edit or export source.
+    Caller MUST freshly run exact cold oracle in an execution clone, and
+    verify_canonical after that run before exporting donor.
+    Returns None if original already fully clean.
+    """
+    before,dirs,wanted,receipts=canonical_plan(source,original,expected_markers)
+    if not receipts:return None
+    need(donor.is_absolute() and donor.resolve()==donor and not donor.exists()
+         and not donor.is_relative_to(source) and not source.is_relative_to(donor),"canonical_target")
+    donor.mkdir(mode=0o700);(donor/WORLD).mkdir()
+    algorithm,validator=canonical_algorithm()
+    for n in sorted(dirs):(donor/WORLD/n).mkdir()
+    for n,item in sorted(before.items()):
+        raw=secure_read(source/WORLD/n)
+        need(item=={"bytes":len(raw),"sha256":sha(raw)},"canonical_source_changed")
+        if n in receipts:
+            raw,again=canonical_bytes(raw,n,algorithm,validator)
+            need(again==receipts[n],"canonical_proof")
+        need(wanted[n]==sha(raw),"canonical_inventory")
+        with (donor/WORLD/n).open("xb") as f:f.write(raw)
+    for n,raw in markers(source,expected_markers).items():
+        with (donor/n).open("xb") as f:f.write(raw)
+    proof=verify_canonical(source,original,donor,wanted,expected_markers)
+    return wanted,proof
+
+def export(*,source,cold,original,expected_markers,destination,source_commit,source_run,canonical_context=None):
     """Only call after verified native seed+cold and exact runner identity checks.
 
     destination is a new, empty-by-construction path under the owned runner
@@ -258,13 +345,19 @@ def export(*,source,cold,original,expected_markers,destination,source_commit,sou
     need(all(p.is_absolute() and p.resolve()==p for p in (source,cold,destination)) and source!=cold
          and not any(destination.is_relative_to(p) or p.is_relative_to(destination) for p in (source,cold)),"output_scope")
     before,dirs=scan(source/WORLD,original)
+    canonical_receipt=None
+    if canonical_context is not None:
+        canonical_source,canonical_index,expected_receipt=canonical_context
+        canonical_receipt=verify_canonical(canonical_source,canonical_index,source,original,expected_markers)
+        need(canonical_receipt==expected_receipt,"canonical_receipt")
     marker_data=markers(source,expected_markers);markers(cold,marker_data)
     entries={"world/"+k:v for k,v in before.items() if k!=LOCK}
     entries.update({"markers/"+k:{"bytes":len(v),"sha256":sha(v)} for k,v in marker_data.items()})
     manifest={"schema":1,"kind":"closed synthetic seed candidate only","source_commit":source_commit,
       "source_run":source_run,"minecraft":"1.21.1","neoforge":"21.1.268","java":21,"profile":"union",
       "players":0,"clients":0,"routes":0,"player_release":False,"native_seed_cold":True,
-      "original_unchanged":True,"files":entries}
+      "original_unchanged":True,"canonical_cold":canonical_receipt is not None,
+      "canonical_receipt":canonical_receipt,"files":entries}
     body=json_bytes(manifest)
     need(not destination.exists() and not destination.is_symlink(),"output_exists")
     destination.mkdir(mode=0o700)
@@ -288,11 +381,16 @@ def export(*,source,cold,original,expected_markers,destination,source_commit,sou
                 else:need(entries[n]=={"bytes":len(raw),"sha256":sha(raw)},"archive_content")
             need(seen==set(entries)|{"manifest.json"},"archive_inventory")
         need(scan(source/WORLD,original)==(before,dirs),"source_changed")
+        if canonical_context is not None:
+            need(verify_canonical(canonical_source,canonical_index,source,original,expected_markers)==canonical_receipt,"canonical_receipt")
         markers(source,marker_data);markers(cold,marker_data)
         with tarpath.open("rb") as f:archive_sha=hashlib.file_digest(f,"sha256").hexdigest()
         proof={"schema":1,"source_commit":source_commit,"source_run":source_run,"native_seed_cold":True,
           "source_unchanged":True,"stations":10,"world_files":len(before)-1,"marker_files":len(marker_data),
-          "players":0,"clients":0,"routes":0,"player_release":False,"archive_bytes":tarpath.stat().st_size,
+          "players":0,"clients":0,"routes":0,"player_release":False,
+          "canonical_cold":canonical_receipt is not None,
+          "normalization_pages":len(canonical_receipt["pages"]) if canonical_receipt else 0,
+          "archive_bytes":tarpath.stat().st_size,
           "archive_sha256":archive_sha,"manifest_sha256":sha(body)}
         with (destination/"proof.json").open("xb") as f:f.write(json_bytes(proof))
         return proof

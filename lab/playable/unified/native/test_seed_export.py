@@ -132,6 +132,38 @@ class TestSeedExport(unittest.TestCase):
     def test_sable_stale(self):
         p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[-1]=1;p.write_bytes(raw)
         with self.assertRaisesRegex(e.Refused,"sable_stale_hold"):self.export()
+    def test_clean_donor_unnecessary(self):
+        self.assertIsNone(e.prepare_canonical(self.source,self.index(),self.base/"donor",MARK))
+        self.assertFalse((self.base/"donor").exists())
+    def test_canonical_stale_live_and_original(self):
+        p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[-1]=1;p.write_bytes(raw)
+        q=self.world/"sublevels/r.1.0.0.slvls";other=bytearray(q.read_bytes());other[-1]=1;q.write_bytes(other)
+        original=self.index();donor=self.base/"donor"
+        wanted,receipt=e.prepare_canonical(self.source,original,donor,MARK)
+        self.assertEqual(self.index(),original)
+        self.assertEqual(len(receipt["pages"]),2)
+        self.assertEqual(e.verify_canonical(self.source,original,donor,wanted,MARK),receipt)
+        self.assertEqual((donor/e.WORLD/p.relative_to(self.world)).read_bytes(),bytes(raw[:-1])+b"\0")
+        # This is only an offline proof of the export path, not native cold.
+        mock_cold=self.base/"canonical-cold";shutil.copytree(donor,mock_cold)
+        proof=e.export(source=donor,cold=mock_cold,original=wanted,expected_markers=MARK,
+                       destination=self.base/"out",source_commit="a"*40,source_run="123",
+                       canonical_context=(self.source,original,receipt))
+        self.assertTrue(proof["canonical_cold"]);self.assertEqual(proof["normalization_pages"],2)
+        self.assertEqual(self.index(),original)
+        with tarfile.open(self.base/"out"/"seed.tar.gz","r:gz") as tar:
+            self.assertEqual(tar.extractfile("world/sublevels/r.1.0.slvlr").read()[-1],0)
+            self.assertEqual(json.load(tar.extractfile("manifest.json"))["canonical_receipt"],receipt)
+    def test_canonical_donor_tamper(self):
+        p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[-1]=1;p.write_bytes(raw)
+        original=self.index();donor=self.base/"donor"
+        wanted,_=e.prepare_canonical(self.source,original,donor,MARK)
+        p=donor/e.WORLD/"sublevels/r.1.0.slvlr";p.write_bytes(bytes(raw))
+        with self.assertRaises(e.Refused):e.verify_canonical(self.source,original,donor,wanted,MARK)
+    def test_canonical_refuse_unrelated_path(self):
+        self.put("serverconfig/unknown.toml",b"key=42")
+        with self.assertRaisesRegex(e.Refused,"unknown_file"):
+            e.prepare_canonical(self.source,self.index(),self.base/"donor",MARK)
     def test_sable_corrupt(self):
         p=self.world/"sublevels/r.1.0.slvlr";raw=bytearray(p.read_bytes());raw[0:4]=bytes([0,0,1,1]);p.write_bytes(raw)
         with self.assertRaisesRegex(e.Refused,"world_native_format"):self.export()

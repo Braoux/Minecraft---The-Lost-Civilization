@@ -13,8 +13,8 @@ BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
 UNION_BRANCH='refs/heads/ci/546-unified-naval-idle-once-20261224'
 UNION_WORKFLOW='.github/workflows/unified546-naval-idle-once.yml'
-EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-regions-once-20261224'
-EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-regions-once.yml'
+EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-regions-canonical-once-20261224'
+EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-regions-canonical-once.yml'
 
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
@@ -260,13 +260,37 @@ def main(lab):
         # The existing checks above have proved both native lifecycle runs,
         # exact runtime/source pins, source inventory and cold fixture markers.
         # Export is not a new game mode and cannot activate a player host.
-        stage='seed_export';from seed_export import export,Refused
+        stage='seed_export';from seed_export import export,Refused,prepare_canonical,verify_canonical,markers
         expected={'.attempt':attempt,'.cart':cart,'.stocks':stocks,'.camp-stock':animals,
                   '.train-stock':train,'.crew-train-stock':crew,'.ground-stock':ground,'.naval-stock':naval}
         try:
-            proof=export(source=source,cold=cold,original=original,expected_markers=expected,
+            donor=lab/'canonical-donor'
+            planned=prepare_canonical(source,original,donor,expected)
+            candidate,candidate_cold,candidate_index,canonical_context=source,cold,original,None
+            if planned is not None:
+                # The original seed and its first native cold proof remain
+                # untouched. Never start the cleaned donor itself: only a new
+                # exact execution clone can qualify the canonical byte lineage.
+                donor_index,receipt=planned
+                stage='canonical_cold';parent=lab/'canonical-cold';parent.mkdir()
+                derived=mk(parent,nonce,d,mods,host,'cold',profile,entries)
+                check_runtime(derived,host,lib,entries,profile)
+                shutil.copytree(donor/WORLD,derived/WORLD);need(inventory(derived)==donor_index)
+                for n,raw in expected.items():r.exclusive(derived/n,raw)
+                markers(derived,expected)
+                run(derived,nonce,java,'cold',profile)
+                check_runtime(derived,host,lib,entries,profile)
+                check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
+                need(inventory(source)==original and inventory(donor)==donor_index)
+                inventory(derived);markers(derived,expected);markers(cold,expected);markers(source,expected)
+                need(verify_canonical(source,original,donor,donor_index,expected)==receipt)
+                need(all(digest(B/n)==pin for n,pin in STOCK_PINS.items()) and digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
+                candidate,candidate_cold,candidate_index,canonical_context=donor,derived,donor_index,(source,original,receipt)
+                print('TLC_UNIFIED_EXPORT_CANONICAL_COLD pages='+str(len(receipt['pages']))+' native=1 source_unchanged=1 release=0',flush=True)
+            stage='seed_export'
+            proof=export(source=candidate,cold=candidate_cold,original=candidate_index,expected_markers=expected,
                 destination=lab/'seed-export',source_commit=os.environ['TLC_UNIFIED_CORE_SOURCE'],
-                source_run=os.environ['GITHUB_RUN_ID'])
+                source_run=os.environ['GITHUB_RUN_ID'],canonical_context=canonical_context)
         except Refused as exc:
             why=str(exc);print('TLC_UNIFIED_EXPORT_REFUSED gate='+why if re.fullmatch(r'[a-z_]{1,48}',why) else 'TLC_UNIFIED_EXPORT_REFUSED gate=unknown',flush=True)
             if (why=='unknown_data' and getattr(exc,'category','') in ('overworld_data','vanilla_dimension_data','adastra_dimension_data')
