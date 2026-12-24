@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -93,6 +93,18 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertIn('if(++frames==40)',src)
         self.assertIn('onboardAccessibility:true',(HERE/'run_dev.py').read_text())
         self.assertEqual(watch_fingerprints(b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'),[b'TLC_CLIENT_WATCH sample=1 state=RUNNABLE family=graphics screen=onboarding'])
+    def test_deep_seas_native_safety_qa_only(self):
+        pre=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START']
+        post=[MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+        self.assertEqual(render_markers(b'\n'.join(pre+[SAFETY]+post)),'deep_seas_safety_closed')
+        self.assertEqual(render_markers(b'\n'.join(pre+[ONBOARDING,SAFETY]+post)),'onboarding_and_safety_closed')
+        for bad in ([SAFETY],[SAFETY,SAFETY]+post,[SAFETY,ONBOARDING]+post,[SAFETY.replace(b'checkbox_selected=1',b'checkbox_selected=0')]+post):
+            self.assertIsNone(render_markers(b'\n'.join(pre+bad)))
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        self.assertIn('com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen',src)
+        self.assertIn('create_submarine.safety.checkbox',src)
+        self.assertIn('if(!option.selected())option.onPress()',src)
+        self.assertIn('!safetyClosed&&++safetyFrames==20',src)
     def test_exact_native_screen_and_bounded_refusal(self):
         row=b'TLC_CLIENT_SCREEN event=net.minecraft.client.gui.screens.ConfirmScreen actual=net.minecraft.client.gui.screens.ConfirmScreen overlay=none key=gui.test'
         bad=row.replace(b'gui.test',b'/private/user')

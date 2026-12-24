@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51567116564,
-    "latest_render_seconds": 87,
+    "latest_render_run": 51568240066,
+    "latest_render_seconds": 84,
     "latest_render_exit": 0,
-    "latest_render_log_bytes": 138732,
+    "latest_render_log_bytes": 135668,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -74,15 +74,16 @@
         "reason": "unknown"
       }
     ],
-    "latest_render_result": "stable_other_screen_refusal",
+    "latest_render_result": "deep_seas_safety_screen_refusal",
     "latest_render_screen": {
-      "event": "other",
-      "actual": "other",
+      "event": "com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen",
+      "actual": "com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen",
       "overlay": "none",
       "key": "other"
     },
     "onboarding_run": 51564951459,
-    "onboarding_observed": false
+    "onboarding_observed": false,
+    "safety_source_commit": "f477fee3a95553e1a3d231b6a699f75515a8c4b1"
   },
   "release": {
     "ready": false,
@@ -207,6 +208,17 @@
     "steady_h_mm": 0,
     "steady_v_mm": 22,
     "foreign_count": 0,
-    "failure_cause_proven": false
+    "failure_cause_proven": false,
+    "cart_gap_run": 51568245399,
+    "cart_gap": {
+      "prior": 257,
+      "actual": 257,
+      "post_prior": 254,
+      "post_actual": 254,
+      "same_game_tick": false
+    },
+    "park_gap_run": 51568855105,
+    "park_gap_result": "cart_tick_refused",
+    "idle_timer_hypothesis": true
   }
 }

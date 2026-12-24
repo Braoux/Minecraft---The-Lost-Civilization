@@ -3,7 +3,7 @@ import re
 MAX_LOG=8<<20
 PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
-PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=[0-8]'
+PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0'
 MARKS={
  'seed':[
  'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=162 players=0',

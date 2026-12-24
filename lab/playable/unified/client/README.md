@@ -81,3 +81,16 @@ Run 51567116564 stopped cleanly after 87 seconds with one stable unknown screen,
 no overlay and no title. The original package allowlist obscured the class.
 The next diagnostic accepts bounded Java class identifiers from the exact
 public synthetic runtime only; no arbitrary titles, arguments, or paths.
+
+### Actual first-run screen identified
+Run 51568240066 (84 s, exit 0 via diagnostic refusal) identified the exact
+native `com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen`.
+The upstream 3.4.8 release commit f477fee3a95553e1a3d231b6a699f75515a8c4b1
+confirms the first-run photosensitivity warning, a reduced-effects checkbox
+and native close callback. The checkbox alone does not eliminate all flashing.
+In the fresh, non-human Xvfb development test only, after validating exact mod
+versions and 20 native safety-screen frames, select the exact checkbox and
+invoke the native close callback. Require 40 actual title frames and clean exit.
+The actual player's warning, choice and configuration must remain untouched:
+never ship the QA mod, options, or generated client state. No world/connection
+or GPU readiness is inferred from this test.

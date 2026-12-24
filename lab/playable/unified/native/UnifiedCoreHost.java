@@ -77,7 +77,7 @@ public final class UnifiedCoreHost {
     private Vec3 parkedPosition;
     private boolean scoped,done,midpoint;
     private long started,phaseStart,lastActiveGameTime;
-    private int phase,settle,stable,travel,park,cartPosts,lastCartPosts,lastCartTick=-1,idleGaps,idleConsecutiveGaps;
+    private int phase,settle,stable,travel,park,cartPosts,lastCartPosts,lastCartTick=-1;
     private long lastCartPostGameTime=-1;
     private Class<?> kinetic;
     private String stage="scope";
@@ -316,21 +316,13 @@ public final class UnifiedCoreHost {
         // Observe actual completed entity work, never invoke Entity.tick() ourselves.
         cartPosts++;lastCartPostGameTime=level.getGameTime();
     }
-    private boolean observeCartTick(Minecart c){
+    private void observeCartTick(Minecart c){
         int observed=c.tickCount;
         if(lastCartTick>=0&&(observed!=lastCartTick+1||cartPosts!=lastCartPosts+1||lastCartPostGameTime!=level.getGameTime())){
-            // The closed no-player host can miss an idle cart tick. Never
-            // accept this as a tick or allow missing ticks during motion.
-            // Hold the parked body/layout invariant on each skipped tick.
-            if(phase==6&&observed==lastCartTick&&cartPosts==lastCartPosts
-                &&lastCartPostGameTime!=level.getGameTime()&&parked(c)){
-                must(++idleGaps<=8&&++idleConsecutiveGaps<=2);
-                return false;
-            }
             System.out.printf("TLC_UNIFIED_CORE_CART_TICK_GAP phase=%d prior=%d actual=%d post_prior=%d post_actual=%d same_game_tick=%d%n",phase,lastCartTick,observed,lastCartPosts,cartPosts,lastCartPostGameTime==level.getGameTime()?1:0);
             must(false);
         }
-        must(observed>=0&&cartPosts>=0&&cartPosts<1200);lastCartTick=observed;lastCartPosts=cartPosts;idleConsecutiveGaps=0;return true;
+        must(observed>=0&&cartPosts>=0&&cartPosts<1200);lastCartTick=observed;lastCartPosts=cartPosts;
     }
     private static boolean parked(Minecart c){
         return c.position().distanceToSqr(BERTH)<=0.0225&&c.getDeltaMovement().lengthSqr()<=MAX_IDLE_SPEED_SQUARED;
@@ -395,7 +387,12 @@ public final class UnifiedCoreHost {
     private void tick(ServerTickEvent.Post e){
         if(done||!scoped||e.getServer()!=server)return;
         try{
-            stage="tick_guard";guard();stage="wall_budget";must(System.nanoTime()-started<120_000_000_000L);
+            stage="tick_guard";guard();
+            // The closed host has no players or persistent forced chunks.
+            // Keep the native world idle timer from suspending entity work
+            // during this bounded synthetic proof; never call entity.tick().
+            level.resetEmptyTime();
+            stage="wall_budget";must(System.nanoTime()-started<120_000_000_000L);
             long now=level.getGameTime();
             if(phase>0){stage="tick_budget";must(now==lastActiveGameTime+1&&now-phaseStart<=500);lastActiveGameTime=now;}
             stage="chunks";
@@ -442,7 +439,7 @@ public final class UnifiedCoreHost {
                 if(stable>=21){System.out.println("TLC_UNIFIED_CORE_CREATE_ACTIVE rail_parked=1 samples=21");next();toggleCreate(true);}
                 return;
             }
-            stage="cart_identity";var c=cart();stage="cart_tick";boolean cartTick=observeCartTick(c);
+            stage="cart_identity";var c=cart();stage="cart_tick";observeCartTick(c);
             if(phase==2||phase==3||phase==4){
                 stage=phase==2?"create_stop":phase==3?"create_resume":"create_reset_settle";checkParked();createLayout();
                 stable=createActive(phase!=2)?stable+1:0;
@@ -465,10 +462,9 @@ public final class UnifiedCoreHost {
             }
             stage="park";must(phase==6);checkParked();must(createActive(true));
             if(!trainStock.ready()||!crewStock.ready()||!ground.ready()||!naval.ready())return;
-            if(!cartTick)return; // A skipped idle tick never advances the witness.
             ++park;
             if(park==24||park==45){stage="stocks_seed";stocks.verify(true);stage="ancillary_seed";ancillary.verify();stage="train_seed";trainStock.verify();stage="crew_seed";crewStock.verify();stage="ground_seed";ground.verify();stage="naval_seed";naval.verify();}
-            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps="+idleGaps);System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=2 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0");finish(true);}
+            if(park>=45){System.out.println("TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0");System.out.println("TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3");System.out.println("TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2");System.out.println("TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21");System.out.println("TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1");System.out.println("TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=2 blocks=53 coal=8 brakes=4");System.out.println("TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1 idle_samples=20");hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0");finish(true);}
         }catch(Exception failure){
             if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
             if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();

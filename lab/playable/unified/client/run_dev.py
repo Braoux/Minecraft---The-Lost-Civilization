@@ -7,10 +7,11 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-class-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-class-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-safety-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-safety-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
+SAFETY=b'TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
 ip link set lo up
@@ -196,7 +197,7 @@ def report_fingerprints(raw,source):
         print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
     for thread,level,library,reason in linker_fingerprints(raw):
         print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
-_WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|onboarding|title)')
+_WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|onboarding|safety|title)')
 def watch_fingerprints(raw):
     # The Java probe emits fixed labels. Refuse duplicates/excess and
     # non-exact rows; do not echo arbitrary JVM or library content.
@@ -206,7 +207,7 @@ def watch_fingerprints(raw):
             if line not in result and len(result)<12:result.append(line)
     return result
 _SCREEN_CLASS=rb'[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*'
-_SCREEN_KEY=rb'(?:none|other|(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|sodium|veil|sable)\.[A-Za-z0-9_.-]{1,90})'
+_SCREEN_KEY=rb'(?:none|other|(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|create_submarine|sodium|veil|sable)\.[A-Za-z0-9_.-]{1,90})'
 _SCREEN_PATTERN=re.compile(rb'TLC_CLIENT_SCREEN event='+_SCREEN_CLASS+rb' actual='+_SCREEN_CLASS+rb' overlay='+_SCREEN_CLASS+rb' key='+_SCREEN_KEY)
 def screen_fingerprints(raw):
     result=[]
@@ -231,7 +232,7 @@ def diagnostics(raw):
     for mark in watch_fingerprints(raw)+screen_fingerprints(raw):print(mark.decode('ascii'),flush=True)
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
-        if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world',b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen',ONBOARDING):
+        if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world',b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen',b'TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget',ONBOARDING,SAFETY):
             print(line.decode('ascii'),flush=True)
         if re.fullmatch(rb'\s*symbol:\s+(?:method|variable|class) [A-Za-z0-9_$.(), <>\[\]?]+',line):
             print('TLC_UNIFIED_CLIENT_COMPILE_SYMBOL '+line.strip().decode('ascii')[:180],flush=True)
@@ -240,6 +241,8 @@ def render_markers(raw):
     expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
     if marks==expected:return 'direct'
     if marks==expected[:4]+[ONBOARDING]+expected[4:]:return 'onboarding_closed'
+    if marks==expected[:4]+[SAFETY]+expected[4:]:return 'deep_seas_safety_closed'
+    if marks==expected[:4]+[ONBOARDING,SAFETY]+expected[4:]:return 'onboarding_and_safety_closed'
     return None
 def main(lab):
     global stage
@@ -292,7 +295,8 @@ def main(lab):
                 if crash:report_fingerprints(crash,'crash')
         print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
     verify(run/'mods',index);need(not (run/'saves').exists() and not (run/'servers.dat').exists())
-    if route=='onboarding_closed':print(ONBOARDING.decode(),flush=True)
+    if route in {'onboarding_closed','onboarding_and_safety_closed'}:print(ONBOARDING.decode(),flush=True)
+    if route in {'deep_seas_safety_closed','onboarding_and_safety_closed'}:print(SAFETY.decode(),flush=True)
     print(MARK.decode(),flush=True)
     print('TLC_UNIFIED_CLIENT_MENU_ROUTE '+route,flush=True)
     print('TLC_UNIFIED_CLIENT_DEV_COMPLETE clean_exit=1 exact_mods=10 world=0 account=0 release=0',flush=True)
