@@ -67,7 +67,7 @@ public final class UnifiedCoreHost {
     private DedicatedServer server;
     private ServerLevel level;
     private Path root;
-    private String mode,nonce;
+    private String mode,nonce,profile;
     private UUID cartId;
     private Vec3 parkedPosition;
     private boolean scoped,done,midpoint;
@@ -98,6 +98,13 @@ public final class UnifiedCoreHost {
         must(mod("minecraft","1.21.1")&&mod("neoforge","21.1.268")&&mod("create","6.0.10")&&mod("sable","2.0.6")&&mod("aeronautics_bundled","1.3.3")
             &&!ModList.get().isLoaded("tlc_atlas")&&!ModList.get().isLoaded("tlc_expedition")
             &&server.getPackRepository().getSelectedIds().contains("file/tlc_unified_closed"));
+        must(!ModList.get().isLoaded("sodium"));
+        if("union".equals(profile)){
+            must(mod("create_submarine","3.4.8")&&mod("create_high_seas","0.1.2")&&mod("immersive_aircraft","1.7.0+1.21.1")
+                &&mod("ad_astra","1.16.26")&&mod("resourcefullib","3.0.12")&&mod("resourcefulconfig","3.0.11")&&mod("common_storage_lib","0.0.10"));
+            var loaded=new HashSet<String>();for(var world:server.getAllLevels())loaded.add(world.dimension().location().toString());
+            must(loaded.containsAll(Set.of("ad_astra:earth_orbit","ad_astra:glacio","ad_astra:glacio_orbit","ad_astra:mars","ad_astra:mars_orbit","ad_astra:mercury","ad_astra:mercury_orbit","ad_astra:moon","ad_astra:moon_orbit","ad_astra:venus","ad_astra:venus_orbit")));
+        }else must("core".equals(profile)&&!ModList.get().isLoaded("create_submarine")&&!ModList.get().isLoaded("immersive_aircraft")&&!ModList.get().isLoaded("ad_astra"));
     }
     private void guard(){
         scope();must(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK));
@@ -114,13 +121,13 @@ public final class UnifiedCoreHost {
         if(!(e.getServer() instanceof DedicatedServer s)){System.out.println("TLC_UNIFIED_CORE_REFUSED stage=scope phase=0");return;}
         server=s;level=s.overworld();
         try{
-            scope();mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");
+            profile=System.getProperty(P+"profile","core");scope();mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");
             root=Path.of(System.getProperty(P+"root",""));
             must(Set.of("seed","cold").contains(mode)&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)
                 &&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
             Path world=root.resolve(WORLD),marker=root.resolve(".tlc-unified-seal");
             must(world.toRealPath().equals(world)&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(world));
-            byte[] expected=("TLC_UNIFIED_CORE "+mode+" "+nonce+"\n").getBytes(StandardCharsets.US_ASCII);
+            byte[] expected=("TLC_UNIFIED_CORE "+mode+" "+nonce+" "+profile+"\n").getBytes(StandardCharsets.US_ASCII);
             must(Files.isRegularFile(marker,LinkOption.NOFOLLOW_LINKS)&&Files.size(marker)==expected.length);
             try(var in=Files.newInputStream(marker,LinkOption.NOFOLLOW_LINKS)){must(Arrays.equals(in.readNBytes(expected.length+1),expected));}
             scoped=true;stage="rules";
@@ -138,6 +145,7 @@ public final class UnifiedCoreHost {
             addChunks(-31,31,-31,31);addChunks(89,115,-13,13);addChunks(197,227,-6,6);
             must(held.size()==28);started=System.nanoTime();phaseStart=level.getGameTime();
             for(var c:held)level.getChunkSource().addRegionTicket(T,c,TICKET_RADIUS,c,false);
+            if("union".equals(profile))System.out.println("TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0");
             System.out.printf("TLC_UNIFIED_CORE_SCOPE mode=%s chunks=28 players=0%n",mode);
         }catch(Exception failure){finish(false);}
     }

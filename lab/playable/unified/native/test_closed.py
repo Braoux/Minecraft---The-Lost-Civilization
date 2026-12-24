@@ -36,4 +36,32 @@ class ClosedTest(unittest.TestCase):
         self.assertEqual(source.count('function tlc_rail_lab:install'),1)
         self.assertIn('cold',source);self.assertIn('elapsed!=40&&elapsed!=80',source)
         self.assertIn('createActive(true)',source);self.assertIn('resetLane(c)',source);self.assertIn('foreign.getBoundingBox().intersects(LANE)',source)
+    def test_exact_server_union_and_explicit_client_hold(self):
+        import union_profile
+        entries,hold=union_profile.profile()
+        self.assertEqual(len(entries),9);self.assertEqual(len(union_profile.MODS),10)
+        self.assertNotIn(hold['path'].split('/')[1],entries)
+        self.assertEqual(hold['env']['server'],'unsupported')
+        self.assertIn('create_submarine-3.4.8.jar',entries)
+        self.assertIn('adastra-1.21.1-1.16.26-neoforge.jar',entries)
+        self.assertIn('immersive_aircraft-neoforge-1.7.0+1.21.1.jar',entries)
+    def test_union_parser_requires_loaded_mod_witness(self):
+        from parse_closed import UNION_MARK
+        raw=self.raw('seed')
+        self.assertIsNone(parse(raw,0,'seed','union'))
+        enriched=raw.replace(b'TLC_UNIFIED_CORE_SCOPE',UNION_MARK.encode()+b"\nTLC_UNIFIED_CORE_SCOPE",1)
+        self.assertIsNotNone(parse(enriched,0,'seed','union'))
+        self.assertIsNone(parse(enriched,0,'seed','core'))
+    def test_nested_sodium_metadata(self):
+        import union_profile,io,zipfile
+        def jar(meta,nested=None):
+            buf=io.BytesIO()
+            with zipfile.ZipFile(buf,'w') as z:
+                z.writestr('META-INF/neoforge.mods.toml',meta)
+                if nested:z.writestr('META-INF/jarjar/nested.jar',nested)
+            return buf.getvalue()
+        nested=jar('[[mods]]\nmodId="veil"\n[[dependencies.veil]]\nmodId="sodium"\ntype="required"\nside="CLIENT"\nversionRange="[0.6,)"\n')
+        report=union_profile.inspect('example.jar',jar('[[mods]]\nmodId="deep_seas"\n',nested))
+        self.assertEqual(report['nested_jars'],1);self.assertEqual(report['client_requires_sodium'],['veil'])
+        self.assertEqual(report['mod_ids'],['deep_seas','veil'])
 if __name__=='__main__':unittest.main()
