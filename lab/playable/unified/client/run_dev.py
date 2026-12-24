@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-linker-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-linker-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-watch-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-watch-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -156,7 +156,10 @@ _NATIVE_EVIDENCE = (
     ('lwjgl',rb'\blib(?:lwjgl|lwjgl_opengl|lwjgl_glfw|lwjgl_openal|lwjgl_stb|lwjgl_jemalloc)\.so(?:\.\d+)*\b'),
     ('glfw',rb'\blibglfw\.so(?:\.\d+)*\b'),('opengl',rb'\blib(?:GL|GLX|GLdispatch|OpenGL|EGL)\.so(?:\.\d+)*\b'),
     ('x11',rb'\blib(?:X11|Xext|Xrandr|Xcursor|Xinerama|Xi|Xxf86vm|xcb)\.so(?:\.\d+)*\b'),
-    ('openal',rb'\blibopenal\.so(?:\.\d+)*\b'),('wayland',rb'\blibwayland(?:-client|-cursor|-egl)?\.so(?:\.\d+)*\b'),
+    ('openal',rb'\blibopenal\.so(?:\.\d+)*\b'),
+    ('speech',rb'\b(?:lib)?(?:flite(?:_[A-Za-z0-9_]+)?|speechd|espeak(?:-ng)?)\.so(?:\.\d+)*\b'),
+    ('sound_system',rb'\blib(?:asound|pulse(?:-simple)?|jack|pipewire-0\.3)\.so(?:\.\d+)*\b'),
+    ('desktop_system',rb'\blib(?:xkbcommon(?:-x11)?|dbus-1)\.so(?:\.\d+)*\b'),('wayland',rb'\blibwayland(?:-client|-cursor|-egl)?\.so(?:\.\d+)*\b'),
     ('udev',rb'\blibudev\.so(?:\.\d+)*\b'),('cxx_runtime',rb'\blib(?:stdc\+\+|gcc_s)\.so(?:\.\d+)*\b'),
     ('libc',rb'\blib(?:c|m|dl|pthread)\.so(?:\.\d+)*\b'),('vulkan',rb'\blibvulkan\.so(?:\.\d+)*\b'),
     ('sable_rapier',rb'\b(?:lib)?(?:sable[_-]?native|rapier[_-]?(?:jni|java|native)?|rapier)\b'))
@@ -192,6 +195,15 @@ def report_fingerprints(raw,source):
         print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
     for thread,level,library,reason in linker_fingerprints(raw):
         print(f'TLC_UNIFIED_CLIENT_LINKER source={source} context_thread={thread} context_level={level} family={library} reason={reason}',flush=True)
+_WATCH_PATTERN=re.compile(rb'TLC_CLIENT_WATCH sample=(?:[1-9]|1[012]) state=(?:ABSENT|NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED) family=(?:none|speech_or_jna|graphics|network_or_auth|veil|sodium|sable_or_aeronautics|resource_reload|screen|mod_loader|concurrency|other) screen=(?:none|other|title)')
+def watch_fingerprints(raw):
+    # The Java probe emits fixed labels. Refuse duplicates/excess and
+    # non-exact rows; do not echo arbitrary JVM or library content.
+    result=[]
+    for line in raw.splitlines():
+        if _WATCH_PATTERN.fullmatch(line):
+            if line not in result and len(result)<12:result.append(line)
+    return result
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
@@ -206,6 +218,7 @@ def diagnostics(raw):
     print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
     print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
     report_fingerprints(raw,'console')
+    for mark in watch_fingerprints(raw):print(mark.decode('ascii'),flush=True)
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
         if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world'):

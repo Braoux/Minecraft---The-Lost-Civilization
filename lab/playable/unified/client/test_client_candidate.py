@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -67,6 +67,17 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertFalse(any('private' in str(x) or 'secret' in str(x) for x in h))
         self.assertFalse(any('openal' in x for x in h))
         self.assertEqual(linker_fingerprints(b'java.lang.UnsatisfiedLinkError: unknown'),[('unknown','UNKNOWN','unknown','unknown')])
+    def test_watch_and_audio_linker_allowlist(self):
+        raw=b'[Render thread/ERROR] UnsatisfiedLinkError: libflite.so.1: cannot open shared object file'
+        self.assertIn(('render','ERROR','speech','missing_shared_object'),linker_fingerprints(raw))
+        valid=b'TLC_CLIENT_WATCH sample=1 state=WAITING family=resource_reload screen=none'
+        bad=b'TLC_CLIENT_WATCH sample=2 state=RUNNABLE family=/private/path screen=title'
+        self.assertEqual(watch_fingerprints(b'\n'.join([valid,valid,bad])),[valid])
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        self.assertIn('bean.getThreadInfo(info.getThreadId(),24)',src)
+        self.assertIn('sample<=12',src)
+        self.assertIn('Thread.ofPlatform().daemon()',src)
+        self.assertNotIn('printStackTrace',src)
     def test_private_diagnostic_logs_refuse_symlink_and_limit(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d).resolve();p=root/'latest.log';p.write_bytes(b'abc')

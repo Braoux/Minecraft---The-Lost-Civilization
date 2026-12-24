@@ -34,4 +34,15 @@ Third run [51545081180](https://github.com/Braoux/Minecraft---The-Lost-Civilizat
 
 Fourth run [51545629480](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51545629480) reached Xauthority, authenticated X11 display, Gradle runClient, Minecraft and the render thread; 138445 bytes of private log, 361 seconds and exit 124, no title proof. The coarse classifier reported linkage and graphics; it does not identify a causal exception or prove a mod/GPU conflict. The next one-shot run keeps the same ten exact JARs, software GL and all isolation gates; reports bounded error fingerprints (severity, error type, public Java namespace symbol only) from console, latest.log and at most two crash reports. Raw logs remain private. Fingerprints describe observations, not causality. No release or player readiness.
 
-Fifth run [51548657195](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51548657195) reproduced the same exact candidate index, all render phases through Render thread, 138444 private bytes, 361 s/exit 124 and no title. Exact fingerprints in both console and latest.log: UnsatisfiedLinkError (unknown log level, no public Java symbol) and ClassNotFoundException (WARN, no symbol). This identifies a native linkage signal, not its library or causality. Add fixed native library family/error-reason fingerprints for UnsatisfiedLinkError, with bounded log-context thread/level and no native message/paths; no changes to mods, software GL, authentication or runtime isolation. Do not treat WARN as fatal or claim incompatibility until verified.
+
+[51550553946](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51550553946):
+360 s, exit 124, 141679 bytes, same exact modpack digest, render context
+ERROR with native missing shared object signature but family unknown.
+No title witness. A missing optional audio library is one possibility, not
+a proven cause. The next controlled diagnostic adds fixed speech, sound and
+desktop library family classifications and a bounded daemon observer of the
+actual render-thread state/stack *category* and whether a screen rendered.
+No raw stack, file path, thread ID, account, or message emitted; maximum 12
+samples at 20 s intervals; the 40-title-frame oracle and exact mods unchanged.
+This distinguishes a library warning from an actual load/render stall before
+changing any mod or runtime.
