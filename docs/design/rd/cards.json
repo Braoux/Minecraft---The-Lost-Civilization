@@ -359,7 +359,7 @@
     },
     {
       "id": "recap-choisi",
-      "version": 3,
+      "version": 4,
       "title": "Récapitulatif à profondeur choisie",
       "family": "absence",
       "tags": [
@@ -369,32 +369,35 @@
       "ticket": 56,
       "status": "documentée",
       "author": "Dot / TLC R&D",
-      "date": "2026-12-22",
-      "problem": "reprendre sans voler une découverte",
-      "intention": "Ouvrir d'abord activité et faits non secrets",
-      "context": "Prototype fictif; solo ou équipe, opt-in et reprise possible.",
-      "loop": "Ouvrir d'abord activité et faits non secrets ; développer des observations sur demande, proposer une remise en situation courte plutôt qu'un résumé imposé.",
-      "risk": "Pas de mise à jour spoileuse à la connexion ; les absents ne deviennent pas témoins par héritage.",
-      "variants": "Essai témoin sans concept, puis variante légère.",
-      "tech": "Contrat synthétique de partage choisi et retrait, sans données de campagne ni rendu de client.",
+      "date": "2026-12-24",
+      "problem": "Reprendre sans imposer le récit, ni dissimuler l’état du travail utile.",
+      "intention": "Donner un point de départ neutre, puis laisser chacun choisir avant de lire des observations ou de participer à une autre sortie.",
+      "context": "Monde libre et coopération asynchrone. Carnet physique facultatif, publication de notes séparée, aucune notification à la connexion, aucune obligation de rattrapage.",
+      "loop": "Au retour, une activité ordinaire et le lieu sûr convenu (si volontairement communiqué) suffisent. Le joueur peut demander uniquement les travaux en cours, les observations encore consenties, ou repartir vérifier sur le terrain. Chaque niveau indique qui décide de la lecture et ce qu'il ne prouve pas ; les hypothèses restent identifiées comme propositions de joueurs, sans identité révélée automatiquement et sans devenir un fait.",
+      "risk": "Un tableau qui relie automatiquement les événements suggère une conclusion. Un livre partagé copié ne peut être retiré rétroactivement ; informer avant diffusion, aucun export automatique. À l’inverse un récap trop neutre ne doit pas obliger à demander oralement toute l’histoire.",
+      "variants": "A : carnet volontaire à trois niveaux (activité / observation partagée / proposition de retour) sans liens inférés. B : carnet individuel et discussion de groupe, aucun récap. Un joueur absent peut choisir d’ignorer les trois niveaux.",
+      "tech": "Réutiliser #521 carnet physique et logiciel, #173 lectures partagées avec révocation, #519/#520 préparation. Ne pas créer un second journal de progression, ni attribuer des faits acquis à l'absent ; le support papier est distinct du contrôle de consentement logiciel.",
       "effort": "faible",
-      "fallback": "Conserver la route, la survie et le retour ordinaires; retirer le dispositif seul.",
-      "hypothesis": "Après reprise de chaque niveau choisi, personne ne reçoit de conclusion non demandée et une action ordinaire reste accessible.",
-      "test": "Comparer avec témoin; relever explication, action, abstention et reprise sans aider.",
-      "failure": "Oracle non atteint, repli obstrué ou faux succès → à retravailler; conserver les traces.",
+      "fallback": "Ne rien lire, retrouver le foyer par le moyen ordinaire et rejoindre une prochaine activité sans crédit hérité.",
+      "hypothesis": "Une personne de retour peut expliquer une prochaine activité utile sans qu'une observation secrète ou une solution lui soit imposée ; choisir le niveau d'information reste possible avant et après lecture. La circulation d'une copie papier n'est jamais présentée comme révocable.",
+      "test": "Après reprise des essais seulement, comparer A/B dans une courte scène neutre fictive avec un absent et un participant, sans directive de lecture. Demander son projet immédiat, ce qu'il voudrait vérifier, et s'il s'est senti privé d'une découverte ; vérifier l'abstention et le retrait des partages actifs.",
+      "failure": "Réviser si les joueurs cherchent la bonne réponse grâce à l'organisation du carnet, si un résumé obligatoire est perçu comme du travail, si le retour exige une présence synchrone, ou si le support physique contredit un retrait logiciel.",
       "source": {
-        "name": "Mobius Digital",
-        "url": "https://www.mobiusdigitalgames.com/outer-wilds.html",
-        "observation": "Présentation d'un mystère à explorer dans un monde ouvert; ne prouve pas l'efficacité de fiches d'indices.",
-        "date": "2026-12-22"
+        "name": "Mobius Digital, journal de production « Planet Progress »",
+        "url": "https://www.mobiusdigitalgames.com/news/planet-progress",
+        "observation": "Le studio explique que la façon de structurer son journal change l’interprétation des informations recueillies et décrit le passage vers une organisation visuelle. Cela ne démontre pas l’effet d’un dispositif asynchrone multijoueur TLC.",
+        "date": "2026-12-24"
       },
-      "transfer": "Adaptation originale à vérifier dans TLC, sans reproduction d'assets ou d'interface.",
+      "transfer": "Transposition originale : séparer reprise pratique, traces volontairement partagées et possibilité de nouvelle exploration. N’emprunter ni l’interface de l’œuvre ni les liens entre ses mystères ; distinguer partage social irréversible et retrait logiciel.",
       "evidence": [],
       "related": [
-        "tension-reversible"
+        "tension-reversible",
+        "relance-absent",
+        "preuves-concurrentes",
+        "carte-revisable"
       ],
       "decision": "non-adoptée",
-      "estimate": "Banc court 15–30 min; durée jouée inconnue."
+      "estimate": "Étude et préparation pendant la pause ; durée/qualité humaines non mesurées."
     },
     {
       "id": "tension-reversible",

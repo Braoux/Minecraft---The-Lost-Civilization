@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-22 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+23 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -45,3 +45,7 @@ Nouvelle fiche non adoptée sur le réemploi volontaire d'un ouvrage pour un bes
 ## Piste P0 #407 — quai et amarrage natif
 
 [Amarrer par connecteur natif](AMARRAGE-NATIF.md) : analyse exacte des classes Simulated/Sable déjà installées, critères de contrainte physique et libération, alternative réversible au touchdown non qualifié. Aucun nouveau mod ni essai réel encore.
+
+## Incrément 24/12 — reprise au choix et carnet (#521 / #56)
+
+La fiche `recap-choisi` v4 est enrichie à partir du [journal de développement Mobius Digital](https://www.mobiusdigitalgames.com/news/planet-progress) : le classement d’informations influence leur interprétation. L’adaptation TLC ne crée pas de graphe révélateur : elle distingue reprise pratique, observations consenties et possibilité de nouvelle expédition. Une note physique volontairement copiée ne peut pas être retirée par le logiciel. Réutiliser carnet et partage existants ; aucune preuve humaine ajoutée et aucun essai lancé pendant la pause.
