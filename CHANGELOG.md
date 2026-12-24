@@ -1,5 +1,10 @@
 # Changelog
 
+## 24 décembre 21h40 Paris — renfort symétrique #407 et équipage #120
+
+[Banc natif distinct](tests/airship-boost407-native/README.md) : coque 724 distincte, quatre hélices à 256 RPM, 3 fenêtres intérieures (2,50 b/s finale), 3 fenêtres renfort (4,49 b/s finale, +79,38 % sur la même coque), 77,9086 blocs/480 ticks, 0,9666 up, écart d’altitude 2,3524, coupure extérieure puis arrêt des quatre stable40. Java21/Core105 exact, réseau isolé, zéro acteur, arrêt/save et Forced vide, source intacte. Cible6 OPEN, aucune preuve virage sous renfort/atterrissage/contrôle joueur ou marche. Préserver la sauvegarde commune 698, ne pas multiplier les moteurs sans nouveau trim/attitude. Six tests parseur/fixture synthétiques et compilation native cinq classes. [Scénario d’équipage factice](docs/design/crew-airship-trial-fr.md) : quatre postes, décisions et conséquences, garde physique/acteur et repli, carte d’essai FR pour futur pupitre. Non intégré, aucun canon. Alpha lundi indépendante. PR historiques #589/#620/#658 clôturées sans fusion, branches et preuves conservées ; #351 checklist alignée sur Playit approuvé, LAN #356 reste repli, aucune activation ni connexion testée.
+
+
 ## 24 décembre 21h25 Paris — croisière prolongée #407
 
 - [Banc réel distinct](tests/airship-cruise407-native/README.md) base294eb1a, Core105/Java21 isolé loopback seul, coque698/256 intactes, 480 ticks/57,0918 blocs, 6 fenêtres 1,7163/2,5047/2,5130/2,5115/2,5141/2,5133 b/s, fin native2,5078, late delta0,0008, échelle flux0,904, forces207 chacune, alignement0,9999, up0,9874, altitude1,1298, arrêt stable40, Forced vide/source intacte/0 acteurs. Cible6 OPEN, plateau candidat ≈2,51 seulement ; pas une vitesse terminale garantie, pas pilotage/virage/atterrissage/humain. Cinq tests parseur et critique indépendante. Nouvelle proposition 724 cellules quatre petites hélices distribuées et engage progressif, pas de buff global ni encore d'exécution ; revue géométrie/stabilité et référence sur même nouvelle coque avant autre essai. Les anciens fast rotor737/740 refus tilt ne sont pas répétés. Alpha indépendante.

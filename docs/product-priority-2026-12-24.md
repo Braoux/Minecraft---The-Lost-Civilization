@@ -17,8 +17,8 @@ Le joueur a fait une session 0.1.0 (rapport 34 min 55 s, arrêt propre code0, 10
 
 | Rang | Ticket | Prochain résultat observable |
 |---|---|---|
-| P0-00 | #120 | premier voyage collectif sur plateforme/cabine marchable en mouvement, quatre fonctions interchangeables et préparation utile |
-| P0-01 | #407 | prototype premier grand aéronef/dirigeable habitable : décollage, déplacement relatif/interaction et atterrissage, conserver biplan stock |
+| P0-00 | #120 | premier voyage collectif sur plateforme/cabine marchable en mouvement, quatre fonctions interchangeables et préparation utile ; [premier scénario factice](design/crew-airship-trial-fr.md), présence/chaîne carburant/retour natif à qualifier |
+| P0-01 | #407 | prototype grand dirigeable habitable : [renfort natif](../tests/airship-boost407-native/README.md) 4,49 b/s, +79 % sur même coque ; test joueur, marche, commandes/arrêt/retour sûrs et moteur survie ouverts ; préserver stock698 et biplan |
 | P0-02 | #289 | diagnostic/correction du braquage réel, puis vitesse/accélération mesurées |
 | P0-03 | #290 | train Create : marche à pied et interactions pendant mouvement sans casser feeling |
 | P1-01 | #339 / #558 | vaisseau habitable, vie à bord/oxygène/énergie/conservation interdimensionnelle après fondation collective |
