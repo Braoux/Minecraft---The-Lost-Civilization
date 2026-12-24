@@ -37,6 +37,7 @@ jobs:
           java -cp "$RUNNER_TEMP/expedition-tests" FundingTransferRecoveryTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ScopedAudienceProof
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ExpeditionAudienceRosterTest
+          java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewVoyageRolesTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CampaignFactsTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CampaignSnapshotCodecTest --filesystem
           python3 -B tests/campaign_catalog_test.py
