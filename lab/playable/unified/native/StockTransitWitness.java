@@ -26,7 +26,7 @@ final class StockTransitWitness {
     private StockTransitWitness(){}
     enum Station {
         GROUND(2,786,-58,36,786,-58,49,Blocks.STONE.defaultBlockState()),
-        TRAIN(4,752,-60,1029,750,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState()),
+        TRAIN(4,624,-60,1029,622,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState()),
         CREW120(5,1776,-60,1029,1774,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState()),
         NAVAL(6,755,-51,-1027,755,-51,-1021,Blocks.SPRUCE_PLANKS.defaultBlockState()),
         SUB415(7,1792,-31,-1053,1794,-31,-1053,Blocks.STONE_BRICKS.defaultBlockState()),

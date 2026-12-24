@@ -1,6 +1,8 @@
 package fr.tlc.unified;
 
 import com.simibubi.create.Create;
+import fr.tlc.trainhabitable.TrainHabitablePlan;
+import fr.tlc.trainhabitable.TrainHabitableSchedule;
 import com.simibubi.create.content.contraptions.glue.SuperGlueEntity;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
 import com.simibubi.create.content.trains.entity.Train;
@@ -72,12 +74,12 @@ final class TrainStockStation {
     TrainStockStation(ServerLevel level,Path root,boolean crew){
         this.level=level;this.active=level.getServer();this.crew=crew;
         this.receipt=root.resolve(crew?".crew-train-stock":".train-stock");
-        X=crew?1792:768;Z=1024;
-        A=new BlockPos(X,Y,Z);B=A.offset(64,0,0);C=A.offset(-24,0,0);
-        SA=A.offset(0,0,4);SB=B.offset(0,0,4);SC=C.offset(0,0,4);
-        ZONE=new AABB(X-32,Y-1,Z-8,X+96,Y+8,Z+8);
-        for(int cx=(X-32)>>4;cx<=(X+95)>>4;cx++)for(int cz=(Z-8)>>4;cz<=(Z+7)>>4;cz++)OWNED.add(new ChunkPos(cx,cz));
-        need(OWNED.size()==16);map();
+        X=crew?1792:640;Z=1024;
+        A=new BlockPos(X,Y,Z);B=A.offset(crew?64:TrainHabitablePlan.DESTINATION_X,0,0);C=A.offset(-24,0,0);
+        SA=A.offset(0,0,crew?4:5);SB=B.offset(0,0,crew?4:5);SC=C.offset(0,0,4);
+        ZONE=new AABB(X-32,Y-1,Z-8,X+(crew?96:352),Y+8,Z+8);
+        for(int cx=(X-32)>>4;cx<=(X+(crew?95:351))>>4;cx++)for(int cz=(Z-8)>>4;cz<=(Z+7)>>4;cz++)OWNED.add(new ChunkPos(cx,cz));
+        need(OWNED.size()==(crew?16:48));map();
     }
     void pairWith(TrainStockStation other){
         need(peer==null&&other!=null&&other.peer==null&&other.level==level&&other.crew!=crew&&!ZONE.intersects(other.ZONE));
@@ -104,6 +106,7 @@ final class TrainStockStation {
         need(map.putIfAbsent(pos,state)==null);
     }
     private void map(){
+        if(!crew){mapHabitable();return;}
         BlockState track=state(block("create:track"),"shape=xo","turn=false","waterlogged=false");
         for(int x=-32;x<=95;x++)cell(TRACK,p(x,0,0),track);
         BlockState bogey=state(block("create:small_bogey"),"axis=x","waterlogged=false");
@@ -146,6 +149,68 @@ final class TrainStockStation {
              java.util.Collections.disjoint(CARRIAGE.keySet(),PLATFORM.keySet()));
         need(!PLATFORM.containsKey(SA)&&!PLATFORM.containsKey(SB)&&(!crew||!PLATFORM.containsKey(SC)));
     }
+    private void mapHabitable(){
+        need(!crew);BlockState track=state(block("create:track"),"shape=xo","turn=false","waterlogged=false");
+        for(int x=-32;x<=351;x++)cell(TRACK,p(x,0,0),track);
+        for(var c:TrainHabitablePlan.body()){
+            var q=c.point();BlockState bs=block(c.block()).defaultBlockState();
+            if(!c.states().isEmpty())bs=state(bs.getBlock(),c.states().entrySet().stream().map(v->v.getKey()+"="+v.getValue()).toArray(String[]::new));
+            cell(CARRIAGE,p(q.x(),q.y(),q.z()),bs);
+        }
+        for(int base:new int[]{0,TrainHabitablePlan.DESTINATION_X}){
+            int min=base-12,max=base+12;
+            for(int x=min;x<=max;x++){
+                for(int z=3;z<=4;z++)cell(PLATFORM,p(x,2,z),Blocks.STONE_BRICKS.defaultBlockState());
+                for(int y=0;y<2;y++)cell(PLATFORM,p(x,y,4),Blocks.STONE_BRICKS.defaultBlockState());
+                cell(PLATFORM,p(x,0,6),Blocks.STONE_BRICKS.defaultBlockState());
+                for(int y=0;y<=1;y++)cell(PLATFORM,p(x,y,5),Blocks.STONE_BRICKS.defaultBlockState());
+            }
+            PLATFORM.remove(p(base,0,5));PLATFORM.remove(p(base,1,5));
+            cell(PLATFORM,p(min,3,4),Blocks.OAK_SIGN.defaultBlockState());
+            SIGNS.put(p(min,3,4),base==0?
+              List.of("GARE A / DEPART","Planning : tonneau","Clic sur le blaze","Ou conduite native"):
+              List.of("GARE B / HALTE","Arret avant sortie","Retour automatique","Couloir a bord"));
+        }
+        need(TRACK.size()==384&&CARRIAGE.size()==204);
+        need(java.util.Collections.disjoint(TRACK.keySet(),PLATFORM.keySet())&&
+             java.util.Collections.disjoint(TRACK.keySet(),CARRIAGE.keySet())&&
+             java.util.Collections.disjoint(CARRIAGE.keySet(),PLATFORM.keySet()));
+        need(!PLATFORM.containsKey(SA)&&!PLATFORM.containsKey(SB));
+    }
+    private AABB glueBox(){return crew?new AABB(X+1,Y+1,Z-1,X+6,Y+4,Z+2):new AABB(X,Y+1,Z-2,X+11,Y+7,Z+3);}
+    private void fillHabitable(){
+        need(!crew);var a=TrainHabitablePlan.SCHEDULE_BARREL;var b=TrainHabitablePlan.SUPPLY_BARREL;
+        BarrelBlockEntity schedule=barrel(p(a.x(),a.y(),a.z())),supply=barrel(p(b.x(),b.y(),b.z()));
+        schedule.setItem(0,TrainHabitableSchedule.stockItem(level.registryAccess()));schedule.setChanged();
+        supply.setItem(0,new ItemStack(Items.COAL,3));supply.setItem(1,new ItemStack(Items.BREAD,8));supply.setChanged();
+        need(TrainHabitableSchedule.isExact(schedule.getItem(0),level.registryAccess()));
+    }
+    private void verifyHabitable(Train t,CarriageContraption cc){
+        need(!crew&&cc.getBlocks().size()==204&&cc.getSeats().size()==4&&cc.hasForwardControls()&&cc.hasBackwardControls()
+            &&Boolean.TRUE.equals(cc.blockConductors.getFirst())&&Boolean.TRUE.equals(cc.blockConductors.getSecond()));
+        int ox=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getX).min().orElseThrow();
+        int oy=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow();
+        int oz=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getZ).min().orElseThrow();
+        for(var c:TrainHabitablePlan.body()){
+            var q=c.point();var info=cc.getBlocks().get(new BlockPos(ox+q.x(),oy+q.y()-1,oz+q.z()+2));
+            need(info!=null&&info.state().getBlock()==block(c.block()));
+        }
+        need(cc.getStorage()==t.carriages.get(0).storage);
+        var all=cc.getStorage().getAllItemStorages();need(all.size()==2);
+        int schedules=0,coal=0,bread=0;
+        for(var e:all.entrySet()){
+            need(cc.getBlocks().get(e.getKey()).state().is(Blocks.BARREL)&&e.getValue().getSlots()==27);
+            MountedItemStorage box=e.getValue();
+            for(int i=0;i<box.getSlots();i++){
+                ItemStack stack=box.getStackInSlot(i);if(stack.isEmpty())continue;
+                if(TrainHabitableSchedule.isExact(stack,level.registryAccess()))schedules++;
+                else if(stack.is(Items.COAL))coal+=stack.getCount();
+                else if(stack.is(Items.BREAD))bread+=stack.getCount();
+                else need(false);
+            }
+        }
+        need(schedules==1&&bread==8&&coal==3);
+    }
     private void stage(String next){phase=next;phaseTicks=0;}
     private void emptyPlayers(){
         need(active.getPlayerList().getPlayers().isEmpty()&&level.players().isEmpty());
@@ -171,7 +236,7 @@ final class TrainStockStation {
         for(ChunkPos cp:OWNED)need(level.hasChunkAt(new BlockPos((cp.x<<4)+8,Y,(cp.z<<4)+8))
             &&level.getChunkSource().isPositionTicking(cp.toLong())&&level.areEntitiesLoaded(cp.toLong())
             &&level.isPositionEntityTicking(new BlockPos((cp.x<<4)+8,Y,(cp.z<<4)+8)));
-        for(int x=-32;x<=95;x++)for(int z=-8;z<=7;z++){
+        for(int x=-32;x<=(crew?95:351);x++)for(int z=-8;z<=7;z++){
             gate="PREFLIGHT_FLOOR";need(level.getBlockState(p(x,-1,z)).equals(Blocks.GRASS_BLOCK.defaultBlockState()));
             gate="PREFLIGHT_AIR";for(int y=0;y<=7;y++)need(level.getBlockState(p(x,y,z)).isAir()&&level.getBlockEntity(p(x,y,z))==null);
         }
@@ -264,12 +329,12 @@ final class TrainStockStation {
         if(e==null)return false;
         need(e.level()==level&&e.getPassengers().isEmpty()&&e.getContraption() instanceof CarriageContraption);
         var cc=(CarriageContraption)e.getContraption();
-        need(cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==(crew?4:2)&&cc.getBlocks().size()==(crew?25:21));
+        need(cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==4&&cc.getBlocks().size()==(crew?25:204));
         Map<Block,Integer> observed=new LinkedHashMap<>(),expected=new LinkedHashMap<>();
         for(var info:cc.getBlocks().values())observed.merge(info.state().getBlock(),1,Integer::sum);
         for(var b:CARRIAGE.values())expected.merge(b.getBlock(),1,Integer::sum);
         need(observed.equals(expected));
-        if(crew)verifyStocks(t,cc);
+        if(crew)verifyStocks(t,cc);else{verifyHabitable(t,cc);if(!TrainHabitableSchedule.nativeReady(t,cc))return false;}
         // Bound native entity against original parking area; no motion or player claim.
         Vec3 pos=e.position(); need(Double.isFinite(pos.x)&&Double.isFinite(pos.y)&&Double.isFinite(pos.z)
             &&pos.x>=X-3&&pos.x<=X+9&&Math.abs(pos.z-Z)<=2&&pos.y>=Y&&pos.y<=Y+5);
@@ -352,15 +417,15 @@ final class TrainStockStation {
                 gate="STOCK";barrel(p(0,0,6)).setItem(0,new ItemStack(Items.COAL,2));
                 barrel(p(1,3,1)).setItem(0,new ItemStack(Items.IRON_INGOT,3));
                 barrel(p(0,0,6)).setChanged();barrel(p(1,3,1)).setChanged();
-            }
-            gate="GLUE";var glue=new SuperGlueEntity(level,new AABB(X+1,Y+1,Z-1,X+6,Y+4,Z+2));
+            }else{gate="STOCK";fillHabitable();}
+            gate="GLUE";var glue=new SuperGlueEntity(level,glueBox());
             need(level.addFreshEntity(glue));glueId=glue.getUUID();stage("ASSEMBLY");return;
         case "ASSEMBLY":
             if(phaseTicks<10)return;
             gate="GLUE";checkNoForeign(true,false);
             var sourceGlue=level.getEntitiesOfClass(SuperGlueEntity.class,ZONE);
             need(sourceGlue.size()==1&&sourceGlue.get(0).getUUID().equals(glueId)
-                &&sourceGlue.get(0).getBoundingBox().equals(new AABB(X+1,Y+1,Z-1,X+6,Y+4,Z+2)));
+                &&sourceGlue.get(0).getBoundingBox().equals(glueBox()));
             registry();need(station(SA).getStation().getPresentTrain()==null);
             gate="ASSEMBLY_MODE";StationBlockEntity st=station(SA);need(st.enterAssemblyMode(null));st.refreshAssemblyInfo();
             gate="NATIVE_ASSEMBLY";st.assemble(null);

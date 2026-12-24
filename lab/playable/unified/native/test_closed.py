@@ -78,8 +78,12 @@ class ClosedTest(unittest.TestCase):
         import run_closed
         for n,pin in run_closed.STOCK_PINS.items():
             src=(HERE/n).read_bytes();self.assertEqual(hashlib.sha256(src).hexdigest(),pin)
-            for forbidden in (b'getGameRules()',b'setDefaultSpawnPos',b'addRegionTicket',b'addPassenger',b'FakePlayer'):
+            for forbidden in (b'getGameRules()',b'setDefaultSpawnPos',b'addRegionTicket',b'addPassenger'):
                 self.assertNotIn(forbidden,src)
+            if n=='StockTransitWitness.java':
+                self.assertIn(b'player instanceof FakePlayer',src)
+                self.assertNotIn(b'new FakePlayer',src)
+            else:self.assertNotIn(b'FakePlayer',src)
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
@@ -129,8 +133,8 @@ class ClosedTest(unittest.TestCase):
             raw=self.raw(mode);self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'ENTITY_CHUNKS_READY' not in x),0,mode,'union'))
     def test_native_train_relocated_and_guarded(self):
         src=(HERE/'TrainStockStation.java').read_text()
-        for required in ('X=crew?1792:768;Z=1024','TRACK.size()==128&&CARRIAGE.size()==(crew?25:21)','st.assemble(null)',
-            'cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==(crew?4:2)',
+        for required in ('X=crew?1792:640;Z=1024','TRACK.size()==384&&CARRIAGE.size()==204','st.assemble(null)',
+            'cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==4',
             't.graph==station(SA).edgePoint.determineGraphLocation().graph','t.getCurrentStation()==station(SA).getStation()',
             'Math.abs(t.speed)<.0001','pos.distanceTo(parked)<.05','level.areEntitiesLoaded(cp.toLong())'):
             self.assertIn(required,src)
@@ -250,9 +254,32 @@ class ClosedTest(unittest.TestCase):
         self.assertIn("TLC_UNIFIED_CORE_COMPLETE stations=11",text)
     def test_old_ten_trace_not_relabelled(self):
         for mode in ('seed','cold'):
-            raw=self.raw(mode).replace(b'chunks=178',b'chunks=162').replace(b'stations=11',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')
+            raw=self.raw(mode).replace(b'chunks=210',b'chunks=178').replace(b'stations=11',b'stations=10').replace(b'slots=3',b'slots=2').replace(b'distinct_bodies=3',b'distinct_bodies=2')
             raw=b'\n'.join(line for line in raw.splitlines() if b'SUB415_' not in line)
             self.assertIsNone(parse(raw,0,mode,'union'))
+    def test_habitable_train_zone_and_new_route_receipt(self):
+        import json
+        import run_closed
+        plan=json.loads((ROOT/'lab/playable/unified/plan.json').read_text())
+        by={x['id']:x for x in plan['stations']}
+        train=(608,991,1016,1031)
+        self.assertTrue(by['train']['min'][0]<=train[0]<=train[1]<=by['train']['max'][0])
+        self.assertTrue(by['train']['min'][2]<=train[2]<=train[3]<=by['train']['max'][2])
+        for station in plan['stations']:
+            if station['id']=='train' or station['dimension']!='minecraft:overworld':continue
+            self.assertTrue(train[1]<station['min'][0] or train[0]>station['max'][0] or train[3]<station['min'][2] or train[2]>station['max'][2],station['id'])
+        host=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertIn('addChunks(608,991,1016,1031)',host)
+        self.assertIn('held.size()==210',host)
+        self.assertIn('StockTransitWitness.closedPoint',host)
+        self.assertIn('StockTransitWitness.closedSableNegative',host)
+        self.assertIn('StockTransitWitness.closedForeignNegative',host)
+        self.assertIn('TRAIN(4,624,-60,1029,622,-60,1029',(HERE/'StockTransitWitness.java').read_text())
+        self.assertEqual(len(run_closed.HABITABLE_SOURCES),2)
+        for mode in ('seed','cold'):
+            raw=self.raw(mode);self.assertIsNotNone(parse(raw,0,mode,'union'))
+            self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if b'HABITABLE_TRANSIT' not in x),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'chunks=210',b'chunks=178'),0,mode,'union'))
     def test_exact_eleven_gate_and_private_helper_pin(self):
         import os
         from unittest.mock import patch
@@ -277,19 +304,12 @@ class ClosedTest(unittest.TestCase):
                 if args==('status','--porcelain'):return ''
                 raise AssertionError(args)
             with patch.dict(os.environ,env,clear=True),patch.object(run_closed.os,'getuid',return_value=1000),patch.object(run_closed.c,'git',side_effect=git),patch.object(run_closed,'_EXPORT_AUTHORITY',None),patch.object(run_closed,'stage','gate'):
-                run_closed.gate(lab,'union');authority=run_closed._EXPORT_AUTHORITY[0]
-                self.assertFalse(run_closed.export_authorized(authority,lab))
-                run_closed.stage='final'
-                self.assertTrue(run_closed.export_authorized(authority,lab))
+                # New habitable seed cannot reuse historical eleven export authority.
+                with self.assertRaises(RuntimeError):run_closed.gate(lab,'union')
+                self.assertIsNone(run_closed._EXPORT_AUTHORITY)
                 self.assertFalse(run_closed.export_authorized(object(),lab))
                 with self.assertRaises(RuntimeError):run_closed.load_export_helper(lab,object())
-                self.assertEqual(list(lab.iterdir()),[]) # no activation/execution in tests
-                with patch.dict(os.environ,{'GITHUB_REF':run_closed.UNION_BRANCH}):
-                    with self.assertRaises(RuntimeError):run_closed.gate(lab,'union')
-                self.assertIsNone(run_closed._EXPORT_AUTHORITY)
-                with patch.dict(os.environ,{'GITHUB_REF':run_closed.ELEVEN_EXPORT_BRANCH}),patch.object(run_closed.c,'git',side_effect=lambda *a:'M\t'+run_closed.ELEVEN_EXPORT_WORKFLOW if a[0]=='diff-tree' else git(*a)):
-                    with self.assertRaises(RuntimeError):run_closed.gate(lab,'union')
-                self.assertIsNone(run_closed._EXPORT_AUTHORITY)
+                self.assertEqual(list(lab.iterdir()),[])
                 with patch.dict(os.environ,{'TLC_UNIFIED_ELEVEN_EXPORT':'','GITHUB_REF':run_closed.UNION_BRANCH}),patch.object(run_closed.c,'git',side_effect=lambda *a:'A\t'+run_closed.UNION_WORKFLOW if a[0]=='diff-tree' else git(*a)):
                     run_closed.gate(lab,'union')
                     self.assertIsNone(run_closed._EXPORT_AUTHORITY)

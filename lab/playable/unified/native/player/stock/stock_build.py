@@ -16,25 +16,28 @@ union_profile=s.union_profile
 HOST,WORLD,PORT=s.HOST,s.WORLD,s.PORT
 need,sha,digest,canonical=s.need,s.sha,s.digest,s.canonical
 STOCK_BUILD_ARMED=False
+HABITABLE_EXPORT=None  # New exact archive/receipt required; historical seed is never admissible.
 SOURCE_PINS={
  'lab/playable/unified/native/SessionJournal.java':'4fd964318400210f270ebf21fceaa54a7268bec70d12df9c97cdd32c820b9d15',
- 'lab/playable/unified/native/StockTransitWitness.java':'cb5831aa29cdcc43b7ecce40b78bb02ea7a43c341200138f2e24cdace6b57f46',
+ 'lab/playable/unified/native/StockTransitWitness.java':'2fdc06dd6891a07b90803ca8b7bf22f28cb3037bd41eca159389468531aeffe1',
  'lab/playable/unified/native/TransitSafety.java':'95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e',
  'lab/playable/unified/native/player/EmergencyEscape.java':'b81deed443a4143705ccba188f79848846aeb2fd753a4215474bee2ce726816c',
  'lab/playable/unified/native/player/PlayerPins.java':'271db45cb96272baac41919484bf50f3d246d72c2d893cabfe54e6538a470265',
  'lab/playable/unified/native/player/UnifiedPlayerStations.java':'ab5a6ea8021318e7dccb92956308a96676379bf0b59ec102ed69c3301aab50bc',
  'lab/playable/unified/native/player/neoforge.mods.toml':'606240cd08101ff2f7364cd7f5d6c353544c1cd627669c5581184a007a1ca662',
- 'lab/playable/unified/native/player/stock/StockPlayerAccess.java':'7f8f166e2dacf07f6b3d7ca67cfb5ee3d954d590d31362aa0b3dee1d5f251fe1',
- 'lab/playable/unified/native/player/stock/StockReadback.java':'0202c19070fc116d4fdca70e885ffc1b374c5553c2295fe0397d44d2353ac258',
+ 'lab/playable/unified/native/player/stock/StockPlayerAccess.java':'d0f5ffeca3d86f4f9e302ddb486cfd8dd60e3dd16e0f66d931f9024ca01d89df',
+ 'lab/playable/unified/native/player/stock/StockReadback.java':'66eaf303f88af432dbb504828b6c3cc260d96849cf67fd3dd37858d0224dafca',
  'lab/playable/unified/native/player/stock/UnifiedPlayerHost.java':'04efbfee0f5682a1b8eba61292138cb079eeae073a5fca6dde32557622e8b5b0',
  'tests/ground-player-mode/src/main/java/GroundPlan.java':'d916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f',
  'tests/ground-player-mode/src/main/java/GroundWitness.java':'45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01',
+ 'tests/train-habitable290/src/main/java/fr/tlc/trainhabitable/TrainHabitablePlan.java':'9d7a306a8c22b1a6f9bef469f88e56cab7c56a0a1ccc296b35f923312b22adca',
 }
 # Source-only product correction. Active source lineage remains historical
 # until an exact fresh corrected seed/cold export and player owner are reviewed.
 LOCKED_SOURCE_PINS=dict(SOURCE_PINS,**{
  'tests/ground-player-mode/src/main/java/GroundPlan.java':'16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5'})
 CORRECTED_GROUND_EXPORT=None
+JOINT_SOURCE_REVIEWED=False
 ROSTER=frozenset({
  'fr/tlc/unified/EmergencyEscape$Result.class',
  'fr/tlc/unified/EmergencyEscape.class',
@@ -68,15 +71,15 @@ ROSTER=frozenset({
  'fr/tlc/unified/UnifiedPlayerStations$Request.class',
  'fr/tlc/unified/UnifiedPlayerStations$Station.class',
  'fr/tlc/unified/UnifiedPlayerStations.class',
+ 'fr/tlc/trainhabitable/TrainHabitablePlan.class',
+ 'fr/tlc/trainhabitable/TrainHabitablePlan$Point.class',
+ 'fr/tlc/trainhabitable/TrainHabitablePlan$Cell.class',
 })
 
 def sources(active=False):
-    need(not active or (STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_EXPORT.get('schema')==2),'stock_activation')
+    need(not active or (STOCK_BUILD_ARMED and s.ARMED and HABITABLE_EXPORT is not None and CORRECTED_GROUND_EXPORT is not None and JOINT_SOURCE_REVIEWED and s.APPROVED_EXPORT==HABITABLE_EXPORT==CORRECTED_GROUND_EXPORT and s.APPROVED_EXPORT.get('schema')==2),'stock_habitable_export_hold')
     result={}
-    # Do not let an old archive approval authorize a corrected active build.
-    # This candidate deliberately has no corrected release authority.
-    need(not active or (CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT),'corrected_ground_export_hold')
-    for rel,pin in (SOURCE_PINS if active else LOCKED_SOURCE_PINS).items():
+    for rel,pin in LOCKED_SOURCE_PINS.items():
         path=ROOT/rel;need(path.resolve()==path and path.is_relative_to(ROOT) and not path.is_symlink(),'stock_source_scope')
         raw=path.read_bytes();need(digest(path)==pin,'stock_source_pin');name=path.name;need(name not in result,'stock_source_alias')
         if rel.startswith('tests/ground-player-mode/src/main/java/'):
@@ -94,8 +97,7 @@ def compile_candidate(build,java,installed,mods,entries,lib,active=False):
     Exact installer, installed library index and nine official mod pins are rechecked.
     Locked build is default; active output stays in disposable private work only.
     """
-    need(not active or (STOCK_BUILD_ARMED and s.ARMED),'stock_activation')
-    need(not active or (CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT),'corrected_ground_export_hold')
+    need(not active or (STOCK_BUILD_ARMED and s.ARMED and HABITABLE_EXPORT is not None and CORRECTED_GROUND_EXPORT is not None and JOINT_SOURCE_REVIEWED and s.APPROVED_EXPORT==HABITABLE_EXPORT==CORRECTED_GROUND_EXPORT),'stock_habitable_export_hold')
     need(build.is_absolute() and build.resolve()==build and not build.exists(),'build_scope')
     need(digest(installed/'installer.jar')==r.INSTALLER_HASH,'installer')
     need(r.index(installed/'libraries',900<<20)==lib,'libraries')
@@ -120,15 +122,14 @@ def compile_candidate(build,java,installed,mods,entries,lib,active=False):
     with ZipFile(host,'x') as z:
         for n in sorted(cs):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),cs[n].read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),raw['neoforge.mods.toml'],compress_type=ZIP_DEFLATED)
-    with ZipFile(host) as z:need(z.testzip() is None and len(z.namelist())==33 and set(z.namelist())==ROSTER|{'META-INF/neoforge.mods.toml'},'jar_roster')
+    with ZipFile(host) as z:need(z.testzip() is None and len(z.namelist())==36 and set(z.namelist())==ROSTER|{'META-INF/neoforge.mods.toml'},'jar_roster')
     need(r.index(installed/'libraries',900<<20)==lib,'libraries');union_profile.check(mods,entries)
-    receipt={'mode':'active_private' if active else 'locked','source_sha256':{n:sha(b) for n,b in raw.items()},'classes':32,'jar_sha256':digest(host),'libraries_sha256':sha(canonical(lib))}
+    receipt={'mode':'active_private' if active else 'locked','source_sha256':{n:sha(b) for n,b in raw.items()},'classes':35,'jar_sha256':digest(host),'libraries_sha256':sha(canonical(lib))}
     r.exclusive(build/'build-receipt.json',canonical(receipt))
     return host,receipt
 
 def prepare_waiting(root,archive,proof,client,host,build_receipt,installed,mods,entries,lib,approved_names):
-    need(STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_EXPORT.get('schema')==2,'stock_activation')
-    need(CORRECTED_GROUND_EXPORT is not None and s.APPROVED_EXPORT==CORRECTED_GROUND_EXPORT,'corrected_ground_export_hold')
+    need(STOCK_BUILD_ARMED and s.ARMED and HABITABLE_EXPORT is not None and CORRECTED_GROUND_EXPORT is not None and JOINT_SOURCE_REVIEWED and s.APPROVED_EXPORT==HABITABLE_EXPORT==CORRECTED_GROUND_EXPORT and s.APPROVED_EXPORT.get('schema')==2,'stock_habitable_export_hold')
     need(build_receipt['mode']=='active_private' and build_receipt['jar_sha256']==digest(host) and build_receipt['source_sha256']=={n:sha(b) for n,b in sources(True).items()} and build_receipt['libraries_sha256']==sha(canonical(lib)),'host_provenance')
     need(digest(client)==s.PROFILE,'client_profile');names=s.scoped_names(approved_names)
     need(root.is_absolute() and root.resolve()==root and not root.exists(),'root_scope')

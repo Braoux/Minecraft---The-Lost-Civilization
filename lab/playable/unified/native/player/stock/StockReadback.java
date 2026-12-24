@@ -3,6 +3,7 @@ package fr.tlc.unified;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import com.simibubi.create.Create;
+import fr.tlc.trainhabitable.TrainHabitablePlan;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -94,8 +95,20 @@ final class StockReadback {
             ||t.getCurrentStation()==null||t.runtime.getSchedule()!=null||Math.abs(t.speed)>=.0001||Math.abs(t.targetSpeed)>=.0001)return false;
         var e=t.carriages.get(0).anyAvailableEntity();
         return e!=null&&e.level()==level&&!e.isRemoved()&&e.getPassengers().isEmpty()&&e.getContraption() instanceof CarriageContraption cc
-            &&cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==(isCrew?4:2)&&cc.getBlocks().size()==(isCrew?25:21)
+            &&cc.hasForwardControls()&&cc.hasBackwardControls()&&cc.getSeats().size()==4&&cc.getBlocks().size()==(isCrew?25:204)
+            &&(isCrew||habitableShape(cc))
             &&e.position().distanceTo(p.at)<.05; // Create expands carriage AABB beyond its parked stock. Actor transit still checks full foreign AABB.
+    }
+    private boolean habitableShape(CarriageContraption cc){
+        if(!Boolean.TRUE.equals(cc.blockConductors.getFirst())||!Boolean.TRUE.equals(cc.blockConductors.getSecond()))return false;
+        int ox=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getX).min().orElseThrow();
+        int oy=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getY).min().orElseThrow();
+        int oz=cc.getBlocks().keySet().stream().mapToInt(BlockPos::getZ).min().orElseThrow();
+        for(var c:TrainHabitablePlan.body()){
+            var q=c.point();var info=cc.getBlocks().get(new BlockPos(ox+q.x(),oy+q.y()-1,oz+q.z()+2));
+            if(info==null||!BuiltInRegistries.BLOCK.getKey(info.state().getBlock()).toString().equals(c.block()))return false;
+        }
+        return true;
     }
     private boolean sable(Sable selected,StockTransitWitness.Station station)throws ReflectiveOperationException{
         var container=GroundWitness.container(level);var ids=new HashMap<UUID,Object>();var slots=new BitSet();
