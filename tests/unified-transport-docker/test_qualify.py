@@ -28,17 +28,20 @@ def payload():
     return {'created':False,'deleted':False,'forced':False,'ref':q.REF,'before':BASE,'after':HEAD,
         'repository':{'full_name':q.REPO},'sender':{'login':'Braoux'},'head_commit':{'id':HEAD},'commits':[{'id':HEAD}]}
 
-def example(scratch):
+def echo_command():
+    return q.inline_args(q.sha(q.HERE/'echo.py',q.ECHO_SHA),q.ECHO_SHA,'echo.py')
+
+def example(command):
     net={'Id':NID,'Name':NAME,'Driver':'bridge','Scope':'local','EnableIPv4':True,'EnableIPv6':False,
         'Internal':False,'Ingress':False,'Labels':{q.LABEL:N},'Options':q.OPTIONS.copy(),'Containers':{CID:{'EndpointID':'peer','IPv4Address':'172.21.1.2/24','IPv6Address':''}},
         'IPAM':{'Config':[{'Gateway':'172.21.1.1','Subnet':'172.21.1.0/24'}]}}
     c={'Id':CID,'Name':'/'+NAME,'State':{'Running':True},'Image':IID,
-       'Config':{'Image':q.IMAGE,'User':'10000:10000','Labels':{q.LABEL:N},'Entrypoint':['python3'],'Cmd':['-B','/fixture/echo.py'],'Healthcheck':{'Test':['NONE']}},
+       'Config':{'Image':q.IMAGE,'User':'10000:10000','Labels':{q.LABEL:N},'Entrypoint':['python3'],'Cmd':copy.deepcopy(command),'Healthcheck':{'Test':['NONE']}},
        'HostConfig':{'NetworkMode':NID,'Privileged':False,'PublishAllPorts':False,'ReadonlyRootfs':True,'CapDrop':['ALL'],
                    'CapAdd':None,'SecurityOpt':['no-new-privileges'],'Devices':[],'PidMode':'','PortBindings':copy.deepcopy(q.MAPPING),
                    'Memory':256<<20,'PidsLimit':64,'NanoCpus':500000000,
                    'Tmpfs':{'/data':'rw,noexec,nosuid,nodev,size=16m','/tmp':'rw,noexec,nosuid,nodev,size=16m'}},
-       'Mounts':[{'Type':'bind','Source':str(scratch),'Destination':'/fixture','RW':False}],
+       'Mounts':[],
        'NetworkSettings':{'Ports':copy.deepcopy(q.MAPPING),'Networks':{NAME:{'NetworkID':NID,
                                  'EndpointID':'peer','IPAddress':'172.21.1.2','IPPrefixLen':24,'Gateway':'172.21.1.1','GlobalIPv6Address':''}}}}
     return net,c
@@ -80,9 +83,9 @@ class Gates(unittest.TestCase):
             e.update(TLC_TRANSPORT_SOURCE=head,GITHUB_SHA=git('rev-parse','HEAD'))
             with self.assertRaises(ValueError):q.checkout_binding(root,e)
     def test_exact_topology(self):
-        scratch=Path('/tmp/fixture')
-        n,c=example(scratch)
-        self.assertEqual(q.topology(n,c,NID,CID,N,IID,scratch),('172.21.1.2','172.21.1.1'))
+        command=echo_command()
+        n,c=example(command)
+        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command),('172.21.1.2','172.21.1.1'))
         changes=[
             lambda n,c:n['Containers'].update({'f'*64:{}}),
             lambda n,c:n['Options'].update({'com.docker.network.bridge.enable_icc':'true'}),
@@ -96,15 +99,19 @@ class Gates(unittest.TestCase):
             lambda n,c:c['Config'].update(Healthcheck={'Test':['CMD','mc-health']}),
             lambda n,c:c['Config'].update(User='0'),
             lambda n,c:c['Mounts'].append({'Type':'volume','Destination':'/data'}),
+            lambda n,c:c['HostConfig'].update(Binds=['/private:/fixture:ro']),
+            lambda n,c:c['HostConfig'].update(Mounts=[{'Type':'bind','Target':'/fixture','Source':'/private'}]),
+            lambda n,c:c['Mounts'].append({'Type':'bind','Destination':'/fixture'}),
+            lambda n,c:c['Config']['Cmd'].__setitem__(3,'tampered'),
             lambda n,c:c['NetworkSettings']['Networks'][NAME].update(IPAddress='8.8.8.8'),
             lambda n,c:c['NetworkSettings']['Networks'][NAME].update(EndpointID='wrong'),
             lambda n,c:c['HostConfig'].update(CapDrop=[]),
         ]
         for change in changes:
-            n,c=example(scratch);change(n,c)
-            with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,scratch)
+            n,c=example(command);change(n,c)
+            with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command)
     def test_cleanup_exact_identity(self):
-        n,c=example(Path('/tmp/fixture'))
+        n,c=example(echo_command())
         self.assertTrue(q.owned(n,NID,NAME,N,'network'));self.assertTrue(q.owned(c,CID,NAME,N,'container'))
         self.assertFalse(q.owned(n,'e'*64,NAME,N,'network'))
         self.assertFalse(q.owned(c,CID,NAME,'foreign','container'))
@@ -117,39 +124,64 @@ class Gates(unittest.TestCase):
             with patch.object(q,'host_listeners',return_value=[('/proc/net/tcp',row)]):
                 with self.assertRaises(ValueError):q.host_port_scope()
     def test_fixed_diagnostics_without_raw_output(self):
-        running={'Running':True,'OOMKilled':False,'ExitCode':0,'Error':''}
-        exited={'Running':False,'OOMKilled':False,'ExitCode':2,'Error':''}
+        running={'Running':True,'OOMKilled':False,'ExitCode':0,'Error':'','StartedAt':'2026-12-24T12:00:00Z'}
+        exited={'Running':False,'OOMKilled':False,'ExitCode':2,'Error':'','StartedAt':'2026-12-24T12:00:00Z'}
         self.assertEqual(q.echo_state(running,b'TLC_ECHO_READY\n',b''),'ready')
         self.assertEqual(q.echo_state(running,b'',b''),'pending')
         self.assertEqual(q.echo_state(exited,b'TLC_ECHO_REFUSED bind\n',b''),'echo_helper_bind')
-        self.assertEqual(q.echo_state(exited,b'',b"python: can't open file '/private/test': Permission denied"),'echo_script_permission')
-        self.assertEqual(q.echo_state(exited,b'',b"python: can't open file '/private/test': No such file"),'echo_script_missing')
-        self.assertEqual(q.echo_state(exited,b'private arbitrary text',b''),'echo_process_exit_2')
+        self.assertEqual(q.echo_state(exited,b'',b'TLC_ECHO_REFUSED bind\n'),'echo_helper_bind')
+        self.assertEqual(q.echo_state(exited,b'',b'TLC_INLINE_REFUSED\n'),'echo_inline_refused')
+        self.assertEqual(q.echo_state(exited,b'private arbitrary text',b''),'echo_process_exit2')
         self.assertEqual(q.echo_state(dict(exited,OOMKilled=True),b'',b''),'echo_process_oom')
         self.assertEqual(q.echo_state(running,b'private arbitrary text',b''),'echo_unexpected_output')
         for raw,want in [(b'failed to bind host port 127.0.0.1:25565','port_hint'),
                          (b'failed to create endpoint private id','network_hint'),
                          (b'permission denied /private/path','mount_or_permission_hint'),
                          (b'OCI runtime exec private path','exec_or_runtime_hint'),
+                         (b'unknown flag --private','argument_hint'),
+                         (b'SyntaxError: private code','syntax_hint'),
                          (b'unknown sensitive payload','unclassified')]:
             self.assertEqual(q.start_hint(raw),want)
         self.assertEqual(q.logs_hint(b'configured logging driver does not support reading'),'driver_hint')
         self.assertEqual(q.logs_hint(b'synthetic raw text'),'unclassified')
-    def test_umask_mount_source_modes(self):
+        self.assertEqual(q.failure_marker(b'',b'TLC_PYTHON_PROBE_REFUSED source\n',b'TLC_PYTHON_PROBE_REFUSED ',{b'source'}),'source')
+        self.assertIsNone(q.failure_marker(b'',b'TLC_PYTHON_PROBE_REFUSED private\n',b'TLC_PYTHON_PROBE_REFUSED ',{b'source'}))
+    def test_cli_and_process_exit_classification(self):
+        not_started={'Running':False,'OOMKilled':False,'ExitCode':0,'Error':'','StartedAt':'0001-01-01T00:00:00Z'}
+        actual={'Running':False,'OOMKilled':False,'ExitCode':126,'Error':'','StartedAt':'2026-12-24T12:00:00Z'}
+        cpp=lambda code,err=b'':subprocess.CompletedProcess([],code,b'',err)
+        self.assertEqual(q.result_reason('probe',cpp(125,b'invalid argument'),not_started),'probe_cli125_procnostart_argument_hint')
+        self.assertEqual(q.result_reason('probe',cpp(126),actual),'probe_cli126_procexit126_unclassified')
+        self.assertEqual(q.result_reason('probe',cpp(127),not_started),'probe_cli127_procnostart_unclassified')
+        self.assertEqual(q.result_reason('probe',cpp(0),dict(actual,ExitCode=2)),'probe_cli0_procexit2_unclassified')
+    def test_inline_exact_bytes_argv_and_tamper(self):
+        # Actual Python execution with public synthetic bytes only, no socket.
+        raw=b'import sys;print(sys.argv[1:])'
+        digest=q.hashlib.sha256(raw).hexdigest()
+        args=q.inline_args(raw,digest,'probe.py',['one','two'])
+        self.assertNotIn('\n',q.BOOTSTRAP)
+        proc=subprocess.run([sys.executable,*args],capture_output=True,timeout=2)
+        self.assertEqual((proc.returncode,proc.stdout,proc.stderr),(0,b"['one', 'two']\n",b''))
+        tampered=args.copy();tampered[4]='0'*64
+        proc=subprocess.run([sys.executable,*tampered],capture_output=True,timeout=2)
+        self.assertEqual((proc.returncode,proc.stdout,proc.stderr),(2,b'TLC_INLINE_REFUSED\n',b''))
+        with self.assertRaises(ValueError):q.inline_args(raw,'0'*64,'probe.py')
+        with self.assertRaises(ValueError):q.inline_args(raw,digest,'unknown.py')
+        # Execute the exact reviewed relay only against a knowingly false
+        # namespace/binding: refusal happens before any listener is opened.
+        relay=q.sha(q.RELAY,q.RELAY_SHA)
+        args=q.inline_args(relay,q.RELAY_SHA,'relay.py',['--expected-ip','192.0.2.1','--gateway','192.0.2.2'])
+        proc=subprocess.run([sys.executable,*args],capture_output=True,timeout=2)
+        self.assertEqual((proc.returncode,proc.stdout,proc.stderr),(2,b'TLC_TRANSPORT_REFUSED\n',b''))
+        for raw in (relay,q.sha(q.HERE/'echo.py',q.ECHO_SHA),q.PROBE_BODY):compile(raw,'fixture','exec')
+    def test_private_config_no_source_mount(self):
         with tempfile.TemporaryDirectory() as td:
-            root=Path(td).resolve()
-            was=os.umask(0o077)
-            try:
-                # The prior mkdir-only behavior really does create 0700,
-                # not traversable by another UID. Revised helper corrects it.
-                old=root/'prior';old.mkdir(mode=0o755)
-                self.assertEqual(stat.S_IMODE(old.stat().st_mode),0o700)
-                config,scratch=q.setup_files(root,b'fixture relay',b'fixture echo')
+            root=Path(td).resolve();was=os.umask(0o077)
+            try:config=q.setup_config(root)
             finally:os.umask(was)
             self.assertEqual(stat.S_IMODE(config.stat().st_mode),0o700)
-            self.assertEqual(stat.S_IMODE(scratch.stat().st_mode),0o755)
-            self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o711)
-            self.assertEqual(stat.S_IMODE((scratch/'echo.py').stat().st_mode),0o444)
+            self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o700)
+            self.assertEqual(list(root.iterdir()),[config])
     def test_real_bounded_diagnostic_pipe(self):
         with tempfile.TemporaryDirectory() as td:
             cfg=q.Docker(Path(td))
@@ -164,7 +196,7 @@ class Gates(unittest.TestCase):
             self.assertEqual(e.exception.reason,'diagnostic_cli_timeout')
     def test_source_pins_and_no_auto_runtime(self):
         q.sha(q.RELAY,q.RELAY_SHA);q.sha(q.HERE/'echo.py',q.ECHO_SHA)
-        workflow=(q.HERE/'unified-transport-docker-diagnostic-once.yml.example').read_text()
+        workflow=(q.HERE/'unified-transport-docker-inline-once.yml.example').read_text()
         self.assertIn('push:',workflow)
         self.assertNotIn('pull_request:',workflow);self.assertNotIn('workflow_dispatch:',workflow)
         self.assertIn('persist-credentials: false',workflow)
@@ -179,6 +211,7 @@ class Gates(unittest.TestCase):
         for token in ('--no-healthcheck','--read-only','--cap-drop','--user','--host','unix:///var/run/docker.sock','--entrypoint','python3','host_port_scope'):
             self.assertIn(token,source)
         self.assertNotIn('docker prune',source);self.assertNotIn('apt-get',source)
+        self.assertNotIn("'--mount'",source);self.assertNotIn('/fixture/',source)
         with tempfile.TemporaryDirectory() as td:
             cfg=q.Docker(Path(td));self.assertNotIn('DOCKER_HOST',cfg.env);self.assertNotIn('GITHUB_TOKEN',cfg.env)
 
