@@ -21,4 +21,12 @@ class CandidateTest(unittest.TestCase):
         self.assertNotIn(old,index['files']);self.assertEqual(pack_bytes(index),pack_bytes(index))
         with zipfile.ZipFile(io.BytesIO(pack_bytes(index))) as z:
             self.assertEqual(z.namelist(),['modrinth.index.json']);self.assertEqual(json.loads(z.read('modrinth.index.json')),index)
+    def test_explicit_bounded_display(self):
+        src=(HERE/'run_dev.py').read_text()
+        for marker in ('TLC_UNIFIED_CLIENT_XAUTH_READY','TLC_UNIFIED_CLIENT_XVFB_READY','TLC_UNIFIED_CLIENT_GRADLE_START','TLC_UNIFIED_CLIENT_GRADLE_DONE'):
+            self.assertGreaterEqual(src.count(marker),2)
+        self.assertIn('timeout 1s xdpyinfo',src)
+        self.assertIn('-nolisten tcp -auth',src)
+        self.assertIn('timeout 10s xauth',src)
+        self.assertNotIn('xvfb-run -a',src)
 if __name__=='__main__':unittest.main()
