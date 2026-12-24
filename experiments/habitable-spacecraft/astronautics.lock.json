@@ -1,0 +1,107 @@
+{
+  "artifact": {
+    "path": "mods/astronautics-0.6.jar",
+    "projectId": "TD1MS21Z",
+    "sha1": "00efd72e25eb7c18be6686873f8cb612a1f1f489",
+    "sha256": "6d29580f6c9f1f948ff863d1e05ceeee7a6925ddb914ac667a04497d77214757",
+    "sha512": "ff1932b45079c8b6127fb6fd0ee4fd72aec317bb082f259bb2099bf0b283c4cbbef71615a9d9b2b4734050028fa1ba2dab419fa66b89d7c9aaa02307518ad969",
+    "size": 38325446,
+    "url": "https://cdn.modrinth.com/data/TD1MS21Z/versions/KHxWSf3i/astronautics-0.6.jar",
+    "versionId": "KHxWSf3i"
+  },
+  "core_mod_ids": [
+    "create",
+    "sable",
+    "aeronautics"
+  ],
+  "core_sha256": "83038ec01b92dce0f2504f4563b18e4a4845063b7d9505627d150d9cdb31b80e",
+  "dependencies": [
+    {
+      "modId": "neoforge",
+      "ordering": "NONE",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[21.1,)"
+    },
+    {
+      "modId": "minecraft",
+      "ordering": "NONE",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[1.21.1,1.22)"
+    },
+    {
+      "modId": "aeronautics",
+      "ordering": "NONE",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[1.3.0,)"
+    },
+    {
+      "modId": "sable",
+      "ordering": "AFTER",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[2.0.6,)"
+    },
+    {
+      "modId": "dimensional_sable",
+      "ordering": "AFTER",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[1.1.0,)"
+    },
+    {
+      "modId": "veil",
+      "ordering": "AFTER",
+      "side": "CLIENT",
+      "type": "required",
+      "versionRange": "[4.1.4,)"
+    },
+    {
+      "modId": "panelworks",
+      "ordering": "AFTER",
+      "side": "BOTH",
+      "type": "required",
+      "versionRange": "[1.0,2.0)"
+    }
+  ],
+  "evidence": {
+    "client_visuals_verified": false,
+    "crew_cross_dimension": false,
+    "download_hash_verified": true,
+    "native_server_boot": false,
+    "oxygen_verified": false,
+    "production_approval": false
+  },
+  "mixin_counts": {
+    "client": 29,
+    "common": 48
+  },
+  "nested": [
+    {
+      "modId": "panelworks",
+      "path": "META-INF/jarjar/Panelworks-1.2.jar",
+      "sha256": "788e60b0dab38adc3a62df274a38a59d487114c96c30513e1329520b6dab866e",
+      "size": 286502,
+      "version": "1.2"
+    },
+    {
+      "modId": "dimensional_sable",
+      "path": "META-INF/jarjar/Iq9c4mLa-qU6WVBqC.jar",
+      "sha256": "c1cb8db8a4241d7301eb45322807a4cbe8fad3920b7d1a0318f973b4591ba681",
+      "size": 32240,
+      "version": "1.1.0"
+    },
+    {
+      "modId": "fancytabsections",
+      "path": "META-INF/jarjar/fancytabsections-6.0-NEOFORGE-1.21.1.jar",
+      "sha256": "a26f98f32c10a68227dd5c8209cfed57c194f26d7ec59b4115c4e8ce5b76fc88",
+      "size": 114225,
+      "version": "6.0-NEOFORGE-1.21.1"
+    }
+  ],
+  "schema": 1,
+  "status": "isolated_spike_only",
+  "world_policy": "new disposable world only; do not install on existing TLC world"
+}
