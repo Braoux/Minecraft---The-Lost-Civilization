@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 13h24 — deux verrous levés :** le [client graphique de développement](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51582181085) a atteint le menu pendant 40 trames avec dix JAR exacts, après les écrans Deep Seas, puis s'est arrêté proprement. La [sauvegarde commune dix stations](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51583246332) a été exportée après contrôle natif du clone canonique : 156 fichiers, archive 2 137 242 octets et empreintes relues. La source onze stations est intégrée (#602), export onze et intégration du lanceur/rapport en cours. **Aucune qualification Windows/Prism, connexion authentifiée, conduite ni ZIP joueur encore.**
+
 **24/12 13h04 — 11 stations sur la carte commune (source intégrée #602).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #602 fusionnée, #594 remplacée : les sources natives des 11 stations sont sur main ; la preuve seed/cold vient de la branche exacte et l’export 11 reste HOLD. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](lab/playable/unified/progress-2026-12-24.md).
 
 **Une aventure coopérative Vanilla+ qui commence comme Minecraft et vous emmène progressivement bien au-delà.**
