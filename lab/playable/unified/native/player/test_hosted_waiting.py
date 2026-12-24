@@ -107,4 +107,52 @@ class TestWaiting(unittest.TestCase):
                 self.assertEqual([len(x.split())-1 for x in lines], [2,6,1][:fail or 3])
         self.assertEqual(diag.summarize(b'#9 1.0 TLC_FOUNDATION_STAGE dpkg_phase2\n#9 2.0 dpkg: error processing package\n'),('dpkg_phase2','dpkg','none'))
         self.assertEqual(diag.summarize(b'#9 3.0 TLC_FOUNDATION_STAGE inventory_after\n#9 4.0 TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok\n#9 5.0 TLC_FOUNDATION_STAGE ready\n'),('ready','unknown','dpkg_exact_ok'))
+    def test_inventory_real_dpkg_query_and_c_collation(self):
+        import subprocess,re,os
+        docker=(HERE/'Dockerfile.waiting').read_text()
+        self.assertIn('export LC_ALL=C',docker)
+        self.assertEqual(docker.count('LC_ALL=C comm -'),5)
+        for command in docker.splitlines():
+            if 'dpkg-query -W -f=' in command or 'expected-all' in command:
+                self.assertTrue(all(len(m.group(1))==1 for m in re.finditer(r'(\\+)[tn]',command)))
+        real=shutil.which('dpkg-query')
+        self.assertIsNotNone(real,'real Debian dpkg-query required for source guard')
+        def fragment(a,b):
+            first=docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE "+a+"'")
+            last=docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE "+b+"'")
+            return 'set -eu; export LC_ALL=C; '+docker[first:last].strip().removeprefix('&& ').replace('\\\n',' ').strip().removesuffix('\\')
+        before=fragment('inventory_before','deb_metadata')
+        after=fragment('inventory_after','python_version')
+        lock=json.loads((ROOT/'lab/playable/unified/player/foundation/foundation-lock.json').read_text())
+        added=[(k,v['architecture'],v['version']) for k,v in lock['packages'].items() if k!='ca-certificates']
+        base=[('ca-certificates','all','20261130ubuntu0.24.04.1'),('libc6','amd64','2.39-0ubuntu8.7'),('libcurl4t64','amd64','8.5.0-2ubuntu10.6'),('openssl','amd64','3.0.13-0ubuntu3.5'),('zlib1g','amd64','1:1.3.dfsg-3.1ubuntu2')]
+        def status(rows):
+            return ''.join(f'Package: {name}\nStatus: install ok installed\nArchitecture: {arch}\nVersion: {version}\nMaintainer: Test <test@example.invalid>\nDescription: synthetic fixture\n\n' for name,arch,version in rows)
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);bin=root/'bin';bin.mkdir();adm=root/'adm';adm.mkdir()
+            q=bin/'dpkg-query';q.write_text('#!/bin/sh\nexec "$REAL_DPKG_QUERY" --admindir="$ADMINDIR" "$@"\n');q.chmod(0o700)
+            audit=bin/'dpkg';audit.write_text('#!/bin/sh\n[ "$#" -eq 1 ] && [ "$1" = --audit ] || exit 1\n');audit.chmod(0o700)
+            env={'PATH':str(bin)+':/usr/bin:/bin','REAL_DPKG_QUERY':real,'ADMINDIR':str(adm),'LANG':'en_US.UTF-8'}
+            def run(frag):
+                return subprocess.run(['/bin/sh','-c',frag],cwd=root,env=env,capture_output=True)
+            (adm/'status').write_text(status(base))
+            r=run(before);self.assertEqual(r.returncode,0,r.stderr)
+            # Actual dpkg-query formatting: no literal escape strings, one row per package.
+            full=(root/'before-all').read_bytes().splitlines();self.assertEqual(len(full),len(base))
+            self.assertTrue(all(x.startswith(b'ii \t') and x.count(b'\t')==3 for x in full))
+            available=subprocess.check_output(['locale','-a']).decode().splitlines()
+            if any(x.lower().replace('-','')=='en_us.utf8' for x in available):
+                old=subprocess.run(['comm','-12',str(root/'before-names'),str(root/'expected-names')],env={**env,'LC_ALL':'en_US.UTF-8'},capture_output=True)
+                self.assertNotEqual(old.returncode,0)
+            (adm/'status').write_text(status(base+added))
+            r=run(after);self.assertEqual(r.returncode,0,r.stderr)
+            self.assertIn(b'TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok',r.stdout)
+            self.assertEqual(len((root/'added-all').read_bytes().splitlines()),9)
+            # Real query output negative cases: prior package modified, missing addition, preexisting payload.
+            (adm/'status').write_text(status([base[0],('libc6','amd64','2.39-0ubuntu8.8')]+base[2:]+added))
+            self.assertNotEqual(run(after).returncode,0)
+            (adm/'status').write_text(status(base+added[:-1]))
+            self.assertNotEqual(run(after).returncode,0)
+            (adm/'status').write_text(status(base+[added[0]]))
+            self.assertNotEqual(run(before).returncode,0)
 if __name__=='__main__':unittest.main()

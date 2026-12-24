@@ -2,6 +2,7 @@
 # OCI amd64 child digest and all nine added .deb pins checked by official signed snapshot.
 FROM --platform=linux/amd64 docker.io/library/eclipse-temurin@sha256:06f327270060467879f070294ecf79e41423a181d275cebc5d8c8b9dcf3f2cde
 RUN set -eux \
+    && export LC_ALL=C \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE base_arch' \
     && test "$(dpkg --print-architecture)" = amd64 \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE base_java' \
@@ -59,17 +60,22 @@ RUN set -eux \
     && curl --fail --silent --show-error --location --proto "=https" --proto-redir "=https" --max-time 120 -o python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb https://snapshot.ubuntu.com/ubuntu/20261224T120000Z/pool/main/p/python3.12/python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb \
     && printf "%s\n" "88a2a37ce8d1d0bbf3a55728ece8c93b79542b9cbcac267a5431d766075498cd  python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb" | sha256sum --strict -c - \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE inventory_before' \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE before_query' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}=${Version}\n' | awk '$1 == "ii" {print $2}' | LC_ALL=C sort > before \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE before_full_query' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Architecture}\t${Version}\n' > before-all-raw \
     && LC_ALL=C sort before-all-raw > before-all \
     && test -s before-all \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE before_audit' \
     && dpkg --audit > before-audit \
     && test ! -s before-audit \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE before_crosscheck' \
     && awk -F '\t' '$1 == "ii " {print $2 "=" $4}' before-all | LC_ALL=C sort > before-crosscheck \
     && cmp before before-crosscheck \
     && printf '%s\n' 'libpython3-stdlib' 'libpython3.12-minimal' 'libpython3.12-stdlib' 'media-types' 'netbase' 'python3' 'python3-minimal' 'python3.12' 'python3.12-minimal' | LC_ALL=C sort > expected-names \
     && cut -f2 before-all | LC_ALL=C sort -u > before-names \
-    && comm -12 before-names expected-names > preexisting \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE before_collision' \
+    && LC_ALL=C comm -12 before-names expected-names > preexisting \
     && test ! -s preexisting \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE deb_metadata' \
     && test "$(wc -c < libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb)" -eq 10080 \
@@ -115,19 +121,24 @@ RUN set -eux \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE dpkg_phase3' \
     && dpkg -i python3_3.12.3-0ubuntu2.1_amd64.deb \
     && printf '%s\n' 'TLC_FOUNDATION_STAGE inventory_after' \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE after_query' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}=${Version}\n' | awk '$1 == "ii" {print $2}' | LC_ALL=C sort > after \
-    && comm -23 before after > removed \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE after_installed_delta' \
+    && LC_ALL=C comm -23 before after > removed \
     && test ! -s removed \
-    && comm -13 before after > added \
+    && LC_ALL=C comm -13 before after > added \
     && printf '%s\n' 'libpython3-stdlib=3.12.3-0ubuntu2.1' 'libpython3.12-minimal=3.12.3-1ubuntu0.19' 'libpython3.12-stdlib=3.12.3-1ubuntu0.19' 'media-types=10.1.0' 'netbase=6.4' 'python3=3.12.3-0ubuntu2.1' 'python3-minimal=3.12.3-0ubuntu2.1' 'python3.12=3.12.3-1ubuntu0.19' 'python3.12-minimal=3.12.3-1ubuntu0.19' | LC_ALL=C sort > expected \
     && cmp added expected \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE after_audit' \
     && dpkg --audit > after-audit \
     && test ! -s after-audit \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE after_full_query' \
     && dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Architecture}\t${Version}\n' > after-all-raw \
     && LC_ALL=C sort after-all-raw > after-all \
-    && comm -23 before-all after-all > removed-all \
+    && printf '%s\n' 'TLC_FOUNDATION_STAGE after_full_delta' \
+    && LC_ALL=C comm -23 before-all after-all > removed-all \
     && test ! -s removed-all \
-    && comm -13 before-all after-all > added-all \
+    && LC_ALL=C comm -13 before-all after-all > added-all \
     && printf '%b\n' 'ii \tlibpython3-stdlib\tamd64\t3.12.3-0ubuntu2.1' 'ii \tlibpython3.12-minimal\tamd64\t3.12.3-1ubuntu0.19' 'ii \tlibpython3.12-stdlib\tamd64\t3.12.3-1ubuntu0.19' 'ii \tmedia-types\tall\t10.1.0' 'ii \tnetbase\tall\t6.4' 'ii \tpython3\tamd64\t3.12.3-0ubuntu2.1' 'ii \tpython3-minimal\tamd64\t3.12.3-0ubuntu2.1' 'ii \tpython3.12\tamd64\t3.12.3-1ubuntu0.19' 'ii \tpython3.12-minimal\tamd64\t3.12.3-1ubuntu0.19' | LC_ALL=C sort > expected-all \
     && cmp added-all expected-all \
     && printf '%s\n' 'TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok' \

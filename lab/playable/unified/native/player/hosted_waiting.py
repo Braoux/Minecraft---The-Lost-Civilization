@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-dpkg-once-20261224'
-WORKFLOW='.github/workflows/unified546-eleven-native-waiting-foundation-dpkg-once.yml'
+BRANCH='refs/heads/ci/546-unified-eleven-native-waiting-foundation-locale-once-20261224'
+WORKFLOW='.github/workflows/unified546-eleven-native-waiting-foundation-locale-once.yml'
 EXPORT={'schema':2,'stations':11,'source_commit':'39486b5b430f4d4c7040d765a7ebbf06e33bbbc6','source_run':'51585870517',
  'proof_sha256':'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b73757c11af2874'}
 ARCHIVE_SHA='a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8'
@@ -16,8 +16,8 @@ PROFILE='f8f32961ace5525997aa931095831e7581b008888a5b0506b0ebd58de51df7cd'
 SYNTHETIC='TLC_Fixture_000'
 SMOKE_PIN='6f1bc1738ee0ad1d7f2412717ad22d6b2836cda085bb2c239048761af452cbfb'
 BRIDGE_PIN='b7c5639a5966afcd5b13769e038824dd141dfcce52d3346e84f7b7cf37ada683'
-FOUNDATION_PIN='594a46783b0fb39c7766ca1353d3c3ab24def18e67a6df74bae92deaefcd63a6'
-FOUNDATION_DIAGNOSTICS_PIN='ac79c7ad0717c5b2a09c5aadd7dbbe5338847b2f89cf2e0884975123c7f1676a'
+FOUNDATION_PIN='725d54ce066b1487d5985e536609764e5170f53d2d886fa06c36e6f0863cd4cd'
+FOUNDATION_DIAGNOSTICS_PIN='02427f86e40600d90ca0bfd64882053133aed4de4c1c0cad83e1a782665f690b'
 FOUNDATION_ORIGINAL_PIN='c2df5ed1d06495cfbf8b7c73ecda1a1d32d604130c7e57a6ffd416c2f565902f'
 DOCKER=['docker','--context','default']
 ENV={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}

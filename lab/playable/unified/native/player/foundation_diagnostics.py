@@ -7,7 +7,7 @@ PREFIX='TLC_FOUNDATION_STAGE '
 STAGES=('base_arch','base_java','base_ca','base_scratch','snapshot_keyring','noble_download','noble_hash','noble_signature',
 'noble_updates_download','noble_updates_hash','noble_updates_signature','noble_security_download','noble_security_hash','noble_security_signature',
 'deb_libpython3_stdlib','deb_libpython312_minimal','deb_libpython312_stdlib','deb_media_types','deb_netbase','deb_python3',
-'deb_python3_minimal','deb_python312','deb_python312_minimal','inventory_before','deb_metadata','dpkg_phase1','dpkg_phase2','dpkg_phase3','inventory_after','python_version','javac_version','owner_group','owner_user','owner_dirs','owner_permissions','ready')
+'deb_python3_minimal','deb_python312','deb_python312_minimal','inventory_before','before_query','before_full_query','before_audit','before_crosscheck','before_collision','deb_metadata','dpkg_phase1','dpkg_phase2','dpkg_phase3','inventory_after','after_query','after_installed_delta','after_audit','after_full_query','after_full_delta','python_version','javac_version','owner_group','owner_user','owner_dirs','owner_permissions','ready')
 # BuildKit --progress=plain: "#7 0.123 <output>". Exact output only, not
 # RUN command summaries or shell xtrace ("+ printf ...").
 OUTPUT=re.compile(rb'^(?:#[0-9]{1,5} [0-9]+(?:\.[0-9]+)? )?(TLC_FOUNDATION_[A-Z_]+) ([a-z0-9_]{1,48})\r?$')
@@ -66,6 +66,16 @@ def derive(original):
         assert s.count(target)==1
         s=s.replace(target,mark(stage)+target,1)
     s=s.replace('    && chown tlc:tlc /opt/tlc /data\n','    && chown tlc:tlc /opt/tlc /data \\\n    && printf \'%s\\n\' \'TLC_FOUNDATION_STAGE ready\'\n')
+    # C-sorted inventories and comm must use the SAME locale.
+    run_header='RUN set -eux \\\n'
+    assert s.count(run_header)==1
+    s=s.replace(run_header,run_header+'    && export LC_ALL=C \\\n',1)
+    assert s.count('    && comm -')==5
+    s=s.replace('    && comm -','    && LC_ALL=C comm -')
+    targets=[('before_query', '    && dpkg-query -W -f=\'${db:Status-Abbrev}\\t${Package}=${Version}\\n\' | awk \'$1 == "ii" {print $2}\' | LC_ALL=C sort > before'), ('before_full_query', "    && dpkg-query -W -f='${db:Status-Abbrev}\\t${Package}\\t${Architecture}\\t${Version}\\n' > before-all-raw"), ('before_audit', '    && dpkg --audit > before-audit'), ('before_crosscheck', '    && awk -F \'\\t\' \'$1 == "ii " {print $2 "=" $4}\' before-all | LC_ALL=C sort > before-crosscheck'), ('before_collision', '    && LC_ALL=C comm -12 before-names expected-names > preexisting'), ('after_query', '    && dpkg-query -W -f=\'${db:Status-Abbrev}\\t${Package}=${Version}\\n\' | awk \'$1 == "ii" {print $2}\' | LC_ALL=C sort > after'), ('after_installed_delta', '    && LC_ALL=C comm -23 before after > removed'), ('after_audit', '    && dpkg --audit > after-audit'), ('after_full_query', "    && dpkg-query -W -f='${db:Status-Abbrev}\\t${Package}\\t${Architecture}\\t${Version}\\n' > after-all-raw"), ('after_full_delta', '    && LC_ALL=C comm -23 before-all after-all > removed-all')]
+    for stage,target in targets:
+        assert s.count(target)==1,(stage,s.count(target))
+        s=s.replace(target,mark(stage)+target,1)
     return s.encode('ascii')
 def summarize(raw,cap=16<<20):
     if type(raw) is not bytes or len(raw)>cap:return ('log_bound','unknown','none')
