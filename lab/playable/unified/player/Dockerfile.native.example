@@ -1,0 +1,13 @@
+# Inert review template: replace base digest and review package pins before build.
+# No source activation or image build performed from this template.
+FROM eclipse-temurin:21-jdk-noble@sha256:REPLACE_WITH_REVIEWED_JAVA21_BASE_DIGEST
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 10000 tlc && useradd -u 10000 -g 10000 -m tlc \
+    && mkdir -p /opt/tlc /data && chown tlc:tlc /opt/tlc /data
+COPY --chown=10000:10000 source /opt/tlc/source
+COPY --chown=10000:10000 seed.tar.gz proof.json TLC-Lab-Unifie.mrpack /opt/tlc/release/
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+USER 10000:10000
+WORKDIR /opt/tlc
+RUN python3 -B /opt/tlc/source/lab/playable/unified/player/prepare_image.py
+ENTRYPOINT ["python3","-B","/opt/tlc/source/lab/playable/unified/player/owner_entrypoint.py"]
