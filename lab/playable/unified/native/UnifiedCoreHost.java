@@ -319,7 +319,7 @@ public final class UnifiedCoreHost {
     private void observeCartTick(Minecart c){
         int observed=c.tickCount;
         if(lastCartTick>=0&&(observed!=lastCartTick+1||cartPosts!=lastCartPosts+1||lastCartPostGameTime!=level.getGameTime())){
-            System.out.printf("TLC_RAILSTATION290_ENTITY_TICK_GAP phase=%d prior=%d actual=%d post_prior=%d post_actual=%d same_game_tick=%d%n",phase,lastCartTick,observed,lastCartPosts,cartPosts,lastCartPostGameTime==level.getGameTime()?1:0);
+            System.out.printf("TLC_UNIFIED_CORE_CART_TICK_GAP phase=%d prior=%d actual=%d post_prior=%d post_actual=%d same_game_tick=%d%n",phase,lastCartTick,observed,lastCartPosts,cartPosts,lastCartPostGameTime==level.getGameTime()?1:0);
             must(false);
         }
         must(observed>=0&&cartPosts>=0&&cartPosts<1200);lastCartTick=observed;lastCartPosts=cartPosts;
@@ -434,7 +434,7 @@ public final class UnifiedCoreHost {
                 if(stable>=21){System.out.println("TLC_UNIFIED_CORE_CREATE_ACTIVE rail_parked=1 samples=21");next();toggleCreate(true);}
                 return;
             }
-            var c=cart();observeCartTick(c);
+            stage="cart_identity";var c=cart();stage="cart_tick";observeCartTick(c);
             if(phase==2||phase==3||phase==4){
                 stage=phase==2?"create_stop":phase==3?"create_resume":"create_reset_settle";checkParked();createLayout();
                 stable=createActive(phase!=2)?stable+1:0;

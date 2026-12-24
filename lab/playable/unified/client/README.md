@@ -76,3 +76,8 @@ screen and overlay. No raw titles or button messages are exposed. A real, stable
 other screen (at least 40 frames over 45 seconds) stops the disposable client
 with explicit refusal without dismissing it. Only forty actual title frames can
 pass the menu proof; this remains a dev client, not a player-ready release.
+
+Run 51567116564 stopped cleanly after 87 seconds with one stable unknown screen,
+no overlay and no title. The original package allowlist obscured the class.
+The next diagnostic accepts bounded Java class identifiers from the exact
+public synthetic runtime only; no arbitrary titles, arguments, or paths.
