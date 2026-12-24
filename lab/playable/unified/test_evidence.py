@@ -23,11 +23,12 @@ class EvidenceTest(unittest.TestCase):
         self.assertFalse(data['client']['account']);self.assertFalse(data['client']['connection'])
     def test_latest_client_failure_is_not_readiness(self):
         c=read('evidence.json')['client']
-        self.assertEqual(c['latest_render_run'],51548657195)
+        self.assertEqual(c['latest_render_run'],51550553946)
         self.assertEqual(c['latest_render_exit'],124)
         self.assertIn('render_thread',c['latest_render_phases'])
         self.assertFalse(c['title_proven'])
         self.assertFalse(c['linker_reason_resolved'])
+        self.assertIn('missing_shared_object',{r['reason'] for r in c['linker_diagnostic']})
         self.assertEqual({f['kind'] for f in c['fingerprints']},{'UnsatisfiedLinkError','ClassNotFoundException'})
         self.assertEqual(c['status'],'exact_candidate_client_unproven')
     def test_states_distinct(self):
