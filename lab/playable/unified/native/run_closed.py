@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-allmods-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-allmods-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-transit-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-transit-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -27,9 +27,11 @@ spec=importlib.util.spec_from_file_location('camp_reviewed_helpers',CAMP)
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 r=c.r
 JAVA=B/'UnifiedCoreHost.java'
+TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-JAVA_PIN='731f65eeed96dbabe044d0c01162d4c4831350ad561488906fc47abe1a792859'
-ACTIVE_PIN='bcdd09603a1a98a4709804e6a370c4c382ca2ee3d0d3a85c9582fc3621cda72f'
+JAVA_PIN='6bec5f3f65c1d6e44d64729d825816251a1a9a9753ab8b815f98f6a24828242f'
+ACTIVE_PIN='32001f8537b6cb8a133804eb2c89bacd637c602751e4a6655d09236946bea603'
+TRANSIT_PIN='c3c0461d7a41ff8bb5cfcb4c19c4e77c4353d7a44c64f19caa7f58a609dc5e1a'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
 ip link set lo up
@@ -68,7 +70,7 @@ def activate(raw):
     result=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true')
     need(hashlib.sha256(result).hexdigest()==ACTIVE_PIN);return result
 def compile_host(lab,java,d):
-    need(digest(META)==META_PIN)
+    need(digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
     source=lab/JAVA.name;r.exclusive(source,activate(JAVA.read_bytes()))
     lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='))
     fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar',
@@ -77,14 +79,14 @@ def compile_host(lab,java,d):
     need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
     out=lab/'classes';out.mkdir()
     with (lab/'compile-private.log').open('xb') as f:
-        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source)],
+        q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(source),str(TRANSIT)],
                          stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,
                          env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
     if q.returncode!=0:
         # Only diagnostics in own synthetic source; do not emit raw tool paths, env, or dependencies.
         raw=(lab/'compile-private.log').read_text(errors='replace')[:65536]
         for line in raw.splitlines():
-            m=re.search(r'UnifiedCoreHost\.java:(\d+): error: (.+)',line)
+            m=re.search(r'(?:UnifiedCoreHost|TransitSafety)\.java:(\d+): error: (.+)',line)
             if m:
                 msg=m[2];kind=next((x for x in ('cannot find symbol','incompatible types','has private access','no suitable method','is already defined','does not exist') if x in msg),'other')
                 print(f'TLC_UNIFIED_COMPILE_DIAGNOSTIC line={m[1]} kind={kind}',flush=True)
@@ -93,13 +95,13 @@ def compile_host(lab,java,d):
                 print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
     need(q.returncode==0)
     cs=r.files(out,8<<20)
-    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class'})
+    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class'})
     jar=lab/'tlc-unified-core-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml'})
-    print('TLC_UNIFIED_CORE_COMPILED classes=1 minecraft=0',flush=True)
+    print('TLC_UNIFIED_CORE_COMPILED classes=3 minecraft=0',flush=True)
     return jar
 def properties():
     p=c.properties('0'*32)
@@ -181,7 +183,7 @@ def main(lab):
     stage='cold';run(cold,nonce,java,'cold',profile)
     stage='final';check_runtime(source,host,lib,entries,profile);check_runtime(cold,host,lib,entries,profile)
     need(inventory(source)==original and c.bounded_marker(source,'.cart')==cart and c.bounded_marker(cold,'.cart')==cart and c.bounded_marker(cold,'.attempt')==attempt)
-    inventory(cold);need(digest(JAVA)==JAVA_PIN and digest(META)==META_PIN)
+    inventory(cold);need(digest(JAVA)==JAVA_PIN and digest(META)==META_PIN and digest(TRANSIT)==TRANSIT_PIN)
     print(f'TLC_UNIFIED_CORE_COMPLETE stations=2 seed_cold=1 source_unchanged=1 files={len(original)} players=0 client=0 routes=0 release=0 profile={profile}',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==2);main(Path(sys.argv[1]))

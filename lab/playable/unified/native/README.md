@@ -53,3 +53,27 @@ profil natif union exige en plus les versions Deep Seas + High Seas,
 Immersive Aircraft, Ad Astra + trois bibliothèques et onze dimensions
 Ad Astra chargées. Le même test Create/rail doit réussir avec l'union.
 Aucun test serveur ne prouve un client graphique compatible.
+
+## 24 décembre — union serveur réussie et obstacle client identifié
+[Run 51538599269](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51538599269)
+sur le socle 4c195e92bfb39cfe3fec294e352c7604416302e1 : union neuf JAR,
+dix IDs/version de mods vérifiés, onze dimensions Ad Astra, 19 IDs déclarés
+dans le metadata top-level/imbriqué. Même proof seed/cold Create + wagon,
+18,521 blocs, resets, même UUID, 82 fichiers, origine inchangée. Aucun acteur,
+client, route activée ou release. L'ancienne version Sodium 0.6.13 ne peut
+pas être simplement supprimée côté client : dépendance required de
+create_submarine, côté CLIENT, range * ; Sable incompatible avec
+(,0.8.12-alpha.2+mc1.21.1), Veil optional avec [0.8.12-alpha.2+mc1.21.1,).
+Décision : rechercher et qualifier un remplacement exact, sans toucher
+les anciens profils.
+
+TransitSafety : correction du retour rail vers 206/71/2 (quai réel),
+contrats de sept volumes, protection par AABB entière, morceaux de sol
+sturdy exacts, chunks + marge déjà tickants, collision native et corps
+étrangers même si leur origine est hors de la case. Les retours restent
+possibles lorsque seule la station est désactivée. Le contrat transfer
+est une méthode non enregistrée, hors du harnais fermé : il exige un
+ServerPlayer authentifié en adventure, non-admin, sans passager ni main
+occupée, vérifie le corps réel avant et après. Aucun accès joueur activé.
+Prochain run : sept corps natifs de taille joueur et refus négatifs réels,
+cold sans mutations, aucune simulation d'un clic ni d'un trajet joueur.

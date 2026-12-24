@@ -64,4 +64,15 @@ class ClosedTest(unittest.TestCase):
         report=union_profile.inspect('example.jar',jar('[[mods]]\nmodId="deep_seas"\n',nested))
         self.assertEqual(report['nested_jars'],1);self.assertEqual(report['client_requires_sodium'],['veil'])
         self.assertEqual(report['mod_ids'],['deep_seas','veil'])
+    def test_native_transit_plan_binding(self):
+        import json
+        plan=json.loads((ROOT/'lab/playable/unified/plan.json').read_text())
+        by={x['id']:x for x in plan['stations']}
+        java=(HERE/'TransitSafety.java').read_text()
+        for name,coords in [('HUB',plan['hub']['arrival']),('CREATE_ENTRY',by['create']['arrival']),('CREATE_RETURN',by['create']['return']),('RAIL_ENTRY',by['rail']['arrival']),('RAIL_RETURN',by['rail']['return'])]:
+            self.assertIn(name+'(new BlockPos('+','.join(map(str,coords))+')',java)
+        self.assertIn('level.noCollision(except,body)',java);self.assertIn('getBoundingBox().move',java)
+        self.assertIn('s.enforceSecureProfile()',java);self.assertIn('p instanceof FakePlayer',java)
+        self.assertNotIn('addRegionTicket',java)
+        self.assertIn('Point.RAIL_RETURN)&&to==Point.HUB',java)
 if __name__=='__main__':unittest.main()

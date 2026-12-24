@@ -386,6 +386,8 @@ public final class UnifiedCoreHost {
                 if(elapsed!=40&&elapsed!=80)return;
                 hub(false);createLayout();railLayout(false);var c=cart();onlyCart(c);must(parked(c)&&createActive(true));
                 if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
+                for(var point:TransitSafety.Point.values())must(TransitSafety.safe(level,point,null,TransitSafety.standingWitness(point)));
+                System.out.println("TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0");
                 save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0");finish(true);return;
             }
             if(phase==1){
@@ -417,8 +419,30 @@ public final class UnifiedCoreHost {
                 must(++travel<180);return;
             }
             stage="park";must(phase==6);checkParked();must(createActive(true));
-            if(++park>=45){hub(false);createLayout();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0");finish(true);}
+            if(++park>=45){hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0");finish(true);}
         }catch(Exception failure){finish(false);}
+    }
+    private void transitWitness(){
+        stage="transit";
+        // Full body checks on authored locations, not entity-origin selectors.
+        for(var point:TransitSafety.Point.values())must(TransitSafety.safe(level,point,null,TransitSafety.standingWitness(point)));
+        var p=TransitSafety.Point.RAIL_ENTRY;var body=TransitSafety.standingWitness(p);
+        var base=p.block.below();var head=p.block.above();
+        must(level.setBlockAndUpdate(base,Blocks.AIR.defaultBlockState())&&!TransitSafety.safe(level,p,null,body));
+        must(level.setBlockAndUpdate(base,p.floor)&&TransitSafety.safe(level,p,null,body));
+        must(level.setBlockAndUpdate(head,Blocks.STONE.defaultBlockState())&&!TransitSafety.safe(level,p,null,body));
+        must(level.setBlockAndUpdate(head,Blocks.AIR.defaultBlockState())&&TransitSafety.safe(level,p,null,body));
+        var foreign=EntityType.ARMOR_STAND.create(level);must(foreign!=null);
+        foreign.setPos(p.block.getX()+1.01,p.block.getY(),p.block.getZ()+0.5);
+        must(level.addFreshEntity(foreign)&&foreign.getX()>p.block.getX()+1&&foreign.getBoundingBox().intersects(body)
+            &&!TransitSafety.safe(level,p,null,body));
+        foreign.discard();must(TransitSafety.safe(level,p,null,body));
+        must(!TransitSafety.safe(level,p,null,body.move(0.35,0,0)));
+        must(!TransitSafety.validPair(TransitSafety.Point.RAIL_PAD,TransitSafety.Point.RAIL_ENTRY,false)
+            &&TransitSafety.validPair(TransitSafety.Point.RAIL_RETURN,TransitSafety.Point.HUB,false)
+            &&TransitSafety.validPair(TransitSafety.Point.CREATE_PAD,TransitSafety.Point.CREATE_ENTRY,true));
+        hub(false);railLayout(false);createLayout();
+        System.out.println("TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0");
     }
     private void save(){stage="save";must(server.saveEverything(true,true,true));IOUtilities.waitUntilIOWorkerComplete();}
     private void finish(boolean success){
