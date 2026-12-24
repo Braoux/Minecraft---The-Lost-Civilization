@@ -1,0 +1,60 @@
+--- a/tests/ground-player-host/src/prepare/java/GroundPlan.java
++++ b/tests/ground-player-host/src/prepare/java/GroundPlan.java
+@@ -16,7 +16,7 @@
+         new Cell(0,2,-3,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,0,"minecraft:oak_planks","frame",""),
+-        new Cell(0,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(0,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(1,0,-2,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,-1,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,0,"minecraft:oak_planks","frame",""),
+@@ -51,7 +51,7 @@
+         new Cell(2,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,3,"minecraft:oak_planks","frame",""),
+-        new Cell(2,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(2,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(2,3,3,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","brake"),
+         new Cell(3,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(3,3,0,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","yaw-positive"),
+--- a/tests/ground-player-host/src/cold/java/GroundPlan.java
++++ b/tests/ground-player-host/src/cold/java/GroundPlan.java
+@@ -16,7 +16,7 @@
+         new Cell(0,2,-3,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,0,"minecraft:oak_planks","frame",""),
+-        new Cell(0,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(0,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(1,0,-2,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,-1,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,0,"minecraft:oak_planks","frame",""),
+@@ -51,7 +51,7 @@
+         new Cell(2,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,3,"minecraft:oak_planks","frame",""),
+-        new Cell(2,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(2,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(2,3,3,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","brake"),
+         new Cell(3,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(3,3,0,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","yaw-positive"),
+--- a/tests/ground-player-mode/src/main/java/GroundPlan.java
++++ b/tests/ground-player-mode/src/main/java/GroundPlan.java
+@@ -16,7 +16,7 @@
+         new Cell(0,2,-3,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(0,2,0,"minecraft:oak_planks","frame",""),
+-        new Cell(0,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(0,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(1,0,-2,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,-1,"minecraft:oak_planks","frame",""),
+         new Cell(1,0,0,"minecraft:oak_planks","frame",""),
+@@ -51,7 +51,7 @@
+         new Cell(2,2,-1,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(2,2,3,"minecraft:oak_planks","frame",""),
+-        new Cell(2,3,0,"minecraft:comparator[facing=east,mode=compare,powered=false]","steering_comparator",""),
++        new Cell(2,3,0,"minecraft:comparator[facing=west,mode=compare,powered=false]","steering_comparator",""),
+         new Cell(2,3,3,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","brake"),
+         new Cell(3,2,0,"minecraft:oak_planks","frame",""),
+         new Cell(3,3,0,"create:redstone_link[facing=up,powered=false,receiver=false]","transmitter","yaw-positive"),
