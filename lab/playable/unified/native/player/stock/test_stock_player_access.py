@@ -47,6 +47,14 @@ class Contract(unittest.TestCase):
     self.assertIn(b'STOCK_ROUTES_ACTIVE=false',sb.sources()['StockPlayerAccess.java'])
     self.assertNotIn(b'STOCK_ROUTES_ACTIVE=true',sb.sources()['StockPlayerAccess.java'])
     with self.assertRaises(sb.s.Refused):sb.sources(True)
+    self.assertIsNone(sb.CORRECTED_GROUND_EXPORT)
+    plan='tests/ground-player-mode/src/main/java/GroundPlan.java'
+    self.assertEqual(sb.SOURCE_PINS[plan],'d916ed3aa08e3cb6b50e25ea6f2d159072ef45110afac0d350ffe5fa6e889f0f')
+    self.assertEqual(sb.LOCKED_SOURCE_PINS[plan],'16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5')
+    self.assertIn(b'new Cell(0,3,0,"minecraft:comparator[facing=east',sb.sources()['GroundPlan.java'])
+    self.assertIn(b'new Cell(2,3,0,"minecraft:comparator[facing=west',sb.sources()['GroundPlan.java'])
+    with patch.object(sb,'STOCK_BUILD_ARMED',True),patch.object(sb.s,'ARMED',True),patch.object(sb.s,'APPROVED_EXPORT',{'schema':2}):
+        with self.assertRaises(sb.s.Refused):sb.sources(True)
     with self.assertRaises(sb.s.Refused):sb.prepare_waiting(None,None,None,None,None,None,None,None,None,None,None)
  def test_stock_local_owner_argv_is_independently_locked_and_pinned(self):
     sys.path.insert(0,str(ROOT.parents[2]/'player'))
