@@ -25,6 +25,19 @@ python -B lab/playable/unified/native/crew_airship/verify_joint_export.py --proo
 
 Les sections suivantes conservent le contexte de la première étape **source inactive** #697 ; les étapes d'intégration fermée ont désormais la preuve ci-dessus. L'importeur/lanceur/joueur restent ouverts.
 
+## 24 décembre 20h24 — importateur schéma6 strict, froid depuis le TAR
+
+`import_seed6.py` admet exclusivement l'archive privée schéma6 et son rapport/provenance **épinglés** ci-dessus (aucun autre format ou candidat). Vérifie les blobs source revus, entier manifeste/173 fichiers/10 reçus, huit reçus de normalisation, quatre corps Sable, format natif et inventaire canonique. Les octets de l'archive épinglés sont ceux lus par TAR (pas de réouverture avant analyse), métadonnées/tailles/paths exacts, symlinks refusés, publication atomique d'un répertoire exclusivement neuf (`renameat2 NOREPLACE` Linux, `rename` non écrasant Windows). Aucune sauvegarde de joueur, route, lancement automatique ou mise à jour ancienne.
+
+```sh
+python -B lab/playable/unified/native/crew_airship/import_seed6.py --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --destination /CHEMIN/NOUVEAU-REPERTOIRE
+(cd lab/playable/unified/native/crew_airship && python -B -m unittest -v test_import6)
+# Preuve native fermée depuis une nouvelle extraction (Linux, cache local exact):
+python -B lab/playable/unified/native/crew_airship/run_import_cold.py --archive /CHEMIN/seed.tar.gz --proof /CHEMIN/proof.json --provenance /CHEMIN/provenance.json --runtime /CHEMIN/CORE --union-cache /CHEMIN/UNION --java-home /CHEMIN/JDK21 --accept-eula
+```
+
+**Import réel réussi** sur archive 08cab6..., vérification native format 4 bodies/173 fichiers/10 reçus, puis refus vérifié d'une seconde écriture vers la destination existante. **Premier froid réel depuis une nouvelle extraction de ce TAR** (session92436) : 38 classes compilées exactes, 216 chunks, 12 stocks, quatre corps Sable, 29 points géométriques, les 19 pads et les autres stocks conservés, arrêt/sauvegarde, archive et extraction originale intactes, zéro joueur/client/route. Le mode strict renforcé épingle les octets avant TAR et refuse les entrées symlink ; quatre tests synthétiques du lecteur (hash/liens, métadonnées TAR, publication non-écrasante, pin candidat) plus revue indépendante GO. Le second froid réel, session90321 avec lecteur strict épinglé, a reproduit la même preuve et confirmé archive/extraction inchangées. La preuve reste côté serveur, pas une authentification, un pilotage, une livraison jouable ou une qualification Windows/Prism. Prochaine tranche : intégrer l'importateur à un **lanceur unique** et connecter le contrat de routes/rapport au nouvel inventaire, garder l'alpha indépendante.
+
 ## Plan déterministe
 
 `plan.py` lit l'exacte révision 687 cellules, les écarts 698/11 qualifiés et le plan commun épinglé, puis matérialise un plan synthétique de placement (SHA256 `80b31a84efc0f2f916353a80de0c97b0ecd9f3cdb4bfe995af6d910675fead4d`). La sous-station `crew-airship` est **dans** la réservation `civilair` existante (ancre 4608,80,40, hors sous-zone civile existante 4046–4145). Volume *seed* x4598–4618, y79–95, z30–55, six chunks nouveaux ; l'enveloppe réservée au futur vol est plus grande, non générée ni activée par l'adaptateur. Le sol, les 698 cellules, le quai de 11, deux panneaux FR, l'entrée et le retour sont séparés. Aucune nouvelle destination joueur, pad, règle de progression ni donnée de campagne. Ce fichier n'est pas une sauvegarde.
