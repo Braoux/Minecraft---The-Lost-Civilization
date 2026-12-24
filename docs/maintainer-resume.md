@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 20h15 Paris — sauvegarde commune quatre corps Sable
+
+[Preuve locale et archive schéma6](../lab/playable/unified/native/crew_airship/README.md) : 216 chunks, 19 pads, 12 stocks, 4 corps, 29 points. Deux seed/cold isolés réussis, prior295/build199/park45, source et reçus intacts, zéro acteur. Export privé 2 798 992 B SHA08cab6... après 8 pages nettoyées et troisième cold réel, schema6 distinct, aucun joueur ni route ni release. Ne pas répéter : prochaine tranche importateur et vérificateur de provenance schéma6, paquet client/serveur unique et accès joueur, pas d'utilisation des anciens imports/locks. Alpha lundi indépendante.
+
 ## 24 décembre 19h54 Paris — raccord dirigeable au lab commun (inactif)
 
 [Adaptateur civilair](../lab/playable/unified/native/crew_airship/README.md) : plan 698+11 dérivé #696, ancre4608/80/40 et six chunks disjoints. Java21 compile-only sur 105 fichiers exacts, cinq tests plan, ACTIVATION=false dans garde, registre 3→4 et liaison cold prévus. Aucun hôte activé. Prochaine tranche **réelle** : intégrer via nouveau propriétaire fermé avec six chunks additionnels, quatre reçus/identités avant vérification, contrat 29 points (27 anciens intacts), inventaire/export versionnés. Ne jamais copier le monde #696 dans le monde commun, ni réutiliser les anciens marqueurs de 3 corps/210 chunks. Alpha indépendante.

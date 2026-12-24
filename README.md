@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 20h15 — dirigeable dans la sauvegarde commune #407/#546 :** [preuve réelle et export privé](lab/playable/unified/native/crew_airship/README.md), 12 stocks, 4 corps Sable, 29 points, deux seed/cold réussis et troisième cold sur archive canonique. Aucun joueur ni accès activé ; import/lanceur restent à faire. Alpha inchangée.
+
 **24/12 19h54 — raccord dirigeable au laboratoire unique #407/#546 :** [adaptateur civilair inactif](lab/playable/unified/native/crew_airship/README.md), plan exact et six chunks réservés, compilation réelle et cinq tests hors jeu. L'intégration native du quatrième corps reste à exécuter. Alpha inchangée.
 
 **24/12 19h45 — dirigeable préassemblé prêt au repos #407 :** [seed et froid réels](tests/airship-pilot407-native/README.md), même 698 cellules, mêmes réglages et quai, commandes OFF, hélices inactives, 40 ticks stables seed/cold. Source intacte, aucun joueur ; intégrer à la sauvegarde unique, alpha inchangée.
