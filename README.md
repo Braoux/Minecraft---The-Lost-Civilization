@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 21h40 — dirigeable quatre hélices #407 :** [preuve native](tests/airship-boost407-native/README.md) 4,49 b/s contre 2,50 sur même coque 724, +79 %. Coupure indépendante puis arrêt stable, cible6 et tests humains ouverts. [Scénario de quatre postes](docs/design/crew-airship-trial-fr.md) préparé en parallèle, aucun stock ou alpha changé.
+
+
 **24/12 21h25 — croisière réelle du dirigeable #407 :** [mesure longue](tests/airship-cruise407-native/README.md), même coque 698 cellules, 256 RPM, 57,0918 blocs en 480 ticks ; plateau candidat 2,51 b/s, cible6 non atteinte. Arrêt natif stable, aucun acteur. Prochaine variante : propulsion symétrique progressive, pas de simple hausse RPM. Alpha inchangée.
 
 **24/12 21h19 — propriétaire/lanceur stock7 verrouillés #546 :** [preuve et paquet source](lab/playable/unified/native/player/stock7/README.md), deux imports et reprise, autorité réseau et arrêt prouvés en fixtures. Vrai serveur isolé refuse WAITING faute de clés publiques Yggdrasil, auth conservée, aucun joueur ni ZIP livré. Prochaine validation en environnement autorisé ; alpha inchangée.
