@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 24 décembre 18h58 Paris — relock natif et départ après sauvegarde #407
+
+- [Banc froid](../tests/airship-dock407-cold-native/README.md) réel, deux JVM NeoForge/Core exact sur monde jetable : seed sauvegardé encore verrouillé avec portance sûre, copie de la sauvegarde fermée vérifiée en octets, même corps UUID/slot et serrure native relock sur clone, position drift0,000004 et base orientation delta0 à l'arrondi, maintien40 puis libération et hover. Deux arrêts propres, Forced vide, original et runtime source inchangés, 0 acteur. Revue indépendante P1 pose et défense listener corrigées ; P2 phase diagnostic 10/11 corrigé hors jeu après réussite, sans modifier exécution. Aucun handle forcé/sérialisé, aucun acteur/monde réel, pas de réattribution d'équipage.
+- #407 et #120 : prochaines preuves distinctes pilotage/virage, poste propulsion et amarrage accessible de la cabine, parcours horizontal, marche à bord et coopération réelle. Pas de fermeture d'épiques, aucun changement alpha, P0-LIVRAISON toujours attente première connexion PC.
+
 ## 24 décembre 18h50 Paris — dirigeable habitable amarré sous portance #407
 
 - [Banc grandeur nature](../tests/airship-dock407-native/README.md) : V1 réel 692 cellules, montée native, refus hover_quay_clearance avant mise sous tension du connecteur ; commit V1 1360fe54f09ed84a45dd95106144b651c0f50090 préservé. V2 quai et mât +1 bloc, seuil clearance relatif inchangé, diagnostics bornés, pas de déplacement forcé ni variation du seuil stock. V7 historique et 687 cellules base intacts.

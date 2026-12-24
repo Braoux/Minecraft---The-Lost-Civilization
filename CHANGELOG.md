@@ -1,5 +1,9 @@
 # Changelog
 
+## 24 décembre 18h58 Paris — reprise à quai du dirigeable
+
+- #407 : [banc froid natif](tests/airship-dock407-cold-native/README.md) en deux vrais processus, corps 692 verrouillé à l'arrêt, copie vérifiée puis relock natif sans réensemencer, UUID/slot et orientation reconnus, dérive 0,000004, basis delta 0, maintien 40 ticks, vrai départ et hover, original intact, 0 joueur. Aucun monde joueur/alpha touché.
+
 ## 24 décembre 18h50 Paris — amarrage vertical grandeur nature
 
 - #407 : [variante 692 cellules](tests/airship-dock407-native/README.md) à base V7 stock. V1 refus de dégagement, source conservée ; V2 quai +1 bloc, seuil inchangé, vrai ascension/hover, capture native/pair, 40 ticks sous portance à 0,9256 du neutre, dérive max0,000008, impulsion provider3,475694, libération et hover après reprise flottabilité. Core exact, arrêt propre, zéro joueur, source intacte. Aucune substitution au touchdown, vitesse6, trajet horizontal ni gameplay.

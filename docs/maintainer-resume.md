@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 18h58 Paris — persistance froide réelle du dirigeable
+
+[Banc froid](../tests/airship-dock407-cold-native/README.md) : copie du monde jetable amarré, même UUID, slot, position/orientation, vrai relock native, relâchement/hover, source inchangée. Ne pas répéter le froid sans changement ; prochaine tranche stock contrôles de pilotage et accès en cabine, puis vraie session joueur. L'alpha ne dépend pas de cet aéronef.
+
 ## 24 décembre 18h50 Paris — amarrage vertical grandeur nature
 
 [Dirigeable habitable 692](../tests/airship-dock407-native/README.md) a réellement décollé, tenu 100 ticks, amarré puis supporté une vraie réduction de portance 40 ticks, retrouvé la portance, libéré le handle et tenu le hover. V2 quai +1 (V1 refus clearance, garder preuve V7), 0 joueur. Ne pas requalifier le même cas ; prochaine preuve froide du corps amarré ou arrivée horizontale, puis authentification. Alpha lundi inchangée.
