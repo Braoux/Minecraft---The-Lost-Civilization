@@ -49,6 +49,8 @@ def parse(raw,code,mode,profile="core"):
     return marks
 
 TRANSIT_DIAGS=[
+ r'TLC_UNIFIED_CORE_STOCK_REFUSAL gate=(?:guard|air_preflight|space_clear|space_floor|space_seed|air_seed|receipt|space_verify|air_verify) detail=[a-z_]{1,32}',
+ r'TLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase=[A-Z_]{1,40}', 
  r'TLC_UNIFIED_CORE_TRANSIT_REFUSAL step=(?:point|floor|floor_restore|head|head_restore|foreign|foreign_restore|oversize) point=(?:HUB|CREATE_ENTRY|CREATE_RETURN|RAIL_ENTRY|RAIL_RETURN|CREATE_PAD|RAIL_PAD) expected=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN) actual=(?:OK|SCOPE|BODY|CHUNK|FLOOR|OBSTRUCTION|COLLISION|FOREIGN)',
  r'TLC_UNIFIED_CORE_TRANSIT_FOREIGN_SETUP outside=[01] overlap=[01]'
 ]

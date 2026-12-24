@@ -43,4 +43,5 @@ final class AncillaryStations {
             if(previous[i]>=0)must(a.tickCount>previous[i]);previous[i]=a.tickCount;
         }
     }
+    void diagnostic(){System.out.println("TLC_UNIFIED_CORE_ANCILLARY_REFUSAL camp_phase="+camp.phase().name());}
 }
