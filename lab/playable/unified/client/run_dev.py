@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-dev-diag-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-dev-diag-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-display-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-display-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -23,7 +23,31 @@ echo TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY
 exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
   --inh-caps=-all --ambient-caps=-all --bounding-set=-all \
   env -i HOME="$3" GRADLE_USER_HOME="$4" JAVA_HOME="$5" PATH="$5/bin:/usr/bin:/bin" LANG=C.UTF-8 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 \
-  xvfb-run -a -s '-screen 0 960x540x24 -nolisten tcp' "$6" -p "$7" --offline --no-daemon --max-workers=2 --console=plain --info -Dorg.gradle.jvmargs="-Xmx768m -XX:ActiveProcessorCount=2" runClient
+  /bin/bash -c '
+set -euo pipefail
+export DISPLAY=:97 XAUTHORITY="$HOME/.tlc-xauth"
+test ! -e /tmp/.X11-unix/X97 && test ! -e /tmp/.X97-lock && test ! -e "$XAUTHORITY"
+umask 077
+touch "$XAUTHORITY"
+cookie=$(mcookie)
+timeout 10s xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$cookie"
+echo TLC_UNIFIED_CLIENT_XAUTH_READY
+Xvfb "$DISPLAY" -screen 0 960x540x24 -nolisten tcp -auth "$XAUTHORITY" >"$HOME/xvfb-private.log" 2>&1 &
+display_pid=$!
+cleanup(){ kill "$display_pid" 2>/dev/null || true; wait "$display_pid" 2>/dev/null || true; rm -f "$XAUTHORITY"; }
+trap cleanup EXIT
+ready=0
+for i in $(seq 1 30); do
+  kill -0 "$display_pid" || exit 3
+  if timeout 1s xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+test "$ready" -eq 1
+echo TLC_UNIFIED_CLIENT_XVFB_READY
+echo TLC_UNIFIED_CLIENT_GRADLE_START
+"$1" -p "$2" --offline --no-daemon --max-workers=2 --console=plain --info -Dorg.gradle.jvmargs="-Xmx768m -XX:ActiveProcessorCount=2" runClient
+echo TLC_UNIFIED_CLIENT_GRADLE_DONE
+' tlc-dev-display "$6" "$7"
 '''
 stage='gate'
 def need(v):
@@ -74,7 +98,7 @@ def diagnostics(raw):
         'gradle_resolution':rb'Could not resolve|Could not download|No cached version',
         'compile':rb'ClientMenuProof\.java:\d+: error:','memory':rb'OutOfMemoryError','xvfb':rb'xvfb-run: error'}
     codes=[key for key,pattern in patterns.items() if re.search(pattern,raw,re.I)]
-    stages={'namespace':rb'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY','gradle':rb'Gradle [0-9]|Gradle Daemon|Starting process',
+    stages={'namespace':rb'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY','xauth':rb'TLC_UNIFIED_CLIENT_XAUTH_READY','display':rb'TLC_UNIFIED_CLIENT_XVFB_READY','gradle_start':rb'TLC_UNIFIED_CLIENT_GRADLE_START','gradle':rb'Gradle [0-9]|Gradle Daemon|Starting process',
         'run_task':rb'Task :runClient','minecraft':rb'ModLauncher running|Minecraft launch target|Launch target',
         'render_thread':rb'Render thread','title':rb'TLC_UNIFIED_CLIENT_MENU_PASS'}
     print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
@@ -89,7 +113,7 @@ def main(lab):
     global stage
     gate(lab);os.umask(0o077)
     stage='tools';java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
-    need(all(shutil.which(x) for x in ('curl','unzip','xvfb-run','Xvfb','xauth','sudo','unshare')))
+    need(all(shutil.which(x) for x in ('curl','unzip','Xvfb','xdpyinfo','xauth','mcookie','sudo','unshare')))
     home=lab/'home';home.mkdir();gh=lab/'gradle-home';gh.mkdir()
     env={'HOME':str(home),'GRADLE_USER_HOME':str(gh),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'}
     stage='project';project=lab/'project';project.mkdir()
@@ -123,7 +147,7 @@ def main(lab):
     print('TLC_UNIFIED_CLIENT_RENDER_BUDGET seconds='+str(round(time.monotonic()-began))+' '+','.join(k+'_delta='+str(max(0,mem_after[k]-mem_before[k])) for k in sorted(mem_before.keys()&mem_after.keys())),flush=True)
     lines=raw.splitlines()
     marks=[x[x.index(b'TLC_UNIFIED_CLIENT_'):].strip() for x in lines if b'TLC_UNIFIED_CLIENT_' in x]
-    expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',MARK]
+    expected=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START',MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
     # No session credential, no gameplay or player evidence, no raw graphics log.
     if q!=0 or abort or marks!=expected:
         diagnostics(raw);print(f'TLC_UNIFIED_CLIENT_NOT_PROVEN reason={abort or "exit_or_marker"} exit={q}',flush=True);need(False)
