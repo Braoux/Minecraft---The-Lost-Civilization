@@ -40,7 +40,7 @@ def example(command):
        'HostConfig':{'NetworkMode':NID,'Privileged':False,'PublishAllPorts':False,'ReadonlyRootfs':True,'CapDrop':['ALL'],
                    'CapAdd':None,'SecurityOpt':['no-new-privileges'],'Devices':[],'PidMode':'','PortBindings':copy.deepcopy(q.MAPPING),
                    'Memory':256<<20,'PidsLimit':64,'NanoCpus':500000000,
-                   'LogConfig':{'Type':'local','Config':{'max-size':'1m','max-file':'1'}},
+                   'LogConfig':{'Type':'json-file','Config':{'max-size':'1m','max-file':'1'}},
                    'Tmpfs':{'/data':'rw,noexec,nosuid,nodev,size=16m','/tmp':'rw,noexec,nosuid,nodev,size=16m'}},
        'Mounts':[],
        'NetworkSettings':{'Ports':copy.deepcopy(q.MAPPING),'Networks':{NAME:{'NetworkID':NID,
@@ -111,35 +111,33 @@ class Gates(unittest.TestCase):
         for change in changes:
             n,c=example(command);change(n,c)
             with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command)
-    def test_staged_bridge_modes_exact_same_security(self):
+    def test_bounded_json_modes_exact_same_security(self):
         command=echo_command()
-        base=q.container_args(NID,NAME,N,command,False,False)
-        local=q.container_args(NID,NAME,N,command,False,True)
-        published=q.container_args(NID,NAME,N,command,True,True)
-        def remove(args,flag,count=1):
-            out=args.copy()
-            for _ in range(count):
-                i=out.index(flag);del out[i:i+2]
-            return out
-        self.assertEqual(remove(remove(local,'--log-driver'),'--log-opt',2),base)
-        self.assertEqual(remove(published,'--publish'),local)
-        self.assertNotIn('--publish',base);self.assertNotIn('--publish',local)
+        bridge=q.container_args(NID,NAME,N,command,False)
+        published=q.container_args(NID,NAME,N,command,True)
+        diff=published.copy();i=diff.index('--publish');del diff[i:i+2]
+        self.assertEqual(diff,bridge)
+        self.assertNotIn('--publish',bridge)
         self.assertEqual(published[published.index('--publish')+1],'127.0.0.1:25565:25566/tcp')
-        for args in (base,local,published):
+        self.assertEqual(q.LOG_ARGS,['--log-driver','json-file','--log-opt','max-size=1m','--log-opt','max-file=1'])
+        for args in (bridge,published):
             for flag in ('--read-only','--cap-drop','--security-opt','--user','--memory','--pids-limit','--cpus','--no-healthcheck'):
                 self.assertIn(flag,args)
             self.assertNotIn('--mount',args)
-        with self.assertRaises(ValueError):q.container_args(NID,NAME,N,command,True,False)
-        self.assertEqual(list(q.MODES),['bridge_default','bridge_local','published_explicit','published_expiry'])
+            self.assertEqual(args[args.index('--log-driver'):args.index('--log-driver')+len(q.LOG_ARGS)],q.LOG_ARGS)
+        self.assertEqual(list(q.MODES),['bridge_bounded_json','published_explicit','published_expiry'])
         n,c=example(command);c['HostConfig']['PortBindings']={};c['NetworkSettings']['Ports']={}
-        c['HostConfig']['LogConfig']={'Type':'json-file','Config':{}}
-        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False,'json-file',False),('172.21.1.2','172.21.1.1'))
-        c['HostConfig']['LogConfig']={'Type':'local','Config':{'max-size':'1m','max-file':'1'}}
-        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False,'local',True),('172.21.1.2','172.21.1.1'))
+        self.assertEqual(q.topology(n,c,NID,CID,N,IID,command,False),('172.21.1.2','172.21.1.1'))
         c['NetworkSettings']['Ports']=copy.deepcopy(q.MAPPING)
-        with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False,'local',True)
-        c['NetworkSettings']['Ports']={};c['HostConfig']['LogConfig']['Config']['max-file']='9'
-        with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False,'local',True)
+        with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False)
+        c['NetworkSettings']['Ports']={}
+        for invalid in ({'Type':'local','Config':{'max-size':'1m','max-file':'1'}},
+                        {'Type':'json-file','Config':{}},
+                        {'Type':'json-file','Config':{'max-size':'-1','max-file':'1'}},
+                        {'Type':'json-file','Config':{'max-size':'1m','max-file':'9'}},
+                        {'Type':'json-file','Config':{'max-size':'1m','max-file':'1','env':'SECRET'}}):
+            c['HostConfig']['LogConfig']=invalid
+            with self.assertRaises(ValueError):q.topology(n,c,NID,CID,N,IID,command,False)
 
     def test_cleanup_exact_identity(self):
         n,c=example(echo_command())
@@ -239,7 +237,7 @@ class Gates(unittest.TestCase):
             self.assertEqual(e.exception.reason,'diagnostic_cli_timeout')
     def test_source_pins_and_no_auto_runtime(self):
         q.sha(q.RELAY,q.RELAY_SHA);q.sha(q.HERE/'echo.py',q.ECHO_SHA)
-        workflow=(q.HERE/'unified-transport-docker-bridge-staged-once.yml.example').read_text()
+        workflow=(q.HERE/'unified-transport-docker-json-once.yml.example').read_text()
         self.assertIn('push:',workflow)
         self.assertNotIn('pull_request:',workflow);self.assertNotIn('workflow_dispatch:',workflow)
         self.assertIn('persist-credentials: false',workflow)
@@ -255,6 +253,7 @@ class Gates(unittest.TestCase):
             self.assertIn(token,source)
         self.assertNotIn('docker prune',source);self.assertNotIn('apt-get',source)
         self.assertNotIn("'--mount'",source);self.assertNotIn('/fixture/',source)
+        self.assertNotIn("'--log-driver','local'",source);self.assertIn('*LOG_ARGS',source)
         with tempfile.TemporaryDirectory() as td:
             cfg=q.Docker(Path(td));self.assertNotIn('DOCKER_HOST',cfg.env);self.assertNotIn('GITHUB_TOKEN',cfg.env)
 
