@@ -42,6 +42,13 @@ class Hub(unittest.TestCase):
     def test_invalid_destination(self):self.invalid(lambda p:p['stations'][0].update(arrival=[5000,71,8]))
     def test_unreviewed_route(self):self.invalid(lambda p:p['stations'][2].update(arrival=[513,70,0],**{'return':[514,70,0]}))
     def test_touch_overlap(self):self.assertFalse(disjoint({'min':[0,0,0],'max':[2,2,2]},{'min':[2,0,0],'max':[4,2,2]}))
+    def test_hub_landing_not_over_any_pad_or_sign(self):
+        x,y,z=self.p['hub']['arrival']
+        for n in range(len(self.p['stations'])):
+            px,pz=-20+10*(n%5),-20+10*(n//5)
+            self.assertNotIn((x,z),[(px,pz),(px,pz-1)])
+        self.assertEqual(self.p['hub']['arrival'],[0,71,5])
+        self.invalid(lambda p:p['hub'].update(arrival=[0,71,0]))
     def test_deterministic(self):self.assertEqual(build(self.p,self.c),build(self.p,self.c))
     def test_pack(self):
         with zipfile.ZipFile(io.BytesIO(build(self.p,self.c))) as z:

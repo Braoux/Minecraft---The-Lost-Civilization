@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "synthetic-unified-lab-source-only",
-  "hub": {"min": [-30, 70, -30], "max": [30, 76, 30], "arrival": [0, 71, 0]},
+  "hub": {"min": [-30, 70, -30], "max": [30, 76, 30], "arrival": [0, 71, 5]},
   "stations": [
     {"id":"create","label":"Atelier Create","covers":["create-transmission-v1"],"issues":[284],"dimension":"minecraft:overworld","min":[80,65,-32],"max":[143,90,31],"arrival":[96,71,8],"return":[94,71,8],"fixture":"lab/playable/datapack/data/tlc_playlab/function/build_station.mcfunction"},
     {"id":"rail","label":"Wagon Vanilla","covers":["rail"],"issues":[318],"dimension":"minecraft:overworld","min":[176,65,-32],"max":[255,90,31],"arrival":[204,71,2],"return":[206,71,2],"fixture":"tests/rail-player-host/RailStationPlayerHost.java"},

@@ -21,7 +21,7 @@ import net.minecraft.network.chat.Component;
 public final class TransitSafety {
     private TransitSafety(){}
     public enum Point {
-        HUB(new BlockPos(0,71,0),Blocks.SMOOTH_STONE.defaultBlockState()),
+        HUB(new BlockPos(0,71,5),Blocks.SMOOTH_STONE.defaultBlockState()),
         CREATE_ENTRY(new BlockPos(96,71,8),Blocks.SMOOTH_STONE.defaultBlockState()),
         CREATE_RETURN(new BlockPos(94,71,8),Blocks.GOLD_BLOCK.defaultBlockState()),
         RAIL_ENTRY(new BlockPos(204,71,2),Blocks.SMOOTH_STONE.defaultBlockState()),
