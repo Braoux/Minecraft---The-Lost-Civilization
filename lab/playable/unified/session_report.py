@@ -18,6 +18,10 @@ MAX_EVENTS=4096
 OUTCOMES={'pass','fail','blocked','skipped'}
 SOURCES={'player_feedback','server_observation'}
 REASONS={'completed','user_stop','server_stop','error'}
+NATIVE_KIND='unified_native_player_host'
+NATIVE_CHECKS={'create':{'enter','return','reset'},'rail':{'enter','return','reset'}}
+NATIVE_OUTCOMES={'pass','fail','blocked'}
+NATIVE_END_REASONS={'server_stop','error'}
 ID=re.compile(r'[a-z][a-z0-9_-]{0,63}')
 SHA=re.compile(r'[a-f0-9]{64}')
 
@@ -54,9 +58,14 @@ def read_journal(path):
 def aggregate(events):
     need(type(events) is list and 1<=len(events)<=MAX_EVENTS,'event count')
     header=events[0]
-    fields(header,('event','session','world','profile_sha256','utc'))
+    # Legacy supplied journals retain their original contract; native kind has
+    # only a finite server-observation vocabulary, never arbitrary player text.
+    native=type(header) is dict and 'journal_kind' in header
+    fields(header,('event','session','world','profile_sha256','utc','journal_kind') if native else ('event','session','world','profile_sha256','utc'))
+    if native:need(header['journal_kind']==NATIVE_KIND,'invalid journal kind')
     need(header['event']=='session_start','missing session start')
     uuid(header['session']);uuid(header['world'])
+    if native:need(UUID(header['session']).version==4 and UUID(header['world']).version==4 and header['session']!=header['world'],'invalid synthetic binding')
     need(type(header['profile_sha256']) is str and SHA.fullmatch(header['profile_sha256']),'invalid profile hash')
     start=last=stamp(header['utc'])
     ids=station_ids()
@@ -67,7 +76,7 @@ def aggregate(events):
         event=record.get('event')
         if event=='session_end':
             fields(record,('event','utc','reason'))
-            need(i==len(events)-1 and record['reason'] in REASONS,'invalid session end')
+            need(i==len(events)-1 and record['reason'] in (NATIVE_END_REASONS if native else REASONS),'invalid session end')
             end=stamp(record['utc']);need(end>=last,'event time reversed')
             reason=record['reason'];last=end
             continue
@@ -75,6 +84,7 @@ def aggregate(events):
         need(event=='station_result' and record['station'] in stations and record['source'] in SOURCES,'invalid station result')
         check=record['check'];outcome=record['outcome']
         need(type(check) is str and bool(ID.fullmatch(check)) and outcome in OUTCOMES,'invalid check/outcome')
+        if native:need(record['source']=='server_observation' and check in NATIVE_CHECKS.get(record['station'],()) and outcome in NATIVE_OUTCOMES,'invalid native observation')
         now=stamp(record['utc']);need(now>=last,'event time reversed');last=now
         previous=stations[record['station']][record['source']].setdefault(check,[])
         previous.append({'utc':record['utc'],'outcome':outcome})
@@ -94,12 +104,14 @@ def aggregate(events):
             checks=station[source]
             station[source]={'status':state(checks),'checks':checks}
         rows.append(station)
-    return {'schema':1,'scope':'supplied_session_observations_not_release_qualification',
+    report={'schema':1,'scope':'supplied_session_observations_not_release_qualification',
             'session':header['session'],'world':header['world'],'profile_sha256':header['profile_sha256'],
             'started_utc':header['utc'],'ended_utc':events[-1]['utc'] if end else None,
             'last_event_utc':last.strftime('%Y-%m-%dT%H:%M:%SZ'),
             'duration_seconds':int((last-start).total_seconds()),'complete':end is not None,
             'end_reason':reason,'stations':rows,'release_ready':False}
+    if native:report['journal_kind']=NATIVE_KIND
+    return report
 
 def write_report(dest,report):
     # Exclusive publication: refuse to overwrite a previous session or follow a
