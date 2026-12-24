@@ -1,0 +1,137 @@
+package fr.tlc.expedition.core;
+
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Pure, session-local contract for four complementary vehicle functions (#120).
+ * It neither authenticates a caller nor controls a vehicle. A future native
+ * adapter must supply authenticated actors, physical presence, safe handoff and
+ * actual causal observations on the owning server thread. No callback here
+ * grants campaign credit, grants items, teleports, or substitutes native evidence.
+ */
+public final class CrewVoyageRoles {
+    public enum Role { DRIVER, ENGINEER, NAVIGATION, OPERATIONS }
+    public enum Mode { PRACTICE, TEAM }
+    public enum Phase { PREPARATION, ACTIVE, PAUSED_UNCREDITED, MODEL_COMPLETE }
+    public enum Result { APPLIED, REFUSED, DUPLICATE }
+    public static final int MAX_ABOARD=8, MAX_OBSERVATIONS=1024;
+    public record Fence(UUID session, UUID vehicle, long revision) {}
+    public record Offer(UUID proposer, Role from, UUID recipient, Role to, Fence fence) {}
+    /** Internal authority snapshot, not an exportable player report. */
+    public record Snapshot(Fence fence,Phase phase,boolean safe,Map<Role,UUID> owners,
+                           int aboard, Set<Role> observedRoles, int distinctContributors, boolean pendingExchange) {}
+
+    private final UUID session,vehicle;
+    private final Mode mode;
+    private long revision;
+    private Phase phase=Phase.PREPARATION;
+    private boolean safe;
+    private Set<UUID> aboard=Set.of();
+    private final EnumMap<Role,UUID> owners=new EnumMap<>(Role.class);
+    private final EnumMap<Role,Set<UUID>> contributions=new EnumMap<>(Role.class);
+    private final Set<UUID> observations=new HashSet<>();
+    private Offer offer;
+
+    public CrewVoyageRoles(UUID session,UUID vehicle,Mode mode){
+        this.session=Objects.requireNonNull(session);this.vehicle=Objects.requireNonNull(vehicle);this.mode=Objects.requireNonNull(mode);
+        for (Role r:Role.values()) contributions.put(r,new HashSet<>());
+    }
+    private Fence fence(){return new Fence(session,vehicle,revision);}
+    private boolean current(Fence expected){return fence().equals(expected) && phase!=Phase.MODEL_COMPLETE && revision<Long.MAX_VALUE;}
+    private void changed(){revision++;offer=null;}
+    private boolean owns(UUID actor,Role role){return actor!=null && role!=null && aboard.contains(actor) && actor.equals(owners.get(role));}
+    private boolean full(){return owners.size()==Role.values().length && aboard.containsAll(owners.values()) && new HashSet<>(owners.values()).size()==4;}
+    private boolean driverSafe(Role a,Role b){return safe || (a!=Role.DRIVER && b!=Role.DRIVER);}
+    public synchronized Snapshot snapshot(){
+        Set<Role> roles=new HashSet<>();contributions.forEach((role, actors)->{if(!actors.isEmpty())roles.add(role);});
+        Set<UUID> actors=new HashSet<>();contributions.values().forEach(actors::addAll);
+        return new Snapshot(fence(),phase,safe,Map.copyOf(owners),aboard.size(),Set.copyOf(roles),actors.size(),offer!=null);
+    }
+    public synchronized Optional<Offer> pendingExchange(){return Optional.ofNullable(offer);}
+
+    /** Adapter submits an authoritative complete aboard set plus current safe-handoff observation.
+     * A stale callback cannot restore a revoked role. Disconnect immediately revokes only absent owners.
+     * Invalid current input withdraws authority (no stale live roster); stale input cannot change state.
+     */
+    public synchronized Result observe(Fence expected,Set<UUID> present,boolean safeHandoff){
+        if(!current(expected))return Result.REFUSED;
+        if(present==null||present.size()>MAX_ABOARD||present.stream().anyMatch(Objects::isNull)){
+            aboard=Set.of();safe=false;owners.clear();if(phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
+            changed();return Result.REFUSED;
+        }
+        Set<UUID> next=Set.copyOf(present);
+        if (aboard.equals(next)&&safe==safeHandoff)return Result.DUPLICATE;
+        aboard=next;safe=safeHandoff;
+        boolean lost=owners.entrySet().removeIf(e->!aboard.contains(e.getValue()));
+        if(lost && phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
+        changed();return Result.APPLIED;
+    }
+    /** Claim an empty role, not someone else's. A reconnect grants nothing implicitly. */
+    public synchronized Result claim(Fence expected,UUID actor,Role role){
+        if(!current(expected)||actor==null||role==null||!aboard.contains(actor)||owners.containsKey(role)||owners.containsValue(actor)||!driverSafe(role,role))return Result.REFUSED;
+        owners.put(role,actor);changed();return Result.APPLIED;
+    }
+    /** A voluntary release is distinct from a disconnect; driver releases only in safe handoff state. */
+    public synchronized Result release(Fence expected,UUID actor,Role role){
+        if(!current(expected)||!owns(actor,role)||!driverSafe(role,role))return Result.REFUSED;
+        owners.remove(role);if(phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
+        changed();return Result.APPLIED;
+    }
+    /** Only the actual holder can offer exchange. One offer at a time; no ownership changes yet. */
+    public synchronized Result offerExchange(Fence expected,UUID actor,Role from,Role to){
+        UUID peer=to==null?null:owners.get(to);
+        if(!current(expected)||offer!=null||from==to||!owns(actor,from)||!owns(peer,to)||!driverSafe(from,to))return Result.REFUSED;
+        changed();offer=new Offer(actor,from,peer,to,fence());return Result.APPLIED;
+    }
+    /** Acceptance by the other current holder is explicit and swaps both roles atomically. */
+    public synchronized Result acceptExchange(Fence expected,UUID actor){
+        if(!current(expected)||offer==null||!offer.fence().equals(expected)||!offer.recipient().equals(actor)
+            ||!owns(offer.proposer(),offer.from())||!owns(actor,offer.to())||!driverSafe(offer.from(),offer.to()))return Result.REFUSED;
+        owners.put(offer.from(),actor);owners.put(offer.to(),offer.proposer());changed();return Result.APPLIED;
+    }
+    public synchronized Result cancelExchange(Fence expected,UUID actor){
+        if(!current(expected)||offer==null||actor==null||(!actor.equals(offer.proposer())&&!actor.equals(offer.recipient())))return Result.REFUSED;
+        changed();return Result.APPLIED;
+    }
+    /** This is the credited-team model, not a gate on free movement/activities. */
+    public synchronized Result beginOrResume(Fence expected){
+        if(!current(expected)||mode!=Mode.TEAM||phase==Phase.ACTIVE||!safe||!full())return Result.REFUSED;
+        phase=Phase.ACTIVE;changed();return Result.APPLIED;
+    }
+    /** Model one causal fact accepted by future trusted native adapter. Its event ID
+     * is session-local and one-use across all roles; no native action performed here.
+     * A generation change revokes old authorization but never rewrites past evidence.
+     */
+    public synchronized Result observeContribution(Fence expected,UUID actor,Role role,UUID event){
+        if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
+        if(observations.contains(event))return Result.DUPLICATE;
+        if(observations.size()>=MAX_OBSERVATIONS)return Result.REFUSED;
+        observations.add(event);contributions.get(role).add(actor);return Result.APPLIED;
+    }
+    /** Assignment-independent matching: four different currently aboard role holders
+     * must have made four different complementary contributions, possibly before swaps.
+     * One actor contributing to all posts can never satisfy this matching.
+     */
+    private boolean matching(Role[] roles,int at,Set<UUID> used,Set<UUID> crew){
+        if(at==roles.length)return true;
+        for(UUID a:contributions.get(roles[at])) if(crew.contains(a)&&used.add(a)){
+            if(matching(roles,at+1,used,crew))return true;
+            used.remove(a);
+        }
+        return false;
+    }
+    /** Call only at an observed safe arrival after independent native route/return evidence.
+     * Even MODEL_COMPLETE is purely hypothetical and never an unlock.
+     */
+    public synchronized Result modelComplete(Fence expected,boolean arrivalObserved){
+        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!safe||!arrivalObserved||!full()
+            ||!matching(Role.values(),0,new HashSet<>(),Set.copyOf(owners.values())))return Result.REFUSED;
+        phase=Phase.MODEL_COMPLETE;changed();return Result.APPLIED;
+    }
+}
