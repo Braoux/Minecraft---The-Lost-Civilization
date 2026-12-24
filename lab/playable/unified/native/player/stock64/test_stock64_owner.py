@@ -87,6 +87,26 @@ class Contract(unittest.TestCase):
             self.assertIn(guard,policy)
         for lock in (b'GROUND_CONTROLS_ACTIVE=false;',b'NATIVE_HOOK_PROVEN=false;',b'MENU_PROVEN=false;',b'MOTION_AND_EXIT_PROVEN=false;'):
             self.assertIn(lock,src['GroundControlAdapter.java'])
+    def test_trial_permission_is_distinct_from_proof_and_scope_narrow(self):
+        src=new.sources();ground=src['GroundControlAdapter.java'];route=src['StockPlayerAccess.java'];host=src['UnifiedPlayerHost.java']
+        self.assertFalse(new.TARGET_TRIAL_BUILD_ARMED)
+        for marker in (b'TARGET_TRIAL_ACTIVE=false;',b'GROUND_CONTROLS_ACTIVE=false;',b'NATIVE_HOOK_PROVEN=false;',b'MENU_PROVEN=false;',b'MOTION_AND_EXIT_PROVEN=false;'):
+            self.assertIn(marker,ground)
+        self.assertIn(b'TARGET_TRIAL_ACTIVE=false;',route);self.assertIn(b'HABITABLE_ROUTE_BOUND=false;',route)
+        self.assertIn(b's==StockTransitWitness.Station.GROUND||s==StockTransitWitness.Station.TRAIN',route)
+        self.assertIn(b'!inScope(station)',route);self.assertIn(b'groundTrialCanEnter(p)',route)
+        self.assertIn(b'scope.transformedHooks()',ground);self.assertIn(b'must(trialHooks)',host)
+        self.assertIn(b'!emptyInventory(p)',ground);self.assertIn(b'chest.removeItem(source,1)',ground)
+        self.assertIn(b'remaining!=total-1',ground);self.assertIn(b'existing.getCount()!=1',ground)
+        self.assertIn(b'!TARGET_TRIAL_ACTIVE&&action==Ground64InteractionPolicy.BlockAction.GROUND_CHEST',ground)
+        self.assertIn(b'level.getGameTime()-releaseTick>=400',ground);self.assertIn(b'level.getGameTime()-brakeTick<8',ground)
+        self.assertIn(b'if(policy.brakes(rig))',ground)
+        self.assertIn(b'((LeverBlock)state.getBlock()).pull(state,level,pos,null)',ground)
+        self.assertIn(b'!state.getValue(BlockStateProperties.POWERED)',ground)
+        self.assertNotIn(b'new FakePlayer',ground);self.assertNotIn(b'teleportTo(',ground);self.assertNotIn(b'new ItemStack(Items.COAL,',ground)
+        with patch.object(new,'TARGET_TRIAL_BUILD_ARMED',True):
+            # Merely changing a trial build flag cannot bypass exact export approval.
+            with self.assertRaises(new.s.Refused):new.sources(True)
     def test_active_build_and_owner_refuse_before_world(self):
         with self.assertRaises(new.s.Refused):new.sources(True)
         sys.path.insert(0,str(ROOT.parents[2]/'player'/'stock64'))
