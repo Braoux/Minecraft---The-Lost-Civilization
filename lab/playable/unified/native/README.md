@@ -180,3 +180,12 @@ Run 51567548663 again refused with measured stable pose (tick 138, 19 samples,
 naval stage while checking the wagon, so the next run separates actual cart
 identity and tick observation, including its bounded tick-gap marker.
 No guard or physical tolerance is relaxed.
+
+Run 51568245399 identified the actual failure: parked cart phase 6, tick count
+257 -> 257, Post count 254 -> 254, no same-game-tick event. This is not a naval
+pose fault. The revised closed-host oracle requires contiguous actual ticks
+through rail motion/reset; while fully parked only, an exact zero/zero missing
+tick may be observed (maximum 8 total, 2 consecutive) without counting it as
+a witness. Geometry, identity and parked checks still apply every server tick.
+After all stocks are ready, require 45 real witnessed cart ticks, log gap count
+and refuse larger/mismatched gaps. No manual entity ticks and no player proof.
