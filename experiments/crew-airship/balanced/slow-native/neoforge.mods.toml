@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_crew_airship_safe_journey_proof"
+version="0.1.0"
+displayName="TLC Safe Journey Crew Airship Closed Proof"
+[[dependencies.tlc_crew_airship_safe_journey_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.1.269)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_crew_airship_safe_journey_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
