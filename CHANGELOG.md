@@ -1,5 +1,10 @@
 # Changelog
 
+## 24 décembre 22h13 Paris — carnet, chantier et bivouac (#521/#123/#519/#520)
+
+[Journal](runtime/expedition-core/EXPEDITION-NOTEBOOK.md), [tableau](runtime/expedition-core/WORK-FUNDING-BOARD.md), [guide](runtime/expedition-core/CAMP-PREPARATION.md), [carnet physique](docs/design/expedition-notebook-pack.md). Trois fonctionnalités de préparation d’expédition, au périmètre source : carnet d’observations personnel volontaire (relecture/effacement, partage distinct ; pas de persistance cross-session), tableau des chantiers à partir des registres existants (devis, propres reçus et agrégat sous consentement actuel, aucune pose ni débit) et guide de bivouac lisant uniquement l’inventaire réel de l’acteur (sortie courte/bivouac/terrain exposé, aucun buff ni mutation). Interfaces désactivées/non enregistrées ; compilation Java21 ciblée et revue statique, aucune session Minecraft ou QA ajoutée. Le premier CI hors jeu 51667940384 a refusé la substitution de la source historique neutre : elle est restaurée byte-identique, le carnet devient un overlay `src/notebook` optionnel non compilé simultanément ; aucun repin ni nouveau test natif. Carnet physique distinct : une recette et quatre pages éditables, pack privé 1033 B produit sans monde ni installation ni canon secret. Alpha et sauvegardes intactes, tous critères de jeu restent ouverts.
+
+
 **24/12 22h01 — [pause des essais techniques](ROADMAP.md)** : les acquis sont préservés (six PR #707–712, vapeur source verrouillée sans run). Priorité aux contenus de campagne privés, extensions additives Core0.3.5, géographie/reconstruction et fonctionnalités collectives/carnet. Aucun test natif, qualification de mod ou demande de test joueur avant nouvelle instruction ; critères non remplis ouverts. Alpha lundi indépendante.
 
 

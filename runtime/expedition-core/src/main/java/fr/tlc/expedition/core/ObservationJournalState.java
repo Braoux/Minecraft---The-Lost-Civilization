@@ -13,6 +13,18 @@ public final class ObservationJournalState {
  public Optional<Entry> read(UUID actor){return Optional.ofNullable(entries.get(actor));}
  public Change record(UUID actor,Observation value){if(actor==null||value==null)return Change.REFUSED;var e=entries.get(actor);if(e==null&&entries.size()>=MAX_ACTORS)return Change.REFUSED;int m=(e==null?0:e.personal)|value.bit;if(e!=null&&e.personal==m)return Change.UNCHANGED;entries.put(actor,new Entry(m,e==null?0:e.shared));return Change.CHANGED;}
  public Change publish(UUID actor,boolean confirmed){if(!confirmed)return Change.REFUSED;var e=entries.get(actor);if(e==null)return Change.NOT_OPEN;if(e.personal==e.shared)return Change.UNCHANGED;entries.put(actor,new Entry(e.personal,e.personal));return Change.CHANGED;}
+ /** Explicit edit of a private entry. A previously shared bit cannot be
+  * silently deleted; withdraw its historical sharing first. A private edit
+  * never changes another actor's data or any separate phase-share table. */
+ public Change erasePrivate(UUID actor,Observation value){
+  if(actor==null||value==null)return Change.REFUSED;
+  var e=entries.get(actor);if(e==null)return Change.NOT_OPEN;
+  if((e.personal&value.bit)==0)return Change.UNCHANGED;
+  if((e.shared&value.bit)!=0)return Change.REFUSED;
+  int next=e.personal&~value.bit;
+  if(next==0)entries.remove(actor);else entries.put(actor,new Entry(next,e.shared));
+  return Change.CHANGED;
+ }
  public Change withdraw(UUID actor){var e=entries.get(actor);if(e==null)return Change.NOT_OPEN;if(e.shared==0)return Change.UNCHANGED;entries.put(actor,new Entry(e.personal,0));return Change.CHANGED;}
  public Change forget(UUID actor){return entries.remove(actor)==null?Change.NOT_OPEN:Change.CHANGED;}
  public int commons(){int v=0;for(var e:entries.values())v|=e.shared;return v;}
