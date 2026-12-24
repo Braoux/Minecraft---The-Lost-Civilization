@@ -45,7 +45,17 @@ COMMAND_NBT={
 }
 REG=r"(?:0|-?[1-9][0-9]{0,4})"
 MCA=re.compile(r"(region|entities|poi)/r\.("+REG+r")\.("+REG+r")\.mca")
-SREG=r"(?:-1|0)"
+# Sable 2.0.6 uses the physical holding ChunkPos, not plot storage coordinates.
+# Exact 11 addChunks rectangles of ten-station UnifiedCoreHost and 2-chunk
+# ticket radius produce these 22 region pairs (unchanged for halo 0..8).
+# Ground and naval logical poses lie in separate exact bounded station regions.
+# Empty native pages elsewhere in the whitelist may exist; occupied records
+# may only belong to one region per corresponding ground/naval group.
+SABLE_REGIONS=frozenset(((-4,1),(-4,2),(-2,-3),(-2,-2),(-2,-1),(-2,0),
+ (-1,-1),(-1,0),(0,-1),(0,0),(1,-3),(1,-2),(1,-1),(1,0),(1,1),(1,2),
+ (3,1),(3,2),(7,-1),(7,0),(8,-1),(8,0)))
+SABLE_ACTIVE_REGIONS=(frozenset(((1,-1),(1,0))),frozenset(((1,-3),(1,-2))))
+SREG=REG
 IDX=r"(?:0|[1-9][0-9]{0,3})"
 SLVR=re.compile(r"sublevels/r\.("+SREG+r")\.("+SREG+r")\.slvlr")
 SLVS=re.compile(r"sublevels/r\.("+SREG+r")\.("+SREG+r")\.("+IDX+r")\.slvls")
@@ -85,6 +95,21 @@ def command_state(n,raw,parser):
     expected={"data":(10,{"contents":(10,{"state":(10,COMMAND_NBT[n])})}),"DataVersion":(3,3955)}
     need(doc==expected,"command_state_content")
 
+def scope_label(dim):
+    return 'overworld' if not dim else 'vanilla_dimension' if dim in ('DIM1','DIM-1') else 'adastra_dimension'
+
+def unknown_directory(n,dim,rel):
+    # Path has passed scoped ASCII and dimension gates. Only a fixed scope,
+    # family category and the relative path digest are emitted, never its
+    # actual name, file contents or names of directory descendants.
+    exc=Refused('unknown_directory')
+    exc.category=scope_label(dim)+('_sable_directory' if rel.startswith('sublevels/') else '_directory')
+    exc.path_sha256=sha(n.encode('ascii'))
+    return exc
+
+def in_sable_regions(m):
+    return bool(m) and (int(m[1]),int(m[2])) in SABLE_REGIONS
+
 def unknown_data(n,dim):
     # Fixed category and digest of the *relative path only*, not its name or
     # bytes. Paths have already passed scoped ASCII and exact dimension gates.
@@ -114,8 +139,8 @@ def family(n,is_dir):
             if rel in ("serverconfig","datapacks","playerdata","advancements","stats",PACK.rstrip("/")):return "dir"
             if rel.startswith(PACK) and any(k.startswith(rel[len(PACK):]+"/") for k in PACK_NAMES):return "dir"
             m=EXTDIR.fullmatch(rel)
-            if m and (m[3] is None or int(m[3])<=1023):return "dir"
-        raise Refused("unknown_directory")
+            if in_sable_regions(m) and (m[3] is None or int(m[3])<=1023):return "dir"
+        raise unknown_directory(n,dim,rel)
     if not dim and rel in ("level.dat","level.dat_old"):return "nbt"
     if not dim and rel==LOCK:return "lock"
     if not dim and rel==NOTICE:return "notice"
@@ -125,9 +150,9 @@ def family(n,is_dir):
         if rel.split("/",1)[1] not in DAT:raise unknown_data(n,dim)
         return "nbt"
     if MCA.fullmatch(rel):return MCA.fullmatch(rel)[1]
-    if not dim and SLVR.fullmatch(rel):return "slvlr"
+    if not dim and in_sable_regions(SLVR.fullmatch(rel)):return "slvlr"
     m=SLVS.fullmatch(rel)
-    if not dim and m and int(m[3])<=1023:return "slvls"
+    if not dim and in_sable_regions(m) and int(m[3])<=1023:return "slvls"
     raise Refused("unknown_file")
 def secure_read(path,cap=MAX_FILE):
     st=path.lstat()
@@ -216,7 +241,9 @@ def scan(world,original):
     need(set(COMMAND_NBT)<=set(files),"command_state_missing")
     need({PACK+x for x in PACK_NAMES}=={n for n in files if n.startswith(PACK)},"pack_set")
     need({n.split("/")[2] for n in dirs if n.count("/")==2 and n.startswith("dimensions/ad_astra/")}==DIMS,"dimensions_missing")
-    need(countR==2 and activeS and activeS<=activeR,"sable_occupied")
+    need(countR==2 and len(activeR)==2 and activeS==activeR,"sable_occupied")
+    need(all(len(activeR & {f'sublevels/r.{x}.{z}' for x,z in group})==1
+        for group in SABLE_ACTIVE_REGIONS),"sable_active_region")
     for d in dirs:
         m=EXTDIR.fullmatch(d)
         if m:need(d[:-2]+(".slvls" if m[3] is not None else ".slvlr") in files,"sable_orphan")

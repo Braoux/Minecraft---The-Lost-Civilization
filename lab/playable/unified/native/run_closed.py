@@ -13,8 +13,8 @@ BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
 UNION_BRANCH='refs/heads/ci/546-unified-naval-idle-once-20261224'
 UNION_WORKFLOW='.github/workflows/unified546-naval-idle-once.yml'
-EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-state-retry-once-20261224'
-EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-state-retry-once.yml'
+EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-regions-once-20261224'
+EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-regions-once.yml'
 
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
@@ -272,6 +272,11 @@ def main(lab):
             if (why=='unknown_data' and getattr(exc,'category','') in ('overworld_data','vanilla_dimension_data','adastra_dimension_data')
                 and re.fullmatch(r'[a-f0-9]{64}',getattr(exc,'path_sha256',''))):
                 print('TLC_UNIFIED_EXPORT_UNKNOWN_DATA category='+exc.category+' path_sha256='+exc.path_sha256,flush=True)
+            if (why=='unknown_directory' and getattr(exc,'category','') in
+                ('overworld_directory','overworld_sable_directory','vanilla_dimension_directory','vanilla_dimension_sable_directory',
+                 'adastra_dimension_directory','adastra_dimension_sable_directory')
+                and re.fullmatch(r'[a-f0-9]{64}',getattr(exc,'path_sha256',''))):
+                print('TLC_UNIFIED_EXPORT_UNKNOWN_DIRECTORY category='+exc.category+' path_sha256='+exc.path_sha256,flush=True)
             raise
         need(proof['stations']==10 and proof['players']==0 and proof['routes']==0 and not proof['player_release'])
         print('TLC_UNIFIED_EXPORT_COMPLETE archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0',flush=True)
