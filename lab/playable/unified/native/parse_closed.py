@@ -6,8 +6,8 @@ TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_act
 PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0'
 MARKS={
  'seed':[
- 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=162 players=0',
- 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=162 samples=3',
+ 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=178 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3',
  'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
  'TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000',
  'TLC_UNIFIED_CORE_ANCILLARY_INSTALLED camp_blocks=307 containers=4 animals=2 discovery_blocks=8 spawn_preserved=1',
@@ -23,30 +23,32 @@ MARKS={
  'TLC_UNIFIED_CORE_ANCILLARY_SEED_VALIDATED same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2',
  'TLC_UNIFIED_CORE_TRAIN_SEED_VALIDATED same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2 idle_samples=21',
  'TLC_UNIFIED_CORE_CREW_SEED_VALIDATED distinct_graphs=2 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2 idle_samples=21 stock_preserved=1',
- 'TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=2 blocks=53 coal=8 brakes=4',
- 'TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1 idle_samples=20',
+ 'TLC_UNIFIED_CORE_GROUND_SEED_VALIDATED same_body=1 slots=3 blocks=53 coal=8 brakes=4',
+ 'TLC_UNIFIED_CORE_NAVAL_SEED_VALIDATED distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1 idle_samples=20',
+ 'TLC_UNIFIED_CORE_SUB415_SEED_VALIDATED distinct_bodies=3 cells=203 dry_hull=199 static=4117 signs=4 corners=1624 water=17383 wet_ladders=32 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
  'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
- 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0'],
+ 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0'],
  'cold':[
- 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=162 players=0',
- 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=162 samples=3',
+ 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=178 players=0',
+ 'TLC_UNIFIED_CORE_ENTITY_CHUNKS_READY chunks=178 samples=3',
  'TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_FIRST same_animals=2 stock_preserved=1 discovery_preserved=1',
  'TLC_UNIFIED_CORE_TRAIN_COLD_FIRST same_train=1 parked=1',
  'TLC_UNIFIED_CORE_CREW_COLD_FIRST distinct_trains=2 same_train=1 stock_preserved=1',
- 'TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=2 blocks=53 coal=8 brakes=4',
- 'TLC_UNIFIED_CORE_NAVAL_COLD_FIRST distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1',
+ 'TLC_UNIFIED_CORE_GROUND_COLD_FIRST same_body=1 slots=3 blocks=53 coal=8 brakes=4',
+ 'TLC_UNIFIED_CORE_NAVAL_COLD_FIRST distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1',
  'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
  'TLC_UNIFIED_CORE_STOCK_COLD_SECOND same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_ANCILLARY_COLD_SECOND same_animals=2 stock_preserved=1 discovery_preserved=1 animal_tick_progress=2',
  'TLC_UNIFIED_CORE_TRAIN_COLD_SECOND same_train=1 parked=1 track=128 carriage_blocks=21 seats=2 controls=2',
  'TLC_UNIFIED_CORE_CREW_COLD_SECOND distinct_graphs=2 same_train=1 parked=1 track=128 carriage_blocks=25 seats=4 controls=2 stations=3 mounted_barrels=2',
- 'TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=2 blocks=53 coal=8 brakes=4',
- 'TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=2 hull=58 seats=3 coal=8 disabled=1',
+ 'TLC_UNIFIED_CORE_GROUND_COLD_SECOND same_body=1 slots=3 blocks=53 coal=8 brakes=4',
+ 'TLC_UNIFIED_CORE_NAVAL_COLD_SECOND distinct_bodies=3 hull=58 seats=3 coal=8 disabled=1',
+ 'TLC_UNIFIED_CORE_SUB415_COLD_VALIDATED distinct_bodies=3 same_uuid=1 cells=203 corners=1624 water=17383 samples=21 motors=4 downstream_zero=1 players=0 dive=0',
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
- 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=10 players=0 routes=0']
+ 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=11 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|tick_guard|wall_budget|tick_budget|cart_identity|cart_tick|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|ancillary_install|ancillary_seed|ancillary_cold|train_install|train_seed|train_cold|crew_seed|crew_cold|ground_install|ground_seed|ground_cold|naval_seed|naval_cold|submarine_seed|submarine_cold|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
@@ -67,6 +69,7 @@ def parse(raw,code,mode,profile="core"):
 
 TRANSIT_DIAGS=[
  r"TLC_UNIFIED_CORE_CART_TICK_GAP phase=[0-6] prior=[0-9]{1,6} actual=[0-9]{1,6} post_prior=[0-9]{1,6} post_actual=[0-9]{1,6} same_game_tick=[01]",
+ r'TLC_UNIFIED_CORE_SUB415_REFUSAL gate=[a-z_]{1,48}',
  r'TLC_UNIFIED_CORE_NAVAL_REFUSAL gate=[a-z_]{1,48}',
  r'TLC_UNIFIED_CORE_NAVAL_ACTORS count=[0-9]{1,3} family=(?:none|item|xp|armor_stand|create_seat|vanilla|sable|high_seas|other|mixed)',
  r'TLC_UNIFIED_CORE_NAVAL_METRICS tick=(?:[0-9]{1,3}) samples=(?:[0-9]{1,2}) pose=[01] dx_mm=-?[0-9]{1,6} dz_mm=-?[0-9]{1,6} drop_mm=-?[0-9]{1,6} height_mm=-?[0-9]{1,6} steady_h_mm=-?[0-9]{1,6} steady_v_mm=-?[0-9]{1,6}',

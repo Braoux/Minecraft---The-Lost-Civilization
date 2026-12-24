@@ -206,3 +206,45 @@ are distinct: boat has 58 hull blocks, 3 seats, 8 coal, disabled engine,
 20 idle samples, preserved after cold. No player or routes. This supports
 the empty-world timer explanation and validates the bounded QA remedy, not
 a claim of live player control or release qualification.
+
+## Reconciliation of 11 native stocks, strict export HOLD
+
+The exact #594 source lineage was tested at parent
+`53376ee030b6f5989594b28e81dc52267cbfeeff`, trigger
+`675e3dca54249861480ec77124671f43220eeb6e`:
+[run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145)
+passed 11 stations, 178 held chunks, 157 unchanged source files, distinct
+three Sable bodies and 21 samples of the common submarine stock. No players,
+client, routes, piloting, diving or release. The common submarine fixture is
+203 cells, dry hull 199, 4,117 static blocks, four boards, 1,624 corners,
+17,383 water cells, 32 wet ladders, four motors with downstream zero.
+This source reconciliation on main 28d1994 retains that exact host Java,
+submarine adapter and 11-marker parser; runner adds an explicit export HOLD.
+It is an **integration candidate**, not a new successful native run after
+integration. The historical ten-station evidence.json is preserved, rather
+than relabelling that old run as 11.
+
+**No eleven-station export is permitted here.** The immutable earlier ten
+export authority remains source
+`9d8e43c13b22e82c4435610461a871bf26875a7b`, trigger
+`53f2a39c2eaf58eb5ed83d705bb3c448935fa19e`, exact
+`ci/546-unified-seed-export-state-retry-once-20261224`
+workflow. Do not retarget that trigger or pretend its original tree has
+changed. The current native runner rejects TLC_UNIFIED_CORE_EXPORT=yes
+before prefetch, with `TLC_UNIFIED_EXPORT_REFUSED gate=eleven_export_hold`.
+The historical ten-station exporter and its strict archive tests are
+untouched, including all three exact disarmed CommandStorage NBT checks,
+bounded/traversal/no stale-page checks, exact pack, no actor scope.
+
+A separately reviewed eleven-station export adapter must require the exact
+new `.sub415-stock` marker (UUID and slot, same bytes on seed/cold), nine
+markers, eleven distinct nonzero fixture identities and **three distinct**
+Sable slots and occupied region records (old exact countR==2). It must
+verify the real third body storage family/pages and ownership; no speculative
+expansion of Sable region/file patterns or data allowlist. Existing exact
+data allowlist includes create_submarine_breaches.dat and
+plant_physics_registry.dat; their presence alone does not establish a new
+world export. Review actual new inventory delta and exact native formats,
+preserve traversal/path/identity/no-stale/data guards, deliberately version
+eleven-station archive/proof schema and downstream launcher/receipt checks.
+Keep the old ten schema, proof, and source references intact.
