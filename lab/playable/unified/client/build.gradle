@@ -1,0 +1,30 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+group = 'fr.tlc.unified'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.268'
+    runs {
+        client {
+            client()
+            gameDirectory.set(file('run'))
+            jvmArguments.addAll(['-Xms1G','-Xmx4G'])
+            systemProperty 'tlc.unified.client.proof', 'true'
+        }
+    }
+    mods {
+        tlc_unified_client_proof { sourceSet sourceSets.main }
+    }
+}
+tasks.register('tlcPrefetchRuntimeClasspath') {
+    doLast {
+        def artifacts = configurations.runtimeClasspath.files
+        if (artifacts.empty || artifacts.any { !it.isFile() }) {
+            throw new GradleException('Missing runtime classpath materialization')
+        }
+        println('Resolved runtime classpath: ' + artifacts.size() + ' local artifacts')
+    }
+}
