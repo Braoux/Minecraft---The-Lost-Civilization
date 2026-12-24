@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-habitable-train-seed-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-habitable-train-seed-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-habitable-inventory-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-habitable-inventory-once.yml'
 ELEVEN_EXPORT_BRANCH='refs/heads/ci/546-unified-eleven-export-once-20261224'
 ELEVEN_EXPORT_WORKFLOW='.github/workflows/unified546-eleven-export-once.yml'
 # Historical ten-station export authority, not a gate for this eleven-station runner.
