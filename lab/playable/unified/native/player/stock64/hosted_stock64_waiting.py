@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-mixin-scope-once-20261224'
-WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-mixin-scope-once.yml'
+BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-target-trial-once-20261224'
+WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-target-trial-once.yml'
 EXPORT={'schema':5,'stations':11,'source_commit':'9db30402e9539ae92463231c18591e5ab4d6893c','source_run':'51605554455',
  'proof_sha256':'317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd'}
 ARCHIVE_SHA='af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3'
@@ -19,7 +19,7 @@ BRIDGE_PIN='75e5e945a72b5428af3203863438afc65c12d404d5a15fd3c81772dc73e5f7db'
 FOUNDATION_PIN='02bc87ec27872aeebd7a1f63e9ee01d30e79fed396b9136db0e6b71de9d9d47b'
 FOUNDATION_DIAGNOSTICS_PIN='02427f86e40600d90ca0bfd64882053133aed4de4c1c0cad83e1a782665f690b'
 FOUNDATION_PREFIX_PIN='316b9dbe7cb7e816812b0822158a444d83b66c97029775db7bc03e55e34a5033'
-STOCK_SOURCE_PINS='a5912cd5e33633d1839d5d6dd2ecc37d1add67192fbc16cd0168e80fde9d2c21'
+STOCK_SOURCE_PINS='1ad03eb3ebcdb0558e91347b7efcbb6f497c66f84900593a36076a2a7dd8686a'
 STOCK_PROOF_SOURCE='9db30402e9539ae92463231c18591e5ab4d6893c'
 STOCK_PROOF_RUN='51605554455'
 P='lab/playable/unified/player/'
@@ -32,7 +32,7 @@ STAGES=('gate','artifact','engine_early','source_copy','client_profile','image_b
 'private_waiting_patch','private_import','private_provenance','artifact_proof','prepared_receipt','prepared_libraries','prepared_mods','prepared_jar',
 'waiting_world','waiting_roster','bridge_engine','bridge_subnet','bridge_create','bridge_inspect','bridge_runtime','bridge_cleanup',
 'final_zero_actor','final_runtime','final_roster')
-RUNTIME_GATES=frozenset(('activation', 'arguments', 'artifact_pin', 'artifact_proof', 'bridge_cleanup', 'bridge_create', 'bridge_engine', 'bridge_inspect', 'bridge_runtime', 'bridge_subnet', 'client_profile', 'command_bound', 'command_refused', 'container_endpoint', 'container_env', 'container_id', 'container_network', 'container_scope', 'deadline', 'docker_output', 'docker_spec', 'engine_early', 'engine_version', 'entrypoint_locked', 'export_lineage', 'extract_cleanup', 'extract_container', 'extract_create', 'extract_done', 'extract_inspect', 'final_roster', 'final_runtime', 'final_zero_actor', 'foundation_diagnostics_pin', 'foundation_pin', 'foundation_prefix', 'gateway', 'host_roster', 'host_source_pin', 'image_build', 'input_scope', 'invalid_stage', 'ipam', 'java_listener', 'java_scope', 'lab_scope', 'linux_engine', 'listener_address', 'listener_row', 'listener_table', 'live_waiting', 'local_context', 'local_engine', 'native_refusal', 'network_cleanup', 'network_endpoint', 'network_id', 'network_inventory', 'network_overlap', 'network_peers', 'network_receipt', 'network_scope', 'owned_runner', 'owner_image', 'owner_image_build', 'owner_image_receipt', 'prepared_jar', 'prepared_libraries', 'prepared_mods', 'prepared_receipt', 'private_activation', 'private_import', 'private_provenance', 'private_subnet', 'private_waiting_patch', 'proof_sha256', 'report_root', 'root_scope', 'session', 'smoke_budget', 'sole_child', 'source_commit', 'source_copy', 'source_lock', 'source_pin', 'source_run', 'stable_owner_locked', 'stock64_preflight', 'stock_alias', 'stock_roster', 'stock_source_manifest', 'stock_source_pin', 'stock_source_roster', 'stock_source_row', 'unexpected_listener', 'waiting_fixture', 'waiting_roster', 'waiting_stop', 'waiting_world', 'zero_actor'))
+RUNTIME_GATES=frozenset(('activation', 'arguments', 'artifact_pin', 'artifact_proof', 'bridge_cleanup', 'bridge_create', 'bridge_engine', 'bridge_inspect', 'bridge_runtime', 'bridge_subnet', 'client_profile', 'command_bound', 'command_refused', 'container_endpoint', 'container_env', 'container_id', 'container_network', 'container_scope', 'deadline', 'docker_output', 'docker_spec', 'engine_early', 'engine_version', 'entrypoint_locked', 'export_lineage', 'extract_cleanup', 'extract_container', 'extract_create', 'extract_done', 'extract_inspect', 'final_roster', 'final_runtime', 'final_zero_actor', 'foundation_diagnostics_pin', 'foundation_pin', 'foundation_prefix', 'gateway', 'host_roster', 'host_source_pin', 'image_build', 'input_scope', 'invalid_stage', 'ipam', 'java_listener', 'java_scope', 'lab_scope', 'linux_engine', 'listener_address', 'listener_row', 'listener_table', 'live_waiting', 'local_context', 'local_engine', 'native_refusal', 'network_cleanup', 'network_endpoint', 'network_id', 'network_inventory', 'network_overlap', 'network_peers', 'network_receipt', 'network_scope', 'owned_runner', 'owner_image', 'owner_image_build', 'owner_image_receipt', 'owner_binding', 'owner_java_args', 'prepared_jar', 'prepared_libraries', 'prepared_mods', 'prepared_receipt', 'private_activation', 'private_import', 'private_provenance', 'private_subnet', 'private_waiting_patch', 'proof_sha256', 'report_root', 'root_scope', 'session', 'smoke_budget', 'sole_child', 'source_commit', 'source_copy', 'source_lock', 'source_pin', 'source_run', 'stable_owner_locked', 'stock64_preflight', 'stock_alias', 'stock_roster', 'stock_source_manifest', 'stock_source_pin', 'stock_source_roster', 'stock_source_row', 'unexpected_listener', 'waiting_fixture', 'waiting_roster', 'waiting_stop', 'waiting_world', 'zero_actor'))
 stage='gate'
 def step(value):
     global stage
@@ -129,64 +129,25 @@ def patch_file(path,changes):
     raw=path.read_bytes()
     for old,new in changes:raw=patch_once(raw,old,new)
     path.write_bytes(raw)
-HOST_SOURCE_PIN='2c68d3d4325f23b217c0cbbbb5562f1c6631bac5a42ba021544e63163b7d081b'
-BUILD_SOURCE_PIN='0456ad6040b5223ed2100d027053db8a0374b7b34a225027c3c0287c09ec5000'
-PREFLIGHT=b'TLC_NATIVE_STOCK64_PREFLIGHT train_interaction=1 train_controls=1 ground_steering=1 roster=1 routes=0 controls=0 players=0'
-def private_host_preflight(raw):
-    need(sha(raw)==HOST_SOURCE_PIN,'host_source_pin')
-    insertion=b"""
-        // Diagnostic-only private source copy. No route activation or actor.
-        must("5".equals(schema)&&"no".equals(value("stockRoutes"))&&!StockPlayerAccess.sourceLock());
-        must(flag(StockPlayerAccess.class,"HABITABLE_ROUTE_BOUND",false)
-            &&flag(TrainInteractionGate.class,"TRAIN_PACKET_GATE_ACTIVE",false)
-            &&flag(GroundControlAdapter.class,"GROUND_CONTROLS_ACTIVE",false)
-            &&flag(GroundControlAdapter.class,"NATIVE_HOOK_PROVEN",false)
-            &&flag(GroundControlAdapter.class,"MENU_PROVEN",false)
-            &&flag(GroundControlAdapter.class,"MOTION_AND_EXIT_PROVEN",false));
-        Path preflightRoster=ROOT.resolve(".tlc-stock-access-roster");
-        String preflightHash=value("stockRosterSha256");must(preflightHash.matches("[a-f0-9]{64}"));
-        byte[] preflightRaw=readBounded(preflightRoster,2048);
-        must(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(preflightRaw)).equals(preflightHash));
-        new StockReadback(level,preflightRaw,worldId,railId,proof);
-        filePin(preflightRoster,preflightHash,"SHA-256");
-        must(handler("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket","tlc$guard",ServerPlayer.class)
-            &&handler("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket","tlc$after",ServerPlayer.class)
-            &&handler("com.simibubi.create.content.contraptions.actors.trainControls.ControlsInputPacket","tlc$guard",ServerPlayer.class)
-            &&handler("dev.simulated_team.simulated.network.packets.SteeringWheelPacket","tlc$guard",Class.forName("foundry.veil.api.network.handler.ServerPacketContext",false,getClass().getClassLoader())));
-        System.out.println("TLC_NATIVE_STOCK64_PREFLIGHT train_interaction=1 train_controls=1 ground_steering=1 roster=1 routes=0 controls=0 players=0");
-"""
-    raw=patch_once(raw,b"        bound=true;\n    }",insertion+b"        bound=true;\n    }")
-    methods=b"""
-    private static boolean flag(Class<?> c,String name,boolean expected)throws Exception{
-        var f=c.getDeclaredField(name);return f.getType()==boolean.class&&java.lang.reflect.Modifier.isStatic(f.getModifiers())
-            &&f.trySetAccessible()&&f.getBoolean(null)==expected;
-    }
-    private boolean handler(String target,String suffix,Class<?> context)throws Exception{
-        Class<?> c=Class.forName(target,false,getClass().getClassLoader());
-        Class<?> cb=Class.forName("org.spongepowered.asm.mixin.injection.callback.CallbackInfo",false,getClass().getClassLoader());
-        return Arrays.stream(c.getDeclaredMethods()).filter(m->(m.getName().startsWith("handler$")||m.getName().equals(suffix))
-            &&m.getName().endsWith(suffix)&&m.getReturnType()==Void.TYPE
-            &&Arrays.equals(m.getParameterTypes(),new Class<?>[]{context,cb})).count()==1;
-    }
-"""
-    return patch_once(raw,b"    private boolean baseScope(){",methods+b"    private boolean baseScope(){")
+HOST_SOURCE_PIN='185481bd193a51b1ebd8dab3ab318781ba90e5a745e63ab033ed7b82ba5036b8'
+BUILD_SOURCE_PIN='d6dc49f789cb743343ae1f4f906cc88da3c1f10e51ff3d85df0412f30cd641c1'
+PREFLIGHT=b'TLC_GROUND_TRAIN_TRIAL_FIXTURES_WAITING stations=2 landings=6 mixins=3 players=0 ready=0'
 def activate_build(source):
-    """Only private image preparation. Actual owner ENTRY_ACTIVE stays false."""
+    """Build the exact reviewed local trial owner image, never invoke owner entrypoint in CI."""
     p=source/'lab/playable/unified/native/player';v=p/'stock64';owner=source/P/'stock64'
     need(digest(p/'smoke_build.py')==SMOKE_PIN and digest(p/'bridge_waiting.py')==BRIDGE_PIN,'source_pin')
     need(digest(v/'stock_build64.py')==BUILD_SOURCE_PIN,'source_pin')
-    host=v/'UnifiedPlayerHost.java';raw=private_host_preflight(host.read_bytes());host.write_bytes(raw)
+    host=v/'UnifiedPlayerHost.java';need(digest(host)==HOST_SOURCE_PIN,'host_source_pin')
     patch_file(p/'smoke_build.py',[(b'ARMED=False',b'ARMED=True')])
     expected=repr(EXPORT).encode('ascii')
-    patch_file(v/'stock_build64.py',[(HOST_SOURCE_PIN.encode(),sha(raw).encode()),
-      (b'STOCK_BUILD_ARMED=False',b'STOCK_BUILD_ARMED=True'),
+    patch_file(v/'stock_build64.py',[(b'STOCK_BUILD_ARMED=False',b'STOCK_BUILD_ARMED=True'),
       (b'STOCK_APPROVED_EXPORT=None',b'STOCK_APPROVED_EXPORT='+expected),
       (b'HABITABLE_EXPORT=None',b'HABITABLE_EXPORT='+expected),
       (b'CORRECTED_GROUND_EXPORT=None',b'CORRECTED_GROUND_EXPORT='+expected),
-      (b'JOINT_SOURCE_REVIEWED=False',b'JOINT_SOURCE_REVIEWED=True')])
-    patch_file(owner/'stock64_local_owner.py',[(b'\nLOCAL_ACTIVE=False\n',b'\nLOCAL_ACTIVE=True\n'),(b'\nSTOCK_LOCAL_ACTIVE=False\n',b'\nSTOCK_LOCAL_ACTIVE=True\n')])
+      (b'JOINT_SOURCE_REVIEWED=False',b'JOINT_SOURCE_REVIEWED=True'),(b'TARGET_TRIAL_BUILD_ARMED=False',b'TARGET_TRIAL_BUILD_ARMED=True')])
+    patch_file(owner/'stock64_local_owner.py',[(b'\nLOCAL_ACTIVE=False\n',b'\nLOCAL_ACTIVE=True\n'),(b'\nSTOCK_LOCAL_ACTIVE=False\n',b'\nSTOCK_LOCAL_ACTIVE=True\n'),(b'TARGET_TRIAL_OWNER_ACTIVE=False',b'TARGET_TRIAL_OWNER_ACTIVE=True')])
     patch_file(owner/'prepare_stock64_image.py',[(b'BUILD_ACTIVE=False',b'BUILD_ACTIVE=True')])
-    need((owner/'stock64_owner_entrypoint.py').read_bytes().count(b'ENTRY_ACTIVE=False')==1,'entrypoint_locked')
+    patch_file(owner/'stock64_owner_entrypoint.py',[(b'ENTRY_ACTIVE=False',b'ENTRY_ACTIVE=True')])
     for n in ('stock_owner_entrypoint.py','owner_entrypoint.py'):need((source/P/n).read_bytes().count(b'ENTRY_ACTIVE=False')==1,'entrypoint_locked')
     for n in ('prepare_image.py','local_owner.py','stock_local_owner.py'):need(b'_ACTIVE=False' in (source/P/n).read_bytes(),'stable_owner_locked')
     return p
@@ -196,17 +157,18 @@ def activate_waiting(source,image):
     need(re.fullmatch(r'sha256:[a-f0-9]{64}',image) and digest(p/'bridge_waiting.py')==BRIDGE_PIN,'source_pin')
     patch_file(p/'smoke_build.py',[(b'APPROVED_IMAGE=None',('APPROVED_IMAGE='+repr(image)).encode('ascii')),
       (b'APPROVED_EXPORT=None',('APPROVED_EXPORT='+repr(EXPORT)).encode('ascii')),
-      (b'schema in (1,2)',b'schema==5')])
+      (b'schema in (1,2)',b'schema==5'),(b'PORT=25586',b'PORT=25565')])
     bridge=p/'bridge_waiting.py'
     patch_file(bridge,[(b'BRIDGE_ARMED=False',b'BRIDGE_ARMED=True'),
       (b'APPROVED_EGRESS_SCOPE=None',('APPROVED_EGRESS_SCOPE='+repr(EgressScope)).encode('ascii')),
       (b"schema=='2' and set(approved)",b"schema=='5' and set(approved)"),
       (b'    return DOCKER+spec[1:]\n',b"""    at=spec.index('@libraries/net/neoforged/neoforge/21.1.268/unix_args.txt')
     need(HEX64.fullmatch(info['stock_roster_sha256']) is not None,'stock_roster')
-    spec[at:at]=['-Dtlc.unified.player.stockRoutes=no','-Dtlc.unified.player.stockRosterSha256='+info['stock_roster_sha256']]
+    spec[at:at]=['-Dtlc.unified.player.stockRoutes=yes','-Dtlc.unified.player.stockRosterSha256='+info['stock_roster_sha256'],
+        '-Dtlc.unified.player.stockRouteProofSource='+info['export_commit'],'-Dtlc.unified.player.stockRouteProofRun='+info['export_run']]
     return DOCKER+spec[1:]
 """),
-      (b'                    need(running and peer is not None,',b"                    need(raw.count("+repr(PREFLIGHT).encode()+b")==1,'stock64_preflight')\n                    need(running and peer is not None,"),
+      (b'                    need(running and peer is not None,',b"                    if raw.count("+repr(PREFLIGHT).encode()+b")==0:\n                        time.sleep(.5);continue\n                    need(raw.count("+repr(PREFLIGHT).encode()+b")==1,'stock64_preflight')\n                    need(running and peer is not None,"),
       (b'        need(s.waiting_pass(raw,proc.returncode,sent)',b"        need(raw.count("+repr(PREFLIGHT).encode()+b")==1,'stock64_preflight')\n        need(s.waiting_pass(raw,proc.returncode,sent)"),
       (b'    cid=command(spec).decode',b"    print('TLC_NATIVE_STOCK64_BRIDGE_STAGE create',flush=True)\n    cid=command(spec).decode"),
       (b'        inspect_network(netdoc(),network);doc=inspect(cid);',b"        print('TLC_NATIVE_STOCK64_BRIDGE_STAGE inspect',flush=True)\n        inspect_network(netdoc(),network);doc=inspect(cid);"),
@@ -290,7 +252,7 @@ def build_owner_image(repo,lab,context):
       and doc['Config']['Entrypoint']==['python3','-B','/opt/tlc/source/lab/playable/unified/player/stock64/stock64_owner_entrypoint.py']
       and doc['Config']['User']=='10000:10000' and doc['Config']['WorkingDir']=='/opt/tlc'
       and 'JAVA_VERSION=jdk-21.0.13.1+2' in doc['Config']['Env'],'owner_image')
-    print('TLC_NATIVE_STOCK_OWNER_IMAGE_PREPARED install=dpkg_exact_ok classes_expected=52 entrypoint_locked=1',flush=True)
+    print('TLC_NATIVE_STOCK_OWNER_IMAGE_PREPARED install=dpkg_exact_ok classes_expected=52 trial_entrypoint_prepared=1 entrypoint_invoked=0',flush=True)
     return image
 def extract_prepared(image,lab):
     """Nonstarted image extraction only; copy explicit private paths, no logs."""
@@ -359,7 +321,7 @@ def run(repo,lab):
     import stock_build64 as sb
     import stock64_local_owner as owner
     step('private_provenance');need(Path(s.__file__).resolve().parent==p and Path(bridge.__file__).resolve().parent==p and Path(sb.__file__).resolve().parent==p/'stock64'
-      and s.ARMED and sb.STOCK_BUILD_ARMED and bridge.BRIDGE_ARMED,'private_activation')
+      and s.ARMED and sb.STOCK_BUILD_ARMED and sb.TARGET_TRIAL_BUILD_ARMED and owner.TARGET_TRIAL_OWNER_ACTIVE and not owner.STOCK_HABITABLE_ROUTE_BOUND and bridge.BRIDGE_ARMED,'private_activation')
     need(s.APPROVED_EXPORT==EXPORT and s.APPROVED_IMAGE==image and bridge.APPROVED_EGRESS_SCOPE==bridge.EGRESS_SCOPE
       and owner.STOCK_ROUTE_PROOF_SOURCE==STOCK_PROOF_SOURCE and owner.STOCK_ROUTE_PROOF_RUN==STOCK_PROOF_RUN,'private_activation')
     step('artifact_proof');proof=proof_path.read_bytes();receipt=owner.joint.proof_receipt(proof,EXPORT)
@@ -376,6 +338,8 @@ def run(repo,lab):
     info=sb.prepare_waiting(root,archive,proof,mrpack,host,build,installed,mods,entries,lib,(SYNTHETIC,))
     step('waiting_roster');need(info['names']==SYNTHETIC and info['export_commit']==EXPORT['source_commit'] and info['export_proof_sha256']==EXPORT['proof_sha256']
       and owner.verify_stock_roster(root,info)==info['stock_roster_sha256'],'waiting_fixture')
+    owner.verify_props(root);binding=owner.owner_binding(root,info)
+    need(owner.validate_binding(root,binding,host,entries,lib,archive,proof)==binding,'owner_binding')
     expected_stock=owner.stock_access_roster.from_approved_archive(archive,proof,EXPORT,info['world'])
     need((root/'.tlc-stock-access-roster').read_bytes()==expected_stock,'stock_roster')
     step('bridge_engine');bridge.check_local_engine(json.loads(command(DOCKER+['context','inspect','default'])),json.loads(command(DOCKER+['info','--format','{{json .}}'])))
@@ -386,6 +350,8 @@ def run(repo,lab):
     try:
         step('bridge_inspect');bridge.inspect_network(inspect(),owned)
         step('bridge_runtime')
+        spec=bridge.docker_spec(root,info,image,owned)
+        need(spec[spec.index(image)+1:]==owner.java_args(Path('/opt/java/openjdk'),root,info,(SYNTHETIC,),info['session'])[1:],'owner_java_args')
         try:bridge.run_bridge_waiting(root,info,host,entries,lib,owned)
         except Exception:
             print('TLC_NATIVE_STOCK64_RUNTIME_DIAGNOSTIC cause='+runtime_log_diagnostic(root),flush=True)
@@ -398,7 +364,7 @@ def run(repo,lab):
     step('final_zero_actor');need(s.exact_json((root/'ops.json').read_bytes())==[] and s.exact_json((root/'whitelist.json').read_bytes())==[] and not list((root/'native-reports').iterdir()),'zero_actor')
     step('final_runtime');s.q.inventory(root);s.q.check_runtime(root,host,lib,entries,'union')
     step('final_roster');need((root/'.tlc-stock-access-roster').read_bytes()==expected_stock and owner.verify_stock_roster(root,info)==info['stock_roster_sha256'],'stock_roster')
-    print('TLC_NATIVE_STOCK64_HOSTED_WAITING_PASS stations_stocked=11 classes=52 mixins=3 roster=1 waiting=1 routes=0 controls=0 clean_stop=1 network_removed=1 players=0 ready=0 journal=0 release=0 egress_destination_filter=0',flush=True)
+    print('TLC_NATIVE_STOCK64_HOSTED_TARGET_TRIAL_WAITING_PASS stations_stocked=11 classes=52 mixins=3 roster=1 target_stocks=2 landing_points=6 waiting=1 route_tested=0 controls_tested=0 clean_stop=1 network_removed=1 players=0 ready=0 journal=0 release=0 egress_destination_filter=0',flush=True)
 if __name__=='__main__':
     try:need(len(sys.argv)==3,'arguments');run(Path(sys.argv[1]),Path(sys.argv[2]))
     except Exception as exc:

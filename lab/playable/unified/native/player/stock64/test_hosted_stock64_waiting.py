@@ -17,8 +17,8 @@ class Locked(unittest.TestCase):
         # Actual new local synthetic commit graph, not mocked git responses.
         # This regression is pure gate execution; never runs a JVM or Docker.
         self.assertEqual(h.BRANCH,dl.BRANCH)
-        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-mixin-scope-once.yml')
-        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-mixin-scope-once-20261224')
+        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-target-trial-once.yml')
+        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-target-trial-once-20261224')
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve();repo=root/'repo';repo.mkdir();lab=root/'tlc-native-waiting.fixture';lab.mkdir(mode=0o700)
             (lab/'artifact').mkdir();(lab/'active-orchestrator.py').write_bytes(b'locked synthetic')
@@ -83,19 +83,19 @@ class Locked(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t)/'source';h.source_copy(ROOT,p);native=h.activate_build(p);v=native/'stock64';owner=p/h.P/'stock64'
             raw=(v/'UnifiedPlayerHost.java').read_bytes()
-            self.assertIn(h.PREFLIGHT,raw);self.assertIn(b'new StockReadback(level,preflightRaw,worldId,railId,proof);',raw)
-            self.assertIn(b'!StockPlayerAccess.sourceLock()',raw)
+            self.assertIn(h.PREFLIGHT,raw);self.assertIn(b'new StockReadback(level,raw,worldId,railId,proof);',raw)
+            self.assertIn(b'trialFixtureObserved&&trialCandidatesReady()',raw)
             self.assertIn(b'getDeclaredMethods()',raw)
             self.assertIn(b'HABITABLE_ROUTE_BOUND=false;', (v/'StockPlayerAccess.java').read_bytes())
             self.assertIn(b'TRAIN_PACKET_GATE_ACTIVE=false;', (native/'stock'/'TrainInteractionGate.java').read_bytes())
             for k in (b'GROUND_CONTROLS_ACTIVE',b'NATIVE_HOOK_PROVEN',b'MENU_PROVEN',b'MOTION_AND_EXIT_PROVEN'):
                 self.assertIn(k+b'=false;', (v/'GroundControlAdapter.java').read_bytes())
-            self.assertIn(b'ENTRY_ACTIVE=False', (owner/'stock64_owner_entrypoint.py').read_bytes())
+            self.assertIn(b'ENTRY_ACTIVE=True', (owner/'stock64_owner_entrypoint.py').read_bytes())
             self.assertIn(b'ENTRY_ACTIVE=False', (p/h.P/'owner_entrypoint.py').read_bytes())
             self.assertIn(b'ENTRY_ACTIVE=False', (p/h.P/'stock_owner_entrypoint.py').read_bytes())
             h.activate_waiting(p,'sha256:'+'1'*64)
             bridge=(native/'bridge_waiting.py').read_bytes()
-            self.assertIn(b'stockRoutes=no',bridge);self.assertIn(h.PREFLIGHT,bridge)
+            self.assertIn(b'stockRoutes=yes',bridge);self.assertIn(h.PREFLIGHT,bridge);self.assertIn(b'if raw.count(',bridge);self.assertIn(b'time.sleep(.5);continue',bridge)
             compile(bridge,'private_bridge_waiting.py','exec')
             for k in (b'create',b'inspect',b'start',b'waiting_verified',b'final_stop'):self.assertIn(b'TLC_NATIVE_STOCK64_BRIDGE_STAGE '+k,bridge)
             self.assertNotIn(b'whitelist add',bridge.replace(b'No account login, whitelist add, port or relay.',b''))
