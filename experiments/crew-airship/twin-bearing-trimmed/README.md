@@ -1,0 +1,7 @@
+# Twin bearing roof trim — #120 / #407
+
+V3 actual run 51607442735 / 159511004278: assembled 737-cell twin bearing craft, exact 24 sails/26 rotor cells; native independent stress networks passed; at 128 RPM propulsion was approximately 647 force each, forward14.515 blocks, speed7.182 blocks/s, followed by tilt refusal. The actual center of mass was (0.504,5.319,0.544), mass244, propulsive line y5.5. Eight-second sustained cruise, final stop, touchdown, passenger play and persistence remain unqualified for this variant.
+
+This additive geometry preserves **every** prior 737 cell. Adds three actual stone blocks at x=-1,0,+1, y12,z0 on the roof; no envelope puncture, interior/new obstruction, operator walkway, station, rotor or control changes. Sable exact heavy block property mass2 and `#c:stones` membership predict from measured V3 mass and COM a new total250 and COM y5.491; transverse arm about .010 instead of .181. The native run demands <=.05 observed before powered flight and on each actual sampled force line. No runtime yet; estimate is not native evidence. Geometry extends only one roof layer, from local height12 to13. Lower geometry/floor remains unchanged. Prior V3 source/geometry/observations are retained intact in their existing path.
+
+No new mod, direct force, movement/pose writing, gas override or generator change. Same 128 RPM test-only motors, separate native stress proof, same 6 b/s ×8s, +48 blocks, tilt, altitude, angular and stop criteria. Actual touchdown remains HOLD, distinct product acceptance if proven later.
