@@ -86,3 +86,7 @@ was exactly over the central grey camp pad. Fix landing to 0/71/5,
 outside all pad and sign cells, retain full strict floor/body guard.
 No runtime elevation, substitution of floor witness, or safety relaxation.
 Fresh seed/cold proof required.
+
+## Incrément stock commun (candidat, non qualifié)
+
+Le prochain exécutable fermé exige la seule union serveur (neuf JAR, dix identifiants). Le host ajoute deux fixtures de stock dans les réserves existantes : vol civil x=4096, piste et quai 1 617 blocs, biplan et dirigeable, 32 charbons chacun ; espace x=-768, plateforme 15×15, pad 3×3, fusée tier 1 et 3 000 mB de carburant. Le contrôleur commun charge 72 chunks, atteste trois UUID privés, relit les états et les compteurs de ticks natifs sur deux échantillons, puis sur deux échantillons à froid sans réensemencer. La preuve attendue inclut Create et rail, mais ne couvre ni pilotage, ni lancement, ni route joueur, ni publication. Les preuves historiques à deux stations restent attachées à leurs SHA et runs exacts. La compilation nécessite les JAR exacts vérifiés.

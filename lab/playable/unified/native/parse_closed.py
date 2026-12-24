@@ -5,34 +5,38 @@ PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
 MARKS={
  'seed':[
- 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=28 players=0',
+ 'TLC_UNIFIED_CORE_SCOPE mode=seed chunks=72 players=0',
  'TLC_UNIFIED_CORE_INSTALLED hub_pads=19 rail_blocks=204 stations=2 routes=0',
+ 'TLC_UNIFIED_CORE_STOCK_INSTALLED air=2 rocket=1 fuel_coal=64 fuel_rocket_mb=3000',
  'TLC_UNIFIED_CORE_CREATE_ACTIVE rail_parked=1 samples=21',
  'TLC_UNIFIED_CORE_CREATE_STOP rail_preserved=1',
  'TLC_UNIFIED_CORE_CREATE_RESUME rail_preserved=1',
  'TLC_UNIFIED_CORE_CREATE_RESET rail_preserved=1 hub_preserved=1',
  TRAVEL,
  'TLC_UNIFIED_CORE_RAIL_RESET same_uuid=1 foreign_refusal=1 create_preserved=1 hub_preserved=1',
+ 'TLC_UNIFIED_CORE_STOCK_SEED_VALIDATED same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_TRANSIT_GEOMETRY safe_points=7 floor_refusal=1 obstruction_refusal=1 foreign_aabb_refusal=1 oversize_refusal=1 return_when_disabled=1 players=0',
- 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0'],
+ 'TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=4 players=0 routes=0'],
  'cold':[
- 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=28 players=0',
+ 'TLC_UNIFIED_CORE_SCOPE mode=cold chunks=72 players=0',
+ 'TLC_UNIFIED_CORE_STOCK_COLD_FIRST same_uuids=3 fuel_preserved=1',
  'TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1',
+ 'TLC_UNIFIED_CORE_STOCK_COLD_SECOND same_uuids=3 fuel_preserved=1 stock_tick_progress=3',
  'TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0',
- 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0']
+ 'TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=4 players=0 routes=0']
 }
-REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
+REFUSAL=r'TLC_UNIFIED_CORE_REFUSED stage=(?:scope|rules|actor|chunks|preflight|hub|create_install|rail_install|stocks_install|stocks_cold|stocks_seed|initial|create_stop|create_resume|create_reset_settle|reset_create|rail_travel|foreign_reset|park|cold|transit|save|cleanup) phase=[0-6]'
 
 UNION_MARK="TLC_UNIFIED_CORE_UNION_MODS loaded=10 space_dimensions=11 sodium=0"
 
 def parse(raw,code,mode,profile="core"):
-    if profile not in ("core","union") or mode not in MARKS or len(raw)>MAX_LOG or code!=0 or b'joined the game' in raw or b'logged in with entity id' in raw:
+    if profile!="union" or mode not in MARKS or len(raw)>MAX_LOG or code!=0 or b'joined the game' in raw or b'logged in with entity id' in raw:
         return None
     if raw.splitlines().count(b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY')!=1:return None
     try:
         marks=[line[line.index(PREFIX):].strip().decode('ascii','strict') for line in raw.splitlines() if PREFIX in line and line!=b'TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY']
     except UnicodeError:return None
-    want=([UNION_MARK] if profile=="union" else [])+MARKS[mode]
+    want=[UNION_MARK]+MARKS[mode]
     if len(marks)!=len(want):return None
     for actual,pattern in zip(marks,want,strict=True):
         m=re.fullmatch(pattern,actual)

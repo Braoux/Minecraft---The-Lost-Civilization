@@ -1,19 +1,19 @@
 import sys,unittest,tempfile,hashlib
 from pathlib import Path
 from closed_pack import ROOT,build,install
-from parse_closed import MARKS,TRAVEL,parse,diagnostics
+from parse_closed import MARKS,TRAVEL,parse,diagnostics,UNION_MARK
 HERE=Path(__file__).resolve().parent
 class ClosedTest(unittest.TestCase):
     def raw(self,mode):
-        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else x for x in MARKS[mode])+'\n').encode()
+        return ('TLC_UNIFIED_CORE_NAMESPACE_LOOPBACK_ONLY\n'+UNION_MARK+'\n'+'\n'.join('TLC_UNIFIED_CORE_RAIL_TRAVEL signed=18.52100 stable=21 create_active=1' if x==TRAVEL else x for x in MARKS[mode])+'\n').encode()
     def test_seed_cold(self):
-        for mode in MARKS:self.assertEqual(len(parse(self.raw(mode),0,mode)),len(MARKS[mode]))
+        for mode in MARKS:self.assertEqual(len(parse(self.raw(mode),0,mode,'union')),len(MARKS[mode])+1)
     def test_missing_reordered_duplicate(self):
         raw=self.raw('seed');lines=raw.splitlines()
-        for bad in (lines[:-1],lines+[lines[-1]],lines[:2]+[lines[3],lines[2]]+lines[4:]):self.assertIsNone(parse(b'\n'.join(bad),0,'seed'))
+        for bad in (lines[:-1],lines+[lines[-1]],lines[:2]+[lines[3],lines[2]]+lines[4:]):self.assertIsNone(parse(b'\n'.join(bad),0,'seed','union'))
     def test_nonzero_and_actor_and_low_travel(self):
         raw=self.raw('seed')
-        for bad,code in [(raw,1),(raw+b'joined the game',0),(raw.replace(b'18.52100',b'14.99999'),0),(raw.replace(b'18.52100',b'30.00000'),0)]:self.assertIsNone(parse(bad,code,'seed'))
+        for bad,code in [(raw,1),(raw+b'joined the game',0),(raw.replace(b'18.52100',b'14.99999'),0),(raw.replace(b'18.52100',b'30.00000'),0)]:self.assertIsNone(parse(bad,code,'seed','union'))
     def test_diagnostics(self):
         raw=b'TLC_UNIFIED_CORE_REFUSED stage=hub phase=0\nTLC_UNIFIED_CORE_REFUSED stage=unknown phase=0\nSECRET /path\n'
         self.assertEqual(diagnostics(raw),['TLC_UNIFIED_CORE_REFUSED stage=hub phase=0'])
@@ -48,10 +48,9 @@ class ClosedTest(unittest.TestCase):
     def test_union_parser_requires_loaded_mod_witness(self):
         from parse_closed import UNION_MARK
         raw=self.raw('seed')
-        self.assertIsNone(parse(raw,0,'seed','union'))
-        enriched=raw.replace(b'TLC_UNIFIED_CORE_SCOPE',UNION_MARK.encode()+b"\nTLC_UNIFIED_CORE_SCOPE",1)
-        self.assertIsNotNone(parse(enriched,0,'seed','union'))
-        self.assertIsNone(parse(enriched,0,'seed','core'))
+        self.assertIsNone(parse(raw.replace(UNION_MARK.encode()+b"\n",b""),0,'seed','union'))
+        self.assertIsNotNone(parse(raw,0,'seed','union'))
+        self.assertIsNone(parse(raw,0,'seed','core'))
     def test_nested_sodium_metadata(self):
         import union_profile,io,zipfile
         def jar(meta,nested=None):
@@ -75,4 +74,17 @@ class ClosedTest(unittest.TestCase):
         self.assertIn('s.enforceSecureProfile()',java);self.assertIn('p instanceof FakePlayer',java)
         self.assertNotIn('addRegionTicket',java)
         self.assertIn('Point.RAIL_RETURN)&&to==Point.HUB',java)
+    def test_native_stock_guards(self):
+        import run_closed
+        for n,pin in run_closed.STOCK_PINS.items():
+            src=(HERE/n).read_bytes();self.assertEqual(hashlib.sha256(src).hexdigest(),pin)
+            for forbidden in (b'getGameRules()',b'setDefaultSpawnPos',b'addRegionTicket',b'addPassenger',b'FakePlayer'):
+                self.assertNotIn(forbidden,src)
+        source=(HERE/'UnifiedCoreHost.java').read_text()
+        self.assertEqual(source.count('stocks.seed()'),1)
+        self.assertIn('if(mode.equals("seed")){install();return;}',source)
+        self.assertIn('if(mode.equals("cold"))stocks.cold();',source)
+        self.assertIn('park==24||park==45',source)
+        for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
+            raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
 if __name__=='__main__':unittest.main()
