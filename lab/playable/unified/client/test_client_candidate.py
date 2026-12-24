@@ -25,7 +25,10 @@ class CandidateTest(unittest.TestCase):
         src=(HERE/'run_dev.py').read_text()
         for marker in ('TLC_UNIFIED_CLIENT_XAUTH_READY','TLC_UNIFIED_CLIENT_XVFB_READY','TLC_UNIFIED_CLIENT_GRADLE_START','TLC_UNIFIED_CLIENT_GRADLE_DONE'):
             self.assertGreaterEqual(src.count(marker),2)
-        self.assertIn('timeout 1s xdpyinfo',src)
+        self.assertIn('timeout 1s python3',src)
+        self.assertIn('socket.AF_UNIX',src)
+        self.assertIn('MIT-MAGIC-COOKIE-1',src)
+        self.assertNotIn('xdpyinfo',src)
         self.assertIn('-nolisten tcp -auth',src)
         self.assertIn('timeout 10s xauth',src)
         self.assertNotIn('xvfb-run -a',src)
