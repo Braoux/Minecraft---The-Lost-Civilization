@@ -7,13 +7,13 @@ from parse_crewair import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent
 WORLD='tlc-crew-airship'
-BRANCH='refs/heads/ci/120-407-crew-airship-once-20261224-v3'
-WORKFLOW='.github/workflows/crew-airship-native-once-v3.yml'
+BRANCH='refs/heads/ci/120-407-crew-airship-once-20261224-v4'
+WORKFLOW='.github/workflows/crew-airship-native-once-v4.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 FIX=ROOT/'experiments/crew-airship/crew-airship-fixture.json'
-PINS={B/'CrewAirshipNative.java':'92b2f1de829a858881b38d040c86426976286cd10ea2bf10470bcb1a9e12dac3',B/'neoforge.mods.toml':'56c4736586048738e4f3ec26915cbd45d8467e5e079089e20f880b0201f6729c',FIX:'cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
-ACTIVE='e85da9191c4e2c55028b508012a2405b66a3b2b229ab17fe91b3284abbe7115e'
-CLASS_NAMES={'fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
+PINS={B/'HeatTrim.java':'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',B/'HeatTrimTest.java':'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'cf6893929227019690bad74420a0e70b178aa2c3e14874c50a8f467d41d692d3',B/'neoforge.mods.toml':'56c4736586048738e4f3ec26915cbd45d8467e5e079089e20f880b0201f6729c',FIX:'cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
+ACTIVE='c310cbd27a72d5aa671ad7ab9cb10b29fc2bc79048024a3a5b82144d41f032c6'
+CLASS_NAMES={'fr/tlc/crewair/HeatTrim.class','fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
 NS='''set -euo pipefail
 ip link set lo up
 test "$(ip -o link show | wc -l)" -eq 1
@@ -47,13 +47,13 @@ def compile_host(lab,java,d,mods,r):
     src=lab/'CrewAirshipNative.java';r.exclusive(src,activate((B/src.name).read_bytes()));lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='));fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar','libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar'];refs=[d/x for x in fixed+(module+':'+legacy).split(':')];need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
     for name,pin in r.CORE.values():p=mods/name;need(digest(p)==pin);refs.append(p)
     out=lab/'classes';out.mkdir()
-    with (lab/'compile-private.log').open('xb') as f:q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(src)],stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
+    with (lab/'compile-private.log').open('xb') as f:q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(src),str(B/'HeatTrim.java')],stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
     need(q.returncode==0);cs=r.files(out,8<<20);need(set(cs)==CLASS_NAMES);jar=lab/'tlc-crew-airship-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),(B/'neoforge.mods.toml').read_bytes(),compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==CLASS_NAMES|{'META-INF/neoforge.mods.toml'})
-    print('TLC_CREWAIR_COMPILED classes=3 minecraft=0',flush=True);return jar
+    print('TLC_CREWAIR_COMPILED classes=4 minecraft=0',flush=True);return jar
 def mk(parent,nonce,d,mods,host,mode,c,r):
     root=parent/(WORLD+'-'+nonce);root.mkdir(mode=0o700);shutil.copytree(d/'libraries',root/'libraries');(root/'mods').mkdir();(root/'home').mkdir()
     for name,pin in r.CORE.values():shutil.copyfile(mods/name,root/'mods'/name);need(digest(root/'mods'/name)==pin)
