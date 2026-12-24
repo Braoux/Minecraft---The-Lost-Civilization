@@ -110,3 +110,32 @@ Première tentative [51540959177](https://github.com/Braoux/Minecraft---The-Lost
 **Train équipage candidat (8e station, non qualifié) :** réutilisation de la fixture historique TrainCrew120Seed et du contrôleur de train déjà éprouvé, avec deux instances disjointes à (768,1024) et (1792,1024). Le second débute uniquement après les 21 échantillons stables du premier. Vérifier les deux identités exactes, graphes distincts, 128 rails par zone, 3 gares/25 blocs/4 sièges/2 commandes/2 barils montés pour l'équipage ; dépôt 2 charbons, cargo 3 lingots et emplacements vides conservés. Une seule autorité pour les 114 chunks, les captures de reçus et leur copie froide ; mêmes deux UUID, aucune mutation de la source. Aucun probe de consommation/transport, joueur, route ou pilotage collectif. Le registre de preuves reste à sept stations jusqu'à une preuve native réussie.
 
 **Train équipage vérifié :** [51549347445](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51549347445) vert au SHA 46b3ab7c… ; 8 stations, 114 chunks blocs/entités, 132 fichiers source inchangés après clone froid. Deux trains et graphes distincts, mêmes UUID et positions, quatre sièges et deux contrôles, 25 blocs, 128 rails, trois gares, deux stockages embarqués et contenu préservé. 21 échantillons stationnaires. Pas de pilotage collectif ni de consommation/transport vérifiés, aucun joueur ni route active. Ne pas promouvoir en jouable.
+
+## Candidat terrestre commun (#289, #546)
+
+Le châssis terrestre de 53 blocs déjà qualifié en banc indépendant est construit
+**dans le monde commun**, au centre de la réserve x=768, z=0, à la hauteur
+native historique. La recette et le témoin GroundPlan/GroundWitness sont relus
+à leurs SHA256 exacts et remappés de package à la compilation seulement.
+Pneus, moteur vide, fréquences et quatre freins restent natifs ; huit charbons
+sont accessibles dans le coffre du banc. Aucun monde ou UUID antérieur copié.
+
+Le propriétaire unique SableLedger exige le conteneur vide avant première
+mutation. Il contrôle l'égalité de l'ensemble des UUID, la cardinalité et le
+BitSet natif, une seule nouvelle allocation et la préservation des anciennes
+allocations. Le reçu privé UUID/slot est copié avec la sauvegarde fermée ;
+le cold relit le conteneur sans réassemblage. Les 146 chunks incluent le
+périmètre sol. Les deux vérifications seed et cold exigent le même corps,
+les 53 composants, quatre freins, le coffre et les oracles des huit autres
+stations. Le parseur refuse des marqueurs absents ou des allocations en trop.
+Il s'agit d'un candidat de stock fermé, non d'une preuve de traction,
+de commande, de reset ou d'interaction joueur. Les futurs corps naval
+et sous-marin devront être ajoutés au registre par une mutation séquentielle,
+avec fréquences indépendantes, volumes séparés et témoin des corps déjà présents.
+
+Client [51550553946](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51550553946) :
+mêmes dix JAR et index, thread de rendu atteint, 141679 octets privés,
+360 s / exit124, aucun titre. Le diagnostic natif identifie une signature
+de bibliothèque partagée manquante (famille inconnue) dans un contexte
+render/ERROR ; aucun lien causal ni identifiant de bibliothèque démontré.
+Le client et la release restent bloqués, sans conclure à un conflit des mods.

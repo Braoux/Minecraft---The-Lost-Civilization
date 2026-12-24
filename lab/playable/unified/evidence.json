@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51548657195,
-    "latest_render_seconds": 361,
+    "latest_render_run": 51550553946,
+    "latest_render_seconds": 360,
     "latest_render_exit": 124,
-    "latest_render_log_bytes": 138444,
+    "latest_render_log_bytes": 141679,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -44,7 +44,7 @@
       "graphics"
     ],
     "title_proven": false,
-    "fingerprint_run": 51548657195,
+    "fingerprint_run": 51550553946,
     "fingerprints": [
       {
         "source": "console_and_latest",
@@ -59,7 +59,21 @@
         "symbol": null
       }
     ],
-    "linker_reason_resolved": false
+    "linker_reason_resolved": false,
+    "linker_diagnostic": [
+      {
+        "context_thread": "render",
+        "context_level": "ERROR",
+        "family": "unknown",
+        "reason": "missing_shared_object"
+      },
+      {
+        "context_thread": "render",
+        "context_level": "ERROR",
+        "family": "unknown",
+        "reason": "unknown"
+      }
+    ]
   },
   "release": {
     "ready": false,
