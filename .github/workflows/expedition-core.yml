@@ -38,6 +38,7 @@ jobs:
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ScopedAudienceProof
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.ExpeditionAudienceRosterTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewVoyageRolesTest
+          java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewDeckPresenceTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewVoyageCheckpointTest
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewVoyageCheckpointTest --write "$RUNNER_TEMP/tlc-crew-checkpoint-synthetic.bin"
           java -cp "$RUNNER_TEMP/expedition-tests" fr.tlc.expedition.core.CrewVoyageCheckpointTest --read "$RUNNER_TEMP/tlc-crew-checkpoint-synthetic.bin"
