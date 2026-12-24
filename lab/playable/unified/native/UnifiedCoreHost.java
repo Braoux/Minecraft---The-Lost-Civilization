@@ -386,7 +386,7 @@ public final class UnifiedCoreHost {
                 if(elapsed!=40&&elapsed!=80)return;
                 hub(false);createLayout();railLayout(false);var c=cart();onlyCart(c);must(parked(c)&&createActive(true));
                 if(elapsed==40){System.out.println("TLC_UNIFIED_CORE_COLD_FIRST same_uuid=1 create_active=1");return;}
-                for(var point:TransitSafety.Point.values())must(TransitSafety.safe(level,point,null,TransitSafety.standingWitness(point)));
+                for(var point:TransitSafety.Point.values())expectTransit(point,TransitSafety.standingWitness(point),TransitSafety.Check.OK,"point");
                 System.out.println("TLC_UNIFIED_CORE_TRANSIT_COLD safe_points=7 players=0");
                 save();System.out.println("TLC_UNIFIED_CORE_COLD_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0");finish(true);return;
             }
@@ -422,22 +422,29 @@ public final class UnifiedCoreHost {
             if(++park>=45){hub(false);createLayout();transitWitness();save();System.out.println("TLC_UNIFIED_CORE_SEED_PASS same_uuid=1 create_active=1 hub_pads=19 stations=2 players=0 routes=0");finish(true);}
         }catch(Exception failure){finish(false);}
     }
+    private void expectTransit(TransitSafety.Point point,AABB body,TransitSafety.Check expected,String step){
+        var actual=TransitSafety.check(level,point,null,body);
+        if(actual!=expected)System.out.printf("TLC_UNIFIED_CORE_TRANSIT_REFUSAL step=%s point=%s expected=%s actual=%s%n",step,point,expected,actual);
+        must(actual==expected);
+    }
     private void transitWitness(){
         stage="transit";
         // Full body checks on authored locations, not entity-origin selectors.
-        for(var point:TransitSafety.Point.values())must(TransitSafety.safe(level,point,null,TransitSafety.standingWitness(point)));
+        for(var point:TransitSafety.Point.values())expectTransit(point,TransitSafety.standingWitness(point),TransitSafety.Check.OK,"point");
         var p=TransitSafety.Point.RAIL_ENTRY;var body=TransitSafety.standingWitness(p);
         var base=p.block.below();var head=p.block.above();
-        must(level.setBlockAndUpdate(base,Blocks.AIR.defaultBlockState())&&!TransitSafety.safe(level,p,null,body));
-        must(level.setBlockAndUpdate(base,p.floor)&&TransitSafety.safe(level,p,null,body));
-        must(level.setBlockAndUpdate(head,Blocks.STONE.defaultBlockState())&&!TransitSafety.safe(level,p,null,body));
-        must(level.setBlockAndUpdate(head,Blocks.AIR.defaultBlockState())&&TransitSafety.safe(level,p,null,body));
+        must(level.setBlockAndUpdate(base,Blocks.AIR.defaultBlockState()));expectTransit(p,body,TransitSafety.Check.FLOOR,"floor");
+        must(level.setBlockAndUpdate(base,p.floor));expectTransit(p,body,TransitSafety.Check.OK,"floor_restore");
+        must(level.setBlockAndUpdate(head,Blocks.STONE.defaultBlockState()));expectTransit(p,body,TransitSafety.Check.OBSTRUCTION,"head");
+        must(level.setBlockAndUpdate(head,Blocks.AIR.defaultBlockState()));expectTransit(p,body,TransitSafety.Check.OK,"head_restore");
         var foreign=EntityType.ARMOR_STAND.create(level);must(foreign!=null);
         foreign.setPos(p.block.getX()+1.01,p.block.getY(),p.block.getZ()+0.5);
-        must(level.addFreshEntity(foreign)&&foreign.getX()>p.block.getX()+1&&foreign.getBoundingBox().intersects(body)
-            &&!TransitSafety.safe(level,p,null,body));
-        foreign.discard();must(TransitSafety.safe(level,p,null,body));
-        must(!TransitSafety.safe(level,p,null,body.move(0.35,0,0)));
+        must(level.addFreshEntity(foreign));
+        boolean outside=foreign.getX()>p.block.getX()+1,overlap=foreign.getBoundingBox().intersects(body);
+        if(!outside||!overlap)System.out.printf("TLC_UNIFIED_CORE_TRANSIT_FOREIGN_SETUP outside=%d overlap=%d%n",outside?1:0,overlap?1:0);
+        must(outside&&overlap);expectTransit(p,body,TransitSafety.Check.FOREIGN,"foreign");
+        foreign.discard();expectTransit(p,body,TransitSafety.Check.OK,"foreign_restore");
+        expectTransit(p,body.move(0.35,0,0),TransitSafety.Check.BODY,"oversize");
         must(!TransitSafety.validPair(TransitSafety.Point.RAIL_PAD,TransitSafety.Point.RAIL_ENTRY,false)
             &&TransitSafety.validPair(TransitSafety.Point.RAIL_RETURN,TransitSafety.Point.HUB,false)
             &&TransitSafety.validPair(TransitSafety.Point.CREATE_PAD,TransitSafety.Point.CREATE_ENTRY,true));

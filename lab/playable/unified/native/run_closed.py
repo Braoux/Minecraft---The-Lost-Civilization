@@ -11,8 +11,8 @@ import union_profile
 B=Path(__file__).resolve().parent
 BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
-UNION_BRANCH='refs/heads/ci/546-unified-transit-once-20261224'
-UNION_WORKFLOW='.github/workflows/unified546-transit-once.yml'
+UNION_BRANCH='refs/heads/ci/546-unified-transit-diag-once-20261224'
+UNION_WORKFLOW='.github/workflows/unified546-transit-diag-once.yml'
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 def need(v):
@@ -29,9 +29,9 @@ r=c.r
 JAVA=B/'UnifiedCoreHost.java'
 TRANSIT=B/'TransitSafety.java'
 META=B/'neoforge.mods.toml'
-JAVA_PIN='6bec5f3f65c1d6e44d64729d825816251a1a9a9753ab8b815f98f6a24828242f'
-ACTIVE_PIN='32001f8537b6cb8a133804eb2c89bacd637c602751e4a6655d09236946bea603'
-TRANSIT_PIN='c3c0461d7a41ff8bb5cfcb4c19c4e77c4353d7a44c64f19caa7f58a609dc5e1a'
+JAVA_PIN='cf4a9e4a3056b14d8c0483b1189c56fb2a9182f98eeac76677d3e85e67e84190'
+ACTIVE_PIN='1c7e363eea0144042004086125938e540f5882526eebbcb244dbcb8d9df5a485'
+TRANSIT_PIN='4220f78223ccef04738a6ea125c68b93a5a38d97d69caf87f17fe4d51a7bd3d2'
 META_PIN='d6c87891b3265d8a3176b810def70ea84bf954edc97e49fd3897d8809f7e6e56'
 NS='''set -euo pipefail
 ip link set lo up
@@ -95,13 +95,13 @@ def compile_host(lab,java,d):
                 print('TLC_UNIFIED_COMPILE_SYMBOL '+line.strip().split(':',1)[1].strip()[:160],flush=True)
     need(q.returncode==0)
     cs=r.files(out,8<<20)
-    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class'})
+    need(set(cs)=={'fr/tlc/unified/UnifiedCoreHost.class','fr/tlc/unified/TransitSafety.class','fr/tlc/unified/TransitSafety$Point.class','fr/tlc/unified/TransitSafety$Check.class'})
     jar=lab/'tlc-unified-core-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),META.read_bytes(),compress_type=ZIP_DEFLATED)
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==set(cs)|{'META-INF/neoforge.mods.toml'})
-    print('TLC_UNIFIED_CORE_COMPILED classes=3 minecraft=0',flush=True)
+    print('TLC_UNIFIED_CORE_COMPILED classes=4 minecraft=0',flush=True)
     return jar
 def properties():
     p=c.properties('0'*32)
