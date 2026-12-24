@@ -2,6 +2,10 @@ package fr.tlc.unified.client;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
@@ -13,7 +17,10 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Official ModDevGradle development client only; no account or server interaction. */
 @Mod("tlc_unified_client_proof")
 public final class ClientMenuProof {
-    private int frames,onboardingFrames;
+    private int frames,onboardingFrames,otherFrames;
+    private long otherSince;
+    private Screen otherScreen;
+    private final Set<String> screenTuples=new HashSet<>();
     private boolean onboardingClosed;
     private volatile boolean done;
     private volatile String screen="none";
@@ -61,6 +68,21 @@ public final class ClientMenuProof {
             System.out.printf("TLC_CLIENT_WATCH sample=%d state=%s family=%s screen=%s%n",sample,state,family,screen);
         }
     }
+    // Keep diagnostics public and bounded: no raw components, arguments,
+    // paths, screen object strings or stack traces.
+    private static String identity(Object o){
+        if(o==null)return "none";
+        String n=o.getClass().getName();
+        return n.length()<=160&&n.matches("(?:net\\.minecraft\\.client\\.gui|net\\.neoforged|com\\.simibubi\\.create|foundry\\.veil|net\\.caffeinemc|dev\\.ryanhcode)\\.[A-Za-z0-9_$.]+")?n:"other";
+    }
+    private static String titleKey(Screen s){
+        if(s==null)return "none";
+        if(s.getTitle().getContents() instanceof TranslatableContents t){
+            String key=t.getKey();
+            if(key.length()<=100&&key.matches("(?:menu|gui|title|options|accessibility|multiplayer|connect|disconnect|resourcePack|neoforge|fml|forge|create|sodium|veil|sable)\\.[A-Za-z0-9_.-]+"))return key;
+        }
+        return "other";
+    }
     private void render(ScreenEvent.Render.Post e){
         if(done)return;
         boolean onboarding=e.getScreen() instanceof AccessibilityOnboardingScreen;
@@ -68,9 +90,20 @@ public final class ClientMenuProof {
         screen=title?"title":onboarding?"onboarding":"other";
         if(!title)frames=0;
         if(!onboarding)onboardingFrames=0;
-        if(!title&&!onboarding)return;
         Minecraft mc=Minecraft.getInstance();
+        String tuple="event="+identity(e.getScreen())+" actual="+identity(mc.screen)+" overlay="+identity(mc.getOverlay())+" key="+titleKey(mc.screen);
+        if(screenTuples.size()<8&&screenTuples.add(tuple))System.out.println("TLC_CLIENT_SCREEN "+tuple);
         if(mc.screen!=e.getScreen())return;
+        if(!title&&!onboarding){
+            if(otherScreen!=mc.screen){otherScreen=mc.screen;otherFrames=0;otherSince=System.nanoTime();}
+            // Do not click or dismiss unknown UI. A stable real screen is
+            // a diagnostic refusal, not a successful menu or loading proof.
+            if(++otherFrames>=40&&System.nanoTime()-otherSince>=45_000_000_000L){
+                done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen");mc.stop();
+            }
+            return;
+        }
+        otherScreen=null;otherFrames=0;
         if(mc.level!=null||mc.player!=null||mc.getConnection()!=null){
             done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world");mc.stop();return;
         }
