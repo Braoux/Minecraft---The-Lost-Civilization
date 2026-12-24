@@ -65,6 +65,7 @@ def parse(raw,code,mode,profile="core"):
 
 TRANSIT_DIAGS=[
  r'TLC_UNIFIED_CORE_NAVAL_REFUSAL gate=[a-z_]{1,48}',
+ r'TLC_UNIFIED_CORE_NAVAL_METRICS tick=(?:[0-9]{1,3}) samples=(?:[0-9]{1,2}) pose=[01] dx_mm=-?[0-9]{1,6} dz_mm=-?[0-9]{1,6} drop_mm=-?[0-9]{1,6} height_mm=-?[0-9]{1,6} steady_h_mm=-?[0-9]{1,6} steady_v_mm=-?[0-9]{1,6}',
  r'TLC_UNIFIED_CORE_GROUND_REFUSAL gate=[a-z_]{1,48}',
  r'TLC_UNIFIED_CORE_TRAIN_REFUSAL phase_gate=[A-Z_]{1,48}',
  r'TLC_UNIFIED_CORE_CREW_REFUSAL phase_gate=[A-Z_]{1,48}',

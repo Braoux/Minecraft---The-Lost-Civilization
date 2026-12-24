@@ -157,3 +157,12 @@ de pose bornée puis 20 échantillons stockés, 3 sièges, un moteur désactivé
 avec 8 charbons, quai et trois panneaux. Le cold relit les deux reçus,
 sans aucune mutation supplémentaire. 162 chunks ; neuf précédentes preuves
 restent obligatoires. Candidat, pas de test pilotage, transit ni publication.
+
+[51563287940](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51563287940)
+a compilé les 23 classes, atteint 162 chunks, assemblage et anciennes preuves
+Create/rail, puis refus `naval_seed / settle`. Aucun seed/cold accepté.
+La garde est maintenant découpée sans changement de seuil (identité,
+état coque, BE étranger, carburant, contrôles, nombre, position, fenêtre,
+layout et profondeur). Seules des mesures relatives bornées, en mm,
+du dernier échantillon lu, le nombre de ticks et de samples sont émises
+sur refus ; aucun UUID, chemin, coordonnée absolue ni log brut.

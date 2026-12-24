@@ -464,7 +464,7 @@ public final class UnifiedCoreHost {
             if(stage.startsWith("stocks_")&&stocks!=null)stocks.diagnostic(failure);
             if(stage.startsWith("ancillary_")&&ancillary!=null)ancillary.diagnostic();
             if(stage.startsWith("train_")&&trainStock!=null)System.out.println("TLC_UNIFIED_CORE_TRAIN_REFUSAL phase_gate="+trainStock.witness());
-            if(stage.startsWith("naval_")&&naval!=null)System.out.println("TLC_UNIFIED_CORE_NAVAL_REFUSAL gate="+naval.gate());
+            if(stage.startsWith("naval_")&&naval!=null){System.out.println("TLC_UNIFIED_CORE_NAVAL_REFUSAL gate="+naval.gate());System.out.println(naval.refusalMetrics());}
             if(stage.startsWith("ground_")&&ground!=null)System.out.println("TLC_UNIFIED_CORE_GROUND_REFUSAL gate="+ground.gate());
             if(stage.startsWith("crew_")&&crewStock!=null)System.out.println("TLC_UNIFIED_CORE_CREW_REFUSAL phase_gate="+crewStock.witness());
             finish(false);
