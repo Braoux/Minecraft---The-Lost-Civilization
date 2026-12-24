@@ -281,6 +281,8 @@ class ClosedTest(unittest.TestCase):
             self.assertIsNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=0'),0,mode,'union'))
             self.assertIsNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=16'),0,mode,'union'))
             self.assertIsNone(parse(raw.replace(b'controls=0',b'controls=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'sable_bodies=0',b'sable_bodies=1'),0,mode,'union'))
+            self.assertIsNone(parse(raw.replace(b'sable_slots=0',b'sable_slots=1'),0,mode,'union'))
             self.assertIsNone(parse(raw.replace(b'stations=12',b'stations=11'),0,mode,'union'))
             self.assertIsNone(parse(raw.replace(b'weather_chunks=4',b'weather_chunks=5'),0,mode,'union'))
             self.assertIsNotNone(parse(raw.replace(b'ambient_mask=1',b'ambient_mask=15'),0,mode,'union'))

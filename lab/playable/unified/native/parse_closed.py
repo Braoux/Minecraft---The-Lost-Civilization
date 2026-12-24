@@ -4,8 +4,8 @@ MAX_LOG=8<<20
 PREFIX=b'TLC_UNIFIED_CORE_'
 TRAVEL=r'TLC_UNIFIED_CORE_RAIL_TRAVEL signed=(-?\d+\.\d{5}) stable=21 create_active=1'
 WEATHER_SCOPE='TLC_UNIFIED_CORE_WEATHER_SCOPE dimension=tlc_unified:weather_test weather_chunks=4 dimensions=15 players=0 controls=0'
-WEATHER_SEED=r'TLC_UNIFIED_CORE_WEATHER_SEED_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 controls=0 actors=0 client=0'
-WEATHER_COLD=r'TLC_UNIFIED_CORE_WEATHER_COLD_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 controls=0 actors=0 client=0'
+WEATHER_SEED=r'TLC_UNIFIED_CORE_WEATHER_SEED_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 sable_bodies=0 sable_slots=0 controls=0 actors=0 client=0'
+WEATHER_COLD=r'TLC_UNIFIED_CORE_WEATHER_COLD_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=([1-9]|1[0-5]) primary_same_tick=1 sable_bodies=0 sable_slots=0 controls=0 actors=0 client=0'
 PARK_WITNESS=r'TLC_UNIFIED_CORE_RAIL_PARK_WITNESS samples=45 gaps=0'
 MARKS={
  'seed':[

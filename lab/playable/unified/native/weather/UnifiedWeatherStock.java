@@ -66,6 +66,11 @@ final class UnifiedWeatherStock {
             &&level.getServer().usesAuthentication()&&level.getServer().getPlayerList().getPlayers().isEmpty()
             &&level.players().isEmpty()&&level.getForcedChunks().isEmpty());
         generator();
+        // Sable opens region headers on an ordinary holding-chunk lookup.
+        // Weather is allowed no allocated slots or loaded physical body, even
+        // when an empty native storage header is left behind on clean shutdown.
+        var sable=GroundWitness.container(level);
+        must(sable.bodies().isEmpty()&&sable.occupied().isEmpty());
         var s=(DedicatedServer)level.getServer();var p=s.getProperties();var ps=s.getPlayerList();
         must(p.onlineMode&&p.enforceSecureProfile&&p.serverPort==0&&p.serverIp.equals("127.0.0.1")
             &&p.enforceWhitelist&&ps.isUsingWhitelist()&&ps.getWhiteListNames().length==0&&ps.getOps().getUserList().length==0

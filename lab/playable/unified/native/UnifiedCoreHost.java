@@ -414,7 +414,7 @@ public final class UnifiedCoreHost {
     private void finishWeather(String mode){
         stage="weather_verify";must(weather.ready()&&weatherSamples==21&&weatherMask>=1&&weatherMask<=15);
         weather.verifyReady();
-        System.out.printf(Locale.ROOT,"TLC_UNIFIED_CORE_WEATHER_%s_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=%d primary_same_tick=1 controls=0 actors=0 client=0%n",
+        System.out.printf(Locale.ROOT,"TLC_UNIFIED_CORE_WEATHER_%s_VALIDATED cells=175 readback=1156 samples=21 ambient_mask=%d primary_same_tick=1 sable_bodies=0 sable_slots=0 controls=0 actors=0 client=0%n",
             mode,weatherMask);
     }
     private void next(){phase++;phaseStart=level.getGameTime();stable=0;}
