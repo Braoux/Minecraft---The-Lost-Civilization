@@ -30,12 +30,14 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(c['status'],'exact_candidate_client_unproven')
     def test_states_distinct(self):
         data=read('evidence.json');states={s['id']:s for s in data['stations']}
+        self.assertEqual(data['server']['entity_chunks'],114)
+        self.assertEqual(data['server']['files'],132)
         for s in states.values():
             self.assertIn(s['state'],('native_mechanical','native_stock','native_fixture','candidate','reserved'))
             self.assertTrue(s['proof'])
             if s['state'].startswith('native_'):
-                self.assertIsInstance(s['run'],int)
+                self.assertEqual(s['run'],data['server']['run'])
         self.assertEqual({i for i,s in states.items() if s['state']=='native_mechanical'},{'create','rail'})
-        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space','train'})
+        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space','train','crew120'})
         self.assertEqual({i for i,s in states.items() if s['state']=='native_fixture'},{'camp','discovery'})
 if __name__=='__main__':unittest.main()
