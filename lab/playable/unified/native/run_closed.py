@@ -13,8 +13,8 @@ BRANCH='refs/heads/ci/546-unified-core-once-20261224'
 WORKFLOW='.github/workflows/unified546-core-once.yml'
 UNION_BRANCH='refs/heads/ci/546-unified-naval-idle-once-20261224'
 UNION_WORKFLOW='.github/workflows/unified546-naval-idle-once.yml'
-EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-once-20261224'
-EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-once.yml'
+EXPORT_BRANCH='refs/heads/ci/546-unified-seed-export-state-once-20261224'
+EXPORT_WORKFLOW='.github/workflows/unified546-seed-export-state-once.yml'
 
 WORLD='tlc-unified-core'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
@@ -269,6 +269,9 @@ def main(lab):
                 source_run=os.environ['GITHUB_RUN_ID'])
         except Refused as exc:
             why=str(exc);print('TLC_UNIFIED_EXPORT_REFUSED gate='+why if re.fullmatch(r'[a-z_]{1,48}',why) else 'TLC_UNIFIED_EXPORT_REFUSED gate=unknown',flush=True)
+            if (why=='unknown_data' and getattr(exc,'category','') in ('overworld_data','vanilla_dimension_data','adastra_dimension_data')
+                and re.fullmatch(r'[a-f0-9]{64}',getattr(exc,'path_sha256',''))):
+                print('TLC_UNIFIED_EXPORT_UNKNOWN_DATA category='+exc.category+' path_sha256='+exc.path_sha256,flush=True)
             raise
         need(proof['stations']==10 and proof['players']==0 and proof['routes']==0 and not proof['player_release'])
         print('TLC_UNIFIED_EXPORT_COMPLETE archive_sha256='+proof['archive_sha256']+' bytes='+str(proof['archive_bytes'])+' release=0',flush=True)

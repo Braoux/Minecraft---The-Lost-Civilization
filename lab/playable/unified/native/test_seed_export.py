@@ -19,6 +19,14 @@ def page(sector,slots):
         struct.pack_into(">I",raw,start*sector,len(NBT)+1)
         raw[start*sector+5:start*sector+5+len(NBT)]=NBT
     return bytes(raw)
+def command_nbt(fields):
+    def name(t,n):
+        b=n.encode("ascii");return bytes([t])+struct.pack(">H",len(b))+b
+    body=name(10,"")+name(10,"data")+name(10,"contents")+name(10,"state")
+    for n,(tag,val) in fields.items():
+        body+=name(tag,n)+struct.pack(">b" if tag==1 else ">i",val)
+    body+=b"\0\0\0"+name(3,"DataVersion")+struct.pack(">i",3955)+b"\0"
+    return gzip.compress(body,mtime=0)
 def marker(i):return f"00000000-0000-0000-0000-{i:012x}\n".encode()
 POSE=b"0x1.0p0\n-0x0.0p0\n0x1.0p-2\n"
 MARK={".attempt":b"ONE CLOSED INSTALL\n",".cart":marker(1),".stocks":b"".join(marker(i) for i in (2,3,4)),
@@ -31,6 +39,7 @@ class TestSeedExport(unittest.TestCase):
         self.source=self.base/"seed";self.world=self.source/e.WORLD;self.world.mkdir(parents=True)
         self.put("level.dat",NBT);self.put("session.lock",bytes.fromhex("e29883"))
         self.put("data/sable_sub_level_occupancy.dat",NBT)
+        for n,state in e.COMMAND_NBT.items():self.put(n,command_nbt(state))
         self.put("sublevels/r.0.0.slvlr",page(128,[0,1]))
         self.put("sublevels/r.0.0.0.slvls",page(4096,[0,1]))
         self.put("entities/r.0.0.mca",b"");self.put("region/r.-10.20.mca",bytes(8192))
@@ -69,6 +78,37 @@ class TestSeedExport(unittest.TestCase):
                 p=(self.world/n).parent
                 while p!=self.world and not list(p.iterdir()):
                     p.rmdir();p=p.parent
+    def test_exact_command_storage(self):
+        self.export()
+        with tarfile.open(self.base/"out"/"seed.tar.gz","r:gz") as tar:
+            for n,state in e.COMMAND_NBT.items():
+                self.assertEqual(tar.extractfile("world/"+n).read(),command_nbt(state))
+    def test_command_storage_reject_capability(self):
+        n="data/command_storage_tlc_unified.dat"
+        fields=dict(e.COMMAND_NBT[n]);fields["authorized"]=(1,1)
+        self.put(n,command_nbt(fields))
+        with self.assertRaisesRegex(e.Refused,"command_state_content"):self.export()
+    def test_command_storage_reject_type_change(self):
+        n="data/command_storage_tlc_playlab.dat"
+        fields=dict(e.COMMAND_NBT[n]);fields["version"]=(1,1)
+        self.put(n,command_nbt(fields))
+        with self.assertRaisesRegex(e.Refused,"command_state_content"):self.export()
+    def test_command_storage_reject_missing(self):
+        (self.world/"data/command_storage_tlc_rail_lab.dat").unlink()
+        with self.assertRaisesRegex(e.Refused,"command_state_missing"):self.export()
+    def test_command_storage_unknown_diagnostic(self):
+        n="data/command_storage_unknown_fixture.dat"
+        self.put(n,NBT)
+        with self.assertRaisesRegex(e.Refused,"unknown_data") as ctx:self.export()
+        self.assertEqual(ctx.exception.category,"overworld_data")
+        self.assertEqual(ctx.exception.path_sha256,e.sha(n.encode("ascii")))
+        self.assertNotIn(n,str(ctx.exception))
+    def test_command_storage_foreign_dimension(self):
+        n="DIM1/data/command_storage_tlc_unified.dat"
+        self.put(n,command_nbt(e.COMMAND_NBT["data/command_storage_tlc_unified.dat"]))
+        with self.assertRaisesRegex(e.Refused,"unknown_data") as ctx:self.export()
+        self.assertEqual(ctx.exception.category,"vanilla_dimension_data")
+        self.assertEqual(ctx.exception.path_sha256,e.sha(n.encode("ascii")))
     def test_missing_dimension(self):
         (self.world/"dimensions/ad_astra/mars").rmdir()
         with self.assertRaisesRegex(e.Refused,"dimensions_missing"):self.export()

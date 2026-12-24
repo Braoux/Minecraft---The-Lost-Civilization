@@ -34,6 +34,15 @@ DAT=frozenset(("chunks.dat","random_sequences.dat","raids.dat","raids_end.dat",
 # Exact closed world config is a known third-party default notice, not user config.
 NOTICE="serverconfig/readme.txt"
 NOTICE_HASH="b1022ab932f8f0ea0cf78d9f312e95b85a4f96f59ca430e63f9a435e512d1186"
+# Exact three synthetic CommandStorage containers created and disarmed by
+# UnifiedCoreHost. Minecraft writes command_storage_<namespace>.dat in the
+# Overworld; historical native rail318 proves the envelope/DataVersion 3955.
+# No other namespace or authorization/arming key is admitted.
+COMMAND_NBT={
+ "data/command_storage_tlc_unified.dat":{"revision":(3,1),"hub_attempted":(1,1),"hub_built":(1,1)},
+ "data/command_storage_tlc_playlab.dat":{"installed":(1,1),"version":(3,1)},
+ "data/command_storage_tlc_rail_lab.dat":{"attempted":(1,1),"attempt_complete":(1,1)},
+}
 REG=r"(?:0|-?[1-9][0-9]{0,4})"
 MCA=re.compile(r"(region|entities|poi)/r\.("+REG+r")\.("+REG+r")\.mca")
 SREG=r"(?:-1|0)"
@@ -59,6 +68,31 @@ def pinned_naval():
     need(sha(p.read_bytes())=="549686397ba40f01cdabf69dce0170af48a9931a40b87894335655c2f6d40715","validator_pin")
     spec=importlib.util.spec_from_file_location("unified_pinned_naval",p)
     mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
+def pinned_stock_nbt():
+    # Complete bounded parser reviewed for the native Ad Astra stock seed.
+    p=ROOT/"tests/adastra-stock/stock_world_gate.py"
+    need(sha(p.read_bytes())=="2d7c55c341ed9766fd9b63331addb47ec201d000289eac83a274f45c0813e61d","nbt_validator_pin")
+    spec=importlib.util.spec_from_file_location("unified_pinned_stock_nbt",p)
+    mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
+
+def command_state(n,raw,parser):
+    # This is generated nonhuman fixture state, never arbitrary command
+    # storage. Exact complete typed NBT rejects hidden/private/extra fields,
+    # duplicate keys, additional members, capability tokens and arming bits.
+    need(n in COMMAND_NBT and 0<len(raw)<=4096,"command_state_size")
+    try:doc=parser.nbt(parser.inflate(raw,31))
+    except parser.Refusal:raise Refused("command_state_format") from None
+    expected={"data":(10,{"contents":(10,{"state":(10,COMMAND_NBT[n])})}),"DataVersion":(3,3955)}
+    need(doc==expected,"command_state_content")
+
+def unknown_data(n,dim):
+    # Fixed category and digest of the *relative path only*, not its name or
+    # bytes. Paths have already passed scoped ASCII and exact dimension gates.
+    exc=Refused("unknown_data")
+    exc.category=("overworld_data" if not dim else "vanilla_dimension_data" if dim in ("DIM1","DIM-1") else "adastra_dimension_data")
+    exc.path_sha256=sha(n.encode("ascii"))
+    return exc
+
 def scoped(n):
     x=n.split("/")
     need(n and len(n)<=240 and all(re.fullmatch(r"[A-Za-z0-9_.-]+",p) and p not in (".","..") and not p.endswith(".") for p in x),"world_path")
@@ -87,7 +121,9 @@ def family(n,is_dir):
     if not dim and rel==NOTICE:return "notice"
     if not dim and rel.startswith(PACK) and rel[len(PACK):] in PACK_NAMES:return "pack"
     if rel.startswith("data/"):
-        need(rel.split("/",1)[1] in DAT,"unknown_data");return "nbt"
+        if not dim and rel in COMMAND_NBT:return "command_nbt"
+        if rel.split("/",1)[1] not in DAT:raise unknown_data(n,dim)
+        return "nbt"
     if MCA.fullmatch(rel):return MCA.fullmatch(rel)[1]
     if not dim and SLVR.fullmatch(rel):return "slvlr"
     m=SLVS.fullmatch(rel)
@@ -124,7 +160,7 @@ def markers(root,expected):
 def scan(world,original):
     need(world.is_absolute() and world.resolve()==world and world.is_dir(),"world_root")
     need(type(original) is dict and all(type(k) is str and type(v) is str and re.fullmatch(r"[a-f0-9]{64}",v) for k,v in original.items()),"original_inventory")
-    validator=pinned_naval();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
+    validator=pinned_naval();parser=pinned_stock_nbt();pack=pack_build();need(set(pack)==PACK_NAMES,"pack_set")
     files={};dirs=set();seen=set();total=0;activeR=set();activeS=set();countR=0
     # The owned runner has already stopped both processes. Explicit walk
     # errors are fatal; Path.rglob may silently suppress inaccessible paths.
@@ -158,6 +194,7 @@ def scan(world,original):
                 if fam=="lock":need(raw==bytes.fromhex("e29883"),"lock")
                 elif fam=="notice":need(len(raw)==469 and sha(raw)==NOTICE_HASH,"notice")
                 elif fam=="pack":need(raw==pack[n[len(PACK):]],"pack_content")
+                elif fam=="command_nbt":command_state(n,raw,parser)
                 else:
                     try:
                         if fam=="nbt":validator.gzip_nbt(raw)
@@ -176,6 +213,7 @@ def scan(world,original):
         need(visited==set(registered) and len(registered)==len(dirs)+1 and all(dir_stamp(p)==v for p,v in registered.items()),"directory_changed")
     except OSError:raise Refused("world_traversal") from None
     need(set(files)==set(original) and {"level.dat",LOCK,"data/sable_sub_level_occupancy.dat"}<=set(files),"required_files")
+    need(set(COMMAND_NBT)<=set(files),"command_state_missing")
     need({PACK+x for x in PACK_NAMES}=={n for n in files if n.startswith(PACK)},"pack_set")
     need({n.split("/")[2] for n in dirs if n.count("/")==2 and n.startswith("dimensions/ad_astra/")}==DIMS,"dimensions_missing")
     need(countR==2 and activeS and activeS<=activeR,"sable_occupied")
