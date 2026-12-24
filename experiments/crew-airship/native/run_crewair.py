@@ -7,12 +7,12 @@ from parse_crewair import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent
 WORLD='tlc-crew-airship'
-BRANCH='refs/heads/ci/120-407-crew-airship-once-20261224'
-WORKFLOW='.github/workflows/crew-airship-native-once.yml'
+BRANCH='refs/heads/ci/120-407-crew-airship-once-20261224-v2'
+WORKFLOW='.github/workflows/crew-airship-native-once-v2.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 FIX=ROOT/'experiments/crew-airship/crew-airship-fixture.json'
-PINS={B/'CrewAirshipNative.java':'c7730d7db82d2a5a88e094877cb9da88eae62815640eb29dd8c23a3ce5ab4e4e',B/'neoforge.mods.toml':'56c4736586048738e4f3ec26915cbd45d8467e5e079089e20f880b0201f6729c',FIX:'cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
-ACTIVE='2f54afedabf94dfd66ad2ca7183be68f26d09132c8f101535e8cfffe3230e2ac'
+PINS={B/'CrewAirshipNative.java':'a141b1e03cd523d993e994c28e10b983ffcd678a0ea682da3997f662c2daf76b',B/'neoforge.mods.toml':'56c4736586048738e4f3ec26915cbd45d8467e5e079089e20f880b0201f6729c',FIX:'cf665530da60d0a3ef0a6a5434ee5d6f036d7c3d6a8b9c18e2b83ccf52019db7',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
+ACTIVE='00d2054a02801ac1f60dac4602c86e41f6dd99c13046d3a3c66b81b4c763ec10'
 CLASS_NAMES={'fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
 NS='''set -euo pipefail
 ip link set lo up

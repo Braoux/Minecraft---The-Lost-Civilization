@@ -8,7 +8,7 @@ TELE='tick=100 capacity=455 gas=80.00 fill=70.00 lift=100.00 up=0.980 rpm_left=0
 
 def proof(mode):
     m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0']
-    if mode=='seed':m+=['ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE,'HOVER '+TELE]+['CRUISE '+TELE]*8+['TRANSLATION '+TELE,'STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
+    if mode=='seed':m+=['SETUP_MOTORS knob=32 generated=-32 count=2','ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE,'HOVER '+TELE]+['CRUISE '+TELE]*8+['TRANSLATION '+TELE,'STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
     else:m+=['COLD parent=1 cells=649 actors=0']
     return ('\n'.join(P+v for v in m+[f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
 class Test(unittest.TestCase):
@@ -16,6 +16,11 @@ class Test(unittest.TestCase):
         for mode in ('seed','cold'):self.assertTrue(parse(proof(mode),0,mode)[0])
     def test_refusals(self):
         for raw,rc in [(proof('seed').replace(b'TLC_CREWAIR_LIFT',b'TLC_CREWAIR_UNKNOWN'),0),(proof('seed')+b'User joined the game',0),(proof('seed').replace(b'All dimensions are saved',b''),0),(proof('seed'),1),(b'x'*(MAX_LOG+1),0)]:self.assertFalse(parse(raw,rc,'seed')[0])
+    def test_setup_signed_refusal(self):
+        raw=b'TLC_CREWAIR_NAMESPACE_LOOPBACK_ONLY\nTLC_CREWAIR_SCOPE mode=seed actors=0\nTLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0\n'
+        ok,marks=parse(raw,0,'seed');self.assertFalse(ok);self.assertEqual(marks[-1],'TLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0')
+        raw=(B/'CrewAirshipNative.java').read_text();self.assertIn('num(motor,"getGeneratedSpeed")==-32',raw);self.assertIn('num(knob,"getValue")==32',raw)
+        self.assertFalse(parse(proof('seed').replace(b'generated=-32',b'generated=32'),0,'seed')[0])
     def test_incomplete(self):self.assertFalse(parse(proof('seed').replace((P+'CRUISE '+TELE+'\n').encode(),b'',1),0,'seed')[0])
     def test_locked_activation(self):
         data=(B/'CrewAirshipNative.java').read_bytes();self.assertEqual(data.count(b'ACTIVATION=false'),1);self.assertEqual(hashlib.sha256(runner.activate(data)).hexdigest(),runner.ACTIVE)

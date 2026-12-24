@@ -91,27 +91,40 @@ public final class CrewAirshipNative {
     private BitSet slots()throws Exception{return (BitSet)call(container,"getOccupancy");}
     private void nativeContainer()throws Exception{Class<?> base=Class.forName(S+"api.sublevel.SubLevelContainer");container=base.getMethod("getContainer",ServerLevel.class).invoke(null,level);must(container!=null&&call(container,"getLevel")==level);}
     private void preflight(){
-        must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
-        for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)for(int y=YMIN;y<=YMAX;y++)must(level.getBlockState(new BlockPos(x,y,z)).isAir());
+        stage="setup_preflight_actors";must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
+        stage="setup_preflight_air";for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)for(int y=YMIN;y<=YMAX;y++)must(level.getBlockState(new BlockPos(x,y,z)).isAir());
         // Bounded same owned world, no clearing, external actors or overwrite.
-        for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)level.setBlockAndUpdate(new BlockPos(x,YMIN,z),Blocks.STONE.defaultBlockState());
+        stage="setup_floor";for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)must(level.setBlockAndUpdate(new BlockPos(x,YMIN,z),Blocks.STONE.defaultBlockState()));
     }
     private boolean matches(Cell c,BlockState actual){if(!actual.is(c.exact.getBlock()))return false;for(var p:c.exact.getProperties()){if(c.powerMutable&&p==BlockStateProperties.POWERED)continue;if(!actual.hasProperty(p)||!actual.getValue(p).equals(c.exact.getValue(p)))return false;}return true;}
     private void set(BlockPos p,BlockState b){must(level.getBlockState(p).isAir());must(level.setBlockAndUpdate(p,b));}
+    private static String kind(Cell c){
+        String id=BuiltInRegistries.BLOCK.getKey(c.exact.getBlock()).toString();
+        return switch(id){case "minecraft:lever"-> c.pos.getY()==4?"heat_control":"prop_control";case "aeronautics:adjustable_burner"->"burner";case "aeronautics:white_envelope"->"envelope";case "aeronautics:wooden_propeller"->"propeller";case "create:creative_motor"->"motor";case "create:clutch"->"clutch";case "minecraft:spruce_planks"->"hull";default->"workstation";};
+    }
     private void motorSettings()throws Exception{
-        for(int x:new int[]{-4,4}){var p=ANCHOR.offset(x,1,1);var motor=level.getBlockEntity(p);must(motor!=null&&motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"));var knob=motor.getClass().getField("generatedSpeed").get(motor);call(knob,"setValue",int.class,32);must(num(knob,"getValue")==32&&num(motor,"getGeneratedSpeed")==32);}
+        for(int x:new int[]{-4,4}){
+            stage="setup_motor_type";var p=ANCHOR.offset(x,1,1);var motor=level.getBlockEntity(p);
+            must(motor!=null&&motor.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity"));
+            // Create 6.0.10 converts a positive knob to signed speed using facing axis.
+            // NORTH is negative Z; both stock source motors must therefore report -32.
+            stage="setup_motor_facing";must(level.getBlockState(p).getValue(BlockStateProperties.FACING)==net.minecraft.core.Direction.NORTH);
+            stage="setup_motor_knob";var knob=motor.getClass().getField("generatedSpeed").get(motor);call(knob,"setValue",int.class,32);must(num(knob,"getValue")==32);
+            stage="setup_motor_signed";must(num(motor,"getGeneratedSpeed")==-32);
+        }
+        System.out.println("TLC_CREWAIR_SETUP_MOTORS knob=32 generated=-32 count=2");
     }
     private void seedSetup()throws Exception{
-        nativeContainer();must(bodies().isEmpty()&&slots().isEmpty());preflight();
+        stage="setup_container";nativeContainer();stage="setup_empty";must(bodies().isEmpty()&&slots().isEmpty());preflight();
         // Place support/main solids before adjacent lever states; never use external force.
-        for(Cell c:cells.values())if(!(c.exact.getBlock() instanceof LeverBlock))set(ANCHOR.offset(c.pos),c.exact);
-        for(Cell c:cells.values())if(c.exact.getBlock() instanceof LeverBlock){BlockPos p=ANCHOR.offset(c.pos);must(c.exact.canSurvive(level,p));set(p,c.exact);}
-        for(Cell c:cells.values())must(matches(c,level.getBlockState(ANCHOR.offset(c.pos))));
-        motorSettings();Class<?> bci=Class.forName(S+"companion.math.BoundingBox3ic");Object area=Class.forName(S+"companion.math.BoundingBox3i").getConstructor(int.class,int.class,int.class,int.class,int.class,int.class).newInstance(-4,80,33,4,91,47);
-        List<BlockPos> source=cells.keySet().stream().map(ANCHOR::offset).toList();body=Class.forName(S+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci).invoke(null,level,ANCHOR,source,area);
-        must(body!=null&&body.getClass().getName().equals(S+"sublevel.ServerSubLevel"));id=(UUID)call(body,"getUniqueId");plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");must(id!=null&&!plot.equals(ANCHOR));slot=slots().nextSetBit(0);verifyBody();
-        for(BlockPos b:source)must(level.getBlockState(b).isAir());
-        for(Cell c:cells.values()){Vec3 l=Vec3.atCenterOf(plot.offset(c.pos)),w=transform(l);must(w.distanceTo(Vec3.atCenterOf(ANCHOR.offset(c.pos)))<=.005);}
+        for(Cell c:cells.values())if(!(c.exact.getBlock() instanceof LeverBlock)){stage="setup_place_"+kind(c);set(ANCHOR.offset(c.pos),c.exact);}
+        for(Cell c:cells.values())if(c.exact.getBlock() instanceof LeverBlock){BlockPos p=ANCHOR.offset(c.pos);stage="setup_support_"+kind(c);must(c.exact.canSurvive(level,p));stage="setup_place_"+kind(c);set(p,c.exact);}
+        for(Cell c:cells.values()){stage="setup_state_"+kind(c);must(matches(c,level.getBlockState(ANCHOR.offset(c.pos))));}
+        motorSettings();stage="setup_area";Class<?> bci=Class.forName(S+"companion.math.BoundingBox3ic");Object area=Class.forName(S+"companion.math.BoundingBox3i").getConstructor(int.class,int.class,int.class,int.class,int.class,int.class).newInstance(-4,80,33,4,91,47);
+        List<BlockPos> source=cells.keySet().stream().map(ANCHOR::offset).toList();stage="setup_assemble";body=Class.forName(S+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci).invoke(null,level,ANCHOR,source,area);
+        stage="setup_identity";must(body!=null&&body.getClass().getName().equals(S+"sublevel.ServerSubLevel"));id=(UUID)call(body,"getUniqueId");plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");must(id!=null&&!plot.equals(ANCHOR));slot=slots().nextSetBit(0);verifyBody();
+        stage="setup_source_clear";for(BlockPos b:source)must(level.getBlockState(b).isAir());
+        stage="setup_convention";for(Cell c:cells.values()){Vec3 l=Vec3.atCenterOf(plot.offset(c.pos)),w=transform(l);must(w.distanceTo(Vec3.atCenterOf(ANCHOR.offset(c.pos)))<=.005);}
         System.out.println("TLC_CREWAIR_ASSEMBLED cells=649 parent=1 workstations=4");
     }
     private void verifyBody()throws Exception{must(bodies().size()==1&&bodies().getFirst()==body&&slots().cardinality()==1&&slots().get(slot)&&id.equals(call(body,"getUniqueId"))&&call(body,"getLevel")==level&&!Boolean.TRUE.equals(call(body,"isRemoved"))&&plot.equals(call(call(body,"getPlot"),"getCenterBlock")));}

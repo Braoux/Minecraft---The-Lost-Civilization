@@ -5,9 +5,10 @@ P='TLC_CREWAIR_'
 LOGGER=re.compile(r'^\[[^\r\n\]]{1,100}\](?: \[[^\r\n\]]{1,240}\]){1,3}: (?:\[[^\r\n\]]{1,240}\]: )?(TLC_CREWAIR_[A-Za-z0-9_= .-]+)$')
 TELEMETRY=re.compile(r'(IDLE|FILL|LIFT|HOVER|CRUISE|TRANSLATION|STOP|LAND) tick=(\d{1,6}) capacity=(\d{1,6}) gas=(-?\d{1,6}\.\d{2}) fill=(-?\d{1,6}\.\d{2}) lift=(-?\d{1,6}\.\d{2}) up=(-?\d{1,2}\.\d{3}) rpm_left=(-?\d{1,6}\.\d{2}) rpm_right=(-?\d{1,6}\.\d{2}) thrust_left=(-?\d{1,8}\.\d{3}) thrust_right=(-?\d{1,8}\.\d{3}) pressure=(\d{1,3}\.\d{4})')
 SIMPLE={
- 'NAMESPACE_LOOPBACK_ONLY','SCOPE mode=seed actors=0','SCOPE mode=cold actors=0','ASSEMBLED cells=649 parent=1 workstations=4',
+ 'NAMESPACE_LOOPBACK_ONLY','SETUP_MOTORS knob=32 generated=-32 count=2','SCOPE mode=seed actors=0','SCOPE mode=cold actors=0','ASSEMBLED cells=649 parent=1 workstations=4',
  'SEED parent=1 cells=649 actors=0','COLD parent=1 cells=649 actors=0','PASS mode=seed','PASS mode=cold'}
-REFUSED=re.compile(r'REFUSED stage=(scope|fixture|actor|chunks|cold|setup|idle|fill|hover|cruise|stop|land) phase=[0-6]')
+SETUP_STAGES={'setup_container','setup_empty','setup_preflight_actors','setup_preflight_air','setup_floor','setup_motor_type','setup_motor_facing','setup_motor_knob','setup_motor_signed','setup_area','setup_assemble','setup_identity','setup_source_clear','setup_convention'}|{f'setup_{prefix}_{kind}' for prefix in ('place','state') for kind in ('heat_control','prop_control','burner','envelope','propeller','motor','clutch','hull','workstation')}|{'setup_support_heat_control','setup_support_prop_control'}
+REFUSED=re.compile(r'REFUSED stage=(scope|fixture|actor|chunks|cold|setup|idle|fill|hover|cruise|stop|land|'+"|".join(sorted(SETUP_STAGES))+r') phase=[0-6]')
 OTHER=re.compile(r'(?:MASS mass=\d{1,6}\.\d{3}|TRIM neutral_gas=\d{1,6}\.\d{3} strength=\d{1,6}\.\d{3})')
 
 def parse(raw,rc,mode):
@@ -30,7 +31,7 @@ def parse(raw,rc,mode):
     if mode=='cold':
         expect=['NAMESPACE_LOOPBACK_ONLY','SCOPE','COLD','PASS'];valid=names==expect
     else:
-        pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE ASSEMBLED MASS IDLE TRIM(?: FILL)+ LIFT HOVER(?: CRUISE){8,} TRANSLATION STOP(?: LAND)* SEED PASS'
+        pattern=r'NAMESPACE_LOOPBACK_ONLY SCOPE SETUP_MOTORS ASSEMBLED MASS IDLE TRIM(?: FILL)+ LIFT HOVER(?: CRUISE){8,} TRANSLATION STOP(?: LAND)* SEED PASS'
         valid=re.fullmatch(pattern,' '.join(names)) is not None
     if not valid or marks[1]!=P+f'SCOPE mode={mode} actors=0' or marks[-1]!=P+f'PASS mode={mode}':return False,marks
     stop=[i for i in range(indices[-1]+1,len(lines)) if re.search(r'\bStopping server\b',lines[i])]
