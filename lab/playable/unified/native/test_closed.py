@@ -83,7 +83,7 @@ class ClosedTest(unittest.TestCase):
         source=(HERE/'UnifiedCoreHost.java').read_text()
         self.assertEqual(source.count('stocks.seed()'),1)
         self.assertIn('if(mode.equals("seed")){install();return;}',source)
-        self.assertIn('if(mode.equals("cold"))stocks.cold();',source)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();}',source)
         self.assertIn('park==24||park==45',source)
         for marker in ('STOCK_INSTALLED','STOCK_SEED_VALIDATED'):
             raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
@@ -102,4 +102,17 @@ class ClosedTest(unittest.TestCase):
             with zipfile.ZipFile(mods2/name,'w') as z:
                 for n in members+['surprise.jar']:z.writestr(n,b'fixture')
             with self.assertRaises(RuntimeError):run_closed.stock_compile_refs(extra,mods2)
+    def test_exact_common_ancillary_recipe(self):
+        import run_closed
+        raw=run_closed.camp_recipe()
+        self.assertEqual(len(raw),108293)
+        camp=(HERE/'CampStockStation.java').read_text();discovery=(HERE/'DiscoveryStockStation.java').read_text()
+        self.assertIn('X=-768,Z=-1024',camp);self.assertIn('X=-1792,Y=-60,Z=1024',discovery)
+        for src in (camp,discovery):
+            for forbidden in ('setDefaultSpawnPos','getGameRules()','addRegionTicket','.teleport','setTame('):
+                self.assertNotIn(forbidden,src)
+        source=(HERE/'UnifiedCoreHost.java').read_text();self.assertEqual(source.count('ancillary.seed()'),1)
+        self.assertIn('if(mode.equals("cold")){stocks.cold();ancillary.cold();}',source)
+        for marker in ('ANCILLARY_INSTALLED','ANCILLARY_SEED_VALIDATED'):
+            raw=self.raw('seed');self.assertIsNone(parse(b'\n'.join(x for x in raw.splitlines() if marker.encode() not in x),0,'seed','union'))
 if __name__=='__main__':unittest.main()
