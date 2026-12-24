@@ -30,8 +30,20 @@ class Contract(unittest.TestCase):
         self.assertNotIn(b'ENGINE=new BlockPos(0,0,1)',src['Ground64InteractionPolicy.java'])
         self.assertIn(b'GROUND_CONTROLS_ACTIVE=false;',src['GroundControlAdapter.java'])
         self.assertIn(b'TRAIN_PACKET_GATE_ACTIVE=false;',src['TrainInteractionGate.java'])
-        for name in ('TrainInteractionGate.java','TrainContraptionPacketMixin.java','TrainControlsPacketMixin.java'):
-            self.assertEqual(src[name],old.sources()[name])
+        previous=old.sources()
+        self.assertEqual(src['TrainInteractionGate.java'],previous['TrainInteractionGate.java'])
+        for name in ('TrainContraptionPacketMixin.java','TrainControlsPacketMixin.java'):
+            self.assertEqual(src[name],previous[name].replace(b'package fr.tlc.unified;',
+                b'package fr.tlc.unified.trainmixin;\n\nimport fr.tlc.unified.TrainInteractionGate;'))
+        cfg=json.loads(src['tlc_unified_stock_train.mixins.json'])
+        self.assertTrue(cfg['required']);self.assertEqual(cfg['package'],'fr.tlc.unified.trainmixin')
+        self.assertEqual(cfg['mixins'],['TrainContraptionPacketMixin','TrainControlsPacketMixin'])
+        self.assertEqual(json.loads(previous['tlc_unified_stock_train.mixins.json'])['package'],'fr.tlc.unified')
+        self.assertFalse('fr.tlc.unified.UnifiedPlayerHost'.startswith(cfg['package']+'.'))
+        self.assertFalse('fr.tlc.unified.TrainInteractionGate'.startswith(cfg['package']+'.'))
+        self.assertFalse('fr.tlc.unified.mixin.SteeringWheelGuardMixin'.startswith(cfg['package']+'.'))
+        self.assertTrue(all('fr/tlc/unified/trainmixin/'+name+'.class' in new.ROSTER for name in cfg['mixins']))
+        self.assertTrue(all('fr/tlc/unified/'+name+'.class' not in new.ROSTER for name in cfg['mixins']))
     def test_no_old_schema_accepted_and_ground_lease_only_after_transit(self):
         s=new.sources();owner=s['UnifiedPlayerHost.java'];route=s['StockPlayerAccess.java']
         self.assertIn(b'must("5".equals(schema)',owner)

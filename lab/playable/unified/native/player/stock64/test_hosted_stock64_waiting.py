@@ -17,8 +17,8 @@ class Locked(unittest.TestCase):
         # Actual new local synthetic commit graph, not mocked git responses.
         # This regression is pure gate execution; never runs a JVM or Docker.
         self.assertEqual(h.BRANCH,dl.BRANCH)
-        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-postimage-once.yml')
-        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-postimage-once-20261224')
+        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-mixin-scope-once.yml')
+        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-mixin-scope-once-20261224')
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve();repo=root/'repo';repo.mkdir();lab=root/'tlc-native-waiting.fixture';lab.mkdir(mode=0o700)
             (lab/'artifact').mkdir();(lab/'active-orchestrator.py').write_bytes(b'locked synthetic')
@@ -66,6 +66,16 @@ class Locked(unittest.TestCase):
             self.assertEqual(h.failure_label(error),(kind,'unknown'))
         self.assertEqual(h.failure_label(h.Refused('owner_image_receipt')),('refused','owner_image_receipt'))
         self.assertEqual(h.failure_label(h.Refused('/private/path')),('refused','unknown'))
+        self.assertEqual(h.failure_label(h.Refused('stock64_preflight')),('refused','stock64_preflight'))
+        self.assertEqual(h.failure_label(h.Refused('native_refusal')),('refused','native_refusal'))
+        self.assertEqual(h.failure_label(h.Refused('private_identifier')),('refused','unknown'))
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td).resolve();log=root/'bridge-smoke-private.log'
+            self.assertEqual(h.runtime_log_diagnostic(root),'absent')
+            log.write_bytes(b'private name token: IllegalClassLoadError details')
+            self.assertEqual(h.runtime_log_diagnostic(root),'mixin_package')
+            log.write_bytes(b'private name token: no fixed marker')
+            self.assertEqual(h.runtime_log_diagnostic(root),'no_fixed_marker')
         with patch.object(h,'stage','gate'):
             h.step('extract_libraries');self.assertEqual(h.stage,'extract_libraries')
             with self.assertRaises(RuntimeError):h.step('/private/path')

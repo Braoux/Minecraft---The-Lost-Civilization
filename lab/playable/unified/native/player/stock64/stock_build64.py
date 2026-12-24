@@ -102,8 +102,8 @@ ROSTER=frozenset({
  'fr/tlc/unified/TrainInteractionGate.class',
  'fr/tlc/unified/TrainInteractionGate$Control.class',
  'fr/tlc/unified/TrainInteractionGate$Pending.class',
- 'fr/tlc/unified/TrainContraptionPacketMixin.class',
- 'fr/tlc/unified/TrainControlsPacketMixin.class',
+ 'fr/tlc/unified/trainmixin/TrainContraptionPacketMixin.class',
+ 'fr/tlc/unified/trainmixin/TrainControlsPacketMixin.class',
  'fr/tlc/trainhabitable/TrainHabitableSchedule.class',
  'fr/tlc/trainhabitable/TrainHabitablePlan.class',
  'fr/tlc/trainhabitable/TrainHabitablePlan$Point.class',
@@ -126,6 +126,18 @@ def sources(active=False):
             if active:raw=raw.replace(old,old.replace(b'false',b'true'))
         if name=='GroundControlAdapter.java':need(all(raw.count(k+b'=false;')==1 for k in (b'GROUND_CONTROLS_ACTIVE',b'NATIVE_HOOK_PROVEN',b'MENU_PROVEN',b'MOTION_AND_EXIT_PROVEN')),'ground64_source_lock')
         if name=='TrainInteractionGate.java':need(raw.count(b'TRAIN_PACKET_GATE_ACTIVE=false;')==1,'train_packet_gate_lock')
+        # Exact stock64-only relocation. Mixin 0.8.7 rejects direct loads
+        # of ordinary classes in a defined mixin package (prefix matched).
+        # Keep historical schema4 source bytes immutable; the two packet
+        # callbacks already expose only their required public static API.
+        if name in {'TrainContraptionPacketMixin.java','TrainControlsPacketMixin.java'}:
+            old=b'package fr.tlc.unified;'
+            need(raw.count(old)==1,'train_mixin_package')
+            raw=raw.replace(old,b'package fr.tlc.unified.trainmixin;\n\nimport fr.tlc.unified.TrainInteractionGate;')
+        if name=='tlc_unified_stock_train.mixins.json':
+            old=b'"package":"fr.tlc.unified"'
+            need(raw.count(old)==1,'train_mixin_package')
+            raw=raw.replace(old,b'"package":"fr.tlc.unified.trainmixin"')
         result[name]=raw
     return result
 

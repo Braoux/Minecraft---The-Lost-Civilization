@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-postimage-once-20261224'
-WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-postimage-once.yml'
+BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-mixin-scope-once-20261224'
+WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-mixin-scope-once.yml'
 EXPORT={'schema':5,'stations':11,'source_commit':'9db30402e9539ae92463231c18591e5ab4d6893c','source_run':'51605554455',
  'proof_sha256':'317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd'}
 ARCHIVE_SHA='af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3'
@@ -19,7 +19,7 @@ BRIDGE_PIN='75e5e945a72b5428af3203863438afc65c12d404d5a15fd3c81772dc73e5f7db'
 FOUNDATION_PIN='02bc87ec27872aeebd7a1f63e9ee01d30e79fed396b9136db0e6b71de9d9d47b'
 FOUNDATION_DIAGNOSTICS_PIN='02427f86e40600d90ca0bfd64882053133aed4de4c1c0cad83e1a782665f690b'
 FOUNDATION_PREFIX_PIN='316b9dbe7cb7e816812b0822158a444d83b66c97029775db7bc03e55e34a5033'
-STOCK_SOURCE_PINS='0e29453303ee3cf1671bf8e52ad4156ba6888c94610c3a5f4e5cdb35e2b70b74'
+STOCK_SOURCE_PINS='2840e13d3e14d28f6cce26802fe16add4e3a6c22e6daf1235bb16e197081b600'
 STOCK_PROOF_SOURCE='9db30402e9539ae92463231c18591e5ab4d6893c'
 STOCK_PROOF_RUN='51605554455'
 P='lab/playable/unified/player/'
@@ -32,6 +32,7 @@ STAGES=('gate','artifact','engine_early','source_copy','client_profile','image_b
 'private_waiting_patch','private_import','private_provenance','artifact_proof','prepared_receipt','prepared_libraries','prepared_mods','prepared_jar',
 'waiting_world','waiting_roster','bridge_engine','bridge_subnet','bridge_create','bridge_inspect','bridge_runtime','bridge_cleanup',
 'final_zero_actor','final_runtime','final_roster')
+RUNTIME_GATES=frozenset(('activation', 'arguments', 'artifact_pin', 'artifact_proof', 'bridge_cleanup', 'bridge_create', 'bridge_engine', 'bridge_inspect', 'bridge_runtime', 'bridge_subnet', 'client_profile', 'command_bound', 'command_refused', 'container_endpoint', 'container_env', 'container_id', 'container_network', 'container_scope', 'deadline', 'docker_output', 'docker_spec', 'engine_early', 'engine_version', 'entrypoint_locked', 'export_lineage', 'extract_cleanup', 'extract_container', 'extract_create', 'extract_done', 'extract_inspect', 'final_roster', 'final_runtime', 'final_zero_actor', 'foundation_diagnostics_pin', 'foundation_pin', 'foundation_prefix', 'gateway', 'host_roster', 'host_source_pin', 'image_build', 'input_scope', 'invalid_stage', 'ipam', 'java_listener', 'java_scope', 'lab_scope', 'linux_engine', 'listener_address', 'listener_row', 'listener_table', 'live_waiting', 'local_context', 'local_engine', 'native_refusal', 'network_cleanup', 'network_endpoint', 'network_id', 'network_inventory', 'network_overlap', 'network_peers', 'network_receipt', 'network_scope', 'owned_runner', 'owner_image', 'owner_image_build', 'owner_image_receipt', 'prepared_jar', 'prepared_libraries', 'prepared_mods', 'prepared_receipt', 'private_activation', 'private_import', 'private_provenance', 'private_subnet', 'private_waiting_patch', 'proof_sha256', 'report_root', 'root_scope', 'session', 'smoke_budget', 'sole_child', 'source_commit', 'source_copy', 'source_lock', 'source_pin', 'source_run', 'stable_owner_locked', 'stock64_preflight', 'stock_alias', 'stock_roster', 'stock_source_manifest', 'stock_source_pin', 'stock_source_roster', 'stock_source_row', 'unexpected_listener', 'waiting_fixture', 'waiting_roster', 'waiting_stop', 'waiting_world', 'zero_actor'))
 stage='gate'
 def step(value):
     global stage
@@ -41,13 +42,36 @@ def failure_label(exc):
     # No exception string unless exact internal refusal class and finite token.
     module=exc.__class__.__module__;name=exc.__class__.__name__
     if isinstance(exc,Refused) or (module,name) in {('smoke_build','Refused'),('stock64_local_owner','Refused'),('seed_import11','Refused'),('seed_export','Refused')}:
-        value=str(exc);return 'refused',value if re.fullmatch(r'[a-z_]{1,48}',value) else 'unknown'
+        value=str(exc);return 'refused',value if value in RUNTIME_GATES else 'unknown'
     for kind,typ in (('subprocess_timeout',subprocess.TimeoutExpired),('subprocess_exit',subprocess.CalledProcessError),
       ('missing_file',FileNotFoundError),('permission',PermissionError),('file_exists',FileExistsError),('os_error',OSError),
       ('import',ImportError),('attribute',AttributeError),('key',KeyError),('type',TypeError),('value',ValueError),
       ('assertion',AssertionError),('runtime',RuntimeError)):
         if isinstance(exc,typ):return kind,'unknown'
     return 'unknown','unknown'
+def runtime_log_diagnostic(root):
+    # Closed, owned log only; report fixed categories, never line details.
+    path=root/'bridge-smoke-private.log'
+    try:
+        if path.resolve()!=path or not path.is_file() or path.is_symlink() or path.stat().st_nlink!=1 or path.stat().st_uid!=os.getuid():
+            return 'absent'
+        with path.open('rb') as f:raw=f.read((8<<20)+1)
+    except OSError:return 'unavailable'
+    if len(raw)>8<<20:return 'oversize'
+    for label,tokens in (
+      ('mixin_package',(b'IllegalClassLoadError',b'is in a defined mixin package')),
+      ('mixin_injection',(b'InvalidInjectionException',b'InjectionError',b'Critical injection failure')),
+      ('mixin_apply',(b'MixinApplyError',b'MixinTransformerError',b'InvalidMixinException')),
+      ('native_refused',(b'TLC_NATIVE_PLAYER_REFUSED',)),
+      ('mod_loading',(b'ModLoadingException',b'Failed to load mods',b'LoadingFailedException')),
+      ('class_linkage',(b'NoClassDefFoundError',b'ClassNotFoundException',b'NoSuchMethodError',b'IllegalAccessError')),
+      ('secure_profile',(b'Failed to fetch Mojang public key',b'Failed to fetch public key',b'Failed to request yggdrasil public key')),
+      ('java_exception',(b'Exception in thread',b'Error: Could not',b'UnsupportedClassVersionError')),
+      ('server_failed',(b'Failed to start the minecraft server',b'Exception in server tick loop')),
+      ('waiting_seen',(b'TLC_NATIVE_PLAYER_WAITING',)),
+      ('preflight_seen',(PREFLIGHT,))):
+        if any(token in raw for token in tokens):return label
+    return 'no_fixed_marker'
 class Refused(ValueError):pass
 def need(test,gate):
     if not test:raise Refused(gate)
@@ -106,7 +130,7 @@ def patch_file(path,changes):
     for old,new in changes:raw=patch_once(raw,old,new)
     path.write_bytes(raw)
 HOST_SOURCE_PIN='1a6f1bd4bc81660164ec50f8bc16a47ef2c0a97eac31550d822f5dd0611bea52'
-BUILD_SOURCE_PIN='f746d69af82d304dadaf566b1c30e197236045ee6d9c709b46de36bab34f1ef2'
+BUILD_SOURCE_PIN='712675bfb530fa81709ddcd7bff9a69e9560de9382f0cc9f24a5e22ceb6d641e'
 PREFLIGHT=b'TLC_NATIVE_STOCK64_PREFLIGHT train_interaction=1 train_controls=1 ground_steering=1 roster=1 routes=0 controls=0 players=0'
 def private_host_preflight(raw):
     need(sha(raw)==HOST_SOURCE_PIN,'host_source_pin')
@@ -253,7 +277,7 @@ def build_owner_image(repo,lab,context):
           stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,env=ENV,timeout=1200,preexec_fn=limit)
         except subprocess.TimeoutExpired:timed=True
         except (subprocess.SubprocessError,OSError):pass
-    with log.open('rb') as f:raw=f.read((16<<20)+1)
+    with log.open('rb') as f:raw=f.read((8<<20)+1)
     phase,cause,install=diag.summarize(raw)
     prepared=[line for line in raw.splitlines() if re.fullmatch(rb'(?:#[0-9]{1,5} [0-9]+(?:\.[0-9]+)? )?TLC_NATIVE_IMAGE_PREPARED\r?',line)]
     if ret is None or ret.returncode!=0 or log.stat().st_size>16<<20:
@@ -361,7 +385,11 @@ def run(repo,lab):
     def inspect():return json.loads(command(DOCKER+['network','inspect',ident]))[0]
     try:
         step('bridge_inspect');bridge.inspect_network(inspect(),owned)
-        step('bridge_runtime');bridge.run_bridge_waiting(root,info,host,entries,lib,owned)
+        step('bridge_runtime')
+        try:bridge.run_bridge_waiting(root,info,host,entries,lib,owned)
+        except Exception:
+            print('TLC_NATIVE_STOCK64_RUNTIME_DIAGNOSTIC cause='+runtime_log_diagnostic(root),flush=True)
+            raise
     finally:
         # Exact identity/empty peer check before removing only our network.
         previous=stage;step('bridge_cleanup');bridge.inspect_network(inspect(),owned)
