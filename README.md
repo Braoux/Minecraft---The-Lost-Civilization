@@ -1,6 +1,6 @@
 # Minecraft — The Lost Civilization
 
-**24/12 13h04 — 11 stations sur la carte commune (branche candidate).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #594 en intégration ; main conserve actuellement les 10 stations qualifiées. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](lab/playable/unified/progress-2026-12-24.md).
+**24/12 13h04 — 11 stations sur la carte commune (source intégrée #602).** [Run 51580297145](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580297145), parent `53376ee`, 178 chunks, 157 fichiers source inchangés : sous-marin et dix stocks précédents conservés au redémarrage, trois corps Sable distincts, 203 cellules du sous-marin, 17 383 d'eau, 21 samples, quatre moteurs à l'arrêt. #602 fusionnée, #594 remplacée : les sources natives des 11 stations sont sur main ; la preuve seed/cold vient de la branche exacte et l’export 11 reste HOLD. Routes, client authentifié, conduite/plongée, ZIP joueur non validés. [Suivi](lab/playable/unified/progress-2026-12-24.md).
 
 **Une aventure coopérative Vanilla+ qui commence comme Minecraft et vous emmène progressivement bien au-delà.**
 
