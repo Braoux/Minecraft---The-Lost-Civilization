@@ -3,6 +3,7 @@ import hashlib,io,ipaddress,json,shutil,tarfile,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 import download_eleven as d
+import foundation_diagnostics as diag
 import hosted_waiting as w
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[4]
@@ -26,7 +27,7 @@ class TestWaiting(unittest.TestCase):
         actual=(HERE/'Dockerfile.waiting').read_bytes()
         self.assertEqual(w.sha(actual),w.FOUNDATION_PIN)
         prefix=original.read_bytes().split(b'COPY --chown=10000:10000 source /opt/tlc/source',1)[0]
-        self.assertTrue(actual.startswith(prefix));self.assertNotIn(b'COPY ',actual)
+        self.assertEqual(actual,diag.derive(original.read_bytes()));self.assertNotIn(b'COPY ',actual)
     def test_private_activation_only(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td).resolve();p=root/'lab/playable/unified/native/player';p.mkdir(parents=True)
@@ -70,4 +71,47 @@ class TestWaiting(unittest.TestCase):
         info={'OSType':'linux','ServerVersion':'28.4.0','Swarm':{'LocalNodeState':'inactive'}}
         with patch.object(w,'command',side_effect=[json.dumps(good).encode(),json.dumps(info).encode()]) as cmd:
             w.check_local_engine_early();self.assertEqual(cmd.call_count,2)
+    def test_buildkit_phase_receipts_ignore_xtrace(self):
+        raw=b'#8 1.0 + printf %s TLC_FOUNDATION_STAGE base_arch\n#8 1.1 TLC_FOUNDATION_STAGE base_arch\n#8 1.2 + printf %s TLC_FOUNDATION_STAGE base_java\n#8 1.3 TLC_FOUNDATION_STAGE base_java\n#8 4.2 failed to solve: process non-zero code\n'
+        self.assertEqual(diag.summarize(raw),('base_java','build_exit','none'))
+        self.assertEqual(diag.summarize(b'#3 failed to resolve source metadata for docker.io/foo\n'),('no_run_marker','base_manifest','none'))
+        self.assertEqual(diag.summarize(b'#8 1.1 TLC_FOUNDATION_STAGE noble_download\n#8 4.2 curl: (22) secret raw URL\n'),('noble_download','http','none'))
+        self.assertEqual(diag.summarize(b'#8 1.1 TLC_FOUNDATION_STAGE ready\n#8 1.2 TLC_FOUNDATION_STAGE base_java\n'),('marker_order','unknown','none'))
+        self.assertEqual(diag.summarize(b'x'*17,cap=16),('log_bound','unknown','none'))
+    def test_guarded_exact_fallback_shell(self):
+        import subprocess,os
+        docker=(HERE/'Dockerfile.waiting').read_text()
+        # Syntax-check actual RUN, never execute complete build or downloader.
+        run=docker.split('RUN ',1)[1].split('\n# Hosted',1)[0].replace('\\\n',' ')
+        self.assertEqual(subprocess.run(['/bin/sh','-n','-c',run],capture_output=True).returncode,0)
+        # Execute only extracted fallback shell with synthetic command stubs.
+        frag=docker[docker.index('    && if LC_ALL=C apt-get'):docker.index("    && printf '%s\\n' 'TLC_FOUNDATION_STAGE inventory_after'")]
+        frag='set -eu; '+frag.strip().removeprefix('&& ').replace('\\\n',' ').strip().removesuffix('\\')
+        for scenario,want_calls,want_success in [('success',0,True),('fetch',3,True),('dependency',0,False),('changed',0,False),('dpkg_fail',1,False)]:
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as td:
+                root=Path(td);bin=root/'bin';bin.mkdir()
+                stubs={
+                  'apt-get':"""#!/bin/sh
+if [ "$SCENARIO" = success ]; then exit 0; fi
+if [ "$SCENARIO" = dependency ]; then echo 'E: Unmet dependencies'; exit 100; fi
+echo 'E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?'
+exit 100
+""",
+                  'dpkg-query':"""#!/bin/sh
+if [ "$SCENARIO" = changed ]; then echo changed; else echo unchanged; fi
+""",
+                  'dpkg':"""#!/bin/sh
+if [ "$1" = --audit ]; then exit 0; fi
+echo phase >> "$CALLS"
+if [ "$SCENARIO" = dpkg_fail ]; then exit 1; fi
+exit 0
+"""}
+                for name,script in stubs.items():
+                    p=bin/name;p.write_text(script);p.chmod(0o700)
+                (root/'before-all').write_text('unchanged\n')
+                calls=root/'calls'
+                env={'PATH':str(bin)+':/usr/bin:/bin','SCENARIO':scenario,'CALLS':str(calls)}
+                result=subprocess.run(['/bin/sh','-c',frag],cwd=root,env=env,capture_output=True)
+                self.assertEqual(result.returncode==0,want_success,result.stderr)
+                self.assertEqual(len(calls.read_text().splitlines()) if calls.exists() else 0,want_calls)
 if __name__=='__main__':unittest.main()
