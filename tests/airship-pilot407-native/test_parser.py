@@ -52,4 +52,27 @@ class PrecisionParser(unittest.TestCase):
  def test_bounds_and_identity(self):
   for a,b in [(b'ticks=12',b'ticks=13'),(b'yaw=-0.5000',b'yaw=0.5000'),(b'yaw=0.5000',b'yaw=3.0001'),(b'stage=left yaw=-7.0000',b'stage=left yaw=-2.9999'),(b'stage=right yaw=7.0000',b'stage=right yaw=12.0001'),(b'left_yaw=-7.0000',b'left_yaw=-6.0000'),(b'pilot=0',b'pilot=1'),(b'actors=0',b'actors=1'),(b'stop_between=1',b'stop_between=0')]: self.reject(PRECISION_GOOD.replace(a,b))
 
+
+BOARD_GOOD=b'\n'.join((b'TLC_AIRBOARD_GEOMETRY_PASS phase=source hull=698 static=11 signs=2 controls=4 workstations=4 gap=1 actors=0 player=0',pilot.FIXED[0],b'TLC_AIRBOARD_ALIGNMENT max_corner_error=0.001000',
+ b'TLC_AIRBOARD_GEOMETRY_PASS phase=mapped hull=698 static=11 signs=2 controls=4 workstations=4 gap=1 actors=0 player=0',pilot.FIXED[1],pilot.FIXED[2],
+ b'TLC_AIRBOARD_DEPARTURE_PASS rise=4.0000 clearance_samples=500 static=11 actors=0 player=0',pilot.FIXED[4],pilot.FIXED[5]))
+class BoardingParser(unittest.TestCase):
+ def reject(self,raw):
+  with self.assertRaises((ValueError,TypeError)):pilot.parse_boarding(raw)
+ def test_valid(self):self.assertEqual(len(pilot.parse_boarding(BOARD_GOOD)),9)
+ def test_cross_mode(self):
+  self.reject(GOOD);self.reject(PRECISION_GOOD)
+  for other in (pilot.parse,pilot.parse_precision):
+   with self.assertRaises(ValueError):other(BOARD_GOOD)
+  self.reject(BOARD_GOOD+b'\n'+pilot.FIXED[3]);self.reject(BOARD_GOOD+b'\n'+PRECISION_GOOD.splitlines()[3]);self.reject(BOARD_GOOD+b'\nTLC_CREWAIR_REFUSED stage=anything phase=5');self.reject(BOARD_GOOD+b'\nTLC_AIRBOARD_CLEARANCE_REFUSED sample=20 overlap=0.001000 body_y=1.0000 quay_y=1.0000')
+ def test_missing_duplicate_order(self):
+  lines=BOARD_GOOD.splitlines()
+  for line in lines:self.reject(BOARD_GOOD.replace(line,b'',1));self.reject(BOARD_GOOD+b'\n'+line)
+  for i in range(len(lines)-1):
+   copy=lines.copy();copy[i],copy[i+1]=copy[i+1],copy[i];self.reject(b'\n'.join(copy))
+ def test_bounds_and_identity(self):
+  for a,b in [(b'max_corner_error=0.001000',b'max_corner_error=0.005001'),(b'hull=698',b'hull=697'),(b'static=11',b'static=10'),(b'signs=2',b'signs=1'),(b'controls=4',b'controls=3'),(b'workstations=4',b'workstations=3'),(b'gap=1',b'gap=0'),(b'rise=4.0000',b'rise=2.9999'),(b'rise=4.0000',b'rise=10.0001'),(b'clearance_samples=500',b'clearance_samples=99'),(b'clearance_samples=500',b'clearance_samples=2401'),(b'player=0',b'player=1'),(b'actors=0',b'actors=1'),(b'phase=mapped',b'phase=source')]:self.reject(BOARD_GOOD.replace(a,b))
+  self.reject(BOARD_GOOD+b'\nTLC_AIRBOARD_GEOMETRY_PASS malformed')
+  self.reject(BOARD_GOOD.replace(b'player=0',b'player=0 trailing',1))
+
 if __name__=='__main__':unittest.main()

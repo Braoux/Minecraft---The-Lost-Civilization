@@ -55,7 +55,10 @@ public final class CrewAirshipDockNative {
     private static BlockPos clutch(int side){return new BlockPos(side*7,5,0);}
     private static final int LAB_RPM=256;
     private static final int PRECISION_PULSE=12;
-    private final boolean precision=Boolean.getBoolean(P+"precision");
+    private final boolean precision=Boolean.getBoolean(P+"precision"), boarding=Boolean.getBoolean(P+"boarding");
+    private final Map<BlockPos,BlockState> quay=new LinkedHashMap<>();
+    private List<AABB> boardHull=List.of(),boardQuay=List.of();
+    private int boardClearTicks=0;
     // Flat owned flight arena (near origin); exact preflight plus continuous transformed hull checks.
     private static final int XMIN=-35,XMAX=35,ZMIN=-100,ZMAX=100,YMIN=79,YMAX=155;
     private static final TicketType<ChunkPos> T=TicketType.create("tlc_crew_airship",Comparator.comparingLong(ChunkPos::toLong));
@@ -126,7 +129,7 @@ public final class CrewAirshipDockNative {
         must(cells.size()==698);
     }
     private void started(ServerStartedEvent e){if(!(e.getServer() instanceof DedicatedServer d))return;server=d;level=d.overworld();try{
-        scope();mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");root=Path.of(System.getProperty(P+"root",""));must(mode.equals("seed")&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
+        scope();must(!(precision&&boarding));mode=System.getProperty(P+"mode","");nonce=System.getProperty(P+"nonce","");root=Path.of(System.getProperty(P+"root",""));must(mode.equals("seed")&&nonce.matches("[0-9a-f]{32}")&&root.isAbsolute()&&root.normalize().equals(root)&&root.toRealPath().equals(root)&&root.getFileName().toString().equals(WORLD+"-"+nonce)&&Path.of("").toRealPath().equals(root));
         must(root.resolve(WORLD).toRealPath().equals(root.resolve(WORLD))&&server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(root.resolve(WORLD)));
         Path seal=root.resolve(".tlc-seal");String expected="TLC_CREW_AIRSHIP "+mode+" "+nonce+"\n";must(Files.isRegularFile(seal,LinkOption.NOFOLLOW_LINKS)&&Files.size(seal)==expected.length()&&Files.readString(seal,StandardCharsets.US_ASCII).equals(expected));
         scoped=true;stage="fixture";loadFixture();
@@ -216,6 +219,125 @@ public final class CrewAirshipDockNative {
         for(Cell c:cells.values())if(attached(c)){BlockPos p=ANCHOR.offset(c.pos);stage="setup_support_"+kind(c);
             must(c.exact.canSurvive(level,p));set(p,c.exact);}
         stage="source_link_lifecycle";initializeFreshLinks();
+        if(boarding){stage="board_quay_setup";placeQuay();}
+    }
+    private static Vec3 v(double x,double y,double z){return new Vec3(x,y,z);}
+    private static final String[][] BOARD_SIGNS={{"DIRIGEABLE","Monte les marches","Saute le vide","A bord : 2 leviers"},{"DEPLOIEMENT","2 chauffages","2 moteurs : avance","1 moteur : tourne"}};
+    private void quayCell(int x,int y,int z,BlockState state){
+        BlockPos r=new BlockPos(x,y,z);must(!cells.containsKey(r)&&quay.put(r,state)==null);
+        set(ANCHOR.offset(r),state);
+    }
+    private void placeQuay(){
+        // Static rear-center access, clear of the outboard propulsion pods; one-block gap at z=7.
+        for(int z=8;z<=10;z++){quayCell(0,0,z,Blocks.SPRUCE_PLANKS.defaultBlockState());quayCell(0,1,z,Blocks.SPRUCE_PLANKS.defaultBlockState());}
+        quayCell(0,0,11,Blocks.SPRUCE_PLANKS.defaultBlockState());
+        BlockState stair=expected("minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]");
+        quayCell(0,1,11,stair);quayCell(0,0,12,stair);
+        for(int i=0;i<2;i++){
+            quayCell(1,0,12+i,Blocks.OAK_SIGN.defaultBlockState());
+            var be=level.getBlockEntity(ANCHOR.offset(1,0,12+i));must(be instanceof net.minecraft.world.level.block.entity.SignBlockEntity);
+            var sign=(net.minecraft.world.level.block.entity.SignBlockEntity)be;var text=new net.minecraft.world.level.block.entity.SignText();
+            for(int j=0;j<4;j++)text=text.setMessage(j,Component.literal(BOARD_SIGNS[i][j]));sign.setText(text,true);sign.setChanged();
+        }
+        verifyQuay();
+    }
+    private void verifyQuay(){
+        must(quay.size()==11);
+        for(var e:quay.entrySet())must(level.getBlockState(ANCHOR.offset(e.getKey())).equals(e.getValue()));
+        for(int i=0;i<2;i++){
+            var be=level.getBlockEntity(ANCHOR.offset(1,0,12+i));must(be instanceof net.minecraft.world.level.block.entity.SignBlockEntity);
+            var sign=(net.minecraft.world.level.block.entity.SignBlockEntity)be;
+            for(int j=0;j<4;j++)must(sign.getFrontText().getMessage(j,false).getString().equals(BOARD_SIGNS[i][j]));
+        }
+    }
+    private List<AABB> localCollision(BlockPos origin,Collection<BlockPos> positions){
+        List<AABB> result=new ArrayList<>();
+        for(BlockPos rel:positions){BlockPos p=origin.offset(rel);BlockState state=level.getBlockState(p);
+            must(!state.isAir());for(AABB b:state.getCollisionShape(level,p).toAabbs())result.add(b.move(rel.getX(),rel.getY(),rel.getZ()));}
+        return List.copyOf(result);
+    }
+    private AABB standingBox(Vec3 feet){return new AABB(feet.x-.3,feet.y+1e-6,feet.z-.3,feet.x+.3,feet.y+1.8-1e-6,feet.z+.3);}
+    private void clearBox(List<AABB> boxes,Vec3 feet){
+        // Vanilla standing player size as a geometric envelope only; no entity.
+        for(AABB b:boxes)must(!b.intersects(standingBox(feet)));
+    }
+    private void supported(List<AABB> boxes,Vec3 feet){
+        clearBox(boxes,feet);boolean found=false;
+        for(AABB b:boxes)if(Math.abs(b.maxY-feet.y)<=1e-5&&feet.x>=b.minX&&feet.x<=b.maxX&&feet.z>=b.minZ&&feet.z<=b.maxZ){found=true;break;}
+        must(found);
+    }
+    private void swept(List<AABB> boxes,Vec3 a,Vec3 b){
+        // Exact conservative union of endpoint standing boxes for linear motion.
+        AABB x=standingBox(a),y=standingBox(b),sweep=new AABB(Math.min(x.minX,y.minX),Math.min(x.minY,y.minY),Math.min(x.minZ,y.minZ),Math.max(x.maxX,y.maxX),Math.max(x.maxY,y.maxY),Math.max(x.maxZ,y.maxZ));
+        for(AABB box:boxes)must(!box.intersects(sweep));
+    }
+    private void step(List<AABB> boxes,Vec3 a,Vec3 b){
+        supported(boxes,a);supported(boxes,b);must(Math.abs(a.y-b.y)<=.500001);
+        double y=Math.max(a.y,b.y);Vec3 aa=v(a.x,y,a.z),bb=v(b.x,y,b.z);
+        swept(boxes,a,aa);swept(boxes,aa,bb);swept(boxes,bb,b);
+    }
+    private void ray(BlockPos origin,BlockPos rel,Vec3 feet,List<AABB> boxes){
+        supported(boxes,feet);BlockPos target=origin.offset(rel);var state=level.getBlockState(target);must(!state.isAir());
+        var shape=state.getShape(level,target);must(!shape.isEmpty());Vec3 eye=v(origin.getX()+feet.x,origin.getY()+feet.y+1.62,origin.getZ()+feet.z);
+        AABB bounds=shape.bounds();Vec3 aim=v(target.getX()+(bounds.minX+bounds.maxX)/2,target.getY()+(bounds.minY+bounds.maxY)/2,target.getZ()+(bounds.minZ+bounds.maxZ)/2);
+        must(eye.distanceTo(aim)<=3.5);var hit=shape.clip(eye,aim,target);must(hit!=null&&hit.getBlockPos().equals(target));double reach=eye.distanceTo(hit.getLocation());
+        for(BlockPos c:cells.keySet())if(!c.equals(rel)){BlockPos p=origin.offset(c);var other=level.getBlockState(p).getShape(level,p).clip(eye,aim,p);must(other==null||eye.distanceTo(other.getLocation())>=reach-1e-6);}
+    }
+    private void verifyBoarding(BlockPos origin,String label)throws Exception{
+        verifyQuay();List<AABB> hull=localCollision(origin,cells.keySet()),fixed=localCollision(ANCHOR,quay.keySet());
+        List<BlockPos> floor=new ArrayList<>();for(int x=-2;x<=2;x++)for(int z=4;z<=14;z++)floor.add(new BlockPos(x,-1,z));
+        List<AABB> combined=new ArrayList<>(hull);combined.addAll(fixed);combined.addAll(localCollision(ANCHOR,floor));
+        if(label.equals("mapped")){
+            // Geometry is evaluated in the common source-relative frame only while
+            // the entire real assembled hull remains aligned with the access fixture.
+            double alignment=0;
+            for(int x:new int[]{-7,8})for(int y:new int[]{0,14})for(int z:new int[]{-7,8}){
+                Vec3 local=v(origin.getX()+x,origin.getY()+y,origin.getZ()+z),want=v(ANCHOR.getX()+x,ANCHOR.getY()+y,ANCHOR.getZ()+z);
+                alignment=Math.max(alignment,transform(local).distanceTo(want));}
+            System.out.printf(Locale.ROOT,"TLC_AIRBOARD_ALIGNMENT max_corner_error=%.6f%n",alignment);must(alignment<=.005);
+            // Every occupied cell is a conservative full voxel for Sable's
+            // clamped native collider, even when its vanilla shape is smaller.
+            boardHull=fullVoxels(cells.keySet());boardQuay=fullVoxels(quay.keySet());
+        }
+        stage="board_stairs_"+label;
+        Vec3[] steps={v(.5,0,13.5),v(.5,.5,12.82),v(.5,1,12.32),v(.5,1.5,11.82),v(.5,2,11.32),v(.5,2,10.5),v(.5,2,9.5),v(.5,2,8.5)};
+        for(int i=1;i<steps.length;i++)step(combined,steps[i-1],steps[i]);
+        stage="board_gap_"+label;Vec3 edge=steps[steps.length-1],rail=v(.5,2,6.5);supported(combined,edge);supported(combined,rail);
+        Vec3 prev=edge;
+        for(int i=1;i<=80;i++){double t=i/80.0;Vec3 next=v(.5,2+4*t*(1-t),8.5-2*t);swept(combined,prev,next);prev=next;}
+        // Same reversible geometric jump, and a one-block drop into the cabin.
+        stage="board_cabin_"+label;Vec3 high=v(.5,2,5.5),door=v(.5,1,5.5),middle=v(.5,1,1.5);
+        swept(combined,rail,high);swept(combined,high,door);supported(combined,door);swept(combined,door,middle);supported(combined,middle);
+        // Cabin return requires a one-block jump onto the hull rail (geometric
+        // clearance checked separately, not a proof of a player's actual jump).
+        swept(combined,door,v(.5,2.1,5.5));swept(combined,v(.5,2.1,5.5),v(.5,2.1,6.5));swept(combined,v(.5,2.1,6.5),rail);
+        stage="board_controls_"+label;Vec3 front=v(.5,1,-3.5),rear=v(.5,1,4.5);
+        swept(combined,middle,front);swept(combined,middle,rear);supported(combined,front);supported(combined,rear);
+        for(int side:new int[]{-1,1})ray(origin,pilot(side),front,combined);
+        for(int z:new int[]{-3,3}){Vec3 q=v(.5,1,z+.5);swept(combined,middle,q);ray(origin,new BlockPos(0,4,z),q,combined);}
+        for(int z:new int[]{-5,5})for(int side:new int[]{-1,1}){
+            Vec3 q=v(side*2+.5,1,z<0?-3.5:4.5);swept(combined,z<0?front:rear,q);ray(origin,new BlockPos(side*2,1,z),q,combined);}
+        System.out.printf("TLC_AIRBOARD_GEOMETRY_PASS phase=%s hull=698 static=11 signs=2 controls=4 workstations=4 gap=1 actors=0 player=0%n",label);
+    }
+    private static List<AABB> fullVoxels(Collection<BlockPos> cells){
+        List<AABB> out=new ArrayList<>();for(BlockPos p:cells)out.add(new AABB(p));return List.copyOf(out);
+    }
+    private void boardDepartureClear()throws Exception{
+        must(!boardHull.isEmpty()&&!boardQuay.isEmpty());verifyBody();
+        Vec3 p=v(plot.getX(),plot.getY(),plot.getZ()),o=transform(p).subtract(v(ANCHOR.getX(),ANCHOR.getY(),ANCHOR.getZ()));
+        Vec3 ex=transform(p.add(1,0,0)).subtract(transform(p)),ey=transform(p.add(0,1,0)).subtract(transform(p)),ez=transform(p.add(0,0,1)).subtract(transform(p));
+        must(Double.isFinite(o.x)&&Double.isFinite(o.y)&&Double.isFinite(o.z)&&Math.abs(ex.length()-1)<.001&&Math.abs(ey.length()-1)<.001&&Math.abs(ez.length()-1)<.001);
+        for(AABB a:boardHull){
+            // Conservative world axis-aligned enclosure of each native collision box.
+            Vec3 c=o.add(ex.scale((a.minX+a.maxX)/2)).add(ey.scale((a.minY+a.maxY)/2)).add(ez.scale((a.minZ+a.maxZ)/2));
+            double dx=(a.maxX-a.minX)/2,dy=(a.maxY-a.minY)/2,dz=(a.maxZ-a.minZ)/2;
+            double hx=Math.abs(ex.x)*dx+Math.abs(ey.x)*dy+Math.abs(ez.x)*dz,hy=Math.abs(ex.y)*dx+Math.abs(ey.y)*dy+Math.abs(ez.y)*dz,hz=Math.abs(ex.z)*dx+Math.abs(ey.z)*dy+Math.abs(ez.z)*dz;
+            AABB b=new AABB(c.x-hx,c.y-hy,c.z-hz,c.x+hx,c.y+hy,c.z+hz);
+            for(AABB q:boardQuay)if(b.intersects(q)){
+                double overlap=Math.min(Math.min(b.maxX,q.maxX)-Math.max(b.minX,q.minX),Math.min(Math.min(b.maxY,q.maxY)-Math.max(b.minY,q.minY),Math.min(b.maxZ,q.maxZ)-Math.max(b.minZ,q.minZ)));
+                if(overlap>1e-4)System.out.printf(Locale.ROOT,"TLC_AIRBOARD_CLEARANCE_REFUSED sample=%d overlap=%.6f body_y=%.4f quay_y=%.4f%n",boardClearTicks,overlap,b.minY,q.minY);must(overlap<=1e-4);}
+        }
+        boardClearTicks++;if(boardClearTicks%20==0)verifyQuay();
     }
     private Object liveLink(BlockEntity be)throws ReflectiveOperationException{
         must(be!=null&&be.getClass().getName().equals(LINK+"RedstoneLinkBlockEntity"));
@@ -286,6 +408,7 @@ public final class CrewAirshipDockNative {
     private void seedAssemble()throws Exception{
         stage="source_controls";verifyPilotAt(ANCHOR,false,false);
         for(Cell c:cells.values()){stage="setup_state_"+kind(c);must(matches(c,level.getBlockState(ANCHOR.offset(c.pos))));}
+        if(boarding){stage="board_source_geometry";verifyBoarding(ANCHOR,"source");}
         motorSettings();stage="setup_area";Class<?> bci=Class.forName(S+"companion.math.BoundingBox3ic");Object area=Class.forName(S+"companion.math.BoundingBox3i").getConstructor(int.class,int.class,int.class,int.class,int.class,int.class).newInstance(-7,80,33,7,93,47);
         List<BlockPos> source=cells.keySet().stream().map(ANCHOR::offset).toList();stage="setup_assemble";body=Class.forName(S+"api.SubLevelAssemblyHelper").getMethod("assembleBlocks",ServerLevel.class,BlockPos.class,Iterable.class,bci).invoke(null,level,ANCHOR,source,area);
         stage="setup_identity";must(body!=null&&body.getClass().getName().equals(S+"sublevel.ServerSubLevel"));id=(UUID)call(body,"getUniqueId");plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");must(id!=null&&!plot.equals(ANCHOR));slot=slots().nextSetBit(0);verifyBody();
@@ -415,6 +538,7 @@ public final class CrewAirshipDockNative {
             if(phase==3){
                 stage="idle";if(dt<40)return;baseline=sample(false,false,false);nativeProps(baseline,false,false);
                 massBalance();mark("IDLE",baseline);
+                if(boarding){stage="board_mapped_geometry";verifyBoarding(plot,"mapped");boardDepartureClear();}
                 System.out.println("TLC_AIRPILOT_LINKS_IDLE_PASS cabin_levers=2 receiver_zero=2 torch_lit=2 clutch_stop=2");
                 must(baseline.pressure>0);Object burner=level.getBlockEntity(plot.offset(0,5,-3));
                 strength=num(call(burner,"getLiftingGasType"),"getLiftStrength");must(strength>0);
@@ -422,17 +546,21 @@ public final class CrewAirshipDockNative {
                 heatTarget(neutralGas*1.08);heat(true);next(4);return;
             }
             if(phase==4){
-                stage="fill";if(dt<10)return;Frame f=sample(true,false,false);nativeProps(f,false,false);
+                stage="fill";if(boarding){stage="board_departure_clear";boardDepartureClear();stage="fill";}if(dt<10)return;Frame f=sample(true,false,false);nativeProps(f,false,false);
                 if(dt%20==0)mark("FILL",f);must(dt<1800);if(f.capacity>0)must(f.capacity*strength*f.pressure>mass*1.02);
                 if(f.capacity>0&&f.filled>0&&f.lift>0&&f.center.y-baseline.center.y>=3){
                     mark("LIFT",f);hoverStart=f;trim(f,hoverStart);next(5);
                 }return;
             }
             if(phase==5){
-                stage="hover";Frame f=sample(true,false,false);nativeProps(f,false,false);
+                stage="hover";if(boarding){stage="board_departure_clear";boardDepartureClear();stage="hover";}Frame f=sample(true,false,false);nativeProps(f,false,false);
                 if(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-hoverStart.center.y)<=2&&horizontal(f,hoverStart)<=2)stable++;else stable=0;
                 if(dt%5==0)trim(f,hoverStart);if(dt%20==0)hoverObservation(f,hoverStart);must(dt<600);
-                if(stable>=100){mark("HOVER",f);if(precision){turnStart=f;drive(true,false);next(8);}else{cruiseStart=f;thrust(true);next(6);}
+                if(stable>=100){mark("HOVER",f);if(boarding){
+                    stage="board_departure_final";verifyQuay();must(f.center.y-baseline.center.y>=3&&boardClearTicks>=100);
+                    System.out.println("TLC_AIRPILOT_HOVER_PASS ticks=100 actors=0");
+                    System.out.printf(Locale.ROOT,"TLC_AIRBOARD_DEPARTURE_PASS rise=%.4f clearance_samples=%d static=11 actors=0 player=0%n",f.center.y-baseline.center.y,boardClearTicks);finish(true);return;
+                }if(precision){turnStart=f;drive(true,false);next(8);}else{cruiseStart=f;thrust(true);next(6);}
                     System.out.println("TLC_AIRPILOT_HOVER_PASS ticks=100 actors=0");}return;
             }
             stage="transition";transitionSafety();if(dt<(precision&&(phase==8||phase==10)?6:20))return;
