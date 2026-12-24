@@ -7,7 +7,8 @@ from pathlib import Path
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 
 HERE=Path(__file__).resolve().parent
-SOURCE_COMMIT='8cb0d1c670cc02d95af3d6c2bd34ec3872ec3640'
+SOURCE_COMMIT='3354a9df7cb99f71752afe5b4fe55fac19081915'
+SOURCE_PINS_SHA256='a07e96529123b91a6a7ad2535a5b5798cc3588dae250c8fa808ab0ec5fb8dc83'
 EXPECTED={'proof_sha256':'fec66ca3fe6e191ee49f213d75000f3a641cc55c718c63d16b73757c11af2874',
  'source_commit':'39486b5b430f4d4c7040d765a7ebbf06e33bbbc6','source_run':'51585870517','schema':2,'stations':11}
 SEED_SHA='a7a662f892f9d5c3ebf20e90b12e9d07afbbdeba0207efd7fd6226a1fb9663a8'
@@ -36,11 +37,16 @@ def read_file(root,n,limit=64<<20):
     with p.open('rb') as f:raw=f.read(limit+1)
     need(len(raw)==st.st_size,'size');return raw
 def pins():
+    # The reviewed source commit and its exact 59-file pin set advance
+    # together. A repinned manifest alone must never relabel newer bytes
+    # with the previous source_commit.
+    need(PIN_FILE.resolve()==PIN_FILE and PIN_FILE.is_file() and not PIN_FILE.is_symlink() and PIN_FILE.stat().st_nlink==1,'source_pin_manifest')
+    raw=PIN_FILE.read_bytes();need(sha(raw)==SOURCE_PINS_SHA256,'source_pin_manifest')
     result={}
-    for line in PIN_FILE.read_text(encoding='ascii').splitlines():
+    for line in raw.decode('ascii').splitlines():
         m=re.fullmatch(r'([a-f0-9]{64})  (\S+)',line);need(m is not None,'source_pin')
         n=safe_name(m[2]);need(n not in result,'duplicate_pin');result[n]=m[1]
-    need(len(result)>=40 and all(P+n in result for n in TOP) and TRANSPORT in result and RELAY in result,'pin_roster')
+    need(len(result)==59 and all(P+n in result for n in TOP) and TRANSPORT in result and RELAY in result,'pin_roster')
     return result
 def content(source):
     data={}
