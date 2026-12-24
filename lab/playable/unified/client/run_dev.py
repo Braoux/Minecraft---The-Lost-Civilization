@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-display-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-display-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-x11-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-x11-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 MARK=b'TLC_UNIFIED_CLIENT_MENU_PASS frames=40 mods=11 world=0 connection=0 account=0 gpu_qualified=0'
 NS='''set -euo pipefail
@@ -29,7 +29,7 @@ export DISPLAY=:97 XAUTHORITY="$HOME/.tlc-xauth"
 test ! -e /tmp/.X11-unix/X97 && test ! -e /tmp/.X97-lock && test ! -e "$XAUTHORITY"
 umask 077
 touch "$XAUTHORITY"
-cookie=$(mcookie)
+cookie=$(python3 -c "import secrets; print(secrets.token_hex(16))")
 timeout 10s xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$cookie"
 echo TLC_UNIFIED_CLIENT_XAUTH_READY
 Xvfb "$DISPLAY" -screen 0 960x540x24 -nolisten tcp -auth "$XAUTHORITY" >"$HOME/xvfb-private.log" 2>&1 &
@@ -39,7 +39,18 @@ trap cleanup EXIT
 ready=0
 for i in $(seq 1 30); do
   kill -0 "$display_pid" || exit 3
-  if timeout 1s xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then ready=1; break; fi
+  if TLC_COOKIE="$cookie" timeout 1s python3 - >/dev/null 2>&1 <<PY
+import os,socket,struct
+name=b"MIT-MAGIC-COOKIE-1"
+cookie=bytes.fromhex(os.environ["TLC_COOKIE"])
+padded=lambda b:b+bytes((-len(b))%4)
+with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as conn:
+    conn.settimeout(0.5)
+    conn.connect("/tmp/.X11-unix/X97")
+    conn.sendall(struct.pack("<BBHHHHH",ord("l"),0,11,0,len(name),len(cookie),0)+padded(name)+padded(cookie))
+    if conn.recv(1)!=bytes([1]):raise SystemExit(2)
+PY
+  then ready=1; break; fi
   sleep 1
 done
 test "$ready" -eq 1
@@ -113,7 +124,9 @@ def main(lab):
     global stage
     gate(lab);os.umask(0o077)
     stage='tools';java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file())
-    need(all(shutil.which(x) for x in ('curl','unzip','Xvfb','xdpyinfo','xauth','mcookie','sudo','unshare')))
+    missing=[x for x in ('curl','unzip','Xvfb','xauth','python3','sudo','unshare') if not shutil.which(x)]
+    if missing:print('TLC_UNIFIED_CLIENT_TOOLS_MISSING '+','.join(missing),flush=True)
+    need(not missing)
     home=lab/'home';home.mkdir();gh=lab/'gradle-home';gh.mkdir()
     env={'HOME':str(home),'GRADLE_USER_HOME':str(gh),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'}
     stage='project';project=lab/'project';project.mkdir()
