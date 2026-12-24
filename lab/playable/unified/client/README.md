@@ -1,4 +1,4 @@
-# Experimental client candidate — no player release
+# Exact dev menu proven — no player release
 
 Native server proof 51538599269 established the nine-JAR union with Core,
 Deep Seas, civil aviation and Ad Astra, but Deep Seas requires Sodium on the
@@ -21,7 +21,9 @@ native execution. Offline run under network/PID namespace, loopback only,
 Xvfb with software GL. Actual title screen render event must run forty
 frames with eleven exact mod IDs including nested High Seas. It checks
 no loaded world/player/connection, then stops the game. No authentication
-bypass, no fake player, no server connection, no saves or user credentials.
+bypass, no fake player, no server connection, no world saves or user credentials.
+The native constructor can create an empty ordinary `saves` directory;
+its emptiness and identity are checked after render.
 This is a dev menu proof, not a Prism/Windows/GPU or authenticated playtest.
 If metadata or software GL fails, diagnose; don't silently replace Sodium,
 downgrade other mods, or claim a hardware incompatibility from Xvfb alone.
@@ -132,3 +134,43 @@ lists, and reports only fixed diagnostic exception classes and substeps.
 An isolated diagnostic failure cannot erase the refusal or suppress the
 other sections. No raw log, player config, profile, dependency, isolation,
 or capture-cap change; no live client qualification implied.
+
+
+### Checked native title-menu proof (run 51582181085)
+
+Prior run [51580428051](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51580428051)
+exited 0 with 139767 bytes of render output, but the generic post-render
+refusal gave no qualified menu or identified failed postcheck. Static inspection
+of the official Minecraft 1.21.1 client bytecode and mappings established that
+the Minecraft constructor resolves `saves` and constructs `LevelStorageSource`,
+whose constructor calls `FileUtil.createDirectoriesSafe`. An exactly empty
+ordinary directory is thus an expected native side effect; it is not a
+world save. This does not establish the precise failed gate of that earlier run.
+
+On 24 December, [51582181085](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51582181085/job/159426704510)
+(source parent `cc3e38c71d5398186cb12a6a096ee4657f96899e`) passed the
+full isolated development-client menu proof:
+
+- 34 seconds of render processing, 136515 captured bytes, clean exit 0.
+- Exact index-only pack SHA256
+  `19878fdb3cc71b81566270623810df06f2c5167d7cf7c0ac7fbbfb51e8cdc588`;
+  ten exact official outer JARs, eleven loaded-mod-ID marker scope (including
+  nested High Seas; not eleven redistributed JARs).
+- Native route `deep_seas_safety_pressure_closed`: twenty safety-screen frames,
+  checkbox selected and native close callback returned to pressure; twenty
+  pressure-screen frames, verified native confirm widget and callback returned
+  to title. The generated synthetic pressure configuration had exactly HYBRID.
+- All seven postchecks passed: run root, exact mods, absence of server and
+  account paths, truly empty native saves directory, pressure configuration,
+  and phase evidence. The strict route observation preceded the postchecks;
+  the final menu marker followed them.
+- Forty actual title frames; no loaded world, player connection, user account,
+  or hardware GPU qualification. Clean final completion: `release=0`.
+
+The exact development client's menu is now **native-proven**. This does not
+resolve historical linker warning causality, qualify hardware rendering or
+authenticate a real client session. No Windows, Prism, player-server
+connection, vehicle driving, gameplay, four-player cooperation or campaign
+qualification was performed. Do not distribute the QA mod, generated
+configuration, options, user state or raw logs. The actual player's safety
+and pressure choices remain untouched. The release gate stays closed.
