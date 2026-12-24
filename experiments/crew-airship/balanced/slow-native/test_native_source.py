@@ -22,6 +22,10 @@ class Test(unittest.TestCase):
         self.assertFalse(parse(proof('seed').replace(b'TLC_CREWAIR_CONTAINER_BOUND owner=overworld exact_server=1\n',b''),0,'seed')[0])
         src=(B/'CrewAirshipNative.java').read_text();self.assertIn('lookup.findStatic(base,"getContainer",MethodType.methodType(serverClass,ServerLevel.class))',src)
         self.assertIn('getLevel.invoke(c)==level',src);self.assertNotIn('base.getMethod("getContainer"',src)
+    def test_bounded_compile_diagnostic(self):
+        raw=b'/private/location/CrewAirshipNative.java:322: error: method lowestOccupied cannot be applied to given types;\nsecret line\n/other/Unknown.java:1: error: unknown\n'
+        self.assertEqual(runner.compile_diagnostics(raw),[('CrewAirshipNative',322,'arity')]);self.assertEqual(len(runner.compile_diagnostics(raw*100)),8)
+        src=(B/'CrewAirshipNative.java').read_text();self.assertIn('lowestOccupied(call(body,"logicalPose")).y',src);self.assertNotIn('lowestOccupied(call(body,"logicalPose"),false)',src)
     def test_final_trim_bound(self):
         raw=proof('seed');self.assertFalse(parse(raw.replace(b'clearance=0.483',b'clearance=0.900'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'target=152',b'target=156'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'vy=-0.140',b'vy=-0.500'),0,'seed')[0])
         src=(B/'CrewAirshipNative.java').read_text();self.assertIn('Math.floor(neutralGas/2)-1',src);self.assertIn('clearance<=.20&&f.center.y-baseline.center.y<=.20',src)

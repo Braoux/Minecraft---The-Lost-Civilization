@@ -7,14 +7,14 @@ from parse_crewair import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent.parent
 WORLD='tlc-crew-airship-safe-journey'
-BRANCH='refs/heads/ci/120-407-crew-airship-safe-journey-once-20261224-v9'
-WORKFLOW='.github/workflows/crew-airship-safe-journey-once-v9.yml'
+BRANCH='refs/heads/ci/120-407-crew-airship-safe-journey-once-20261224-v10'
+WORKFLOW='.github/workflows/crew-airship-safe-journey-once-v10.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 FIX=ROOT/'experiments/crew-airship/balanced/crew-airship-balanced-fixture.json'
 HEAT=ROOT/'experiments/crew-airship/native/HeatTrim.java'
 HEATTEST=ROOT/'experiments/crew-airship/native/HeatTrimTest.java'
-PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'7a67d9cbdc9f33bbd701037056e6ace4f77e26d0782a4ffb8cc8d439ac8e1968',B/'neoforge.mods.toml':'5d63c1d5ba65ba6368470b0fca05526671a8925bd7b4f1707e07a959c75d1459',FIX:'127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
-ACTIVE='cb297b8dfd4252f41ec6f2264c4e7742043947e3342b51df9c44443e0e51ae12'
+PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'75e02895aaebb67c1e1d28cc5a6d21de2320a0f5da41b8780b446fea21c6e9cf',B/'neoforge.mods.toml':'5d63c1d5ba65ba6368470b0fca05526671a8925bd7b4f1707e07a959c75d1459',FIX:'127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
+ACTIVE='5f55936ef04fc90c274401c8513fb4a0151abf4e346249bce2bf45b8a8e5b1bb'
 CLASS_NAMES={'fr/tlc/crewair/HeatTrim.class','fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
 NS='''set -euo pipefail
 ip link set lo up
@@ -45,12 +45,30 @@ def activate(raw):
     data=raw.replace(b'ACTIVATION=false',b'ACTIVATION=true');need(hashlib.sha256(data).hexdigest()==ACTIVE);return data
 def helpers():
     sys.path.insert(0,str(CAMP.parent));spec=importlib.util.spec_from_file_location('crewair_reviewed_helpers',CAMP);c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);return c,c.r
+def compile_diagnostics(raw):
+    # Exact own source basename, line, fixed diagnostic category only. No raw
+    # message, code snippet, external paths, environment or arbitrary text.
+    if len(raw)>65536:raw=raw[:65536]
+    out=[]
+    for line in raw.decode('utf-8','replace').splitlines():
+        m=re.search(r'(?:^|[/\\])(CrewAirshipNative|HeatTrim)\.java:(\d{1,5}): error: (.+)',line)
+        if m:
+            kind=next((k for phrase,k in [('cannot be applied to given types','arity'),('cannot find symbol','missing_symbol'),('incompatible types','type'),('has private access','access'),('no suitable method','method'),('does not exist','missing_dependency'),('is already defined','duplicate'),('unreported exception','exception')] if phrase in m[3]),'other')
+            out.append((m[1],int(m[2]),kind))
+            if len(out)==8:break
+    return out
+
 def compile_host(lab,java,d,mods,r):
+    global stage
+    stage='compile_input'
     src=lab/'CrewAirshipNative.java';r.exclusive(src,activate((B/src.name).read_bytes()));lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='));fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar','libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar'];refs=[d/x for x in fixed+(module+':'+legacy).split(':')];need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
     for name,pin in r.CORE.values():p=mods/name;need(digest(p)==pin);refs.append(p)
-    out=lab/'classes';out.mkdir()
+    out=lab/'classes';out.mkdir();stage='compile_javac'
     with (lab/'compile-private.log').open('xb') as f:q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',':'.join(map(str,refs)),'-d',str(out),str(src),str(HEAT)],stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=120,env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'})
-    need(q.returncode==0);cs=r.files(out,8<<20);need(set(cs)==CLASS_NAMES);jar=lab/'tlc-crew-airship-proof.jar'
+    if q.returncode!=0:
+        with (lab/'compile-private.log').open('rb') as f:raw=f.read(65536)
+        for name,line,kind in compile_diagnostics(raw):print(f'TLC_CREWAIR_COMPILE_DIAGNOSTIC file={name} line={line} kind={kind}',flush=True)
+    need(q.returncode==0);stage='compile_roster';cs=r.files(out,8<<20);need(set(cs)==CLASS_NAMES);stage='compile_jar';jar=lab/'tlc-crew-airship-proof.jar'
     with ZipFile(jar,'x',compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):z.writestr(ZipInfo(n,(1980,1,1,0,0,0)),p.read_bytes(),compress_type=ZIP_DEFLATED)
         z.writestr(ZipInfo('META-INF/neoforge.mods.toml',(1980,1,1,0,0,0)),(B/'neoforge.mods.toml').read_bytes(),compress_type=ZIP_DEFLATED)

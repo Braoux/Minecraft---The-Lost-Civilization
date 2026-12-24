@@ -319,7 +319,7 @@ public final class CrewAirshipNative {
         if(phase==6){stage="land_approach";Frame f=sample(true,false);
             stage="land_approach_stability";must(dt<900&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
             double targetY=Math.max(baseline.center.y,landingStart.center.y-.03*dt);
-            stage="land_approach_clearance";double clearance=lowestOccupied(call(body,"logicalPose"),false).y-(YMIN+1);
+            stage="land_approach_clearance";double clearance=lowestOccupied(call(body,"logicalPose")).y-(YMIN+1);
             must(Double.isFinite(clearance)&&clearance>=-.06);
             // Never chase a near-floor overspeed. Keep actual clearance and
             // velocity gates; normal native trim brakes a moderately fast descent.
