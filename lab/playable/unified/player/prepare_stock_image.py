@@ -9,9 +9,10 @@ JAVA=Path(os.environ.get('JAVA_HOME','/opt/java/openjdk')).resolve()
 BUILD_ACTIVE=False
 
 def prepare():
-    owner.need(BUILD_ACTIVE and owner.LOCAL_ACTIVE and owner.STOCK_LOCAL_ACTIVE and owner.sb.STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None,'activation')
+    owner.need(BUILD_ACTIVE and owner.LOCAL_ACTIVE and owner.STOCK_LOCAL_ACTIVE and owner.sb.STOCK_BUILD_ARMED and s.ARMED,'activation')
+    expected=owner.sb.approved_export()
     owner.need(os.getuid()==10000 and PREP.parent.resolve()==PREP.parent and not PREP.exists(),'build_scope')
-    proof_path=RELEASE/'proof.json';owner.need(proof_path.is_file() and proof_path.resolve()==proof_path and 0<proof_path.stat().st_size<=1<<20,'proof_file');proof=proof_path.read_bytes();receipt=s.proof_receipt(proof,s.APPROVED_EXPORT)
+    proof_path=RELEASE/'proof.json';owner.need(proof_path.is_file() and proof_path.resolve()==proof_path and 0<proof_path.stat().st_size<=1<<20,'proof_file');proof=proof_path.read_bytes();receipt=owner.joint.proof_receipt(proof,expected)
     owner.need(s.digest(RELEASE/'seed.tar.gz')==receipt['archive_sha256'] and s.digest(RELEASE/'TLC-Lab-Unifie.mrpack')==s.PROFILE,'release')
     PREP.mkdir(mode=0o700);(PREP/'home').mkdir(mode=0o700)
     # Exact same reviewed prefetch path; no game boot or credential.

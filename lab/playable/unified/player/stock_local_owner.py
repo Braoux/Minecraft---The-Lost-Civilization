@@ -10,12 +10,13 @@ import finalize_session as finalizer
 sys.path.insert(0,str(HERE.parent/'native'/'player'/'stock'))
 import stock_build as sb
 import stock_access_roster
+import joint_stock_lineage as joint
 
 LOCAL_ACTIVE=False
 STOCK_LOCAL_ACTIVE=False
 STOCK_HABITABLE_ROUTE_BOUND=False
-STOCK_ROUTE_PROOF_SOURCE="UNQUALIFIED_HABITABLE"
-STOCK_ROUTE_PROOF_RUN="UNQUALIFIED_HABITABLE"
+STOCK_ROUTE_PROOF_SOURCE="5c1a755d33a237cac77b11d4da1ac48c44dc657e"
+STOCK_ROUTE_PROOF_RUN="51602114139"
 LOCAL_PORT=25565
 STOP_TOKEN=b'TLC_OWNER_STOP\n'
 WAIT=s.WAITING
@@ -76,14 +77,14 @@ def owner_binding(data,info):
 def validate_binding(root,binding,host,entries,lib,archive,proof_bytes):
     need(type(binding) is dict and set(binding)=={'schema','world','profile_sha256','host_sha256','export_schema','export_commit','export_run','export_proof_sha256','stock_roster_sha256'}
       and binding['schema']==1 and binding['profile_sha256']==s.PROFILE and binding['host_sha256']==s.digest(host),'binding')
-    s.v4(binding['world']);schema,source,run,proof=s.lineage(binding)
-    expected=s.APPROVED_EXPORT
+    s.v4(binding['world']);schema,source,run,proof=joint.lineage(binding)
+    expected=sb.approved_export()
     need(expected is not None and schema==str(expected.get('schema',1)) and source==expected['source_commit'] and run==expected['source_run'] and proof==expected['proof_sha256'],'lineage')
     marker=root/'.tlc-native-player-seal'
     need(marker.is_file() and marker.resolve()==marker and marker.stat().st_nlink==1 and marker.stat().st_size<=512,'seal')
     line=marker.read_text(encoding='ascii');parts=line.strip().split(' ')
     need(len(parts)==8,'seal');cart=s.v4(parts[-1])
-    need(line==s.seal_text(binding['world'],cart,{'schema':int(schema),'source_commit':source,'source_run':run},proof),'seal')
+    need(line==joint.seal_text(binding['world'],cart,{'schema':int(schema),'source_commit':source,'source_run':run},proof),'seal')
     raw_stock=stock_access_roster.from_approved_archive(archive,proof_bytes,expected,binding['world'])
     need(verify_stock_roster(root,binding)==s.sha(raw_stock),'stock_roster_binding')
     need((root/'.tlc-stock-access-roster').read_bytes()==raw_stock,'stock_roster_binding')
@@ -102,7 +103,7 @@ def prepare_volume(data,archive,proof,client,host,build_receipt,installed,mods,e
     """First launch only exact approved seed; resume never imports/rewrites world.
     Caller holds exclusive owner marker before entry and owns Docker volume.
     """
-    need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE and sb.STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None and s.APPROVED_EXPORT.get('schema')==2,'stock_activation')
+    need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE,'stock_activation');sb.approved_export()
     need(data==Path('/data') and data.resolve()==data and data.is_dir() and os.getuid()==10000,'volume_scope')
     need(s.digest(client)==s.PROFILE,'profile')
     root=data/'play';pending=data/'.play-native-pending';receipt=data/'native-owner.json'
@@ -161,14 +162,14 @@ def verify_stock_roster(root,info):
 def stock_properties(root,info):
     need(STOCK_HABITABLE_ROUTE_BOUND and re.fullmatch(r"[a-f0-9]{40}",STOCK_ROUTE_PROOF_SOURCE) is not None
         and re.fullmatch(r"[1-9][0-9]{0,13}",STOCK_ROUTE_PROOF_RUN) is not None,"habitable_route_hold")
-    need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE and sb.STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None
-        and s.APPROVED_EXPORT.get('schema')==2,'stock_activation')
+    need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE,'stock_activation');sb.approved_export()
+    joint.lineage(info)
     pin=verify_stock_roster(root,info)
     return ['-Dtlc.unified.player.stockRoutes=yes','-Dtlc.unified.player.stockRosterSha256='+pin,
         '-Dtlc.unified.player.stockRouteProofSource='+STOCK_ROUTE_PROOF_SOURCE,'-Dtlc.unified.player.stockRouteProofRun='+STOCK_ROUTE_PROOF_RUN]
 
 def java_args(java,root,info,names,session):
-    s.v4(session);schema,source,run,proof=s.lineage(info)
+    s.v4(session);schema,source,run,proof=joint.lineage(info)
     need(s.digest(root/'mods'/s.HOST)==info['host_sha256'],'host')
     return [str(java/'bin/java'),'-Djava.net.preferIPv4Stack=true','-Xms1G','-Xmx4G','-Dtlc.unified.player.armed=true',
       '-Dtlc.unified.player.world='+info['world'],'-Dtlc.unified.player.session='+session,'-Dtlc.unified.player.port='+str(LOCAL_PORT),
@@ -234,6 +235,7 @@ def supervise_java(root,info,names,session,java,data,stop_event,control_fault):
 def run_owner(data,archive,proof,client,host,build_receipt,installed,mods,entries,lib,java,session,names):
     """Called only by final reviewed owner entrypoint; no CLI/default activation."""
     need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE and sb.STOCK_BUILD_ARMED and s.ARMED and os.environ.get('TLC_EULA')=='accepted','stock_activation')
+    joint.proof_receipt(proof,sb.approved_export())
     os.umask(0o077);session=s.v4(session);names=names_input(','.join(names))
     need(data==Path('/data') and data.resolve()==data and data.is_dir() and data.stat().st_uid==10000 and os.getuid()==10000,'volume_scope')
     # An interrupted owner's marker is never overwritten or silently removed.
