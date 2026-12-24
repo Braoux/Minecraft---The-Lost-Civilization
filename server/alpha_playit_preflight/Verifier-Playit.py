@@ -129,9 +129,17 @@ def actual_properties(raw):
     need(props.get("level-name")=="world" and props.get("server-port")=="25565" and props.get("rcon.port")=="25575")
 def list_witness(raw,roster):
     need(type(raw) is str and len(raw)<=1024)
-    m=re.fullmatch(r"There are ([0-4]) of a max of 4 players online:[ ]*([A-Za-z0-9_, ]*)",raw.strip())
+    # Pinned rcon-cli 1.10.0 colorize adds ESC[0m after LF; Fprintln
+    # adds final LF. Actual #346 closed smoke observed this exact frame.
+    # Accept only one terminal frame (or one ordinary final newline).
+    # CRLF is normalized explicitly; arbitrary prefix/control/text stays refused.
+    raw=raw.replace("\r\n","\n")
+    frame="\n\x1b[0m\n"
+    if raw.endswith(frame):raw=raw[:-len(frame)]
+    elif raw.endswith("\n"):raw=raw[:-1]
+    m=re.fullmatch(r"There are ([0-4]) of a max of 4 players online:[ ]*([A-Za-z0-9_, ]*)",raw)
     need(m is not None)
-    count=int(m[1]);names=[] if not m[2] else [x.strip() for x in m[2].split(",")]
+    count=int(m[1]);names=[] if not m[2] else [x.strip(" ") for x in m[2].split(",")]
     need(count==len(names) and 1<=count<=4 and len({n.lower() for n in names})==count)
     need(all(re.fullmatch(r"[A-Za-z0-9_]{3,16}",n) and n.lower() in {r.lower() for r in roster} for n in names));return count
 def live_epoch(x):

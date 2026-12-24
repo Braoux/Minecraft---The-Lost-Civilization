@@ -72,6 +72,31 @@ class Tests(unittest.TestCase):
     def test_wildcard(self):self.bad(lambda f:f.x["HostConfig"]["PortBindings"]["25565/tcp"][0].update(HostIp="0.0.0.0"))
     def test_zero_player(self):self.bad(lambda f:setattr(f,"list","There are 0 of a max of 4 players online: "))
     def test_wrong_player(self):self.bad(lambda f:setattr(f,"list","There are 1 of a max of 4 players online: Other"))
+    def test_upstream_frame_lf(self):
+        count,_=self.checked(lambda f:setattr(f,"list","There are 1 of a max of 4 players online: Synthetic\n\x1b[0m\n"));self.assertEqual(count,1)
+    def test_upstream_frame_crlf(self):
+        count,_=self.checked(lambda f:setattr(f,"list","There are 1 of a max of 4 players online: Synthetic\r\n\x1b[0m\r\n"));self.assertEqual(count,1)
+    def test_plain_final_newline(self):
+        count,_=self.checked(lambda f:setattr(f,"list","There are 1 of a max of 4 players online: Synthetic\n"));self.assertEqual(count,1)
+    def test_framed_multi_roster(self):
+        self.assertEqual(PROBE.list_witness("There are 2 of a max of 4 players online: Synthetic, Other\n\x1b[0m\n",["Synthetic","Other"]),2)
+    def test_frame_refuses_extra_or_arbitrary(self):
+        base="There are 1 of a max of 4 players online: Synthetic"
+        for raw in ("Using config file: /root/.rcon-cli.env\n"+base+"\n\x1b[0m\n",
+                    "\n"+base+"\n\x1b[0m\n",base+"\n\x1b[31m\n",base+"\x1b[0m\n",
+                    base+"\n\x1b[0m\n\x1b[0m\n",base+"\n\x1b[0m\nextra",
+                    base+"\n\x1b[0m\n\x00",base+"\t\n\x1b[0m\n",base+"\n\n\x1b[0m\n",
+                    base+"\r\n\x1b[0m\n\n",base+"\n\n",base+"\n\x1b[0m"):
+            with self.subTest(raw=raw):self.bad(lambda f:setattr(f,"list",raw))
+    def test_frame_preserves_count_and_roster(self):
+        for raw in ("There are 0 of a max of 4 players online: \n\x1b[0m\n",
+                    "There are 1 of a max of 4 players online: Other\n\x1b[0m\n",
+                    "There are 2 of a max of 4 players online: Synthetic\n\x1b[0m\n",
+                    "There are 1 of a max of 4 players online: Synthetic, Other\n\x1b[0m\n",
+                    "There are 1 of a max of 5 players online: Synthetic\n\x1b[0m\n"):
+            with self.subTest(raw=raw):self.bad(lambda f:setattr(f,"list",raw))
+        with self.assertRaises(PROBE.Refused):
+            PROBE.list_witness("There are 2 of a max of 4 players online: Synthetic, synthetic\n\x1b[0m\n",["Synthetic","Other"])
     def test_epoch(self):self.bad(lambda f:setattr(f,"change_epoch",True))
     def test_remote_endpoint(self):self.bad(lambda f:setattr(f,"endpoint","tcp://remote:2375"))
     def test_context_switch(self):self.bad(lambda f:setattr(f,"context_second","npipe:////./pipe/other"))
