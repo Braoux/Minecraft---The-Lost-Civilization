@@ -1,5 +1,6 @@
 """Synthetic canonical donor and cold-marker gates; never starts Minecraft."""
 import sys,unittest,shutil
+from unittest.mock import patch
 from pathlib import Path
 import seed_export as e
 import seed_export11_canonical as c
@@ -73,7 +74,20 @@ class TestCanonical(unittest.TestCase):
         self.assertTrue(proof['canonical_cold']);self.assertEqual(proof['normalization_pages'],1)
         self.assertEqual(self.f.index(),original)
         raw=e.json_bytes(proof);expected={'proof_sha256':e.sha(raw),'source_commit':'a'*40,'source_run':'123','schema':2,'stations':11}
-        cart,checked=seed_import11.extract_seed(self.root/'out'/'seed.tar.gz',raw,self.root/'decoded',expected)
-        self.assertEqual(cart,self.f.mark['.cart'].decode().strip());self.assertEqual(proof,checked)
+        # Current 210-chunk synthetic cold sequence may not be relabelled
+        # as the historical schema2 canonical archive.
+        with self.assertRaisesRegex(seed_import11.Refused,'canonical_receipt'):
+            seed_import11.extract_seed(self.root/'out'/'seed.tar.gz',raw,self.root/'decoded',expected)
+        self.assertFalse((self.root/'decoded').exists())
+        # For this purely synthetic archive transport roundtrip only, stand in
+        # for the historical marker receipt. The actual current parser and
+        # third-cold rejection tests above run without a mock; real historic
+        # artifact import is independently exercised against pinned bytes.
+        legacy=seed_import11.HISTORICAL_COLD_MARKERS_SHA256
+        with patch.object(c,'cold_receipt',return_value=legacy):
+            historical=self.export(original,wanted,receipt,context[:4]+(legacy,),name='legacy')
+        old_raw=e.json_bytes(historical);old_expected=dict(expected,proof_sha256=e.sha(old_raw))
+        cart,checked=seed_import11.extract_seed(self.root/'legacy'/'seed.tar.gz',old_raw,self.root/'decoded',old_expected)
+        self.assertEqual(cart,self.f.mark['.cart'].decode().strip());self.assertEqual(historical,checked)
         self.assertFalse((self.root/'decoded'/'session.lock').exists())
 if __name__=='__main__':unittest.main()
