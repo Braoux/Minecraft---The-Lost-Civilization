@@ -10,7 +10,7 @@ sys.path[:0]=[str(base/'lab/playable/unified/native'),str(base/'lab/playable/uni
 import closed_pack, union_profile, client_candidate as c
 class HostTests(unittest.TestCase):
     def test_existing_shared_sources_exact(self):
-        for name,expected in {'TransitSafety.java':'95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e','SessionJournal.java':'5f2deb92a7e803b3f1f12dac34e94bdc28337084b1b5d88f33c944527c773e1d'}.items():
+        for name,expected in {'TransitSafety.java':'95887aee932e8450258bace9bccfedd3c9e93c19227c4692c70f1511c516c49e','SessionJournal.java':'4fd964318400210f270ebf21fceaa54a7268bec70d12df9c97cdd32c820b9d15'}.items():
             self.assertEqual(hashlib.sha256((root.parent/name).read_bytes()).hexdigest(),expected)
             self.assertFalse((root/name).exists())
         self.assertNotIn('ee496cf31c266628099691e324d90650a2ab28f4',host)

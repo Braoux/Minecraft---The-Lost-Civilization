@@ -23,12 +23,21 @@ déclarations et compteurs ne deviennent pas des mesures natives.
   personnelle. Les vérifications locales de fichier ne sont pas un substitut à
   l'isolation du propriétaire et à l'absence d'autre processus écrivain.
 - La méthode `record(Event, Outcome)` accepte uniquement les actions
-  d'entrée, retour et remise à zéro dans les stations Create et rail, avec une
-  issue `PASS`, `FAIL`, `BLOCKED`. Le serveur doit émettre après une tentative
-  réelle autorisée et sa vérification (pas à la réception de la commande,
-  lors du déploiement d'une station, ou par auto-évaluation du joueur).
-  Les autres stations et tout retour d'utilisateur restent non collectés par
-  cette bibliothèque. Les actions ratées et refusées sont conservées.
+  d'entrée, retour et remise à zéro dans les stations Create et rail, ainsi
+  que **l'entrée/retour uniquement** pour les neuf stations de stock
+  `ground`, `train`, `crew120`, `naval`, `sub415`, `civilair`, `space`,
+  `discovery` et `camp`. Pour `space`, il s'agit strictement de la station
+  de **surface**, jamais d'un décollage ou d'un vol spatial. Les enums
+  Java sont les noms de station en majuscules suivis de `_ENTER` ou
+  `_RETURN`; aucun reset, pilotage, assemblage, conduite, propulsion,
+  plongée, vol, transport de passagers ou progression n'est ajouté pour
+  ces neuf stations. Les autres stations du plan demeurent hors
+  vocabulaire natif. Aucune activation des routes par cette bibliothèque.
+  L'issue bornée reste `PASS`, `FAIL`, `BLOCKED`. Le serveur doit émettre
+  après une tentative réelle authentifiée et son contrôle natif (pas à
+  la réception de commande, au déploiement d'une station ou par
+  auto-évaluation du joueur). Les actions ratées et refusées sont
+  conservées. Les déclarations de joueur restent séparées.
 - Le serveur doit appeler `finish(SERVER_STOP)` au véritable callback de
   fermeture, ou `finish(ERROR)` sur un arrêt fautif connu. Une fin dans le
   journal n'établit ni sauvegarde propre ni sortie Java réussie. En cas de cap
@@ -41,12 +50,17 @@ déclarations et compteurs ne deviennent pas des mesures natives.
   identité de la génération et du journal, puis utiliser l'agrégateur dans
   une racine de publication possédée (une sortie exclusive par session) :
   `python3 -B lab/playable/unified/session_report.py --journal <journal> --out <session-report.json>`.
+  Le finaliseur `native/player/finalize_session.py` (#604) conserve son
+  même appel, ses contrôles de lignée/session/profil et sa publication
+  exclusive, en partageant le vocabulaire compilé de l'agrégateur.
   Après arrêt anormal il peut analyser un préfixe valide sans le qualifier
   de complet. Ne transmettre que le JSON, jamais stdout, NDJSON brut,
   pseudo, coordonnées, IP, chat, logs ou secret.
 - Le champ `journal_kind=unified_native_player_host` est une étiquette de
   source déclarée accompagnant un vocabulaire fermé, **pas** une attestation
-  cryptographique. Les rapports restent des observations fournies
+  cryptographique. Le schéma reste 1, même kind, mêmes champs, même
+  plan 19 lignes. L'extension est additive pour les journaux antérieurs,
+  sans promotion implicite. Les rapports restent des observations fournies
   (`scope=supplied_session_observations_not_release_qualification`,
   `release_ready=false`). `complete` signifie présence du dernier marqueur,
   `observed_pass` une ou plusieurs vérifications observées, non l'intégralité
@@ -61,6 +75,11 @@ historique de rapport. Avec Java 21 et le module jdk.compiler,
 exécute les tests de l'écrivain sur système de fichiers Linux, agrège ses
 fichiers avec le vrai CLI, vérifie les limites, la fermeture, les liens de
 fichier, le refus des données arbitraires et les 19 lignes du plan.
+Les neuf nouvelles paires sont écrites sur fichiers réels et agrégées;
+les deux empreintes canoniques des reçus historiques fixtures sont
+comparées à celles du parent 8cb0d1c. Le finaliseur vérifie la même portée
+avec sorties valides, interrompues, invalides et exclusives. Ce sont
+des fixtures de format, pas des essais de route ou de joueur.
 
 Aucun modèle Minecraft, serveur moddé, client Prism, acteur authentifié,
 pilotage, remise à zéro native, sauvegarde ni remise du rapport Windows

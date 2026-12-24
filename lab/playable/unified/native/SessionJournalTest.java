@@ -36,6 +36,23 @@ public final class SessionJournalTest {
         refused(()->SessionJournal.open(good,SESSION,WORLD,HASH));
         must(java.util.Arrays.equals(before,Files.readAllBytes(file(good))));
         must(Files.getPosixFilePermissions(file(good)).equals(PosixFilePermissions.fromString("rw-------")));
+        // Extended vocabulary fixture, not an actual game route. The old
+        // six-event journal above remains byte-shape compatible.
+        Path extended=root(parent,"extended");
+        SessionJournal stock=SessionJournal.open(extended,SESSION,WORLD,HASH);
+        String[] stationNames={"GROUND","TRAIN","CREW120","NAVAL","SUB415","CIVILAIR","SPACE","DISCOVERY","CAMP"};
+        must(SessionJournal.Event.values().length==6+2*stationNames.length);
+        for(String name:stationNames){
+            must(stock.record(SessionJournal.Event.valueOf(name+"_ENTER"),SessionJournal.Outcome.PASS));
+            must(stock.record(SessionJournal.Event.valueOf(name+"_RETURN"),SessionJournal.Outcome.BLOCKED));
+            refused(()->SessionJournal.Event.valueOf(name+"_RESET"));
+            refused(()->SessionJournal.Event.valueOf(name+"_PILOT"));
+        }
+        must(stock.finish(SessionJournal.EndReason.SERVER_STOP));
+        Path stockInterrupted=root(parent,"stock-interrupted");
+        SessionJournal partialStock=SessionJournal.open(stockInterrupted,SESSION,WORLD,HASH);
+        must(partialStock.record(SessionJournal.Event.SUB415_ENTER,SessionJournal.Outcome.PASS));
+        must(partialStock.record(SessionJournal.Event.SPACE_RETURN,SessionJournal.Outcome.FAIL));
         Path bad=root(parent,"bad");
         refused(()->SessionJournal.open(bad,SESSION,SESSION,HASH));
         refused(()->SessionJournal.open(bad,SESSION,new UUID(0,0),HASH));
