@@ -1,0 +1,104 @@
+name: Ground289 neutral C natural native trace one shot
+'on':
+  push:
+    branches: [ci/289-ground-neutral-c-once-20261224]
+    paths: [.github/workflows/ground289-neutral-c-once.yml]
+permissions:
+  contents: read
+concurrency:
+  group: tlc-ground289-neutral-c-once-20261224
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.event_name == 'push' && github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.repository_owner == 'Braoux' && github.actor == 'Braoux' && github.triggering_actor == 'Braoux' && github.event.repository.id == 1505696439 && github.event.sender.id == 41698399 && github.event.before == '662fff5d7902338ea6f29451bf01e3e085d39b30' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PIN: '662fff5d7902338ea6f29451bf01e3e085d39b30'
+      DEADLINE_UTC: '2026-12-24T14:29:47.535Z'
+      SEALED: 'yes'
+      BRANCH: refs/heads/ci/289-ground-neutral-c-once-20261224
+      WORKFLOW: .github/workflows/ground289-neutral-c-once.yml
+      MESSAGE: 'qa(#289): arm fresh neutral native trace C once'
+    steps:
+      - name: Gate exact push and host
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt, json, os, re, sys
+          e=os.environ
+          def need(v):
+              if not v:sys.exit("TLC_GROUND_NEUTRAL_WRAPPER_REFUSED stage=event")
+          need(e["SEALED"]=="yes")
+          now=dt.datetime.now(dt.timezone.utc); deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          need(deadline.utcoffset()==dt.timedelta(0) and dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1))
+          fixed={"GITHUB_ACTIONS":"true","GITHUB_EVENT_NAME":"push","GITHUB_REPOSITORY":"Braoux/Minecraft---The-Lost-Civilization",
+                 "GITHUB_REPOSITORY_OWNER":"Braoux","GITHUB_ACTOR":"Braoux","GITHUB_TRIGGERING_ACTOR":"Braoux",
+                 "GITHUB_REF":e["BRANCH"],"GITHUB_RUN_ATTEMPT":"1","RUNNER_ENVIRONMENT":"github-hosted","RUNNER_OS":"Linux"}
+          need(os.getuid()!=0 and all(e.get(k)==v for k,v in fixed.items()))
+          need(re.fullmatch(r"[1-9][0-9]{0,13}",e["GITHUB_RUN_ID"]) and re.fullmatch(r"[a-f0-9]{40}",e["GITHUB_SHA"])
+               and re.fullmatch(r"[a-f0-9]{40}",e["PIN"]) and e["PIN"]!="0"*40 and e["GITHUB_SHA"]!=e["PIN"])
+          with open(e["GITHUB_EVENT_PATH"],"rb") as f:raw=f.read((1<<20)+1)
+          need(len(raw)<=1<<20);j=json.loads(raw)
+          need(j["ref"]==e["BRANCH"] and j["before"]==e["PIN"] and j["after"]==e["GITHUB_SHA"])
+          need(j["repository"]["full_name"]==fixed["GITHUB_REPOSITORY"] and j["repository"]["owner"]["login"]=="Braoux"
+               and type(j["repository"]["id"]) is int and j["repository"]["id"]==1505696439
+               and j["sender"]["login"]=="Braoux" and type(j["sender"]["id"]) is int and j["sender"]["id"]==41698399)
+          need(all(j.get(k) is False for k in ("created","deleted","forced")))
+          cs=j["commits"];need(type(cs) is list and len(cs)==1)
+          need(all((v.get("id"),v.get("message"),v.get("distinct"))==(e["GITHUB_SHA"],e["MESSAGE"],True) for v in (cs[0],j["head_commit"])))
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the sole trigger and exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $PIN"
+          test "$(git diff-tree --no-commit-id --name-status --no-renames -r HEAD)" = "$(printf 'A\t%s' "$WORKFLOW")"
+          test "$(git log -1 --format=%B HEAD)" = "$MESSAGE"
+          status=$(git status --porcelain)
+          test -z "$status"
+          if git config --local --get-regexp '^(http\..*\.extraheader|credential\.)' >/dev/null 2>&1; then exit 2; else test "$?" -eq 1; fi
+          sha256sum --strict -c <<'PINS'
+          e5fd033197475ccf69e20d1bedc2ff16c20f75e5be779f3c00f5b5174922a8fa  tests/ground-neutral-native/PROOF-PLAN.md
+          1ca22eabcefe0bbc4252cd06537e7a93f87fb75f454761c551893a581ee73a86  tests/ground-neutral-native/README.md
+          ee2658abdff5199930e0a9b40b5241246fe87eea560a45b9103aa612af01dc21  tests/ground-neutral-native/parse_result.py
+          002c73403ad26992077e74182338c443150c85456ddeafa01e8bb772aedf012c  tests/ground-neutral-native/run_once.py
+          16fb27c46c427097afcc6699c4734b6a43f966d326ac849b6e385b629e2092f5  tests/ground-neutral-native/src/main/java/GroundPlan.java
+          a5e1637391cedb4c7f5479a40815d92127596d3fc548ceb62d3ce672f764da5d  tests/ground-neutral-native/src/main/java/GroundSteeringClosedProbe.java
+          8d6fd48084b0c9664e50c211b1153718dae27c69b988dd0f3552ebef9f0d57a8  tests/ground-neutral-native/src/main/java/GroundSteeringPrepare.java
+          45d33a85fa752548a154715618ad9c46f0027fe6f94a6e307cd87b5079f2ae01  tests/ground-neutral-native/src/main/java/GroundWitness.java
+          0e3709586fdd366a036e0aa6a730c829d32d7851ee8cdc276df81ba29094f925  tests/ground-neutral-native/src/main/java/NeutralFrontSignalMixin.java
+          323f5b5ffd27569a8ac81fa0ff75f494d233ae4c41c9713425d23b907997bb4a  tests/ground-neutral-native/src/main/java/NeutralTrace.java
+          8f55d38cb4843a6472368b5b4079459353d10b0fcec3a508ba6d7d691c4e6faf  tests/ground-neutral-native/src/main/java/NeutralWheelTickMixin.java
+          a36217f41a77bf69dd86eedba95b50a505acd25cea7379906e1c90da9a453882  tests/ground-neutral-native/src/main/resources/META-INF/neoforge.mods.toml
+          d8daefa2237275336aeae0143e21e03caa44adb5772fe41929badbd217dcf8da  tests/ground-neutral-native/src/main/resources/tlc_ground_neutral.mixins.json
+          0810863e1bad8c005a761ff4f4c9a4ecd5328cb7bb9251e92fda336cb302ee1b  tests/ground-neutral-native/test_steering.py
+          8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb  tests/camp-home519-520/native_camp.py
+          d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80  tests/camp-home519-520/parse_camp.py
+          679c163fc6586efa371f28ecb9de6d7ee1afac08e2c51081bf7099ff22c2f116  tests/rail-station-native/run.py
+          b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487  tests/weather-lab/weather_archive.py
+          PINS
+      - name: Run exact independent neutral C diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B - <<'PY2'
+          import datetime as dt,os,sys
+          e=os.environ;now=dt.datetime.now(dt.timezone.utc);deadline=dt.datetime.fromisoformat(e["DEADLINE_UTC"])
+          if e["SEALED"]!="yes" or not dt.timedelta(0)<deadline-now<=dt.timedelta(hours=1):
+              sys.exit("TLC_GROUND_NEUTRAL_WRAPPER_REFUSED stage=deadline")
+          PY2
+          unset GITHUB_TOKEN GH_TOKEN
+          export TLC_GROUND_NEUTRAL_ARMED=yes TLC_GROUND_NEUTRAL_SOURCE="$PIN"
+          python3 -B tests/ground-neutral-native/test_steering.py
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-ground-neutral-c.XXXXXXXX")
+          test "$(realpath "$lab")" = "$lab"
+          python3 -B tests/ground-neutral-native/run_once.py "$lab"
