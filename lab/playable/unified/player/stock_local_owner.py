@@ -13,8 +13,9 @@ import stock_access_roster
 
 LOCAL_ACTIVE=False
 STOCK_LOCAL_ACTIVE=False
-STOCK_ROUTE_PROOF_SOURCE="ab673fb07f0d5670ebde742978921331bb73c759"
-STOCK_ROUTE_PROOF_RUN="51587582972"
+STOCK_HABITABLE_ROUTE_BOUND=False
+STOCK_ROUTE_PROOF_SOURCE="UNQUALIFIED_HABITABLE"
+STOCK_ROUTE_PROOF_RUN="UNQUALIFIED_HABITABLE"
 LOCAL_PORT=25565
 STOP_TOKEN=b'TLC_OWNER_STOP\n'
 WAIT=s.WAITING
@@ -158,6 +159,8 @@ def verify_stock_roster(root,info):
     pin=info['stock_roster_sha256'];need(re.fullmatch(r'[a-f0-9]{64}',pin) is not None and s.digest(p)==pin,'stock_roster_pin');return pin
 
 def stock_properties(root,info):
+    need(STOCK_HABITABLE_ROUTE_BOUND and re.fullmatch(r"[a-f0-9]{40}",STOCK_ROUTE_PROOF_SOURCE) is not None
+        and re.fullmatch(r"[1-9][0-9]{0,13}",STOCK_ROUTE_PROOF_RUN) is not None,"habitable_route_hold")
     need(LOCAL_ACTIVE and STOCK_LOCAL_ACTIVE and sb.STOCK_BUILD_ARMED and s.ARMED and s.APPROVED_EXPORT is not None
         and s.APPROVED_EXPORT.get('schema')==2,'stock_activation')
     pin=verify_stock_roster(root,info)

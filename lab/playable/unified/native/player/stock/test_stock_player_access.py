@@ -42,7 +42,7 @@ class Contract(unittest.TestCase):
         with self.assertRaises(ValueError):roster.make(MARK,world,proof)
  def test_separate_build_exact_sources_and_old_owner_unchanged(self):
     import stock_build as sb
-    self.assertEqual(len(sb.sources()),12);self.assertEqual(len(sb.ROSTER),32)
+    self.assertEqual(len(sb.sources()),13);self.assertEqual(len(sb.ROSTER),35)
     self.assertFalse(sb.STOCK_BUILD_ARMED);self.assertEqual(len(sb.s.sources()),7);self.assertEqual(len(sb.s.ROSTER),17)
     self.assertIn(b'STOCK_ROUTES_ACTIVE=false',sb.sources()['StockPlayerAccess.java'])
     self.assertNotIn(b'STOCK_ROUTES_ACTIVE=true',sb.sources()['StockPlayerAccess.java'])
@@ -55,6 +55,8 @@ class Contract(unittest.TestCase):
     self.assertIn(b'new Cell(2,3,0,"minecraft:comparator[facing=west',sb.sources()['GroundPlan.java'])
     with patch.object(sb,'STOCK_BUILD_ARMED',True),patch.object(sb.s,'ARMED',True),patch.object(sb.s,'APPROVED_EXPORT',{'schema':2}):
         with self.assertRaises(sb.s.Refused):sb.sources(True)
+    self.assertFalse(sb.JOINT_SOURCE_REVIEWED)
+    self.assertIsNone(sb.HABITABLE_EXPORT)
     with self.assertRaises(sb.s.Refused):sb.prepare_waiting(None,None,None,None,None,None,None,None,None,None,None)
  def test_stock_local_owner_argv_is_independently_locked_and_pinned(self):
     sys.path.insert(0,str(ROOT.parents[2]/'player'))
@@ -66,17 +68,15 @@ class Contract(unittest.TestCase):
         pin=o.s.sha(raw);info={'stock_roster_sha256':pin}
         self.assertEqual(o.verify_stock_roster(d,info),pin)
         with patch.object(o,'LOCAL_ACTIVE',True),patch.object(o,'STOCK_LOCAL_ACTIVE',True),patch.object(o.sb,'STOCK_BUILD_ARMED',True),patch.object(o.s,'ARMED',True),patch.object(o.s,'APPROVED_EXPORT',{'schema':2}):
-            args=o.stock_properties(d,info);self.assertEqual(args,[
-                '-Dtlc.unified.player.stockRoutes=yes','-Dtlc.unified.player.stockRosterSha256='+pin,
-                '-Dtlc.unified.player.stockRouteProofSource=ab673fb07f0d5670ebde742978921331bb73c759',
-                '-Dtlc.unified.player.stockRouteProofRun=51587582972'])
+            with self.assertRaises(o.Refused):o.stock_properties(d,info)
             self.assertEqual(p.read_bytes(),raw)
-            with self.assertRaises(o.Refused):o.stock_properties(d,{'stock_roster_sha256':'b'*64})
+        self.assertFalse(o.STOCK_HABITABLE_ROUTE_BOUND)
+        self.assertIsNone(o.sb.HABITABLE_EXPORT)
  def test_independent_locks_and_proof(self):
     self.assertEqual(STOCK.count('STOCK_ROUTES_ACTIVE=false;'),1)
-    self.assertIn('STOCK_ROUTES_ACTIVE&&owner.stockAccessApproved()',STOCK)
+    self.assertIn('sourceLock()&&owner.stockAccessApproved()',STOCK)
     self.assertIn('ACTIVATION=false;',HOST);self.assertIn('"2".equals(schema)',HOST)
-    self.assertIn('ab673fb07f0d5670ebde742978921331bb73c759',STOCK);self.assertIn('51587582972',STOCK)
+    self.assertIn('UNQUALIFIED_HABITABLE',STOCK);self.assertIn('UNQUALIFIED_HABITABLE',STOCK)
     self.assertIn('filePin(roster,expectedRoster,"SHA-256")',HOST)
  def test_event_table_exact(self):
     names={'GROUND','TRAIN','CREW120','NAVAL','SUB415','CIVILAIR','SPACE','DISCOVERY','CAMP'}
@@ -88,7 +88,7 @@ class Contract(unittest.TestCase):
     chunks=[tuple(map(int,m)) for m in re.findall(r'addChunks\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\);',host)]
     actual=[tuple(map(int,m)) for m in re.findall(r'List.of\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\)',STOCK)];self.assertEqual(chunks[3:],actual)
  def test_witness_corrected_train_points(self):
-    self.assertIn('TRAIN(4,752,-60,1029,750,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState())',WITNESS)
+    self.assertIn('TRAIN(4,624,-60,1029,622,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState())',WITNESS)
     self.assertIn('CREW120(5,1776,-60,1029,1774,-60,1029,Blocks.GRASS_BLOCK.defaultBlockState())',WITNESS)
  def test_teleports_only_exact_pairs_and_postcondition(self):
     self.assertIn('from==station.pad&&to==station.entry:from==station.exit&&to==StockTransitWitness.HUB',STOCK)

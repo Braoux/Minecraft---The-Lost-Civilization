@@ -23,13 +23,14 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * cross-station transfer, actor creation, event registration or auth changes. */
 final class StockPlayerAccess {
     private static final boolean STOCK_ROUTES_ACTIVE=false;
-    static final String ROUTE_PROOF_SOURCE="ab673fb07f0d5670ebde742978921331bb73c759";
-    static final String ROUTE_PROOF_RUN="51587582972";
+    private static final boolean HABITABLE_ROUTE_BOUND=false; // Requires fresh exact 27-point common proof.
+    static final String ROUTE_PROOF_SOURCE="UNQUALIFIED_HABITABLE";
+    static final String ROUTE_PROOF_RUN="UNQUALIFIED_HABITABLE";
     // Exact closed host's nine stock ticket rectangles, inclusive x0,x1,z0,z1.
     // No new arbitrary envelope or persistent forced chunk; owner alone holds tickets.
     static List<List<Integer>> fixedTicketRects(){return List.of(
         List.of(4046,4145,-22,33),List.of(-776,-760,-8,8),List.of(-770,-742,-1026,-1010),
-        List.of(-1803,-1781,1016,1035),List.of(736,863,1016,1031),List.of(1760,1887,1016,1031),
+        List.of(-1803,-1781,1016,1035),List.of(608,991,1016,1031),List.of(1760,1887,1016,1031),
         List.of(746,790,-52,52),List.of(751,785,-1045,-1003),List.of(1760,1823,-1056,-993));}
     interface Owner {
         boolean admitted(ServerLevel target);
@@ -43,7 +44,7 @@ final class StockPlayerAccess {
     StockPlayerAccess(ServerLevel level,Owner owner){this.level=Objects.requireNonNull(level);this.owner=Objects.requireNonNull(owner);}
     private static final Map<StockTransitWitness.Station,AABB> ROOMS=Map.of(
         StockTransitWitness.Station.GROUND,new AABB(746,-59,-52,791,-48,53),
-        StockTransitWitness.Station.TRAIN,new AABB(736,-61,1016,864,-52,1032),
+        StockTransitWitness.Station.TRAIN,new AABB(608,-61,1016,992,-52,1032),
         StockTransitWitness.Station.CREW120,new AABB(1760,-61,1016,1888,-52,1032),
         StockTransitWitness.Station.NAVAL,new AABB(751,-59,-1045,786,-45,-1002),
         StockTransitWitness.Station.SUB415,new AABB(1769,-49,-1056,1816,-25,-1005),
@@ -68,8 +69,8 @@ final class StockPlayerAccess {
         StockTransitWitness.Station.SPACE,"Espace (surface)",StockTransitWitness.Station.DISCOVERY,"Découvertes",
         StockTransitWitness.Station.CAMP,"Foyer et animaux");
     static boolean contains(StockTransitWitness.Station station,AABB body){return ROOMS.containsKey(station)&&TransitSafety.inside(ROOMS.get(station),body);}
-    static boolean sourceLock(){return STOCK_ROUTES_ACTIVE;}
-    boolean enabled(){return STOCK_ROUTES_ACTIVE&&owner.stockAccessApproved();}
+    static boolean sourceLock(){return STOCK_ROUTES_ACTIVE&&HABITABLE_ROUTE_BOUND;}
+    boolean enabled(){return sourceLock()&&owner.stockAccessApproved();}
     private boolean scoped(){return enabled()&&owner.admitted(level)&&level.getServer().isSameThread();}
     boolean insideRoom(ServerPlayer p){
         return enabled()&&p.level()==level&&ROOMS.values().stream().anyMatch(b->TransitSafety.inside(b,p.getBoundingBox()));
