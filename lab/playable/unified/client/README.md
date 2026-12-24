@@ -46,3 +46,24 @@ No raw stack, file path, thread ID, account, or message emitted; maximum 12
 samples at 20 s intervals; the 40-title-frame oracle and exact mods unchanged.
 This distinguishes a library warning from an actual load/render stall before
 changing any mod or runtime.
+
+## 24 décembre — écran de première installation
+
+[51562597234](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51562597234) :
+12 échantillons RUNNABLE / graphics / autre écran ; signature de liaison native
+speech/missing_shared_object mais aucun lien causal établi. La nouvelle hypothèse
+est un écran de premier lancement, pas un blocage graphique : Minecraft 1.21.1
+possède l'option `onboardAccessibility` et la classe native
+`AccessibilityOnboardingScreen` avec `onClose()` (mappings 1.21.1 :
+https://mappings.dev/1.21.1/net/minecraft/client/Options.html et
+https://mappings.dev/1.21.1/net/minecraft/client/gui/screens/AccessibilityOnboardingScreen.html).
+Le profil **synthétique uniquement** demande explicitement cet écran. Après 20
+rendus natifs de cet écran exact avec versions, identité de screen et absence
+de monde/connexion vérifiées, le harnais appelle une seule fois son vrai
+callback de fermeture. Les 40 rendus consécutifs du vrai titre sont toujours
+obligatoires, ainsi que l'arrêt propre et les mêmes dix JAR. Le parseur
+accepte uniquement les deux parcours exacts (titre direct ou onboarding puis
+titre), jamais une fermeture seule ou un marqueur réordonné. Ni le fichier
+options synthétique ni le mod QA ne doivent être distribués aux joueurs.
+Une vraie preuve de l'écran rencontré reste nécessaire avant d'attribuer
+la cause des anciens timeouts.
