@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 21h25 — croisière réelle du dirigeable #407 :** [mesure longue](tests/airship-cruise407-native/README.md), même coque 698 cellules, 256 RPM, 57,0918 blocs en 480 ticks ; plateau candidat 2,51 b/s, cible6 non atteinte. Arrêt natif stable, aucun acteur. Prochaine variante : propulsion symétrique progressive, pas de simple hausse RPM. Alpha inchangée.
+
 **24/12 21h19 — propriétaire/lanceur stock7 verrouillés #546 :** [preuve et paquet source](lab/playable/unified/native/player/stock7/README.md), deux imports et reprise, autorité réseau et arrêt prouvés en fixtures. Vrai serveur isolé refuse WAITING faute de clés publiques Yggdrasil, auth conservée, aucun joueur ni ZIP livré. Prochaine validation en environnement autorisé ; alpha inchangée.
 
 **24/12 20h55 — construction et monde préparé du propriétaire #546 :** [stage privé fermé](lab/playable/unified/native/player/stock7/README.md), JAR cible 52 classes, restauration du même monde et propriétés sécurisées, deuxième écriture refusée. Aucun serveur lancé ni livraison joueur ; raccord entrypoint/transport et test réel restent à faire. Alpha inchangée.

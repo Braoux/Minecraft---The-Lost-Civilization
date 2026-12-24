@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="tlc_crew_airship_cruise_proof"
+version="0.1.0"
+displayName="TLC Internal Airship Cruise Measurement"
+description="Isolated same-hull bounded speed-window measurement. Never include in player packs."
+[[dependencies.tlc_crew_airship_cruise_proof]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.tlc_crew_airship_cruise_proof]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
