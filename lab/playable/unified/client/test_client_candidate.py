@@ -1,6 +1,6 @@
 import unittest,io,zipfile,json,hashlib,tempfile
 from pathlib import Path
-from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY
+from run_dev import failure_fingerprints,private_diagnostic_log,linker_fingerprints,watch_fingerprints,screen_fingerprints,render_markers,MARK,ONBOARDING,SAFETY,PRESSURE,pressure_config_ok
 from client_candidate import *
 def meta():
     return {'id':VERSION,'project_id':PROJECT,'version_type':'release','version_number':VERSION_NAME,'game_versions':['1.21.1'],'loaders':['neoforge'],
@@ -105,6 +105,19 @@ Caused by: java.lang.UnsatisfiedLinkError: /private/home/liblwjgl.so: libGL.so.1
         self.assertIn('create_submarine.safety.checkbox',src)
         self.assertIn('if(!option.selected())option.onPress()',src)
         self.assertIn('!safetyClosed&&++safetyFrames==20',src)
+    def test_native_pressure_default_requires_exact_route_and_config(self):
+        pre=[b'TLC_UNIFIED_CLIENT_NAMESPACE_LOOPBACK_ONLY',b'TLC_UNIFIED_CLIENT_XAUTH_READY',b'TLC_UNIFIED_CLIENT_XVFB_READY',b'TLC_UNIFIED_CLIENT_GRADLE_START']
+        post=[MARK,b'TLC_UNIFIED_CLIENT_GRADLE_DONE']
+        self.assertEqual(render_markers(b'\n'.join(pre+[SAFETY,PRESSURE]+post)),'deep_seas_safety_pressure_closed')
+        self.assertEqual(render_markers(b'\n'.join(pre+[ONBOARDING,SAFETY,PRESSURE]+post)),'onboarding_safety_pressure_closed')
+        for bad in ([PRESSURE]+post,[PRESSURE,SAFETY]+post,[SAFETY,PRESSURE,PRESSURE]+post,[SAFETY,PRESSURE]):
+            self.assertIsNone(render_markers(b'\n'.join(pre+bad)))
+        self.assertTrue(pressure_config_ok(b'[hullStrength]\n  pressureModel = "HYBRID"\n'))
+        self.assertFalse(pressure_config_ok(b'pressureModel = "REALISTIC"'))
+        self.assertFalse(pressure_config_ok(b'pressureModel = "HYBRID"\npressureModel = "HYBRID"'))
+        src=(HERE/'src/main/java/fr/tlc/unified/client/ClientMenuProof.java').read_text()
+        self.assertIn('create_submarine.pressure_choice.confirm',src)
+        self.assertIn('!safetyClosed||confirm!=1',src)
     def test_exact_native_screen_and_bounded_refusal(self):
         row=b'TLC_CLIENT_SCREEN event=net.minecraft.client.gui.screens.ConfirmScreen actual=net.minecraft.client.gui.screens.ConfirmScreen overlay=none key=gui.test'
         bad=row.replace(b'gui.test',b'/private/user')

@@ -23,9 +23,9 @@ class EvidenceTest(unittest.TestCase):
         self.assertFalse(data['client']['account']);self.assertFalse(data['client']['connection'])
     def test_latest_client_failure_is_not_readiness(self):
         c=read('evidence.json')['client']
-        self.assertEqual(c['latest_render_run'],51568240066)
+        self.assertEqual(c['latest_render_run'],51569620918)
         self.assertEqual(c['latest_render_exit'],0)
-        self.assertEqual(c['latest_render_result'],'deep_seas_safety_screen_refusal')
+        self.assertEqual(c['latest_render_result'],'deep_seas_pressure_choice_refusal')
         self.assertFalse(c['onboarding_observed'])
         self.assertIn('render_thread',c['latest_render_phases'])
         self.assertFalse(c['title_proven'])
@@ -35,14 +35,14 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(c['status'],'exact_candidate_client_unproven')
     def test_states_distinct(self):
         data=read('evidence.json');states={s['id']:s for s in data['stations']}
-        self.assertEqual(data['server']['entity_chunks'],146)
-        self.assertEqual(data['server']['files'],141)
+        self.assertEqual(data['server']['entity_chunks'],162)
+        self.assertEqual(data['server']['files'],149)
         for s in states.values():
             self.assertIn(s['state'],('native_mechanical','native_stock','native_fixture','candidate','reserved'))
             self.assertTrue(s['proof'])
             if s['state'].startswith('native_'):
                 self.assertEqual(s['run'],data['server']['run'])
         self.assertEqual({i for i,s in states.items() if s['state']=='native_mechanical'},{'create','rail'})
-        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space','train','crew120','ground'})
+        self.assertEqual({i for i,s in states.items() if s['state']=='native_stock'},{'civilair','space','train','crew120','ground','naval'})
         self.assertEqual({i for i,s in states.items() if s['state']=='native_fixture'},{'camp','discovery'})
 if __name__=='__main__':unittest.main()

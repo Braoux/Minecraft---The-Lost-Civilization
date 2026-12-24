@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -18,8 +19,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Official ModDevGradle development client only; no account or server interaction. */
 @Mod("tlc_unified_client_proof")
 public final class ClientMenuProof {
-    private int frames,onboardingFrames,otherFrames,safetyFrames;
-    private boolean safetyClosed;
+    private int frames,onboardingFrames,otherFrames,safetyFrames,pressureFrames;
+    private boolean safetyClosed,pressureClosed;
     private long otherSince;
     private Screen otherScreen;
     private final Set<String> screenTuples=new HashSet<>();
@@ -91,15 +92,18 @@ public final class ClientMenuProof {
         boolean title=e.getScreen() instanceof TitleScreen;
         boolean safety=e.getScreen().getClass().getName().equals("com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen")
             &&titleKey(e.getScreen()).equals("create_submarine.safety.title");
-        screen=title?"title":onboarding?"onboarding":safety?"safety":"other";
+        boolean pressure=e.getScreen().getClass().getName().equals("com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen")
+            &&titleKey(e.getScreen()).equals("create_submarine.pressure_choice.title");
+        screen=title?"title":onboarding?"onboarding":safety?"safety":pressure?"pressure":"other";
         if(!title)frames=0;
         if(!onboarding)onboardingFrames=0;
         if(!safety)safetyFrames=0;
+        if(!pressure)pressureFrames=0;
         Minecraft mc=Minecraft.getInstance();
         String tuple="event="+identity(e.getScreen())+" actual="+identity(mc.screen)+" overlay="+identity(mc.getOverlay())+" key="+titleKey(mc.screen);
         if(screenTuples.size()<8&&screenTuples.add(tuple))System.out.println("TLC_CLIENT_SCREEN "+tuple);
         if(mc.screen!=e.getScreen())return;
-        if(!title&&!onboarding&&!safety){
+        if(!title&&!onboarding&&!safety&&!pressure){
             if(otherScreen!=mc.screen){otherScreen=mc.screen;otherFrames=0;otherSince=System.nanoTime();}
             // Do not click or dismiss unknown UI. A stable real screen is
             // a diagnostic refusal, not a successful menu or loading proof.
@@ -148,6 +152,26 @@ public final class ClientMenuProof {
                 if(!option.selected()){done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget");mc.stop();return;}
                 safetyClosed=true;
                 System.out.println("TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1");
+                e.getScreen().onClose();
+            }
+            return;
+        }
+        // The exact upstream screen initializes its model from the fresh
+        // synthetic config (HYBRID default). Confirm via the native callback
+        // only after observing the exact confirm button; do not select a
+        // different model or persist any player config. The runner separately
+        // verifies the newly generated config on disk.
+        if(pressure){
+            if(!pressureClosed&&++pressureFrames==20){
+                int confirm=0;
+                for(var entry:e.getScreen().children())
+                    if(entry instanceof Button button&&button.getMessage().getContents() instanceof TranslatableContents t
+                        &&t.getKey().equals("create_submarine.pressure_choice.confirm"))confirm++;
+                if(!safetyClosed||confirm!=1){
+                    done=true;System.out.println("TLC_UNIFIED_CLIENT_REFUSED stage=pressure_widget");mc.stop();return;
+                }
+                pressureClosed=true;
+                System.out.println("TLC_UNIFIED_CLIENT_PRESSURE_PASS frames=20 native_confirm=1 qa_only=1");
                 e.getScreen().onClose();
             }
             return;

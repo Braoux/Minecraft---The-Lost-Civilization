@@ -198,3 +198,11 @@ ticks, and reset the native idle timer once per bounded QA server tick after
 the full guard. No fake player, forced chunks, direct entity tick, modification
 of player server or world, or weaker gap acceptance. The next run must prove
 native entity work actually continues.
+
+**Positive runtime evidence:** 51569626177 passed seed + cold, 162 chunk
+witnesses, 149 unchanged source files, ten native stations. The real cart
+completed 45 strict final tick samples with zero gaps. The two Sable bodies
+are distinct: boat has 58 hull blocks, 3 seats, 8 coal, disabled engine,
+20 idle samples, preserved after cold. No player or routes. This supports
+the empty-world timer explanation and validates the bounded QA remedy, not
+a claim of live player control or release qualification.

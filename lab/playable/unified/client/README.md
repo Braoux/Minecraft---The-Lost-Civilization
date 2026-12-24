@@ -94,3 +94,12 @@ invoke the native close callback. Require 40 actual title frames and clean exit.
 The actual player's warning, choice and configuration must remain untouched:
 never ship the QA mod, options, or generated client state. No world/connection
 or GPU readiness is inferred from this test.
+
+Run 51569620918 proved the real photosensitivity UI callback with its checkbox
+selected, then reached a second screen: `PressureModelScreen`. Its exact upstream
+3.4.8 source initializes the fresh profile to recommended HYBRID, then applies
+the selected model in the native confirm callback. The next isolated run
+requires 20 actual frames, the exact confirm widget, native close and a
+single HYBRID assignment in the generated disposable config before menu proof.
+Never ship that config or mark the player's screens as seen; player pressure
+and accessibility settings remain a separate decision.

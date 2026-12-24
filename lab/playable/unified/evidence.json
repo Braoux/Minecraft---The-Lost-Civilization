@@ -3,15 +3,15 @@
   "scope": "unified-lab-closed-evidence-not-release",
   "server": {
     "status": "native_proven",
-    "run": 51562140167,
-    "source": "6b6bb1b659e7f985c25b06bc42788d4da2e142b8",
+    "run": 51569626177,
+    "source": "0bdef7e03f37b65ae2cc67bdce18099f492b4a87",
     "jars": 9,
     "loaded_mod_ids": 10,
     "space_dimensions": 11,
     "cold_source_unchanged": true,
     "players": 0,
-    "files": 141,
-    "entity_chunks": 146
+    "files": 149,
+    "entity_chunks": 162
   },
   "client": {
     "status": "exact_candidate_client_unproven",
@@ -25,10 +25,10 @@
     "render_seconds": 375,
     "diagnostic": "namespace entered; no Gradle, run task, Minecraft or render thread observed; timeout killed process",
     "display_tool_preflight_refusal": 51545081180,
-    "latest_render_run": 51568240066,
-    "latest_render_seconds": 84,
+    "latest_render_run": 51569620918,
+    "latest_render_seconds": 82,
     "latest_render_exit": 0,
-    "latest_render_log_bytes": 135668,
+    "latest_render_log_bytes": 139240,
     "latest_render_phases": [
       "namespace",
       "xauth",
@@ -74,16 +74,18 @@
         "reason": "unknown"
       }
     ],
-    "latest_render_result": "deep_seas_safety_screen_refusal",
+    "latest_render_result": "deep_seas_pressure_choice_refusal",
     "latest_render_screen": {
-      "event": "com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen",
-      "actual": "com.maxenonyme.createsubmarine.submarine.client.DeepSeasSafetyScreen",
+      "event": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
+      "actual": "com.maxenonyme.createsubmarine.submarine.client.PressureModelScreen",
       "overlay": "none",
-      "key": "other"
+      "key": "create_submarine.pressure_choice.title"
     },
     "onboarding_run": 51564951459,
     "onboarding_observed": false,
-    "safety_source_commit": "f477fee3a95553e1a3d231b6a699f75515a8c4b1"
+    "safety_source_commit": "f477fee3a95553e1a3d231b6a699f75515a8c4b1",
+    "safety_screen_proven": true,
+    "safety_qa_checkbox_selected": true
   },
   "release": {
     "ready": false,
@@ -97,20 +99,20 @@
     {
       "id": "create",
       "state": "native_mechanical",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "native RPM stop/resume + reset isolated; seed/cold"
     },
     {
       "id": "rail",
       "state": "native_mechanical",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "native Vanilla minecart 18.521 blocks, same UUID reset + cold"
     },
     {
       "id": "ground",
       "state": "native_stock",
       "proof": "native 53-block independent ground chassis in shared reserve; four braked tires, eight coal in chest, identical Sable body and single occupancy slot at seed/cold; no driving",
-      "run": 51562140167
+      "run": 51569626177
     },
     {
       "id": "ground-crew",
@@ -121,18 +123,19 @@
       "id": "train",
       "state": "native_stock",
       "proof": "native Create assembly, 128 track, 2 stations, 21-block carriage, 2 seats and 2 controls, same train UUID and parking after cold; no pilot",
-      "run": 51562140167
+      "run": 51569626177
     },
     {
       "id": "crew120",
       "state": "native_stock",
       "proof": "native Create crew assembly 128 track, 3 stations, 25 blocks, 4 seats, 2 controls and 2 mounted barrels; second distinct train/graph, coal and cargo preserved at cold; no pilot or crew activity",
-      "run": 51562140167
+      "run": 51569626177
     },
     {
       "id": "naval",
-      "state": "candidate",
-      "proof": "relocated native hull source and two-body ledger candidate; actual common-world seed/cold not proven"
+      "state": "native_stock",
+      "proof": "native 58-block hull, 3 seats, 8 coal, engine disabled, 20 idle samples, same 2 distinct Sable bodies and hull stock after cold; no pilot",
+      "run": 51569626177
     },
     {
       "id": "sub415",
@@ -142,13 +145,13 @@
     {
       "id": "civilair",
       "state": "native_stock",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "biplane + airship stationary, 32 coal each, same UUID and native ticks after cold; no pilot"
     },
     {
       "id": "space",
       "state": "native_stock",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "tier 1 rocket parked, 3000 mB actual fuel, same UUID and native ticks after cold; no launch"
     },
     {
@@ -159,13 +162,13 @@
     {
       "id": "discovery",
       "state": "native_fixture",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "8 neutral native blocks, original spawn preserved and cold readback; no player interaction or consent"
     },
     {
       "id": "camp",
       "state": "native_fixture",
-      "run": 51562140167,
+      "run": 51569626177,
       "proof": "307 blocks, 4 containers, 2 same untamed persistent animal UUIDs, native tick progression and cold; no animal interaction"
     },
     {
@@ -201,7 +204,7 @@
   ],
   "naval_diagnostics": {
     "run": 51567548663,
-    "status": "refused",
+    "status": "native_proven",
     "last_gate": "settle_window",
     "last_tick": 138,
     "samples": 19,
@@ -219,6 +222,10 @@
     },
     "park_gap_run": 51568855105,
     "park_gap_result": "cart_tick_refused",
-    "idle_timer_hypothesis": true
+    "idle_timer_hypothesis": true,
+    "successful_run": 51569626177,
+    "cart_idle_timer_reset_proven": true,
+    "cart_park_samples": 45,
+    "cart_park_gaps": 0
   }
 }
