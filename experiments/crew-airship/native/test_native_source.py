@@ -7,7 +7,7 @@ B=Path(__file__).parent
 TELE='tick=100 capacity=455 gas=80.00 fill=70.00 lift=100.00 up=0.980 rpm_left=0.00 rpm_right=0.00 thrust_left=0.000 thrust_right=0.000 pressure=0.9000'
 
 def proof(mode):
-    m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0']
+    m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0','CONTAINER_BOUND owner=overworld exact_server=1']
     if mode=='seed':m+=['SETUP_MOTORS knob=32 generated=-32 count=2','ASSEMBLED cells=649 parent=1 workstations=4','MASS mass=100.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE,'HOVER '+TELE]+['CRUISE '+TELE]*8+['TRANSLATION '+TELE,'STOP '+TELE,'LAND '+TELE,'SEED parent=1 cells=649 actors=0']
     else:m+=['COLD parent=1 cells=649 actors=0']
     return ('\n'.join(P+v for v in m+[f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
@@ -16,6 +16,12 @@ class Test(unittest.TestCase):
         for mode in ('seed','cold'):self.assertTrue(parse(proof(mode),0,mode)[0])
     def test_refusals(self):
         for raw,rc in [(proof('seed').replace(b'TLC_CREWAIR_LIFT',b'TLC_CREWAIR_UNKNOWN'),0),(proof('seed')+b'User joined the game',0),(proof('seed').replace(b'All dimensions are saved',b''),0),(proof('seed'),1),(b'x'*(MAX_LOG+1),0)]:self.assertFalse(parse(raw,rc,'seed')[0])
+    def test_container_exact_abi(self):
+        raw=b'TLC_CREWAIR_NAMESPACE_LOOPBACK_ONLY\nTLC_CREWAIR_SCOPE mode=seed actors=0\nTLC_CREWAIR_CONTAINER_DIAG step=setup_container_abi kind=method_missing\nTLC_CREWAIR_REFUSED stage=setup_container_abi phase=0\n'
+        ok,marks=parse(raw,0,'seed');self.assertFalse(ok);self.assertEqual(marks[-2],'TLC_CREWAIR_CONTAINER_DIAG step=setup_container_abi kind=method_missing')
+        self.assertFalse(parse(proof('seed').replace(b'TLC_CREWAIR_CONTAINER_BOUND owner=overworld exact_server=1\n',b''),0,'seed')[0])
+        src=(B/'CrewAirshipNative.java').read_text();self.assertIn('lookup.findStatic(base,"getContainer",MethodType.methodType(serverClass,ServerLevel.class))',src)
+        self.assertIn('getLevel.invoke(c)==level',src);self.assertNotIn('base.getMethod("getContainer"',src)
     def test_setup_signed_refusal(self):
         raw=b'TLC_CREWAIR_NAMESPACE_LOOPBACK_ONLY\nTLC_CREWAIR_SCOPE mode=seed actors=0\nTLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0\n'
         ok,marks=parse(raw,0,'seed');self.assertFalse(ok);self.assertEqual(marks[-1],'TLC_CREWAIR_REFUSED stage=setup_motor_signed phase=0')

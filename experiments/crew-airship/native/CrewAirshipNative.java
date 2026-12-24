@@ -2,6 +2,9 @@ package fr.tlc.crewair;
 
 import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.util.*;
@@ -47,7 +50,7 @@ public final class CrewAirshipNative {
     private final Map<BlockPos,Cell> cells=new LinkedHashMap<>();
     private final Set<ChunkPos> chunks=new LinkedHashSet<>();
     private DedicatedServer server; private ServerLevel level; private Path root;private String mode,nonce;
-    private Object container,body; private UUID id; private BlockPos plot; private int slot;
+    private Object container,body; private MethodHandle loaded,occupied; private UUID id; private BlockPos plot; private int slot;
     private long began,at,phaseAt;private int phase,stable,cruiseSamples;private boolean finished,scoped;
     private Frame baseline,hoverStart,cruiseStart,stopStart;private Vec3 lastStop;private double neutralGas,mass,strength;private int knob=-1;
     private String stage="scope";
@@ -87,9 +90,46 @@ public final class CrewAirshipNative {
         began=System.nanoTime();at=level.getGameTime();phaseAt=at;System.out.println("TLC_CREWAIR_SCOPE mode="+mode+" actors=0");
     }catch(Exception e1){finish(false);}}
     private void guard(){scope();must(!level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)&&!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)&&System.nanoTime()-began<180_000_000_000L);}
-    private List<?> bodies()throws Exception{return (List<?>)call(container,"getAllSubLevels");}
-    private BitSet slots()throws Exception{return (BitSet)call(container,"getOccupancy");}
-    private void nativeContainer()throws Exception{Class<?> base=Class.forName(S+"api.sublevel.SubLevelContainer");container=base.getMethod("getContainer",ServerLevel.class).invoke(null,level);must(container!=null&&call(container,"getLevel")==level);}
+    private static String category(Throwable e){
+        if(e instanceof ClassNotFoundException)return "class_missing";
+        if(e instanceof NoSuchMethodException||e instanceof NoSuchMethodError)return "method_missing";
+        if(e instanceof IllegalAccessException||e instanceof IllegalAccessError)return "access";
+        if(e instanceof java.lang.invoke.WrongMethodTypeException)return "method_type";
+        if(e instanceof ClassCastException)return "type_cast";
+        if(e instanceof java.lang.reflect.InvocationTargetException)return "invocation";
+        if(e instanceof LinkageError)return "linkage";
+        if(e instanceof IllegalStateException)return "guard";
+        return "other";
+    }
+    private static RuntimeException abiFailure(Throwable e){if(e instanceof VirtualMachineError v)throw v;if(e instanceof ThreadDeath t)throw t;return new IllegalStateException("pinned native container ABI refused",e);}
+    private List<?> bodies(){try{return (List<?>)loaded.invoke(container);}catch(Throwable e){throw abiFailure(e);}}
+    private BitSet slots(){try{return (BitSet)occupied.invoke(container);}catch(Throwable e){throw abiFailure(e);}}
+    private void nativeContainer(){
+        // Exact already used Core ABI from GroundWitness.container: choose the
+        // SERVER overload and covariant owner type without reflective enumeration
+        // of client overloads/bridge returns. Still the actual world-owned container.
+        try{
+            stage="setup_container_classes";
+            Class<?> base=Class.forName(S+"api.sublevel.SubLevelContainer");
+            Class<?> serverClass=Class.forName(S+"api.sublevel.ServerSubLevelContainer");
+            var lookup=MethodHandles.publicLookup();
+            stage="setup_container_abi";
+            var getter=lookup.findStatic(base,"getContainer",MethodType.methodType(serverClass,ServerLevel.class));
+            loaded=lookup.findVirtual(base,"getAllSubLevels",MethodType.methodType(List.class));
+            occupied=lookup.findVirtual(base,"getOccupancy",MethodType.methodType(BitSet.class));
+            var getLevel=lookup.findVirtual(serverClass,"getLevel",MethodType.methodType(ServerLevel.class));
+            stage="setup_container_get";Object c=getter.invoke(level);
+            stage="setup_container_null";must(c!=null);
+            stage="setup_container_type";must(serverClass.isInstance(c));
+            stage="setup_container_owner";must(getLevel.invoke(c)==level);
+            container=c;
+            System.out.println("TLC_CREWAIR_CONTAINER_BOUND owner=overworld exact_server=1");
+        }catch(Throwable e){
+            if(e instanceof VirtualMachineError v)throw v;if(e instanceof ThreadDeath t)throw t;
+            System.out.println("TLC_CREWAIR_CONTAINER_DIAG step="+stage+" kind="+category(e));
+            throw abiFailure(e);
+        }
+    }
     private void preflight(){
         stage="setup_preflight_actors";must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
         stage="setup_preflight_air";for(int x=XMIN;x<=XMAX;x++)for(int z=ZMIN;z<=ZMAX;z++)for(int y=YMIN;y<=YMAX;y++)must(level.getBlockState(new BlockPos(x,y,z)).isAir());
