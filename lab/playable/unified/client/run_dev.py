@@ -7,8 +7,8 @@ from client_candidate import HERE,ROOT,prefetch,verify,pack_bytes
 sys.path.insert(0,str(HERE.parent/'native'))
 import run_closed as common
 c=common.c;r=common.r
-BRANCH='refs/heads/ci/546-unified-client-pressure-once-20261224'
-WORKFLOW='.github/workflows/unified546-client-pressure-once.yml'
+BRANCH='refs/heads/ci/546-unified-client-render-repeat-once-20261224'
+WORKFLOW='.github/workflows/unified546-client-render-repeat-once.yml'
 GRADLE_SHA='72f44c9f8ebcb1af43838f45ee5c4aa9c5444898b3468ab3f4af7b6076c5bc3f'
 ONBOARDING=b'TLC_UNIFIED_CLIENT_ONBOARDING_PASS frames=20 native_close=1'
 SAFETY=b'TLC_UNIFIED_CLIENT_SAFETY_PASS frames=20 checkbox_selected=1 native_close=1 qa_only=1'
@@ -107,7 +107,7 @@ def memory_events():
 # Runtime logs may contain paths, arguments, or unrelated warning text. Emit
 # only bounded error types, severity, and Java symbols in known public namespaces.
 _FAILURE = re.compile(rb'\b(NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IncompatibleClassChangeError|VerifyError|UnsatisfiedLinkError|ExceptionInInitializerError|BootstrapMethodError|MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError|ModLoadingException|ModLoadingIssue|OutOfMemoryError)\b')
-_PUBLIC_SYMBOL = re.compile(rb'(?<![A-Za-z0-9_$.\/])(?:net[./]minecraft|net[./]neoforged|net[./]caffeinemc|com[./]mojang|dev[./]ryanhcode|com[./]sun[./]jna|org[./]lwjgl|org[./]spongepowered|com[./]simibubi|foundry[./]veil|earth[./]terrarium|com[./]teamresourceful|fr[./]tlc[./]unified)(?:[./][A-Za-z_$][A-Za-z0-9_$]{0,63}){1,12}(?![A-Za-z0-9_$.\/])')
+_PUBLIC_SYMBOL = re.compile(rb'(?<![A-Za-z0-9_$.\/])(?:net[./]minecraft|net[./]neoforged|net[./]caffeinemc|com[./]mojang|dev[./]ryanhcode|com[./]sun[./]jna|org[./]lwjgl|org[./]spongepowered|com[./]simibubi|com[./]maxenonyme[./]createsubmarine|foundry[./]veil|earth[./]terrarium|com[./]teamresourceful|fr[./]tlc[./]unified)(?:[./][A-Za-z_$][A-Za-z0-9_$]{0,63}){1,12}(?![A-Za-z0-9_$.\/])')
 _LEVEL = re.compile(rb'\[(?:[^\]\r\n]{0,100}/)?(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]')
 _GRAPHICS = (
     ('glfw_error',rb'\bGLFW error\b'),('missing_context',rb'Failed to create (?:window|OpenGL context)'),
@@ -193,7 +193,52 @@ def linker_fingerprints(raw):
             for reason in reasons:
                 if len(found)<48:found.add((thread,level,library,reason))
     return sorted(found)[:24]
+
+# Two-pass bounded heavy hitters: public logger/exception/stack symbols only.
+# Counts are exact for shortlisted signatures in the captured prefix, not totals
+# for a stopped process or a guarantee of causality. No raw fields or hashes.
+def repeat_fingerprints(raw):
+    def signatures():
+        context=('unknown','UNKNOWN')
+        for line in raw.splitlines():
+            if len(line)>2048:continue
+            level_match=None
+            header=re.search(rb'\[([^\]/\r\n]{1,100})/(FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\]',line)
+            if header:
+                name=header.group(1).lower()
+                thread='render' if name==b'render thread' else 'main' if name==b'main' else 'modload' if name.startswith(b'modloading-worker') else 'other'
+                context=(thread,header.group(2).decode('ascii'))
+            elif (level_match:=_LEVEL.search(line)):
+                context=('unknown',level_match.group(1).decode('ascii'))
+            match=_FAILURE.search(line)
+            stack=re.match(rb'\s*at\s+',line)
+            if match:
+                kind=match.group(1).decode('ascii')
+            elif stack:
+                kind='stack'
+            elif (graphic:=next((name for name,pattern in _GRAPHICS if re.search(pattern,line,re.I)),None)):
+                kind=graphic
+            elif (header or level_match) and context[1] in ('ERROR','FATAL','WARN'):
+                kind='logger'
+            else:continue
+            start=match.end() if match else 0
+            symbol=next((m.group().decode('ascii').replace('/','.') for m in _PUBLIC_SYMBOL.finditer(line[start:]) if len(m.group())<=160),'-')
+            yield (*context,kind,symbol)
+    candidates={}
+    for row in signatures():
+        if row in candidates:candidates[row]+=1
+        elif len(candidates)<64:candidates[row]=1
+        else:
+            for key in list(candidates):
+                candidates[key]-=1
+                if not candidates[key]:del candidates[key]
+    exact=dict.fromkeys(candidates,0)
+    for row in signatures():
+        if row in exact:exact[row]+=1
+    return sorted(((row,count) for row,count in exact.items() if count>=2),key=lambda x:(-x[1],x[0]))[:12]
 def report_fingerprints(raw,source):
+    for (thread,level,kind,symbol),count in repeat_fingerprints(raw):
+        print(f'TLC_UNIFIED_CLIENT_REPEAT source={source} context_thread={thread} context_level={level} kind={kind} symbol={symbol} count={count}',flush=True)
     for level,kind,symbol in failure_fingerprints(raw):
         print(f'TLC_UNIFIED_CLIENT_FINGERPRINT source={source} level={level} kind={kind} symbol={symbol}',flush=True)
     for thread,level,library,reason in linker_fingerprints(raw):
@@ -216,6 +261,16 @@ def screen_fingerprints(raw):
         if len(line)<=650 and _SCREEN_PATTERN.fullmatch(line) and line not in result and len(result)<8:
             if all(len(x.split(b'=',1)[1])<=160 for x in line.split()[1:]):result.append(line)
     return result
+_PHASE_PATTERN=re.compile(rb'TLC_CLIENT_PHASE stage=(?:first_render|safety_observed|safety_callback_enter|safety_callback_return|pressure_observed|pressure_widget_verified|pressure_callback_enter|pressure_callback_return) screen=(?:none|other|onboarding|safety|pressure|title)')
+def phase_fingerprints(raw):
+    result=[]
+    stages=set()
+    for line in raw.splitlines():
+        if _PHASE_PATTERN.fullmatch(line):
+            stage=line.split()[1]
+            if stage not in stages:
+                result.append(line);stages.add(stage)
+    return result
 def diagnostics(raw):
     patterns={'mixin':rb'MixinApplyError|MixinTransformerError|InvalidMixinException|InjectionError',
         'linkage':rb'NoSuchMethodError|NoClassDefFoundError|ClassNotFoundException|NoSuchFieldError',
@@ -230,7 +285,7 @@ def diagnostics(raw):
     print('TLC_UNIFIED_CLIENT_OBSERVATION bytes='+str(len(raw))+' '+','.join(k+'='+str(int(bool(re.search(v,raw,re.I)))) for k,v in stages.items()),flush=True)
     print('TLC_UNIFIED_CLIENT_DIAGNOSTIC categories='+','.join(codes or ['unknown']),flush=True)
     report_fingerprints(raw,'console')
-    for mark in watch_fingerprints(raw)+screen_fingerprints(raw):print(mark.decode('ascii'),flush=True)
+    for mark in watch_fingerprints(raw)+screen_fingerprints(raw)+phase_fingerprints(raw):print(mark.decode('ascii'),flush=True)
     for line in raw.splitlines():
         # Report only synthetic diagnostic marker / bounded Java class symbol.
         if line.strip() in (b'TLC_UNIFIED_CLIENT_REFUSED stage=versions',b'TLC_UNIFIED_CLIENT_REFUSED stage=unexpected_world',b'TLC_UNIFIED_CLIENT_REFUSED stage=stable_other_screen',b'TLC_UNIFIED_CLIENT_REFUSED stage=safety_widget',b'TLC_UNIFIED_CLIENT_REFUSED stage=pressure_widget',ONBOARDING,SAFETY,PRESSURE):
@@ -303,6 +358,7 @@ def main(lab):
     if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:
         stage='pressure_config';need(pressure_config_ok(private_diagnostic_log(run/'config'/'create_submarine-server.toml',65536)))
         print('TLC_UNIFIED_CLIENT_PRESSURE_CONFIG model=HYBRID synthetic=1',flush=True)
+    for mark in phase_fingerprints(raw):print(mark.decode('ascii'),flush=True)
     if route in {'onboarding_closed','onboarding_and_safety_closed','onboarding_safety_pressure_closed'}:print(ONBOARDING.decode(),flush=True)
     if route in {'deep_seas_safety_closed','onboarding_and_safety_closed','deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:print(SAFETY.decode(),flush=True)
     if route in {'deep_seas_safety_pressure_closed','onboarding_safety_pressure_closed'}:print(PRESSURE.decode(),flush=True)
