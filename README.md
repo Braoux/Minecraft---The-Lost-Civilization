@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**24/12 20h37 — schéma7 import et froid réel #289/#407/#546 :** [lecteur strict](lab/playable/unified/native/crew_airship/README.md), 173 fichiers/10 reçus, nouvelle restauration exacte avec JAR 64 épinglé, ancienne archive et écrasement refusés, 12 stocks/4 corps/29 points intacts. Lanceur et routes joueur restent ouverts. Alpha inchangée.
+
 **24/12 20h34 — voiture 64 + dirigeable dans une carte #289/#407/#546 :** [preuve native et export schéma7](lab/playable/unified/native/crew_airship/README.md), trois vrais démarrages, 12 stocks, quatre corps, 29 points, stock terrestre F à géométrie vérifiée et huit pages normalisées. Aucun joueur ni nouvelle mesure de conduite ; provenance, import et lanceur restent à relier. Alpha inchangée.
 
 **24/12 20h24 — import et redémarrage du TAR commun #407/#546 :** [lecteur schéma6](lab/playable/unified/native/crew_airship/README.md), vérification des 173 fichiers et 10 reçus, restauration dans un nouveau dossier, vrai redémarrage des 12 stocks et 4 corps. Aucune route/partie joueur, lanceur unique en prochaine étape.

@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 20h37 Paris — restauration du TAR schéma7 #289/#407/#546
+
+[Lecteur strict et vrai froid](../lab/playable/unified/native/crew_airship/README.md) : #700 fusionnée/CI51653992126 verte, provenance liée au head334fc35 (22 blobs), archive1a4441b..., import réel 173 fichiers/10 reçus, ancien schéma6 et réimport même cible refusés. Session52820 froid réel du TAR, JAR preuve e679078e... prélaunch exact (aucun plan32 recompilé), 12 stocks/4 corps/29 points/19 pads intacts, Forced vide, aucun acteur/route/release. Cinq tests hors jeu, revue GO. Ne pas répéter : porter l'autorité du lanceur/readback quatre corps, routes joueur et rapport. Alpha inchangée.
+
 ## 24 décembre 20h34 Paris — voiture 64 et dirigeable, même monde #289/#407/#546
 
 [Preuve commune et export](../lab/playable/unified/native/crew_airship/README.md) : exact variante F 53 cellules, 105 fichiers Core/9 JAR union/38 classes, seed/cold72801, troisième froid39676 sur copie canonique, 216 chunks/19 pads/12 stocks/4 corps/29 points, 173 fichiers/10 reçus/8 pages. Archive privée schéma7 SHA1a4441b... 2 795 296 B, JAR épinglé avant et après jeu ; géométrie stock uniquement, zéro acteur/routes, pas de nouvel essai conduite, ancien schéma6 32RPM intact. Sept nouveaux tests/23 famille complète, revue GO. Provenance et import/lanceur/accès joueur à suivre ; alpha indépendante.
