@@ -21,8 +21,8 @@ class T(unittest.TestCase):
   raw=(HERE/'AdAstraHabitatProof.java').read_bytes();self.assertEqual(hashlib.sha256(r.activate(raw)).hexdigest(),r.ACTIVE)
   with self.assertRaises(RuntimeError):r.activate(raw+b'\n')
  def test_scope_and_material(self):
-  self.assertEqual(r.WORLD,'tlc-adastra-habitat');self.assertEqual(r.BRANCH,'refs/heads/ci/558-adastra-habitat-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2)
-  self.assertEqual(set(r.profile()),set(r.STOCK));self.assertEqual(len(r.STOCK),4);self.assertEqual(len(r.NESTED),3)
+  self.assertEqual(r.WORLD,'tlc-adastra-habitat');self.assertEqual(r.BRANCH,'refs/heads/ci/558-adastra-habitat-v2-once-20261224');self.assertEqual(len(r.CLASS_NAMES),2)
+  self.assertEqual(set(r.profile()),set(r.STOCK));self.assertEqual(len(r.STOCK),4);self.assertEqual(len(r.NESTED),3);self.assertEqual(len(r.RANGE_LIBS),5);self.assertIn('duplicate_endpoint_refused=1 singleton_exact=1',r.RANGE_PASS)
   self.assertTrue(all(hashlib.sha256(path.read_bytes()).hexdigest()==digest for path,digest in r.PINS.items()))
   for token in ('--no-new-privs','--bounding-set=-all','env -i','ip -o -4 route show default','ip -o -6 route show default','-Dtlc.adastra.habitat.armed=true'):self.assertIn(token,r.NS)
   for x in ('r.CORE','ASTRO_URL','ponder_bytes','c.prefetch('):self.assertNotIn(x,(HERE/'run_adastra_habitat.py').read_text())

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Locked exact hosted one-shot. No network during native runtime, no release."""
-import datetime as dt,hashlib,importlib.util,json,os,re,resource,secrets,shutil,subprocess,sys,time
+import datetime as dt,hashlib,importlib.util,json,os,re,resource,secrets,shutil,subprocess,sys,time,tomllib
 from pathlib import Path
 from zipfile import ZipFile,ZipInfo,ZIP_DEFLATED
 from parse_adastra_habitat import parse,MAX_LOG,diagnostic
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent
 WORLD='tlc-adastra-habitat'
-BRANCH='refs/heads/ci/558-adastra-habitat-once-20261224'
-WORKFLOW='.github/workflows/adastra-habitat-once.yml'
+BRANCH='refs/heads/ci/558-adastra-habitat-v2-once-20261224'
+WORKFLOW='.github/workflows/adastra-habitat-v2-once.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 PROFILE=ROOT/'lab/playable/candidates/adastra-stock/ad-astra-stock-profile.json'
 STOCK={
@@ -24,8 +24,17 @@ NESTED={
  'META-INF/jars/common-storage-lib-resources-neoforge-1.21.1-0.0.10.jar':(107168,'f8912dc82f149d29ef5f0c178d7641a968bc668ef8559a0b1df362e1f6186cff'),
 }
 MAX_COMPILE_LOG=65536
-PINS={B/'AdAstraHabitatProof.java':'a00ef3b4e0295ba209ab7bf81aafe3db5640a6cb3e111f47f35ae975bd620bf7',
-      B/'neoforge.mods.toml':'736f75123bf6f390474241405ebe64abb4894c419de49aefdcb8ac02ca735b52',
+RANGE_LIBS={
+ 'libraries/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar':'8390398e67df23e72d85ed809685be2752c8ec545b7cbb6ad4b70fdc81e4dcd4',
+ 'libraries/org/apache/maven/maven-artifact/3.8.5/maven-artifact-3.8.5.jar':'91172bc294d6eab02fc9f45f4ea01fd0e418962d128cf489abea7b6957d988ee',
+ 'libraries/org/apache/commons/commons-lang3/3.14.0/commons-lang3-3.14.0.jar':'7b96bf3ee68949abb5bc465559ac270e0551596fa34523fddf890ec418dde13c',
+ 'libraries/org/apache/logging/log4j/log4j-api/2.22.1/log4j-api-2.22.1.jar':'5d7beae7ff15d8516d6517121d7f12a79a6ac180df64b5fcec55d5be21056e53',
+ 'libraries/org/apache/logging/log4j/log4j-core/2.22.1/log4j-core-2.22.1.jar':'46dccecac556623d8e2ce8648496824a82951d139062a4e61148aff1a25ed18d',
+}
+RANGE_PASS='TLC_ADASTRA_HABITAT_RANGE_PASS duplicate_endpoint_refused=1 singleton_exact=1 minecraft=0' 
+PINS={B/'ExactRangeCheck.java':'0bc0b80d134aabbc75ec5daa29fc973d37fb7939beee72c221cc181976569e13',
+      B/'AdAstraHabitatProof.java':'a00ef3b4e0295ba209ab7bf81aafe3db5640a6cb3e111f47f35ae975bd620bf7',
+      B/'neoforge.mods.toml':'4f64084d5fcada3a0ed26950adf6bfa3cf29a00d3f586701d47c8b305f369b09',
       PROFILE:'38f4e7ab22c3d62c733a8507a5bb154e668dd5e6b387ea595cf3ec0d6c626980',
       CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb',
       CAMP.parent/'parse_camp.py':'d28f380a2f0bb61bd841931ca5cfa53583559d220fbf70281a5e90225ee66c80',
@@ -104,6 +113,19 @@ def compile_category(raw):
     if b'release version' in raw and b'not supported' in raw:return 'java_release'
     return 'other'
 
+def range_check(lab,java,d,r):
+    # Use exact FML version adapter and Maven library materialized by this installer.
+    refs=[]
+    for name,pin in RANGE_LIBS.items():
+        p=d/name;need(p.is_file() and p.resolve()==p and digest(p)==pin);refs.append(p)
+    meta=tomllib.loads((B/'neoforge.mods.toml').read_text());range_value=meta['dependencies']['tlc_adastra_habitat_proof'][0]['versionRange'];need(range_value=='[1.16.26]')
+    out=lab/'range-classes';out.mkdir();env={'HOME':str(lab/'home'),'JAVA_HOME':str(java),'PATH':f'{java}/bin:/usr/bin:/bin','LANG':'C.UTF-8'};cp=':'.join(map(str,refs))
+    with (lab/'range-compile-private.log').open('xb') as f:q=subprocess.run([str(java/'bin/javac'),'-proc:none','--release','21','-classpath',cp,'-d',str(out),str(B/'ExactRangeCheck.java')],stdout=f,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=60,env=env)
+    need(q.returncode==0 and set(r.files(out,1<<20))=={'ExactRangeCheck.class'})
+    config=lab/'range-log4j.xml';r.exclusive(config,b'<Configuration status="OFF"><Appenders/><Loggers><Root level="off"/></Loggers></Configuration>')
+    q=subprocess.run([str(java/'bin/java'),'-Dlog4j2.configurationFile='+str(config),'-cp',str(out)+':'+cp,'ExactRangeCheck',range_value],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,stdin=subprocess.DEVNULL,timeout=30,env=env)
+    need(q.returncode==0 and q.stdout==RANGE_PASS.encode('ascii')+b'\n');print(RANGE_PASS,flush=True)
+
 def compile_host(lab,java,d,mods,r):
     src=lab/'AdAstraHabitatProof.java';r.exclusive(src,activate((B/src.name).read_bytes()));lines=(d/r.ARGS).read_text().splitlines();module=next(l[3:] for l in lines if l.startswith('-p '));legacy=next(l.split('=',1)[1] for l in lines if l.startswith('-DlegacyClassPath='));fixed=['libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-server.jar','libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar','libraries/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar'];refs=[d/x for x in fixed+(module+':'+legacy).split(':')];need(all(p.is_file() and p.resolve()==p and p.is_relative_to(d/'libraries') for p in refs))
     for name,pin in STOCK.items():p=mods/name;need(digest(p)==pin);refs.append(p)
@@ -172,6 +194,7 @@ def main(lab):
     global stage
     gate(lab);os.umask(0o077);java=Path(os.environ['JAVA_HOME_21_X64']).resolve();need((java/'bin/javac').is_file());c,r=helpers()
     stage='prefetch';(lab/'home').mkdir();d,mods=prefetch(lab,java,c,r);print('TLC_ADASTRA_HABITAT_ASSET_EXACT mods=4',flush=True)
+    stage='range_check';range_check(lab,java,d,r)
     stage='compile';host=compile_host(lab,java,d,mods,r);lib=r.index(d/'libraries',900<<20)
     stage='seed';nonce=secrets.token_hex(16);source=mk(lab,nonce,d,mods,host,'seed',c,r);check_runtime(source,host,lib,r);run(source,nonce,java,'seed',c);check_runtime(source,host,lib,r)
     stage='seed_inventory';original=inventory(source,r);marker=c.bounded_marker(source,'.habitat');need(proof_marker(marker))

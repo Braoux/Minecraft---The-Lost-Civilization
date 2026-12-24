@@ -8,6 +8,6 @@ displayName="TLC fixed lunar habitat proof"
 [[dependencies.tlc_adastra_habitat_proof]]
 modId="ad_astra"
 type="required"
-versionRange="[1.16.26,1.16.26]"
+versionRange="[1.16.26]"
 ordering="AFTER"
 side="BOTH"

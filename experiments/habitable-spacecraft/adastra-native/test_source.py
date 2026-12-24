@@ -15,5 +15,5 @@ class Test(unittest.TestCase):
  def test_cold(self):
   for x in ('CREATE_NEW','mode.equals("cold")','a.potential()<=old[0].potential()','a.coal<=old[0].coal','supply_retained=1','native_consumption=1','stable>=20'):self.assertIn(x,S)
  def test_descriptor(self):
-  d=tomllib.loads((H/'neoforge.mods.toml').read_text());self.assertEqual(d['mods'][0]['modId'],'tlc_adastra_habitat_proof');self.assertEqual(d['dependencies']['tlc_adastra_habitat_proof'][0]['versionRange'],'[1.16.26,1.16.26]')
+  d=tomllib.loads((H/'neoforge.mods.toml').read_text());self.assertEqual(d['mods'][0]['modId'],'tlc_adastra_habitat_proof');self.assertEqual(d['dependencies']['tlc_adastra_habitat_proof'][0]['versionRange'],'[1.16.26]')
 if __name__=='__main__':unittest.main()
