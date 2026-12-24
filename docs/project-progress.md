@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 24 décembre 18h36 Paris — primitive native d'amarrage #407
+
+- #689 a identifié les connecteurs Simulated stock ; le [banc natif minimal](../tests/docking407-native/README.md) est maintenant exécuté : un seul corps mobile de 13 cellules face à un quai statique, témoin unilatéral négatif, vrais deux extendeurs/paire réciproque, FixedConstraintHandle valide non virtuel lu sur corps mobile, maintien 40 ticks et max drift 0, invalidation après coupure de redstone et rétraction, même UUID, arrêt propre et Forced vide. Exact Core/Java21 dans namespace isolé, zéro joueur et source runtime intacte. Aucune injection de force/constraint ni appel direct à setDock/pairTo. Revue indépendante GO sous correctif chargeur Python pin bytes appliqué.
+- Prochain incrément : connecter cette primitive à la coque habitable lente, vérifier masse/approche et tenue sous portance, puis froid et accès réel. V7 conservée, vitesse et touchdown non qualifiés. #120/#407 restent ouverts, aucune modification de l'alpha ou pack joueur, aucun nouveau ticket fermé.
+
 ## 24 décembre 18h19 Paris — reprise des quatre fonctions à un checkpoint
 
 - [#687](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/687) fusionnée (368d535) ; 1168 assertions historiques et 1120 nouvelles Java21, fichier synthétique 224 octets entre deux JVM, refus mauvais fence/identité/corruption/rejeu et modèle suspendu au retour. Quatre CI vertes : [51630800107](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51630800107), [51630800071](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51630800071), [51630800191](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51630800191), [51630800069](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51630800069). Revue indépendante GO.

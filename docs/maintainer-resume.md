@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 24 décembre 18h36 Paris — amarrage #407
+
+[Primitive native exécutée](../tests/docking407-native/README.md) : corps de 13 blocs supporté sur plancher + quai statique, verrou réel et libération redstone, zéro joueur ; source et chunks propres. Ne pas refaire ce même essai. Prochain risque à lever : intégrer aux 687 blocs du dirigeable lent et prouver approche/capture et tenue sous portance, froid séparé. Aucun claim touchdown ou vol complet. Priorité P0-LIVRAISON reste première connexion PC.
+
 ## 24 décembre 18h19 Paris — checkpoint d'équipage #120
 
 [#687](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/687), [banc SavedData](../tests/crew-checkpoint-native/README.md) : trois processus Minecraft synthétiques réels, vérification native physique du fichier de checkpoint, reprise de modèle sans autorité, corruption clone refusée ; zéro joueur. Les essais hôte ordinaire étaient refusés par UDP, le run correct se fait en nouveau namespace user/net lo-only sans route externe. Ne pas répéter cette preuve sans changement. Prochain raccord : checkpoint du vrai véhicule et monde, authentification, actions de bord ; aucun changement alpha ni tunnel.
