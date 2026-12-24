@@ -7,14 +7,14 @@ from parse_crewair import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent.parent
 WORLD='tlc-crew-airship-twin-bearing'
-BRANCH='refs/heads/ci/120-407-crew-airship-twin-bearing-once-20261224-v2'
-WORKFLOW='.github/workflows/crew-airship-twin-bearing-native-once-v2.yml'
+BRANCH='refs/heads/ci/120-407-crew-airship-twin-bearing-once-20261224-v3'
+WORKFLOW='.github/workflows/crew-airship-twin-bearing-native-once-v3.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 FIX=ROOT/'experiments/crew-airship/twin-bearing/crew-airship-twin-bearing-fixture.json'
 HEAT=ROOT/'experiments/crew-airship/native/HeatTrim.java'
 HEATTEST=ROOT/'experiments/crew-airship/native/HeatTrimTest.java'
-PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'868ae6ecf9540991aa57d1390ac87603acc5a012c81f9196bd3c6c54bd537658',B/'neoforge.mods.toml':'0c252c29c9e9a6f210ab429bfe7580cfea86b93abc85f138dd890a050f3a9bdb',FIX:'28a227856f0c923cf66f7b6f55419523e8ee6dbc01638de063edb56d64e0b3ee',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
-ACTIVE='c863348b87f5c3e99209837f247f109457b34ac33a61ec121f56e8cd983cc5f4'
+PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'b389ae423d73a72f14ff3d05f91d576dfd64e020b141c1c91e0a9dc63b28ae8f',B/'neoforge.mods.toml':'0c252c29c9e9a6f210ab429bfe7580cfea86b93abc85f138dd890a050f3a9bdb',FIX:'28a227856f0c923cf66f7b6f55419523e8ee6dbc01638de063edb56d64e0b3ee',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
+ACTIVE='0427f0cc05e89c835008cb90766f5c2ef961b3d370b3feda1182ab24525b9daa'
 CLASS_NAMES={'fr/tlc/crewair/HeatTrim.class','fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
 NS='''set -euo pipefail
 ip link set lo up

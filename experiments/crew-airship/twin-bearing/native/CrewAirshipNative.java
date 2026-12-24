@@ -301,47 +301,43 @@ public final class CrewAirshipNative {
             e=verifyRotor(x,e);Entity previous=rotors.putIfAbsent(x,e);must(previous==null||previous==e);rotorIds.putIfAbsent(x,e.getUUID());must(rotorIds.get(x).equals(e.getUUID()));}
         must(new HashSet<>(rotors.values()).size()==rotors.size()&&new HashSet<>(rotorIds.values()).size()==rotorIds.size());verifyEntities();
     }
-    /** Create's normal network membership is a BE-identity cache; only exact owned stale relocation keys may be cleaned. */
+    /** Create source MAP is a capacity cache, not necessarily a roster of active generators. */
     private boolean liveKinetic(Object o){return o instanceof net.minecraft.world.level.block.entity.BlockEntity be&&be.getLevel()==level&&level.getBlockEntity(be.getBlockPos())==be;}
-    private boolean ownedStaleKinetic(Object o,Object b,Object m,Object clutch,int x){
-        if(!(o instanceof net.minecraft.world.level.block.entity.BlockEntity be)||be.getLevel()!=level||liveKinetic(o))return false;
-        Object[] expected={b,clutch,m};int[] rz={-1,0,1};
-        for(int i=0;i<3;i++){BlockPos off=new BlockPos(x,5,rz[i]);if(o.getClass()==expected[i].getClass()&&(be.getBlockPos().equals(ANCHOR.offset(off))||be.getBlockPos().equals(plot.offset(off))))return true;}
-        return false;
+    private double sourceCapacity(Object network,Class<?> k,Map<?,?> sources,Object be)throws Exception{
+        if(!sources.containsKey(be))return 0;
+        must(sources.get(be) instanceof Number);double base=((Number)sources.get(be)).doubleValue();must(Double.isFinite(base)&&base>=0);
+        double actual=((Number)call(network,"getActualCapacityOf",k,be)).doubleValue();must(Double.isFinite(actual)&&actual>=0);return actual;
     }
-    private final Set<Integer> networkMaintenance=new HashSet<>();
-    private boolean stressWitness(boolean print,long groundSpinTicks)throws Exception{
-        String previousStage=stage;stage="rotor_stress_abi";Class<?> k=Class.forName("com.simibubi.create.content.kinetics.base.KineticBlockEntity");Set<Object> ids=new HashSet<>();double totalCapacity=0,totalStress=0,totalBearing=0;boolean pending=false;
+    private void stressWitness(boolean print)throws Exception{
+        String previousStage=stage;stage="rotor_stress_abi";Class<?> k=Class.forName("com.simibubi.create.content.kinetics.base.KineticBlockEntity");Set<Object> ids=new HashSet<>();double totalCapacity=0,totalStress=0,totalBearing=0;
         for(int x:new int[]{-9,9}){
             stage="rotor_stress_type";Object b=bearing(x),m=level.getBlockEntity(plot.offset(x,5,1)),clutch=level.getBlockEntity(plot.offset(x,5,0));must(k.isInstance(b)&&k.isInstance(m)&&k.isInstance(clutch)&&liveKinetic(b)&&liveKinetic(m)&&liveKinetic(clutch)&&Boolean.TRUE.equals(call(b,"hasNetwork"))&&Boolean.TRUE.equals(call(m,"hasNetwork"))&&!Boolean.TRUE.equals(call(b,"isOverStressed"))&&!Boolean.TRUE.equals(call(m,"isOverStressed")));
+            must(m.getClass().getName().equals("com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity")&&clutch.getClass().getName().equals("com.simibubi.create.content.kinetics.transmission.ClutchBlockEntity"));
             stage="rotor_stress_network";Object id=k.getField("network").get(m);must(id!=null&&id.equals(k.getField("network").get(b))&&ids.add(id));Object n=call(m,"getOrCreateNetwork");must(n!=null&&id.equals(n.getClass().getField("id").get(n)));
             stage="rotor_stress_members";String side=x<0?"left":"right";
             var members=(Map<?,?>)n.getClass().getField("members").get(n);var sources=(Map<?,?>)n.getClass().getField("sources").get(n);must(members.size()<=12&&sources.size()<=12);
-            Set<?> expected=Set.of(m,b,clutch);Set<Object> liveMembers=new HashSet<>(),liveSources=new HashSet<>();boolean staleOwned=true;int stale=0;
-            for(Object key:members.keySet()){if(liveKinetic(key))liveMembers.add(key);else{stale++;staleOwned&=ownedStaleKinetic(key,b,m,clutch,x);}}
-            for(Object key:sources.keySet()){if(liveKinetic(key))liveSources.add(key);else{stale++;staleOwned&=ownedStaleKinetic(key,b,m,clutch,x);}}
-            boolean liveExact=liveMembers.equals(expected)&&liveSources.equals(Set.of(m))&&id.equals(k.getField("network").get(clutch))&&!Boolean.TRUE.equals(call(clutch,"isOverStressed"));
-            // Fixed aggregate/sides only, no world positions, identities or raw keys.
-            if(print||!liveExact||stale!=0&&groundSpinTicks%10==0)System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_NETWORK side=%s members=%d sources=%d live_members=%d live_sources=%d stale=%d owned=%d exact=%d%n",side,members.size(),sources.size(),liveMembers.size(),liveSources.size(),stale,staleOwned?1:0,liveExact?1:0);
-            must(liveExact&&staleOwned);
-            if(stale!=0){
-                // Wait 30 full additional ordinary game ticks before the single
-                // native cache maintenance call. Never during any flight phase.
-                must(groundSpinTicks>=30);
-                if(groundSpinTicks<60){pending=true;continue;}
-                must(networkMaintenance.add(x));call(n,"updateNetwork");
-                System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_NETWORK_MAINTENANCE side=%s performed=1%n",side);
+            Set<?> expected=Set.of(m,b,clutch);boolean cachedBearing=sources.containsKey(b);boolean exact=members.keySet().equals(expected)&&(sources.keySet().equals(Set.of(m))||sources.keySet().equals(Set.of(m,b)))&&id.equals(k.getField("network").get(clutch))&&!Boolean.TRUE.equals(call(clutch,"isOverStressed"))&&num(n,"getSize")==3;
+            double motorGenerated=num(m,"getGeneratedSpeed"),bearingGenerated=num(b,"getGeneratedSpeed"),clutchGenerated=num(clutch,"getGeneratedSpeed");
+            boolean motorSource=Boolean.TRUE.equals(call(m,"isSource")),bearingSource=Boolean.TRUE.equals(call(b,"isSource")),clutchSource=Boolean.TRUE.equals(call(clutch,"isSource"));
+            double motorCapacity=sourceCapacity(n,k,sources,m),bearingCapacity=sourceCapacity(n,k,sources,b),clutchCapacity=sourceCapacity(n,k,sources,clutch);
+            // Driven propeller bearing assemble() calls updateGeneratedRotation(),
+            // native applyNewSpeed(0) with hasSource() stores a zero-capacity key.
+            // It is NOT a second generator. Permit only this exact owned role.
+            boolean roles=motorSource&&motorGenerated==-motorRpm&&motorCapacity>0&&!bearingSource&&bearingGenerated==0&&bearingCapacity==0&&(!cachedBearing||((Number)sources.get(b)).doubleValue()==0)&&!clutchSource&&clutchGenerated==0&&clutchCapacity==0&&!sources.containsKey(clutch);
+            if(print||!exact||!roles){
+                System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_NETWORK side=%s members=%d sources=%d exact=%d roles=%d%n",side,members.size(),sources.size(),exact?1:0,roles?1:0);
+                System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_SOURCE side=%s role=motor cached=%d generator=%d generated=%.2f capacity=%.2f%n",side,sources.containsKey(m)?1:0,motorSource?1:0,motorGenerated,motorCapacity);
+                System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_SOURCE side=%s role=bearing cached=%d generator=%d generated=%.2f capacity=%.2f%n",side,cachedBearing?1:0,bearingSource?1:0,bearingGenerated,bearingCapacity);
+                System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_SOURCE side=%s role=clutch cached=%d generator=%d generated=%.2f capacity=%.2f%n",side,sources.containsKey(clutch)?1:0,clutchSource?1:0,clutchGenerated,clutchCapacity);
             }
-            // Native cache must now be exact, including no unloaded-network
-            // remainder. No direct writes to source/member map or stress values.
-            must(members.keySet().equals(expected)&&sources.keySet().equals(Set.of(m))&&num(n,"getSize")==3);
-            stage="rotor_stress_values";double capacity=((Number)call(n,"getActualCapacityOf",k,m)).doubleValue(),bearingStress=((Number)call(n,"getActualStressOf",k,b)).doubleValue(),stress=0;
-            for(Object member:members.keySet())stress+=((Number)call(n,"getActualStressOf",k,member)).doubleValue();must(Double.isFinite(capacity)&&Double.isFinite(stress)&&Double.isFinite(bearingStress)&&capacity>0&&bearingStress>0&&stress>=bearingStress&&stress<=capacity&&!Boolean.TRUE.equals(call(b,"isOverStressed"))&&!Boolean.TRUE.equals(call(m,"isOverStressed"))&&!Boolean.TRUE.equals(call(clutch,"isOverStressed")));
+            must(exact&&roles);
+            stage="rotor_stress_values";double capacity=0,bearingStress=((Number)call(n,"getActualStressOf",k,b)).doubleValue(),stress=0;
+            for(Object source:sources.keySet())capacity+=sourceCapacity(n,k,sources,source);
+            for(Object member:members.keySet())stress+=((Number)call(n,"getActualStressOf",k,member)).doubleValue();must(Double.isFinite(capacity)&&Double.isFinite(stress)&&Double.isFinite(bearingStress)&&capacity==motorCapacity&&capacity>0&&bearingStress>0&&stress>=bearingStress&&stress<=capacity&&!Boolean.TRUE.equals(call(b,"isOverStressed"))&&!Boolean.TRUE.equals(call(m,"isOverStressed"))&&!Boolean.TRUE.equals(call(clutch,"isOverStressed")));
             totalCapacity+=capacity;totalStress+=stress;totalBearing+=bearingStress;
-            if(print)System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_NETWORK_FINAL side=%s members=3 sources=1 capacity=%.2f stress=%.2f bearing=%.2f%n",side,capacity,stress,bearingStress);
+            if(print)System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_NETWORK_FINAL side=%s members=3 sources=%d generators=1 capacity=%.2f stress=%.2f bearing=%.2f%n",side,sources.size(),capacity,stress,bearingStress);
         }
-        if(pending){stage=previousStage;return false;}
-        if(print)System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_STRESS capacity=%.2f stress=%.2f bearing=%.2f%n",totalCapacity,totalStress,totalBearing);stage=previousStage;return true;
+        if(print)System.out.printf(Locale.ROOT,"TLC_CREWAIR_ROTOR_STRESS capacity=%.2f stress=%.2f bearing=%.2f%n",totalCapacity,totalStress,totalBearing);stage=previousStage;
     }
     private boolean restoredPair()throws Exception{
         boolean pendingRemoval=false;
@@ -390,7 +386,7 @@ public final class CrewAirshipNative {
             if(dt%20==0)motionObservation("CRUISE",f,cruiseStart);
             stage="cruise_tilt";must(f.up>=.94);stage="cruise_altitude";must(Math.abs(f.center.y-cruiseStart.center.y)<=4);
             stage="cruise_angular";must(f.angular<=.3);stage="cruise_rpm";must(Math.abs(f.left)>.1&&Math.abs(f.right)>.1&&f.left*f.right>0);
-            stage="cruise_stress";must(stressWitness(dt%20==0,-1));stage="cruise_raw";must(f.rawLeft<-.01&&f.rawRight<-.01);stage="cruise_thrust";must(f.thrustLeft>.01&&f.thrustRight>.01);stage="cruise_balance";forceBalance(f,dt%20==0);
+            stage="cruise_stress";stressWitness(dt%20==0);stage="cruise_raw";must(f.rawLeft<-.01&&f.rawRight<-.01);stage="cruise_thrust";must(f.thrustLeft>.01&&f.thrustRight>.01);stage="cruise_balance";forceBalance(f,dt%20==0);
             if(dt%5==0){stage="cruise_trim";trim(f,cruiseStart);}if(dt%20==0){cruiseSamples++;mark("CRUISE",f);}
             if(dt>=160){double forward=aligned(f,cruiseStart),distance=horizontal(cruiseStart,f),mean=forward/(dt/20.0);stage="cruise_distance";must(dt==160&&cruiseSamples>=8&&forward>=48);stage="cruise_speed";must(mean>=6);stage="cruise_direction";must(distance>0&&forward>=distance*.9);System.out.printf(Locale.ROOT,"TLC_CREWAIR_SPEED_RESULT forward=%.3f span_ticks=160 mean=%.3f alignment=%.3f%n",forward,mean,forward/distance);thrust(false);next(5);stopStart=f;mark("TRANSLATION",f);}return;}
         if(phase==5){stage="stop";if(dt<20)return;Frame f=sample(true,false);
@@ -429,7 +425,7 @@ public final class CrewAirshipNative {
             if(stable>=100){stage="land_settle_final";verifyBody();must(contact&&f.gas==0&&Math.abs(f.left)<.01&&Math.abs(f.right)<.01);mark("LANDED",f);rotorRest=f;stage="rotor_slowdown";for(int x:new int[]{-9,9})call(bearing(x),"startDisassemblySlowdown");next(12);}return;}
         if(phase==8){stage="rotor_pre";if(dt<40)return;groundStart=sample(false,false);massBalance("PRE_BALANCE");stage="rotor_configure";configureBearings();thrust(true);next(9);return;}
         if(phase==9){stage="rotor_assemble";must(dt<80);if(dt<5)return;acquireRotorPair(dt);if(rotors.size()==2){rotorsActive=true;verifyMapped(true);verifyBody();System.out.println("TLC_CREWAIR_ROTORS_ASSEMBLED children=2 sails_each=12 cells_each=13 fixed=711");massBalance("BALANCE");next(10);}return;}
-        if(phase==10){stage="rotor_spin";if(dt<30)return;Frame f=sample(false,true);if(dt==30)motionObservation("ROTOR",f,groundStart);stage="rotor_spin_pose";must(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-groundStart.center.y)<=.5&&horizontal(f,groundStart)<=4);stage="rotor_spin_rpm";must(Math.abs(f.left)>.1&&Math.abs(f.right)>.1);stage="rotor_spin_thrust";must(f.rawLeft<-.01&&f.rawRight<-.01&&f.thrustLeft>.01&&f.thrustRight>.01);stage="rotor_stress";if(!stressWitness(false,dt))return;must(stressWitness(true,-1));stage="rotor_force_balance";forceBalance(f,true);mark("ROTOR_SPIN",f);thrust(false);next(11);return;}
+        if(phase==10){stage="rotor_spin";if(dt<30)return;Frame f=sample(false,true);motionObservation("ROTOR",f,groundStart);stage="rotor_spin_pose";must(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-groundStart.center.y)<=.5&&horizontal(f,groundStart)<=4);stage="rotor_spin_rpm";must(Math.abs(f.left)>.1&&Math.abs(f.right)>.1);stage="rotor_spin_thrust";must(f.rawLeft<-.01&&f.rawRight<-.01&&f.thrustLeft>.01&&f.thrustRight>.01);stage="rotor_stress";stressWitness(true);stage="rotor_force_balance";forceBalance(f,true);mark("ROTOR_SPIN",f);thrust(false);next(11);return;}
         if(phase==11){stage="rotor_coast";must(dt<180);if(dt<40)return;Frame f=sample(false,false);must(f.up>=.94&&Math.abs(f.center.y-groundStart.center.y)<=.5&&horizontal(f,groundStart)<=8);if(Math.abs(f.rawLeft)<.05&&Math.abs(f.rawRight)<.05&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05){mark("ROTOR_COAST",f);motorSettings(plot,LAB_RPM);next(1);}return;}
         if(phase==12){stage="rotor_restore";must(dt<240);verifyBody();if(restoredPair()){Frame f=sample(false,false);must(f.up>=.94&&Math.abs(f.vy)<=.10&&Math.hypot(f.vx,f.vz)<=.10&&horizontal(f,rotorRest)<=.5&&floorContact());System.out.println("TLC_CREWAIR_ROTORS_RESTORED cells=26 children=0 fixed=737");Files.writeString(root.resolve(".body"),id+" "+slot+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);System.out.println("TLC_CREWAIR_SEED parent=1 cells=737 rotors_restored=26 actors=0");finish(true);}return;}
         }catch(Exception failure){finish(false);}}

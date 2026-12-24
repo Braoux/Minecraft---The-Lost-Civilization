@@ -6,15 +6,20 @@ B=Path(__file__).parent
 TELE='tick=100 capacity=455 gas=80.00 fill=70.00 lift=100.00 up=0.980 rpm_left=0.00 rpm_right=0.00 thrust_left=0.000 thrust_right=0.000 pressure=0.9000'
 MOTION='tick=250 delta_y=0.100 up=0.980 angular=0.050 forward=6.000 speed=6.000 motor_left=-128.00 motor_right=-128.00 rpm_left=-128.00 rpm_right=-128.00 raw_left=-1064.000 raw_right=-1064.000 thrust_left=600.000 thrust_right=600.000 airflow_left=-22.170 airflow_right=-22.170 scale_left=0.900 scale_right=0.900'
 STRESS='ROTOR_STRESS capacity=100000.00 stress=12000.00 bearing=10000.00'
-NETWORK=['ROTOR_NETWORK_FINAL side='+side+' members=3 sources=1 capacity=50000.00 stress=6000.00 bearing=5000.00' for side in ('left','right')]
+def native_network(rpm,cached):
+ out=[]
+ for side in ('left','right'):
+  out.extend([f'ROTOR_NETWORK side={side} members=3 sources={1+cached} exact=1 roles=1',f'ROTOR_SOURCE side={side} role=motor cached=1 generator=1 generated={-rpm:.2f} capacity=50000.00',f'ROTOR_SOURCE side={side} role=bearing cached={cached} generator=0 generated=0.00 capacity=0.00',f'ROTOR_SOURCE side={side} role=clutch cached=0 generator=0 generated=0.00 capacity=0.00',f'ROTOR_NETWORK_FINAL side={side} members=3 sources={1+cached} generators=1 capacity=50000.00 stress=6000.00 bearing=5000.00'])
+ return out
+
 BALANCE='mass=241.000 com_x=0.504 com_y=5.301 com_z=0.602 arm=0.199'
 FORCE='FORCE_BALANCE tick=250 line_x=0.500 arm=0.200'
 def proof(mode):
  m=['NAMESPACE_LOOPBACK_ONLY',f'SCOPE mode={mode} actors=0','FORCED_HELD owned=1 actors=0','CONTAINER_BOUND owner=overworld exact_server=1']
  if mode=='seed':
-  m+=['SETUP_MOTORS knob=16 generated=-16 count=2','ASSEMBLED cells=737 parent=1 workstations=4','PRE_BALANCE '+BALANCE,'ROTORS_ASSEMBLED children=2 sails_each=12 cells_each=13 fixed=711','BALANCE '+BALANCE,'ROTOR_OBS '+MOTION,*NETWORK,STRESS,FORCE,'ROTOR_SPIN '+TELE,'ROTOR_COAST '+TELE,'SETUP_MOTORS knob=128 generated=-128 count=2','BALANCE '+BALANCE,'MASS mass=241.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE]
+  m+=['SETUP_MOTORS knob=16 generated=-16 count=2','ASSEMBLED cells=737 parent=1 workstations=4','PRE_BALANCE '+BALANCE,'ROTORS_ASSEMBLED children=2 sails_each=12 cells_each=13 fixed=711','BALANCE '+BALANCE,'ROTOR_OBS '+MOTION,*native_network(16,1),STRESS,FORCE,'ROTOR_SPIN '+TELE,'ROTOR_COAST '+TELE,'SETUP_MOTORS knob=128 generated=-128 count=2','BALANCE '+BALANCE,'MASS mass=241.000','IDLE '+TELE,'TRIM neutral_gas=50.000 strength=1.500','FILL '+TELE,'LIFT '+TELE]
   m+=['HOVER_OBS tick=200 delta_y=0.100 drift=0.100 vy=0.100 up=0.980 angular=0.050 gas=154.00 fill=154.00 neutral=154.00 target=154 stable=20']*5+['HOVER '+TELE]
-  m+=['CRUISE_OBS '+MOTION,*NETWORK,STRESS,FORCE,'CRUISE '+TELE]*8+['SPEED_RESULT forward=49.600 span_ticks=160 mean=6.200 alignment=0.990','TRANSLATION '+TELE]
+  m+=['CRUISE_OBS '+MOTION,*native_network(128,0),STRESS,FORCE,'CRUISE '+TELE]*8+['SPEED_RESULT forward=49.600 span_ticks=160 mean=6.200 alignment=0.990','TRANSLATION '+TELE]
   m+=['STOP_OBS '+MOTION]*6+['STOP '+TELE,'LAND_APPROACH_OBS tick=500 delta_y=0.200 vy=0.100 speed=0.100 up=0.990 angular=0.040 gas=150.00 fill=150.00 target_y=0.120 contact=0 stable=20','LAND_FINAL_TRIM tick=520 clearance=0.483 vy=-0.140 neutral=154.00 target=152','LAND_NEAR_FLOOR stable=20','LAND_SETTLE_OBS tick=600 delta_y=0.020 vy=0.000 speed=0.000 up=1.000 angular=0.000 gas=0.00 fill=120.00 target_y=0.000 contact=1 stable=100','LANDED '+TELE,'ROTORS_RESTORED cells=26 children=0 fixed=737','SEED parent=1 cells=737 rotors_restored=26 actors=0']
  else:m+=['COLD parent=1 cells=737 rotors_restored=26 actors=0']
  return ('\n'.join(P+v for v in m+['FORCED_RELEASED remaining=0',f'PASS mode={mode}'])+'\nStopping server\nAll dimensions are saved\n').encode()
@@ -28,7 +33,7 @@ class Test(unittest.TestCase):
  def test_network_stress_rejection(self):
   raw=proof('seed');self.assertFalse(parse(raw.replace(b'stress=12000.00',b'stress=120000.00'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'bearing=10000.00',b'bearing=0.00'),0,'seed')[0]);self.assertFalse(parse(b'\n'.join(l for l in raw.splitlines() if b'ROTOR_STRESS' not in l),0,'seed')[0])
  def test_native_network_exact(self):
-  raw=proof('seed');self.assertFalse(parse(raw.replace(b'side=left members=3 sources=1',b'side=left members=4 sources=1'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'side=right members=3 sources=1',b'side=left members=3 sources=1'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'capacity=50000.00 stress=6000.00',b'capacity=5000.00 stress=6000.00'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'ROTOR_STRESS capacity=',b'ROTOR_NETWORK side=left members=4 sources=1 live_members=3 live_sources=1 stale=1 owned=0 exact=1\nTLC_CREWAIR_ROTOR_STRESS capacity=',1),0,'seed')[0]);src=(B/'CrewAirshipNative.java').read_text();self.assertIn('if(groundSpinTicks<60)',src);self.assertIn('networkMaintenance.add(x)',src);self.assertIn('members.keySet().equals(expected)',src);self.assertIn('num(n,"getSize")==3',src)
+  raw=proof('seed');self.assertFalse(parse(raw.replace(b'side=left members=3 sources=2',b'side=left members=4 sources=2'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'role=bearing cached=1 generator=0 generated=0.00 capacity=0.00',b'role=bearing cached=1 generator=1 generated=16.00 capacity=100.00'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'role=clutch cached=0 generator=0',b'role=clutch cached=1 generator=0'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'capacity=50000.00 stress=6000.00',b'capacity=5000.00 stress=6000.00'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'role=motor cached=1 generator=1 generated=-16.00',b'role=motor cached=1 generator=1 generated=-128.00'),0,'seed')[0]);src=(B/'CrewAirshipNative.java').read_text();self.assertIn('sources.keySet().equals(Set.of(m,b))',src);self.assertIn('bearingGenerated==0&&bearingCapacity==0',src);self.assertIn('members.keySet().equals(expected)',src);self.assertIn('num(n,"getSize")==3',src);self.assertNotIn('call(n,"updateNetwork")',src)
  def test_speed_not_waived(self):
   raw=proof('seed');self.assertFalse(parse(raw.replace(b'forward=49.600',b'forward=47.999'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'mean=6.200',b'mean=5.900'),0,'seed')[0]);self.assertFalse(parse(raw.replace(b'alignment=0.990',b'alignment=0.890'),0,'seed')[0])
  def test_balance_and_contact(self):
