@@ -9,7 +9,7 @@ OUTER_SHA='3e82faea7f631371d63e06df0f73832ec1fbedf0772277f2cdaf88e2623070d3'
 MEMBERS={'proof.json':(1415,'317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd'),
 'seed.tar.gz':(2558426,'af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3')}
 APPROVED_EXPORT={'schema':5,'stations':11,'source_commit':EXPORT_SOURCE,'source_run':EXPORT_RUN,'proof_sha256':MEMBERS['proof.json'][1]}
-BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-path-once-20261224'
+BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-receipt-once-20261224'
 class Refused(ValueError):pass
 def need(test,gate):
     if not test:raise Refused(gate)

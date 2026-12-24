@@ -6,8 +6,8 @@ import hashlib,importlib.util,io,ipaddress,json,os,re,resource,shutil,stat,subpr
 from pathlib import Path
 ACTIVATION=False
 EGRESS_REVIEWED=False
-BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-path-once-20261224'
-WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-path-once.yml'
+BRANCH='refs/heads/ci/546-unified-ground64-stock-owner-waiting-receipt-once-20261224'
+WORKFLOW='.github/workflows/unified546-ground64-stock-owner-waiting-receipt-once.yml'
 EXPORT={'schema':5,'stations':11,'source_commit':'9db30402e9539ae92463231c18591e5ab4d6893c','source_run':'51605554455',
  'proof_sha256':'317532bdbe473a2fd0d2762785aaee9c52d9968f4464ec03e9eb1dd894482ecd'}
 ARCHIVE_SHA='af993b2c8a2cd8c7a2d05ae11ec18f69757cf56d7140c55ab77765198df741b3'
@@ -186,6 +186,35 @@ def stock_dockerfile(raw):
     need(sep and sha(prefix)==FOUNDATION_PREFIX_PIN,'foundation_prefix')
     raw=patch_once(raw,b'/opt/tlc/source/lab/playable/unified/player/prepare_image.py',b'/opt/tlc/source/lab/playable/unified/player/stock64/prepare_stock64_image.py')
     return patch_once(raw,b'/opt/tlc/source/lab/playable/unified/player/owner_entrypoint.py',b'/opt/tlc/source/lab/playable/unified/player/stock64/stock64_owner_entrypoint.py')
+def bounded_count(n):
+    return str(n) if n in (0,1) else 'many'
+def owner_image_receipt(raw,iid,diag):
+    """Report each real predicate separately, never raw build lines or paths.
+    This is not an alternate success criterion. Missing/duplicate/unknown
+    markers remain a refusal exactly as in the previous reviewed proof.
+    """
+    phase,cause,install=diag.summarize(raw)
+    prepared=[line for line in raw.splitlines() if re.fullmatch(rb'(?:#[0-9]{1,5} [0-9]+(?:\.[0-9]+)? )?TLC_NATIVE_IMAGE_PREPARED\r?',line)]
+    token_count=raw.count(b'TLC_NATIVE_IMAGE_PREPARED')
+    strict_stage_count=0
+    for line in raw.splitlines():
+        m=diag.OUTPUT.fullmatch(line)
+        if m and m[1]==b'TLC_FOUNDATION_STAGE' and m[2].decode('ascii') in diag.STAGES:strict_stage_count+=1
+    try:
+        st=iid.lstat()
+        if not stat.S_ISREG(st.st_mode):iid_state='nonregular'
+        elif iid.resolve()!=iid:iid_state='alias'
+        elif st.st_nlink!=1:iid_state='links'
+        elif st.st_uid!=os.getuid():iid_state='owner'
+        elif not 0<st.st_size<=128:iid_state='size'
+        else:iid_state='regular'
+    except OSError:iid_state='missing'
+    clipped=int(any(x in raw.lower() for x in (b'output clipped',b'log limit',b'log speed limit')))
+    print('TLC_NATIVE_STOCK_BUILD_RECEIPT phase='+phase+' install='+install
+        +' prepared='+bounded_count(len(prepared))+' prepared_token='+bounded_count(token_count)
+        +' stages='+str(min(strict_stage_count,len(diag.STAGES)+1))+' expected_stages='+str(len(diag.STAGES))
+        +' iid='+iid_state+' clipped='+str(clipped),flush=True)
+    return phase=='ready' and install=='dpkg_exact_ok' and len(prepared)==1 and iid_state=='regular'
 def build_owner_image(repo,lab,context):
     p=repo/'lab/playable/unified/player/foundation/Dockerfile.native'
     exclusive(context/'Dockerfile',stock_dockerfile(p.read_bytes()))
@@ -204,7 +233,7 @@ def build_owner_image(repo,lab,context):
     if ret is None or ret.returncode!=0 or log.stat().st_size>16<<20:
         print('TLC_NATIVE_STOCK_BUILD_DIAGNOSTIC phase='+phase+' cause='+('timeout' if timed else cause)+' install='+install+' prepared='+str(len(prepared)),flush=True)
         raise Refused('owner_image_build')
-    need(phase=='ready' and install=='dpkg_exact_ok' and len(prepared)==1 and iid.is_file() and iid.resolve()==iid,'owner_image_receipt')
+    need(owner_image_receipt(raw,iid,diag),'owner_image_receipt')
     image=iid.read_text().strip();need(re.fullmatch(r'sha256:[a-f0-9]{64}',image),'owner_image')
     doc=json.loads(command(DOCKER+['image','inspect',image]))[0]
     need(doc['Id']==image and doc['Architecture']=='amd64' and doc['Os']=='linux'

@@ -1,6 +1,6 @@
 """Pure exact source/preflight tests. No Docker, network, JVM, or player."""
 from pathlib import Path
-import tempfile,unittest,hashlib,subprocess,os,datetime as dt
+import tempfile,unittest,hashlib,subprocess,os,datetime as dt,io,contextlib
 from unittest.mock import patch
 import hosted_stock64_waiting as h
 import download_ground64 as dl
@@ -17,8 +17,8 @@ class Locked(unittest.TestCase):
         # Actual new local synthetic commit graph, not mocked git responses.
         # This regression is pure gate execution; never runs a JVM or Docker.
         self.assertEqual(h.BRANCH,dl.BRANCH)
-        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-path-once.yml')
-        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-path-once-20261224')
+        self.assertEqual(h.WORKFLOW,'.github/workflows/unified546-ground64-stock-owner-waiting-receipt-once.yml')
+        self.assertEqual(h.BRANCH,'refs/heads/ci/546-unified-ground64-stock-owner-waiting-receipt-once-20261224')
         with tempfile.TemporaryDirectory() as t:
             root=Path(t).resolve();repo=root/'repo';repo.mkdir();lab=root/'tlc-native-waiting.fixture';lab.mkdir(mode=0o700)
             (lab/'artifact').mkdir();(lab/'active-orchestrator.py').write_bytes(b'locked synthetic')
@@ -39,6 +39,26 @@ class Locked(unittest.TestCase):
                     if good:h.gate(repo,lab)
                     else:
                         with self.assertRaisesRegex(h.Refused,'sole_child'):h.gate(repo,lab)
+    def test_owner_image_receipt_reports_actual_subgates_without_acceptance_relaxation(self):
+        import foundation_diagnostics as diag
+        # The previously successful foundation parser format, exact stage order.
+        raw=b'\n'.join(b'#5 1.234 TLC_FOUNDATION_STAGE '+x.encode() for x in diag.STAGES)
+        raw+=b'\n#5 2.34 TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok\n#8 1.23 TLC_NATIVE_IMAGE_PREPARED\n'
+        with tempfile.TemporaryDirectory() as td:
+            iid=Path(td)/'iid';iid.write_text('sha256:'+'1'*64)
+            def capture(data,path=iid):
+                text=io.StringIO()
+                with contextlib.redirect_stdout(text):result=h.owner_image_receipt(data,path,diag)
+                return result,text.getvalue()
+            ok,line=capture(raw);self.assertTrue(ok);self.assertIn('phase=ready install=dpkg_exact_ok prepared=1 prepared_token=1 stages=46 expected_stages=46 iid=regular clipped=0',line)
+            for data,expected in ((raw.replace(b'#8 1.23 TLC_NATIVE_IMAGE_PREPARED',b'odd-prefix TLC_NATIVE_IMAGE_PREPARED'),'prepared=0 prepared_token=1'),
+                  (raw.replace(b'TLC_FOUNDATION_INSTALL_RESULT dpkg_exact_ok',b'ignored'),'install=none'),
+                  (raw.replace(b'#5 1.234 TLC_FOUNDATION_STAGE ready',b'ignored'),'phase=owner_permissions'),
+                  (raw+b'#8 1.23 TLC_NATIVE_IMAGE_PREPARED\n','prepared=many'),
+                  (raw.replace(b'#8 1.23 TLC_NATIVE_IMAGE_PREPARED',b'[output clipped, log limit]'),'clipped=1')):
+                ok,line=capture(data);self.assertFalse(ok);self.assertIn(expected,line)
+            ok,line=capture(raw,Path(td)/'absent');self.assertFalse(ok);self.assertIn('iid=missing',line)
+            self.assertNotIn(str(iid),line)
     def test_exact_private_preflight_and_no_owner_activation(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t)/'source';h.source_copy(ROOT,p);native=h.activate_build(p);v=native/'stock64';owner=p/h.P/'stock64'
