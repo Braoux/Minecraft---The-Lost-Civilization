@@ -39,6 +39,26 @@ class TestImport(unittest.TestCase):
         for field,val in [('schema',1),('stations',10),('marker_files',8),('sable_bodies',2),('canonical_cold',True),('normalization_pages',1)]:
             p=dict(self.proof,**{field:val});raw=e.json_bytes(p);expected=dict(self.expected,proof_sha256=e.sha(raw))
             with self.assertRaises(importer.Refused):self.extract(raw=raw,expected=expected)
+    def test_historical_canonical_receipt_independent_of_current_native_parser(self):
+        # Validate manifest linkage, not live page semantics (covered by
+        # canonical reader tests). A changed runtime marker sequence must
+        # never silently change acceptance of an immutable schema2 archive.
+        from parse_closed import MARKS,UNION_MARK
+        with tarfile.open(self.archive,'r:gz') as t:
+            m=json.load(t.extractfile('manifest.json'))
+        p=dict(self.proof,canonical_cold=True,normalization_pages=1)
+        m['canonical_cold']=True
+        rel='sublevels/r.3.-3.slvlr';item=m['files']['world/'+rel]
+        m['canonical_receipt']={'original_inventory_sha256':'a'*64,
+          'third_cold_markers_sha256':'147f6bf9e5720af4c3eaddccd6a7e19855cca46b436f540902c41d8c9ce9b0a6',
+          'pages':{rel:{'before_sha256':'b'*64,'after_sha256':item['sha256'],
+            'bytes':item['bytes'],'zeroed_nonzero_bytes':1,'records':1,'live_sha256':'c'*64}}}
+        importer.manifest(e.json_bytes(m),p)
+        current=e.sha(e.json_bytes([UNION_MARK]+MARKS['cold']))
+        self.assertNotEqual(current,importer.HISTORICAL_COLD_MARKERS_SHA256)
+        for substituted in (current,'d'*64):
+            m['canonical_receipt']['third_cold_markers_sha256']=substituted
+            with self.assertRaises(importer.Refused):importer.manifest(e.json_bytes(m),p)
     def test_modified_marker_roster_refused_after_rehash(self):
         raw,expected,archive=self.mutate(lambda m,files:files.__setitem__('markers/.sub415-stock',self.fixture.mark['.ground-stock']))
         with self.assertRaises(importer.Refused):self.extract(raw=raw,expected=expected,archive=archive)
