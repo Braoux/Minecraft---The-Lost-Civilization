@@ -1,0 +1,92 @@
+{
+  "inrelease_sha256": {
+    "noble": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
+    "noble-security": "a25b6ce52452f729025a06045ecbe9a1641c966f8e0797ea9c0b8ae92e077790",
+    "noble-updates": "94e614dbf7974b1e9826957011eddf84570f4dad681b1182dbaa4c3b31345d1f"
+  },
+  "jdk": "21.0.13.1+2",
+  "linux_amd64_child": "sha256:06f327270060467879f070294ecf79e41423a181d275cebc5d8c8b9dcf3f2cde",
+  "linux_amd64_config": "sha256:4f35b9551e38e92d485fdcbb7408e60a481446701e13c7bdcf7e4f022a7e804b",
+  "oci_index": "sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630",
+  "official_repository": "docker.io/library/eclipse-temurin",
+  "packages": {
+    "ca-certificates": {
+      "architecture": "all",
+      "bytes": 131432,
+      "filename": "pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb",
+      "sha256": "6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364",
+      "version": "20261130ubuntu0.24.04.1"
+    },
+    "libpython3-stdlib": {
+      "architecture": "amd64",
+      "bytes": 10080,
+      "filename": "pool/main/p/python3-defaults/libpython3-stdlib_3.12.3-0ubuntu2.1_amd64.deb",
+      "sha256": "57ebb378c59d2f9ef479bee0abc933c560878cc10e2c3af8e05d6fdb2ed63da4",
+      "version": "3.12.3-0ubuntu2.1"
+    },
+    "libpython3.12-minimal": {
+      "architecture": "amd64",
+      "bytes": 845298,
+      "filename": "pool/main/p/python3.12/libpython3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb",
+      "sha256": "f2dbc60ff8cbc3a6b956c0b2f5c43cc5138294e3859ad435dd926bb2064b0a2f",
+      "version": "3.12.3-1ubuntu0.19"
+    },
+    "libpython3.12-stdlib": {
+      "architecture": "amd64",
+      "bytes": 2072858,
+      "filename": "pool/main/p/python3.12/libpython3.12-stdlib_3.12.3-1ubuntu0.19_amd64.deb",
+      "sha256": "0c5aba8692e8c0367f0a9fa3ac47715771f078e6c82e4da1e8813fa4968958f4",
+      "version": "3.12.3-1ubuntu0.19"
+    },
+    "media-types": {
+      "architecture": "all",
+      "bytes": 27474,
+      "filename": "pool/main/m/media-types/media-types_10.1.0_all.deb",
+      "sha256": "31bfb7eec55ab6d34a50ba995150e1498d4cb897714085d8025e330d3b529747",
+      "version": "10.1.0"
+    },
+    "netbase": {
+      "architecture": "all",
+      "bytes": 13112,
+      "filename": "pool/main/n/netbase/netbase_6.4_all.deb",
+      "sha256": "8cdbc9c3dca01e660759bf9d840f72e45ac72faf5d19ca1faecacaf6a60c1a87",
+      "version": "6.4"
+    },
+    "python3": {
+      "architecture": "amd64",
+      "bytes": 23004,
+      "filename": "pool/main/p/python3-defaults/python3_3.12.3-0ubuntu2.1_amd64.deb",
+      "sha256": "e691b9cc40841c41bbdc50bd794c876cb1b1801306ea27b06e9a1458180df1e9",
+      "version": "3.12.3-0ubuntu2.1"
+    },
+    "python3-minimal": {
+      "architecture": "amd64",
+      "bytes": 27442,
+      "filename": "pool/main/p/python3-defaults/python3-minimal_3.12.3-0ubuntu2.1_amd64.deb",
+      "sha256": "9ba5dd55cdcf6121c147dc5cb87403169b5933e3a56da0de57774f2ce819cf06",
+      "version": "3.12.3-0ubuntu2.1"
+    },
+    "python3.12": {
+      "architecture": "amd64",
+      "bytes": 650714,
+      "filename": "pool/main/p/python3.12/python3.12_3.12.3-1ubuntu0.19_amd64.deb",
+      "sha256": "c24a9c2ad1185acaaec0850920d8c99c15180bda1d61c7f70144c3533060e5a4",
+      "version": "3.12.3-1ubuntu0.19"
+    },
+    "python3.12-minimal": {
+      "architecture": "amd64",
+      "bytes": 2333698,
+      "filename": "pool/main/p/python3.12/python3.12-minimal_3.12.3-1ubuntu0.19_amd64.deb",
+      "sha256": "88a2a37ce8d1d0bbf3a55728ece8c93b79542b9cbcac267a5431d766075498cd",
+      "version": "3.12.3-1ubuntu0.19"
+    }
+  },
+  "preexisting_packages": [
+    "ca-certificates"
+  ],
+  "previous_docker_smoke": 51583015732,
+  "runtime_build_qualified": false,
+  "schema": 1,
+  "snapshot": "20261224T120000Z",
+  "snapshot_origin": "https://snapshot.ubuntu.com/ubuntu/20261224T120000Z/"
+}
