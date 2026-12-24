@@ -7,14 +7,14 @@ from parse_crewair import parse,MAX_LOG
 B=Path(__file__).resolve().parent
 ROOT=B.parent.parent.parent.parent
 WORLD='tlc-crew-airship-safe-journey'
-BRANCH='refs/heads/ci/120-407-crew-airship-safe-journey-once-20261224-v8'
-WORKFLOW='.github/workflows/crew-airship-safe-journey-once-v8.yml'
+BRANCH='refs/heads/ci/120-407-crew-airship-safe-journey-once-20261224-v9'
+WORKFLOW='.github/workflows/crew-airship-safe-journey-once-v9.yml'
 CAMP=ROOT/'tests/camp-home519-520/native_camp.py'
 FIX=ROOT/'experiments/crew-airship/balanced/crew-airship-balanced-fixture.json'
 HEAT=ROOT/'experiments/crew-airship/native/HeatTrim.java'
 HEATTEST=ROOT/'experiments/crew-airship/native/HeatTrimTest.java'
-PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'678a9ca808afd36d28e3002250f26be20633b91d9ecfab86c57de77bf4ff3d0d',B/'neoforge.mods.toml':'5d63c1d5ba65ba6368470b0fca05526671a8925bd7b4f1707e07a959c75d1459',FIX:'127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
-ACTIVE='efbdab07f225722a596e559cffbd9ef1af236a4beb8fe72fa5dca5c6fd97fedb'
+PINS={HEAT:'0ba3fd39ae8dd55e3f69e6087c93a09faa25c3f484fe5839a1223837ed26e302',HEATTEST:'b04040a7c9967bbe0f182178dea159090302855155b04bb98d5605dc76be21e4',B/'CrewAirshipNative.java':'7a67d9cbdc9f33bbd701037056e6ace4f77e26d0782a4ffb8cc8d439ac8e1968',B/'neoforge.mods.toml':'5d63c1d5ba65ba6368470b0fca05526671a8925bd7b4f1707e07a959c75d1459',FIX:'127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182',CAMP:'8cbef1f1b8364679f3ccf0cff4d0450209aeee547989b59f57b4ac16450d59bb'}
+ACTIVE='cb297b8dfd4252f41ec6f2264c4e7742043947e3342b51df9c44443e0e51ae12'
 CLASS_NAMES={'fr/tlc/crewair/HeatTrim.class','fr/tlc/crewair/CrewAirshipNative.class','fr/tlc/crewair/CrewAirshipNative$Frame.class','fr/tlc/crewair/CrewAirshipNative$Cell.class'}
 NS='''set -euo pipefail
 ip link set lo up

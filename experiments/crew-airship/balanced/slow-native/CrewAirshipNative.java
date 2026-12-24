@@ -317,17 +317,31 @@ public final class CrewAirshipNative {
             stage="stop_rpm";must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01);stage="stop_tilt";must(f.up>=.94);stage="stop_altitude";must(Math.abs(f.center.y-stopStart.center.y)<=3);
             if(dt%5==0){stage="stop_trim";trim(f,stopStart);}if(dt%20==0){if(dt>=120){stage="stop_stationary";must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);stage="stop_force";must(Math.abs(f.rawLeft)<.05&&Math.abs(f.rawRight)<.05&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);mark("STOP",f);landingStart=f;next(6);}lastStop=f.center;}return;}
         if(phase==6){stage="land_approach";Frame f=sample(true,false);
-            stage="land_approach_stability";must(dt<600&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
-            double targetY=Math.max(baseline.center.y+.12,landingStart.center.y-.03*dt);
-            if(dt%5==0){stage="land_approach_trim";trimToHeight(f,targetY);}
-            // Approach within a small gap of the native floor at low vertical
-            // speed; only then cut gas. No free-fall from cruise altitude.
-            boolean near=f.center.y-baseline.center.y<=.20&&Math.abs(f.vy)<=.20&&Math.hypot(f.vx,f.vz)<=.15;
+            stage="land_approach_stability";must(dt<900&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
+            double targetY=Math.max(baseline.center.y,landingStart.center.y-.03*dt);
+            stage="land_approach_clearance";double clearance=lowestOccupied(call(body,"logicalPose"),false).y-(YMIN+1);
+            must(Double.isFinite(clearance)&&clearance>=-.06);
+            // Never chase a near-floor overspeed. Keep actual clearance and
+            // velocity gates; normal native trim brakes a moderately fast descent.
+            if(clearance<=.65){stage="land_approach_speed";must(f.vy>=-.50);}
+            if(dt%5==0){
+                stage="land_approach_trim";neutralGas=HeatTrim.neutral(mass,strength,f.pressure);
+                boolean finalStep=clearance>.20&&clearance<=.65&&Math.abs(f.vy)<=.20&&Math.hypot(f.vx,f.vz)<=.15&&f.filled>=neutralGas*.97;
+                if(finalStep){
+                    // Quantized stock scroll values: one whole knob increment
+                    // below the rounded-down neutral knob, never a gas-state write.
+                    int bias=Math.max(1,(int)Math.floor(neutralGas/2)-1);heatTarget(2.0*bias);
+                    if(dt%20==0)System.out.printf(Locale.ROOT,"TLC_CREWAIR_LAND_FINAL_TRIM tick=%d clearance=%.3f vy=%.3f neutral=%.2f target=%d%n",level.getGameTime()-at,clearance,f.vy,neutralGas,2*bias);
+                }else trimToHeight(f,targetY);
+            }
+            // Approach within a small gap of the actual native occupied hull
+            // and floor at low vertical speed; only then cut gas.
+            boolean near=clearance<=.20&&f.center.y-baseline.center.y<=.20&&Math.abs(f.vy)<=.20&&Math.hypot(f.vx,f.vz)<=.15;
             if(near)stable++;else stable=0;
             if(dt%20==0)landObservation("APPROACH",f,targetY,false);
             if(stable>=20){stage="land_approach_near";System.out.println("TLC_CREWAIR_LAND_NEAR_FLOOR stable=20");heat(false);next(7);}return;}
         if(phase==7){stage="land_settle";Frame f=sample(false,false);
-            stage="land_settle_stability";must(dt<1200&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
+            stage="land_settle_stability";must(dt<900&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
             stage="land_settle_contact";boolean contact=floorContact();boolean resting=contact&&f.center.y-baseline.center.y<=.5&&Math.abs(f.vy)<=.10&&Math.hypot(f.vx,f.vz)<=.10&&f.lift*f.pressure<=mass*.97;
             if(resting){if(stable==0)landedReference=f;if(horizontal(f,landedReference)<=.5)stable++;else{stable=0;landedReference=null;}}else{stable=0;landedReference=null;}
             if(dt%20==0)landObservation("SETTLE",f,baseline.center.y,contact);
