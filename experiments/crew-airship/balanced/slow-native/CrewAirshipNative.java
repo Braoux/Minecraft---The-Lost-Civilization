@@ -54,7 +54,7 @@ public final class CrewAirshipNative {
     private DedicatedServer server; private ServerLevel level; private Path root;private String mode,nonce;
     private Object container,body; private MethodHandle loaded,occupied; private UUID id; private BlockPos plot; private int slot;
     private long began,at,phaseAt;private int phase,stable,cruiseSamples;private boolean finished,scoped,ownedForced;
-    private Frame baseline,hoverStart,cruiseStart,stopStart;private Vec3 lastStop,localCom;private double neutralGas,mass,strength;private int knob=-1;
+    private Frame baseline,hoverStart,cruiseStart,stopStart,landingStart,landedReference;private Vec3 lastStop,localCom;private double neutralGas,mass,strength;private int knob=-1;
     private String stage="scope";
     public CrewAirshipNative(){if(ACTIVATION&&Boolean.getBoolean(P+"armed")){NeoForge.EVENT_BUS.addListener(this::started);NeoForge.EVENT_BUS.addListener(this::tick);NeoForge.EVENT_BUS.addListener(this::login);}}
     private static void must(boolean c){if(!c)throw new IllegalStateException("guard");}
@@ -217,9 +217,10 @@ public final class CrewAirshipNative {
         int target=(int)Math.round(total/2.0);must(target>=1&&target<=500);if(target==knob)return;
         for(int z:new int[]{-3,3}){var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));Object k=null;for(Object o:(Collection<?>)call(b,"getAllBehaviours"))if(o.getClass().getName().equals("dev.eriksonn.aeronautics.content.blocks.hot_air.hot_air_burner.HotAirBurnerValueBehaviour")){must(k==null);k=o;}must(k!=null);call(k,"setValue",int.class,target);must(num(k,"getValue")==target);}knob=target;
     }
-    private void trim(Frame f,Frame target)throws Exception{
+    private void trim(Frame f,Frame target)throws Exception{trimToHeight(f,target.center.y);}
+    private void trimToHeight(Frame f,double targetY)throws Exception{
         neutralGas=HeatTrim.neutral(mass,strength,f.pressure);
-        int k=HeatTrim.knob(mass,strength,f.pressure,f.center.y-target.center.y,f.vy,f.filled,f.capacity);
+        int k=HeatTrim.knob(mass,strength,f.pressure,f.center.y-targetY,f.vy,f.filled,f.capacity);
         heatTarget(2.0*k);
     }
     private void hoverObservation(Frame f,Frame target){
@@ -227,13 +228,46 @@ public final class CrewAirshipNative {
     }
     private void heat(boolean on){for(int z:new int[]{-3,3})toggle(new BlockPos(0,4,z),on);}
     private void thrust(boolean on){for(int x:new int[]{-7,7})toggle(new BlockPos(x,4,0),!on);}
+    private Vec3 lowestOccupied(Object pose)throws Exception{
+        // A rigid affine native pose transforms a full cell's lowest corner by
+        // choosing each axis endpoint according to its world-Y sign. Four native
+        // transforms supply the basis; every actual occupied cell is then tested.
+        var method=pose.getClass().getMethod("transformPosition",Vec3.class);
+        Vec3 p=new Vec3(plot.getX(),plot.getY(),plot.getZ());
+        Vec3 o=(Vec3)method.invoke(pose,p),ex=((Vec3)method.invoke(pose,p.add(1,0,0))).subtract(o),ey=((Vec3)method.invoke(pose,p.add(0,1,0))).subtract(o),ez=((Vec3)method.invoke(pose,p.add(0,0,1))).subtract(o);
+        Vec3 low=null;for(Cell c:cells.values()){
+            double x=c.pos.getX()+(ex.y<0?1:0),y=c.pos.getY()+(ey.y<0?1:0),z=c.pos.getZ()+(ez.y<0?1:0);
+            Vec3 w=o.add(ex.scale(x)).add(ey.scale(y)).add(ez.scale(z));must(Double.isFinite(w.x)&&Double.isFinite(w.y)&&Double.isFinite(w.z));if(low==null||w.y<low.y)low=w;
+        }must(low!=null);return low;
+    }
+    private boolean floorContact()throws Exception{
+        Object pose=call(body,"logicalPose");Vec3 low=lowestOccupied(pose);
+        return low.y>=YMIN+.94&&low.y<=YMIN+1.10&&level.getBlockState(new BlockPos((int)Math.floor(low.x),YMIN,(int)Math.floor(low.z))).is(Blocks.STONE);
+    }
+    private void hull(String phaseStage,Object pose)throws Exception{
+        double coarse=Double.POSITIVE_INFINITY;
+        // Keep original full outer horizontal/top safety envelope unchanged.
+        stage=phaseStage+"_hull_outer";
+        for(int x:new int[]{-7,8})for(int y:new int[]{0,12})for(int z:new int[]{-7,8}){Vec3 w=transform(new Vec3(plot.getX()+x,plot.getY()+y,plot.getZ()+z));must(Double.isFinite(w.x)&&Double.isFinite(w.y)&&Double.isFinite(w.z)&&w.x>=XMIN+1&&w.x<=XMAX&&w.z>=ZMIN+1&&w.z<=ZMAX&&w.y<=YMAX-1);coarse=Math.min(coarse,w.y);}
+        stage=phaseStage+"_hull_floor";
+        if(coarse>=YMIN+.94)return;
+        if(!phaseStage.startsWith("land_")&&!phaseStage.equals("cold"))must(false);
+        Vec3 low=lowestOccupied(pose);double occupied=low.y;
+        // Report only floor-relative distances. Same lower bound, now applied to
+        // actual occupied full-cell corners where the empty bounding corner fails.
+        if((level.getGameTime()-phaseAt)%20==0||occupied<YMIN+.94)System.out.printf(Locale.ROOT,"TLC_CREWAIR_LAND_HULL_FLOOR coarse=%.3f occupied=%.3f%n",coarse-(YMIN+1),occupied-(YMIN+1));
+        must(occupied>=YMIN+.94);
+    }
+    private void landObservation(String label,Frame f,double targetY,boolean contact){
+        must(label.equals("APPROACH")||label.equals("SETTLE"));
+        System.out.printf(Locale.ROOT,"TLC_CREWAIR_LAND_%s_OBS tick=%d delta_y=%.3f vy=%.3f speed=%.3f up=%.3f angular=%.3f gas=%.2f fill=%.2f target_y=%.3f contact=%d stable=%d%n",label,level.getGameTime()-at,f.center.y-baseline.center.y,f.vy,Math.hypot(f.vx,f.vz),f.up,f.angular,f.gas,f.filled,targetY-baseline.center.y,contact?1:0,stable);
+    }
     private Frame sample(boolean heat,boolean moving)throws Exception{
         String phaseStage=stage;stage=phaseStage+"_body";verifyBody();stage=phaseStage+"_cells";for(Cell c:cells.values())must(matches(c,level.getBlockState(plot.offset(c.pos))));
         stage=phaseStage+"_pose";
         Object pose=call(body,"logicalPose");Vec3 scale=vector(call(pose,"scale"));must(scale.distanceTo(new Vec3(1,1,1))<.001);
         Vec3 center=transform(Vec3.atCenterOf(plot)),up=transform(Vec3.atCenterOf(plot.above())).subtract(center).normalize(),forward=transform(Vec3.atCenterOf(plot.north())).subtract(center).normalize();must(Double.isFinite(center.x)&&Double.isFinite(center.y)&&Double.isFinite(center.z)&&up.y>.65);
-        // Full convex bounding box corners keep all fixture cells inside owned clear volume.
-        stage=phaseStage+"_hull";for(int x:new int[]{-7,8})for(int y:new int[]{0,12})for(int z:new int[]{-7,8}){Vec3 w=transform(new Vec3(plot.getX()+x,plot.getY()+y,plot.getZ()+z));must(w.x>=XMIN+1&&w.x<=XMAX&&w.z>=ZMIN+1&&w.z<=ZMAX&&w.y>=YMIN+.94&&w.y<=YMAX-1);}
+        hull(phaseStage,pose);
         stage=phaseStage+"_actors";must(level.getEntitiesOfClass(Entity.class,new AABB(XMIN,YMIN,ZMIN,XMAX+1,YMAX+1,ZMAX+1)).isEmpty());
         stage=phaseStage+"_handle";var handleClass=Class.forName(S+"api.physics.handle.RigidBodyHandle");var vec=Class.forName("org.joml.Vector3d");Object handle=handleClass.getMethod("of",Class.forName(S+"sublevel.ServerSubLevel")).invoke(null,body);must(handle!=null&&Boolean.TRUE.equals(call(handle,"isValid")));double angular=vector(call(handle,"getAngularVelocity",vec,vec.getConstructor().newInstance())).length();Vec3 velocity=vector(call(handle,"getLinearVelocity",vec,vec.getConstructor().newInstance()));double vy=velocity.y;
         stage=phaseStage+"_burner";double gas=0;Object balloon=null;int associations=0;for(int z:new int[]{-3,3}){var b=level.getBlockEntity(plot.offset(0,5,z));must(b!=null&&b.getClass().getName().equals(BURNER));double signal=num(b,"getSignalStrength"),out=num(b,"getGasOutput");must(heat?signal==15&&out>0:signal==0&&out==0);gas+=out;Object q=call(b,"getBalloon");if(q!=null){associations++;must(q.getClass().getName().equals(BALLOON)&&Boolean.TRUE.equals(call(q,"isValid")));if(balloon==null)balloon=q;else must(q==balloon);}}
@@ -258,7 +292,7 @@ public final class CrewAirshipNative {
     private static double horizontal(Frame a,Frame b){return Math.hypot(a.center.x-b.center.x,a.center.z-b.center.z);}
     private void next(int n){phase=n;phaseAt=level.getGameTime();stable=0;}
     private void tick(ServerTickEvent.Post e){if(!scoped||finished||e.getServer()!=server)return;try{
-        guard();long now=level.getGameTime(),dt=now-phaseAt;if(phase==0){if(dt<100)return;stage="chunks";for(var c:chunks)must(level.hasChunk(c.x,c.z));if(mode.equals("cold")){stage="cold";nativeContainer();stage="cold";must(bodies().size()==1&&slots().cardinality()==1&&slots().get(slot));body=bodies().getFirst();must(id.equals(call(body,"getUniqueId")));plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");stage="cold";verifyBody();for(Cell c:cells.values())must(matches(c,level.getBlockState(plot.offset(c.pos))));Frame f=sample(false,false);must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&f.up>=.94);System.out.println("TLC_CREWAIR_COLD parent=1 cells=687 actors=0 speed_requirement_open=6.0");finish(true);return;}stage="setup";seedSetup();next(1);return;}
+        guard();long now=level.getGameTime(),dt=now-phaseAt;if(phase==0){if(dt<100)return;stage="chunks";for(var c:chunks)must(level.hasChunk(c.x,c.z));if(mode.equals("cold")){stage="cold";nativeContainer();stage="cold";must(bodies().size()==1&&slots().cardinality()==1&&slots().get(slot));body=bodies().getFirst();must(id.equals(call(body,"getUniqueId")));plot=(BlockPos)call(call(body,"getPlot"),"getCenterBlock");stage="cold";verifyBody();for(Cell c:cells.values())must(matches(c,level.getBlockState(plot.offset(c.pos))));Frame f=sample(false,false);must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01&&f.up>=.94&&Math.abs(f.vy)<=.10&&Math.hypot(f.vx,f.vz)<=.10&&floorContact());System.out.println("TLC_CREWAIR_COLD parent=1 cells=687 actors=0 speed_requirement_open=6.0");finish(true);return;}stage="setup";seedSetup();next(1);return;}
         if(phase==1){stage="idle";if(dt<40)return;baseline=sample(false,false);massBalance();System.out.printf(Locale.ROOT,"TLC_CREWAIR_MASS mass=%.3f%n",mass);stage="idle";mark("IDLE",baseline);must(baseline.pressure>0);Object burner=level.getBlockEntity(plot.offset(0,5,-3));strength=num(call(burner,"getLiftingGasType"),"getLiftStrength");must(strength>0);neutralGas=mass/(strength*baseline.pressure);must(neutralGas>0&&neutralGas*1.08<455);System.out.printf(Locale.ROOT,"TLC_CREWAIR_TRIM neutral_gas=%.3f strength=%.3f%n",neutralGas,strength);heatTarget(neutralGas*1.08);heat(true);next(2);return;}
         if(phase==2){stage="fill";if(dt<10)return;Frame f=sample(true,false);if(dt%20==0)mark("FILL",f);must(dt<1800);if(f.capacity>0)must(f.capacity*strength*f.pressure>mass*1.02);if(f.capacity>0&&f.filled>0&&f.lift>0&&f.center.y-baseline.center.y>=3){mark("LIFT",f);hoverStart=f;stage="hover_trim";trim(f,hoverStart);next(3);}return;}
         if(phase==3){stage="hover";Frame f=sample(true,false);if(f.up>=.94&&f.angular<=.25&&Math.abs(f.center.y-hoverStart.center.y)<=2&&horizontal(f,hoverStart)<=2)stable++;else stable=0;if(dt%5==0){stage="hover_trim";trim(f,hoverStart);}if(dt%20==0)hoverObservation(f,hoverStart);stage="hover_timeout";must(dt<600);if(stable>=100){mark("HOVER",f);thrust(true);cruiseStart=f;next(4);}return;}
@@ -281,8 +315,23 @@ public final class CrewAirshipNative {
         if(phase==5){stage="stop";if(dt<20)return;Frame f=sample(true,false);
             if(dt%20==0)motionObservation("STOP",f,stopStart);
             stage="stop_rpm";must(Math.abs(f.left)<.01&&Math.abs(f.right)<.01);stage="stop_tilt";must(f.up>=.94);stage="stop_altitude";must(Math.abs(f.center.y-stopStart.center.y)<=3);
-            if(dt%5==0){stage="stop_trim";trim(f,stopStart);}if(dt%20==0){if(dt>=120){stage="stop_stationary";must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);stage="stop_force";must(Math.abs(f.rawLeft)<.05&&Math.abs(f.rawRight)<.05&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);mark("STOP",f);heat(false);next(6);}lastStop=f.center;}return;}
-        if(phase==6){stage="land";if(dt<20)return;Frame f=sample(false,false);if(dt%100==0)mark("LAND",f);must(dt<1800);if(f.center.y-baseline.center.y<=.5&&f.up>=.94){stable++;}else stable=0;if(stable>=100){verifyBody();Files.writeString(root.resolve(".body"),id+" "+slot+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);System.out.println("TLC_CREWAIR_SEED parent=1 cells=687 actors=0 speed_requirement_open=6.0");finish(true);}return;}
+            if(dt%5==0){stage="stop_trim";trim(f,stopStart);}if(dt%20==0){if(dt>=120){stage="stop_stationary";must(lastStop!=null&&lastStop.distanceTo(f.center)<=1);stage="stop_force";must(Math.abs(f.rawLeft)<.05&&Math.abs(f.rawRight)<.05&&Math.abs(f.thrustLeft)<.05&&Math.abs(f.thrustRight)<.05);mark("STOP",f);landingStart=f;next(6);}lastStop=f.center;}return;}
+        if(phase==6){stage="land_approach";Frame f=sample(true,false);
+            stage="land_approach_stability";must(dt<600&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
+            double targetY=Math.max(baseline.center.y+.12,landingStart.center.y-.03*dt);
+            if(dt%5==0){stage="land_approach_trim";trimToHeight(f,targetY);}
+            // Approach within a small gap of the native floor at low vertical
+            // speed; only then cut gas. No free-fall from cruise altitude.
+            boolean near=f.center.y-baseline.center.y<=.20&&Math.abs(f.vy)<=.20&&Math.hypot(f.vx,f.vz)<=.15;
+            if(near)stable++;else stable=0;
+            if(dt%20==0)landObservation("APPROACH",f,targetY,false);
+            if(stable>=20){stage="land_approach_near";System.out.println("TLC_CREWAIR_LAND_NEAR_FLOOR stable=20");heat(false);next(7);}return;}
+        if(phase==7){stage="land_settle";Frame f=sample(false,false);
+            stage="land_settle_stability";must(dt<1200&&f.up>=.94&&f.angular<=.25&&f.center.y-baseline.center.y>=-.15);
+            stage="land_settle_contact";boolean contact=floorContact();boolean resting=contact&&f.center.y-baseline.center.y<=.5&&Math.abs(f.vy)<=.10&&Math.hypot(f.vx,f.vz)<=.10&&f.lift*f.pressure<=mass*.97;
+            if(resting){if(stable==0)landedReference=f;if(horizontal(f,landedReference)<=.5)stable++;else{stable=0;landedReference=null;}}else{stable=0;landedReference=null;}
+            if(dt%20==0)landObservation("SETTLE",f,baseline.center.y,contact);
+            if(stable>=100){stage="land_settle_final";verifyBody();must(contact&&f.gas==0&&Math.abs(f.left)<.01&&Math.abs(f.right)<.01);mark("LANDED",f);Files.writeString(root.resolve(".body"),id+" "+slot+"\n",StandardCharsets.US_ASCII,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE);System.out.println("TLC_CREWAIR_SEED parent=1 cells=687 actors=0 speed_requirement_open=6.0");finish(true);}return;}
         }catch(Exception failure){finish(false);}}
     private void finish(boolean ok){if(finished)return;finished=true;
         if(scoped){
