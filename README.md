@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 22h56 — carnet et cartographie :** [#724 raccord du carnet durable aux commandes](runtime/expedition-core/EXPEDITION-NOTEBOOK-INTEGRATION.md) fusionné, overlay optionnel, historique intact. [Carnet cartographique physique](docs/design/expedition-photography-candidates.md) : quatre pages éditables, paquet réellement fabriqué et conservé non installé. Aucun stockage opérationnel, test de jeu ni alpha changé.
+
+
 **24/12 22h54 — départ, bivouacs et carnet :** [stockage privé POSIX #721](runtime/expedition-core/EXPEDITION-NOTEBOOK-POSIX.md), [briefing local des équipages #723](runtime/expedition-core/LOCAL-DEPARTURE-BRIEFING.md) et [deux modèles de bivouac #725](docs/design/camp-shelter-patterns.md) fusionnés ; aucun stockage ni dispositif installé. [Choix produit photographie/carte](docs/design/expedition-photography-candidates.md) documenté, Exposure candidat non activé. #724 raccord durable des commandes en CI ordinaire. Aucun nouvel essai ni changement d’alpha.
 
 
