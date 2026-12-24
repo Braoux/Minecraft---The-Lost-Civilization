@@ -41,7 +41,8 @@ final class NavalStockStation {
     private Map<BlockPos,BlockState> guard,solid,water,hull,expected,after;
     private Object rig;
     private UUID id;
-    private int slot,ticks,samples,verifySamples;
+    private int slot,ticks,samples,verifySamples,foreignCount;
+    private String foreignFamily="none";
     private BlockPos center,engine;
     private BlockEntity be;
     private Pose initial,steady,stocked,saved,lastPose;
@@ -68,6 +69,7 @@ final class NavalStockStation {
         return "TLC_UNIFIED_CORE_NAVAL_METRICS tick="+Math.min(ticks,500)+" samples="+Math.min(samples,81)
             +" pose="+(p==null?0:1)+" dx_mm="+dx+" dz_mm="+dz+" drop_mm="+drop+" height_mm="+height+" steady_h_mm="+steadyH+" steady_v_mm="+steadyV;
     }
+    String actorMetrics(){return "TLC_UNIFIED_CORE_NAVAL_ACTORS count="+Math.min(foreignCount,999)+" family="+foreignFamily;}
     private static int mm(double n){return (int)Math.round(Math.max(-999999,Math.min(999999,n*1000.0)));}
     boolean begun(){return phase!=Phase.NEW;}
     boolean ready(){return phase==Phase.READY;}
@@ -213,18 +215,28 @@ final class NavalStockStation {
         addSigns();check(after,true);stocked=pose();
     }
     private void noActors(){
-        must(level.getServer().isSameThread()&&level.getServer().getPlayerList().getPlayers().isEmpty()&&level.players().isEmpty()&&level.getEntities((Entity)null,
-            new AABB(O.getX()-18,O.getY()-6,O.getZ()-22,O.getX()+19,O.getY()+8,O.getZ()+23)).isEmpty());
+        gate="actor_scope";foreignCount=0;foreignFamily="none";
+        must(level.getServer().isSameThread()&&level.getServer().getPlayerList().getPlayers().isEmpty()&&level.players().isEmpty());
+        gate="foreign_entities";
+        var found=level.getEntities((Entity)null,new AABB(O.getX()-18,O.getY()-6,O.getZ()-22,O.getX()+19,O.getY()+8,O.getZ()+23));
+        foreignCount=found.size();
+        var families=new HashSet<String>();
+        for(var entity:found){
+            String key=BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+            families.add(key.equals("minecraft:item")?"item":key.equals("minecraft:experience_orb")?"xp":key.equals("minecraft:armor_stand")?"armor_stand":key.equals("create:seat")?"create_seat":key.startsWith("minecraft:")?"vanilla":key.startsWith("sable:")?"sable":key.startsWith("create_high_seas:")?"high_seas":"other");
+        }
+        if(!families.isEmpty())foreignFamily=families.size()==1?families.iterator().next():"mixed";
+        must(found.isEmpty());
     }
     void begin()throws Exception{
-        noActors();must(phase==Phase.NEW&&ground.ready()&&!Files.exists(receipt,LinkOption.NOFOLLOW_LINKS));
+        noActors();gate="begin_state";must(phase==Phase.NEW&&ground.ready()&&!Files.exists(receipt,LinkOption.NOFOLLOW_LINKS));
         gate="plan";readPlan();ground.verify();ledger.verify();
         gate="pristine";check(guard,false);for(var p:guard.keySet())must(level.getBlockEntity(p)==null);
         gate="place";place(solid);check(solid,false);place(water);check(water,false);place(hull);check(expected,false);
         phase=Phase.INSTALLED;ticks=0;
     }
     void tickSeed()throws Exception{
-        noActors();must(begun()&&!ready());long t=++ticks;
+        noActors();gate="tick_state";must(begun()&&!ready());long t=++ticks;
         if(phase==Phase.INSTALLED){
             if(t<20)return;
             gate="assemble";must(t==20);assemble();phase=Phase.ASSEMBLED;return;
@@ -256,7 +268,7 @@ final class NavalStockStation {
         ledger.bind(id,slot);readPlan();phase=Phase.READY;
     }
     void verify()throws Exception{
-        noActors();must(ready()&&id!=null&&saved!=null);
+        noActors();gate="verify_state";must(ready()&&id!=null&&saved!=null);
         gate="identity";Object current=ledger.body(id);must(rig==null||rig==current);
         if(rig==null){rig=current;bindRig();berth=checkBerth();}
         gate="cold_or_seed_readback";checkRig(8,true);check(after,true);must(pose().near(saved,.5,.25)&&checkBerth().distanceTo(berth)<=.5);

@@ -166,3 +166,11 @@ La garde est maintenant découpée sans changement de seuil (identité,
 layout et profondeur). Seules des mesures relatives bornées, en mm,
 du dernier échantillon lu, le nombre de ticks et de samples sont émises
 sur refus ; aucun UUID, chemin, coordonnée absolue ni log brut.
+
+### Naval guard disambiguation
+Run 51565893045 failed with the last completed pose tick 154, 35 stable samples,
+dx 315 mm, dz 4 mm, drop 2877 mm, height 1014 mm, steady horizontal 0 mm and
+vertical 22 mm. These reported values are within the existing pose tolerances,
+so the last gate may be stale rather than an actual settle-window violation.
+Next run distinguishes host tick budget, scope, foreign entity count and fixed
+family, and tick state, without removing entities or relaxing any guard.
