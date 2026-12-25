@@ -1,0 +1,17 @@
+# #56 / #120 / #519 — Logistique collective facultative (candidat auteur)
+
+Une nouvelle rencontre privée propose une décision de préparation et de coopération qui ne repose ni sur une recette imposée, ni sur une réserve fictive, ni sur une récompense de checklist. Deux approches ont été comparées à partir des sources d'auteur originales retrouvées. La proposition retenue concerne le choix volontaire entre équipement personnel et mise à disposition temporaire d'un objet durable, lorsque cela a une utilité concrète et ne prive pas son propriétaire d'un moyen nécessaire. Cette décision n'est ni un verrou de campagne ni une obligation de partage ; une alternative individuelle demeure disponible.
+
+## Contrat auteur, distinct d'une transaction réelle
+
+Le contrat privé distingue le besoin, l'état réel du matériel, une décision explicite et réversible, sa garde et son devenir, l'observation du résultat attendu et un contre-exemple. Il prévoit le refus et le choix d'une solution indépendante lorsque la coopération ne présente pas d'intérêt pour les participants. L'absence d'une personne ne doit pas rendre le retour ou la vie libre impossibles.
+
+La correction de conception avant fabrication précise que « durable » ne signifie pas indestructible : toute opération future requiert un accord préalable du propriétaire sur l’état, l'usage, la limite d'usure acceptable et l'arrêt. La disponibilité, la garde effective, la condition, le remplacement éventuel, la restitution praticable et l'accord ne sont jamais présumés ; si l'un d'eux est inconnu ou inacceptable avant une éventuelle opération, conserver la solution individuelle, sans créer de reçu, d'obligation de restituer un objet inexistant ou de réussite fictive. En cas d'incertitude après une opération réelle, un propriétaire distinct devra rapprocher l'état réellement observé ; aucune récupération, compensation, reprise ou transfert automatique n'est déduit.
+
+## Modèle matériel fabriqué hors monde
+
+Un modèle temporaire inerte de **44 positions relatives / 5 états de blocs**, archive privée de 725 octets comportant deux membres (métadonnées et une structure), a été généré avec le compilateur historique exact après revue indépendante. Le contrat d'auteur et les précisions d'usure/garde/retour ont été versionnés séparément. Relecture indépendante exacte de la structure et des sources : aucun air imposé, bloc actif, entité ou donnée de bloc supplémentaire. Aucun objet prêté, inventaire approvisionné, stockage ou mécanisme de transfert livré ou créé.
+
+Le modèle est une proposition artistique et de jeu facultatif, pas une preuve d'existence, d'adoption, d'autorité, d'emplacement, de propriété du terrain, de durabilité effective, de disponibilité ou de la sécurité d'un trajet réel. Ne pas imposer de véhicule, de vieillissement, de pénurie, de co-présence permanente ou de conséquence punitive pour l'absence. Une réussite ne doit pas constituer un crédit artificiel de progression. Le [contrat de transfert de travaux](../../runtime/expedition-core/FUNDING-TRANSFER-RECOVERY.md) et les futurs mécanismes de prêt sont distincts : aucun de ces outils ne qualifie cette rencontre, ni ne confère une autorité de poser ou d'échanger.
+
+Les sources, descriptions, conditions, plans et archives privées ne sont pas publiées. Préserver la vie libre et les autres unités auteur, aucun nouveau canon ou récit historique adopté, aucun site, installation, test Minecraft, copie de monde ou modification d'alpha.
