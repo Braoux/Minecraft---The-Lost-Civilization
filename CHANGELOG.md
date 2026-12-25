@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 15h50 Paris)
+## Non publié — 25 décembre 2026 (état à 16h17 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -8,6 +8,7 @@
 - Progression et choix facultatifs d'auteur retravaillés en privé, archives existantes réutilisées et matériaux originaux inertes préparés ; [composition v0.1.3](docs/design/campaign-continuity-composition-author-v01.md) : sept options indépendantes, aucune localisation, pose, crédit, nouvel événement ou canon publié.
 - [Montage de première session](docs/design/first-session-continuity-author-v01.md) recentré sur une survie libre et une seule activité facultative au plus ; ouverture historique préservée, raccords encore HOLD. Le temps 60–90 minutes est une intention, pas une durée de jeu mesurée.
 - Un arc ultérieur complet au stade auteur : cinq scènes non linéaires, deux hypothèses réfutables, trois relations de préparation/réinterprétation et conclusion locale ; durée non mesurée, aucune implantation ni expérience réelle. [Compte rendu sans spoiler](docs/design/campaign-continuity-composition-author-v01.md).
+- [Atlas logique d’auteur](docs/design/atlas-logical-author-contract.md) et diagramme privé (8 rôles, 10 relations), proposition de reconnaissance sans travaux, aucun terrain réel ni localisation attribués.
 - [Bibliothèque R&D](docs/design/rd/README.md) portée à 31 concepts documentés, non adoptés automatiquement ; alternatives d'ingénierie, contraste des lieux, préparation, coopération et vie de foyer.
 
 ### Fonctionnalités candidates
@@ -15,12 +16,14 @@
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
 - Coopération à quatre postes, livrets à quai et lecture personnelle d'historique disponibles en source candidate ; présence, locomotion relative et actions réellement causales restent à prouver. [Pupitre](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md).
 - Contrats de réservation et d’intention d’ouvrage à persistance candidate, protections anti-rejeu et comparateur d'observations matérielles en source ; aucun fournisseur indépendant, transfert réel, prêt ou restitution qualifiés. [Réservation](runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) · [observation](runtime/expedition-core/MATERIAL-TRANSPORT-OBSERVATION.md).
+- [Préparation groupée](docs/design/atlas-work-group-preview.md) de chantiers sans interférence déclarée, [contribution personnelle](runtime/expedition-core/WORK-CONTRIBUTION-PREPARATION.md) facultative et [détour hypothétique](docs/design/atlas-declared-detour-preview.md) source uniquement. Aucun transfert, fermeture ou circulation réelle.
+- [Quai neuf élargi](docs/design/airship-no-jump-quay-candidate.md) : module inerte de 18 planches fabriqué hors monde, embarquement sans saut explicitement non validé, pas de liaison fabriquée ou installée.
 - [Bibliothèques sources](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) : core 27, carnet 13 sources séparées. Aucun nouveau JAR compilé en archive de release, installé ou activé.
 
 ### Maintenabilité et sauvegardes
 - [Comparer les références client](docs/alpha-client-update-plan.md) avant une évolution de l'instance et [rapprocher les révisions d'archives](server/compare-alpha-base-revision.md) avant une promotion de copie. Outils candidats, pas de preuve de fraîcheur du monde en cours, d'autorité de promotion ou de compatibilité joueur.
 - [README](README.md) lisible par les nouveaux visiteurs, détail des preuves gardé dans le journal ; [ancienne chronologie conservée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/blob/4174f082ee5a1eaa02874bdf320fb4e9e77d6e1e/README.md).
-- Dernier incrément code de ce lot : [#794](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/794), CI préflight hors jeu [51801394039](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51801394039) verte. Les preuves exactes de chaque PR et les critères ouverts sont reliés dans le [journal](docs/project-progress.md).
+- Derniers incréments source : [#798](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/798), quatre CI ordinaires vertes, et [#799](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/799), [CI atlas hors jeu 51805407096](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51805407096) verte. Les preuves exactes de chaque PR et les critères ouverts sont reliés dans le [journal](docs/project-progress.md).
 
 ## 24 décembre 22h25 Paris — interface d’équipage et suite produit (#120)
 

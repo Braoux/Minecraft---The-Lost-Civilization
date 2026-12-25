@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "namespace": "tlc_airship_quay_candidate",
+  "structures": [
+    {
+      "key": "wide_waiting_pad",
+      "size": [
+        3,
+        2,
+        3
+      ],
+      "cells": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            1,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            1,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            1,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            1,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ]
+}
