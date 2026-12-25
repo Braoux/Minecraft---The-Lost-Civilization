@@ -1,5 +1,13 @@
+src/main/java/fr/tlc/expedition/core/CampaignEventIntentOwner.java
+src/main/java/fr/tlc/expedition/core/CampaignFactAdmission.java
+src/main/java/fr/tlc/expedition/core/CampaignFacts.java
+src/main/java/fr/tlc/expedition/core/CampaignSnapshotCodec.java
+src/main/java/fr/tlc/expedition/core/CampaignSnapshotStore.java
 src/main/java/fr/tlc/expedition/core/CrewPresenceObservation.java
 src/main/java/fr/tlc/expedition/core/CrewVoyageRoles.java
+src/main/java/fr/tlc/expedition/core/WorkFundingBoard.java
+src/main/java/fr/tlc/expedition/core/WorkFundingLedger.java
+src/main/java/fr/tlc/expedition/core/WorldFundingRegistry.java
 src/minecraft/java/fr/tlc/expedition/core/CampPreparationGuide.java
 src/minecraft/java/fr/tlc/expedition/core/CrewAirshipBriefing.java
 src/minecraft/java/fr/tlc/expedition/core/CrewAirshipBriefingStock.java
@@ -9,3 +17,6 @@ src/minecraft/java/fr/tlc/expedition/core/ExpeditionGuideOwner.java
 src/minecraft/java/fr/tlc/expedition/core/ExpeditionSafetyGuide.java
 src/minecraft/java/fr/tlc/expedition/core/HeldMapComparisonGuide.java
 src/minecraft/java/fr/tlc/expedition/core/SignedCampGuide.java
+src/minecraft/java/fr/tlc/expedition/core/WorkAlternativesCard.java
+src/minecraft/java/fr/tlc/expedition/core/WorkFootprintCard.java
+src/minecraft/java/fr/tlc/expedition/core/WorkFundingBoardPresenter.java
