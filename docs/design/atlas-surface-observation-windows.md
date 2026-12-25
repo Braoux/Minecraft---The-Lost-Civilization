@@ -1,0 +1,22 @@
+# #123 — Découper un passage en zones à observer avant de proposer des travaux
+
+Le [raccord au réseau](atlas-network-work-binding.md) accepte un **sous-ensemble strict** d'un segment choisi lorsque le propriétaire fournit observations réelles, gardes de fondation/dégagement et devise exacte. Il ne propose pas encore quelles portions courtes du passage évaluer. Les joueurs devraient pouvoir choisir de petits chantiers utiles et laisser les autres portions intactes plutôt que refaire une voie entière.
+
+Nouvel usage privé d'auteur `preview_surface_observation_windows` dans **le même audit** `tools/atlas-network-audit.py` : ni deuxième solveur, ni nouveau modèle de chantier, ni génération/pose. Le [groupe de travaux](atlas-work-group-preview.md) demeure séparé car seule l'observation exacte de blocs/lectures et écritures permet de contrôler les interférences de plans.
+
+## Sélection et découpage
+
+Entrée propriétaire exacte de l'audit v2 (1,25 Mio maximum), preuve/solution préalablement épinglées et statut `composition-candidate`. Le pin de sélection attendu est fourni indépendamment. Le propriétaire désigne un lien effectivement retenu et deux bornes entières du nombre de cellules par fenêtre : `1 <= min_cells <= max_cells <= 32`. L'intention privée `{segment,min_cells,max_cells}` est épinglée indépendamment avec scope, preuve, sélection, halo et politique `horizontal-interior-surface-observation-v1`. Une empreinte cohérente ne prouve ni fraîcheur, ni provenance, ni droits.
+
+- Examiner uniquement les cellules **intérieures** de la trace choisie, au niveau projeté déclaré. La géométrie doit indiquer une altitude un bloc au-dessus d'un relief entier connu, hydrologie déclarée sèche, protection déclarée libre et exposition connue. Ce sont des conditions pour planifier une **future observation**, pas des blocs attestés libres ou aptes à porter un passage.
+- Couper une série dès qu'une cellule est inadmissible ou que le niveau projeté change. Une fenêtre reste horizontale dans les données déclarées ; les raccords et pentes entre fenêtres ne sont pas traités.
+- Pour chaque série admissible, proposer le nombre minimal de fenêtres respectant la borne maximale et répartir les cellules aussi régulièrement que possible, si toutes les fenêtres peuvent atteindre le minimum. Sinon laisser la série **non assignée**. Aucune cellule admissible oubliée silencieusement : proposées + admissibles non assignées + intérieures inadmissibles = intérieur du segment.
+- Indiquer le nombre de cellules de chaque fenêtre que traverse aussi un autre lien retenu dans la solution, y compris en sens inverse. Ne pas traiter une route aller et retour comme deux budgets de construction, ni croire à l'indépendance physique des fenêtres adjacentes.
+
+## Sortie et prochaine action
+
+Sortie **privée** limitée à l'état `observation-windows` ou `no-window-proposed`, fenêtres sous forme d'indices du premier et dernier pas de la trace privée exacte (index entier de la liste complète, origine index 0 exclue), nombres de cellules et chevauchements déclarés, ainsi que les trois comptes de couverture. Pas de coordonnées, hauteur, identité de région/lien, pin, devis, plan, bloc à poser, ordre, propriété ou autorité. Les indices ne doivent pas être diffusés pour un dossier réel. `execution_authorized=false` toujours. Une erreur ou incohérence refuse tout résultat partiel.
+
+L'auteur peut examiner une fenêtre, choisir un autre passage, renoncer ou attendre. Pour préparer un vrai chantier, il faut établir indépendamment le site, ses appuis et dégagements, protections, accessibilité et retour, état réel du monde/registre, matériaux, sauvegarde et droit ; recompiler avec les observations 3D exactes, puis relier au réseau et vérifier les interférences des plans. Une fenêtre ne garantit pas la possibilité d'un chantier, sa circulation, son bénéfice, son coût ou sa durée. Les deux extrémités, cellules inadmissibles et non assignées ne deviennent ni libres ni à réparer. Un chemin alternatif naturel et la vie libre restent possibles.
+
+Base : `723637d`, audit SHA-256 `289ab5a1e924f2904355c5fb3169512849959c8c9e25d31211a0b8a365f9a592`, compilateur et solveur historiques inchangés. **AST de source et revue indépendante uniquement** ; aucune invocation/audit nouveau, aucune carte, observation vraie, génération, pose ou test. Le CLI historique et le détour hypothétique sont inchangés. CI ordinaire hors jeu sur les anciens contrats distincte de toute qualification du nouvel usage. #123 reste ouvert.
