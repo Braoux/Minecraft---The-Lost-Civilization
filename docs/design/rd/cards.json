@@ -1225,6 +1225,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Maquette auteur bornée; intérêt, qualité et temps joués inconnus."
+    },
+    {
+      "id": "solution-equivalente",
+      "version": 1,
+      "title": "Prouver le résultat, pas recopier le plan",
+      "family": "ingenierie",
+      "tags": [
+        "choix",
+        "ingenierie",
+        "observation",
+        "cooperation",
+        "liberte"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Quand une aventure impose un schéma précis de machine, une solution ingénieuse mais différente peut être injustement refusée. À l’inverse, accorder une réussite à un résultat écrit directement dans le registre, ou à un clic de validation, détruit l’intérêt du défi matériel.",
+      "intention": "Décrire d'abord l'objectif et les contraintes crédibles du problème, puis l'observation indépendante qui pourrait établir le résultat. Prévoir au moins deux solutions admissibles matériellement distinctes là où la fonction ne justifie pas une unique construction. Le modèle d'auteur aide, sans être l'unique bonne recette.",
+      "context": "Exercice public fictif, non canonique : acheminer un matériau ordinaire d'un atelier vers une réserve proche. Les moyens (portage, transport ou dispositif mécanique) sont à choisir selon l'effort, l'accès et les contraintes réellement constatés dans l'exercice. Aucun lieu, objet, procédure, condition ou solution canonique de TLC n'est donné.",
+      "loop": "Identifier le besoin, l'état initial et les limites matérielles observables; choisir librement une méthode et préparer les ressources. Observer l'état avant, exécuter une opération réelle et observer l'état après par une preuve indépendante, distinguer résultat attendu et effet constaté. Comparer les coûts et contraintes sans imposer l'architecture ou un temps arbitraire. En cas d'échec ou d'incertitude, arrêter et revenir librement quand le retour réel est possible; toute reprise dépend de la restauration vérifiée ou d'une mise en sécurité indépendante et acceptée. Une méthode inattendue qui respecte les mêmes contraintes reste admissible pour revue.",
+      "risk": "L'acceptation d'un simple état final peut valider une insertion directe, une duplication ou une action d'un tiers. Un résultat comparable ne prouve pas une cause unique; contraintes invisibles, ajout d'une autre ressource et intervention hors périmètre peuvent invalider l'observation. Ne pas imposer une construction complexe si une alternative ordinaire résout vraiment le problème; ne pas assimiler quatre clics ou quatre actions solo à un voyage collectif exigé.",
+      "variants": "A : dispositif de référence proposé mais non obligatoire. B : solution alternative conçue par les joueurs, mêmes limites et résultat effectivement observable. C : témoin négatif sans effet ou avec état initial incompatible, aucun faux crédit; D : abstention/repli ou voie manuelle si elle est réellement admissible. Ne pas affirmer que deux machines ont des performances équivalentes par leur seul dessin.",
+      "tech": "Réutiliser les observations réelles du socle, le registre propriétaire des faits et les preuves indépendantes déjà prévues, sans second moteur de progression. Exactitude du contexte, ressources effectivement consommées/transportées et conservation, contraintes d'autorité, sécurité, absence et retour, relecture après arrêt séparées. Toute solution nouvelle doit être évaluée avant adoption; aucune capacité native n'est déduite d'un guide, d'un inventaire ou d'un modèle abstrait.",
+      "effort": "moyen",
+      "fallback": "Si aucun oracle indépendant ou moyen valide n'est disponible, garder l'activité en libre expérimentation facultative; ne pas débloquer de fait ou attribuer une réussite sous incertitude. Replanifier le besoin plutôt que d'ajouter un faux verrou, retenir uniquement les contraintes réellement nécessaires.",
+      "hypothesis": "Dans un premier petit essai, plusieurs groupes trouvent des moyens distincts de satisfaire un vrai objectif matériel et peuvent expliquer au moins un compromis entre leurs méthodes; les témoins négatifs restent refusés. Une solution inattendue est un sujet de revue, pas une faute. Le seuil est qualitatif exploratoire, pas une qualification statistique ni une preuve de performance ou d'impact.",
+      "test": "Après reprise des essais seulement, conserver même besoin, état initial et contraintes significatives pour A/B, comparer les résultats observés, ressources, interventions hors périmètre, refus et repli. Inclure un témoin négatif et distinguer solution créative et triche/état injecté. Relever explication, plaisir, aide et abstention ; plusieurs solutions ne signifient pas rendement identique. Aucun essai exécuté.",
+      "failure": "Si une solution réellement valable est refusée car elle ne copie pas le modèle, réviser l'oracle ou la contrainte. Si le jeu accorde du crédit sans preuve indépendante, retirer la transition; si le problème dépend d'un mod indisponible, omettre ou replanifier. Pas d'affaiblissement des garde-fous pour accepter une variante.",
+      "source": {
+        "name": "Wube Software — Factorio Friday Facts #284, 0.17 experimental",
+        "url": "https://www.factorio.com/blog/post/fff-284",
+        "observation": "Le billet de développement explique que, dans une partie du scénario d'introduction, les joueurs disposent de liberté d'agencement de leur usine et d'utilisation des ressources, contrairement à un tutoriel entièrement prescriptif. Il ne valide pas les oracles ou variantes TLC.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation originale TLC autour d'un résultat matériel prouvé et de contraintes significatives, jamais une reproduction d'une usine, d'une recette, d'une scène ou d'un élément de l'œuvre de référence.",
+      "evidence": [],
+      "related": [
+        "ingenierie-par-usage",
+        "contre-epreuve-choisie",
+        "ouvrage-refuse",
+        "marge-commune"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Maquette de conception bornée; efficacité, effort réel et plaisir non mesurés."
     }
   ]
 }
