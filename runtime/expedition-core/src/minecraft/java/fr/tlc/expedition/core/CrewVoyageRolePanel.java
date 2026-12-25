@@ -3,6 +3,7 @@ package fr.tlc.expedition.core;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -12,6 +13,8 @@ import java.util.regex.Pattern;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -41,6 +44,10 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     interface Authority {
         boolean dockBriefAllowed(ServerPlayer actor, ServerLevel level, Fence expected);
         Optional<BoardAccess> currentBoard(ServerPlayer actor, ServerLevel level, Fence expected);
+        /** Additional independent owner assertion: the local quay is for the
+         * exact reviewed airship whose cabin fittings match #729. Existing
+         * hosts decline this automatically; never infer type from roles. */
+        default boolean dockAirshipManualAllowed(ServerPlayer actor, ServerLevel level, Fence expected){return false;}
     }
     record BoardAccess(CrewPresenceObservation presence, boolean independentlySafeHandoff) {
         BoardAccess { Objects.requireNonNull(presence); }
@@ -64,6 +71,9 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private final Authority authority;
     private final Map<UUID,Prompt> prompts=new LinkedHashMap<>();
     private boolean closed,registered;
+    private static final int MANUAL_CAP=256;
+    private long manualTick=-1;
+    private final Set<UUID> manualReaders=new HashSet<>();
 
     CrewVoyageRolePanel(ServerLevel level, CrewVoyageRoles exactOwner, Authority authority) {
         this.level=Objects.requireNonNull(level);
@@ -173,6 +183,54 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         }catch(RuntimeException|LinkageError invalid){return unavailable(actor,listener);}
     }
 
+    private boolean manualQuota(UUID actor,long tick){
+        if(tick<0||tick<manualTick)return false;
+        if(tick!=manualTick){manualReaders.clear();manualTick=tick;}
+        return manualReaders.size()<MANUAL_CAP&&manualReaders.add(actor);
+    }
+    private boolean dockManualScope(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Fence fence,long tick){
+        if(!live(actor,listener)||!sameOwner(fence)||level.getGameTime()!=tick
+            ||!fence.equals(owner.snapshot().fence()))return false;
+        if(!authority.dockBriefAllowed(actor,level,fence)||!live(actor,listener)
+            ||level.getGameTime()!=tick||!fence.equals(owner.snapshot().fence()))return false;
+        return authority.dockAirshipManualAllowed(actor,level,fence)&&live(actor,listener)
+            &&level.getGameTime()==tick&&fence.equals(owner.snapshot().fence());
+    }
+
+    /** Explicit reviewed local quay request only, with the player-selected
+     * common manual (empty) or role sheet. Reading is not claiming a role.
+     * Render literal pages from the existing #729 catalog, without issuing
+     * a book, using a lectern, inspecting stock or reading the editable log.
+     * The owner must independently verify a genuine chosen local gesture;
+     * this is neither a registered command nor a remote reading route. */
+    public boolean presentDockManual(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Optional<Role> chosen){
+        requireThread();
+        try{
+            if(chosen==null||!live(actor,listener))return false;
+            long tick=level.getGameTime();Fence f=owner.snapshot().fence();
+            if(!manualQuota(actor.getUUID(),tick)||!dockManualScope(actor,listener,f,tick))return false;
+            var book=chosen.isPresent()?CrewAirshipBriefing.roleManual(chosen.get()):CrewAirshipBriefing.commonManual();
+            var content=book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+            if(!book.is(Items.WRITTEN_BOOK)||book.getCount()!=1||content==null
+                ||!content.resolved()||content.pages().isEmpty()||content.pages().size()>8)return false;
+            MutableComponent text=Component.literal(chosen.isPresent()
+                ?"Fiche de préparation — "+label(chosen.get()):"Guide commun — Vie à bord");
+            for(var page:content.pages()){
+                // The exact in-memory factory contains only resolved literals.
+                // Flatten to a new literal; never carry links, style actions,
+                // mutable book components or user text into the response.
+                String plain=page.raw().getString();
+                if(plain.isBlank()||plain.length()>220||plain.lines().count()>10)return false;
+                text.append(Component.literal("\n\n"+plain));
+            }
+            text.append(Component.literal("\n\nLecture privée à quai : aucun livre distribué, aucune fonction attribuée, aucune autorisation de partir."));
+            if(!dockManualScope(actor,listener,f,tick))return false;
+            actor.sendSystemMessage(text);return true;
+        }catch(RuntimeException|LinkageError refused){return false;}
+    }
+
     /** Explicit real body-panel interaction, never a periodic broadcast. */
     public boolean presentBoard(ServerPlayer actor,ServerGamePacketListenerImpl listener){
         requireThread();
@@ -187,6 +245,8 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 UUID holder=s.owners().get(role);
                 text.append(Component.literal("\n"+label(role)+" : "+(holder==null?"libre":id.equals(holder)?"votre poste":"occupé")));
             }
+            Role assigned=own(s,id);
+            if(assigned!=null)text.append(Component.literal("\nVotre responsabilité : "+brief(assigned)));
             text.append(Component.literal("\nPilotage : "+(c.driverSafe()?"transfert sûr observé.":"transfert indisponible.")));
             var offer=c.offer();
             if(offer!=null&&id.equals(offer.recipient()))
@@ -289,5 +349,5 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         var p=prompts.get(actor.getUUID());
         if(p!=null&&p.actor()==actor&&p.listener()==listener)prompts.remove(actor.getUUID(),p);
     }
-    @Override public void close(){requireThread();closed=true;prompts.clear();}
+    @Override public void close(){requireThread();closed=true;prompts.clear();manualReaders.clear();}
 }
