@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 18h25 Paris — reproduction facultative et suivi de livraison (#346/#123/#521)
+
+[#829](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/829) fusionnée (6e2066b), [#830](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/830) fusionnée (a3f6acf), aucune CI dédiée. Préparateur du lot facultatif : sources publiques exactes, manifeste et trois compilateurs épinglés ; entrée canonique bornée et vérifiée avant tout stdout, compositeur lancé après réussite du prévol. AST et revue indépendante favorables, outil non invoqué, fabrication historique #828 conservée. README, roadmap et journal actualisés. #346 3/5, 48 tickets restent ouverts au relevé, aucun critère de jeu déclaré satisfait. Alpha préservée.
+
 ## 25 décembre 18h22 Paris — supports scientifiques d’auteur indépendants (#56/#514)
 
 [#828](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/828) fusionnée (48c926b), huit chemins documentaires, aucune CI dédiée. Audit des 48 issues ouvertes : les deux tickets sans case vide (#318/#314) exigent encore explicitement une vraie preuve joueur/implantation ; ne pas fermer. Deux nouveaux supports d’observation auteur distincts réellement fabriqués et relus : 62 placements inertes, aucune mécanique, ordre ou co-localisation. [Conservation auteur](design/campaign-continuity-composition-author-v01.md), HOLD implantation/interprétation/jeu ; archives et sources privées, aucun détail sensible. Alpha Core 0.3.5 et pause essais inchangées.
