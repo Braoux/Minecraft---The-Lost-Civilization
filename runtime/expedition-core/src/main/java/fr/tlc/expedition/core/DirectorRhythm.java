@@ -49,7 +49,7 @@ public final class DirectorRhythm {
     private int smoothed;
     private long lastAccepted = -1;
     private int warmup;
-    private boolean acceptedThisFrame;
+    private boolean decidedThisTick;
     private long blockedThroughRevision = -1;
 
     public DirectorRhythm(Collection<Entry> catalogue, int budget, long seed) {
@@ -78,7 +78,7 @@ public final class DirectorRhythm {
         boolean reset = frame == null || frame.revision() <= blockedThroughRevision
             || !frame.eligible() || next.tick() - frame.tick() > 120;
         boolean sameTick = frame != null && next.tick() == frame.tick();
-        if (!sameTick) acceptedThisFrame = false;
+        if (!sameTick) decidedThisTick = false;
         frame = next;
         pending = null;
         if (!next.eligible()) {
@@ -109,7 +109,7 @@ public final class DirectorRhythm {
     public synchronized Optional<Proposal> suggest() {
         if (pending != null) return Optional.of(pending);
         if (frame == null || frame.revision() <= blockedThroughRevision
-            || !frame.eligible() || acceptedThisFrame || warmup < 2
+            || !frame.eligible() || decidedThisTick || warmup < 2
             || phase == Phase.RECOVER || phase == Phase.PEAK || smoothed >= 72
             || (lastAccepted >= 0 && frame.tick() - lastAccepted < 4)) return Optional.empty();
         var pool = catalogue.stream().filter(e -> e.qualified() && e.retreatSupported()
@@ -131,12 +131,30 @@ public final class DirectorRhythm {
             if (current.revision() >= frame.revision()) quarantine(current.revision());
             return false;
         }
-        if (current.revision() <= blockedThroughRevision || !current.eligible() || acceptedThisFrame)
+        if (current.revision() <= blockedThroughRevision || !current.eligible() || decidedThisTick)
             return false;
         var entry = catalogue.stream().filter(e -> e.id().equals(proposal.id())).findFirst().orElseThrow();
         remaining -= entry.cost();
         uses.put(entry.id(), new Use(frame.tick(), count(entry.id()) + 1));
-        lastAccepted = frame.tick(); pending = null; acceptedThisFrame = true;
+        lastAccepted = frame.tick(); pending = null; decidedThisTick = true;
+        return true;
+    }
+    /** Declines this exact unaccepted proposal after an explicit current host-authorized
+     * choice. Not a player-identity/consent verifier, effect cancellation, or game pause.
+     * Suppresses proposals for this tick and re-enters normal recovery without spending
+     * budget, usage or cooldown. The existing observations alone govern later recovery. */
+    public synchronized boolean decline(Proposal proposal, Frame current) {
+        if (proposal == null || proposal != pending || current == null) return false;
+        if (!current.equals(frame)) {
+            if (current.revision() >= frame.revision()) quarantine(current.revision());
+            return false;
+        }
+        if (current.revision() <= blockedThroughRevision || !current.eligible() || decidedThisTick)
+            return false;
+        pending = null;
+        decidedThisTick = true;
+        phase = Phase.RECOVER;
+        warmup = 0;
         return true;
     }
     private void quarantine(long revision) {
