@@ -14,6 +14,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Tool;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -34,13 +40,15 @@ import fr.tlc.expedition.core.CampPreparationGuide.Snapshot;
 
 /** Optional signed route into the existing camp inventory service (#519).
  * Exact optional contemporary reference material preparation uses the same
- * signed owner and direct own inventory bounds, without world or site data.
+ * signed owner and direct own inventory bounds. Separate voluntary weather
+ * read uses only current Overworld flags and a loaded native column cache;
+ * no coordinates or site data are emitted.
  * No auto-registration, actor selection, equipment mutation, world actions,
  * player scan, persistence, tracking, rewards or progression. */
 public final class SignedCampGuide implements AutoCloseable {
     private static final String COMMAND="tlc-camp", ARGUMENT="tlc_camp_action";
     private static final Set<String> ACTIONS=Set.of("aide","preparer court","preparer bivouac",
-        "preparer expose","halte","repartir","foyer","repere a","repere b","outil main","outil secondaire");
+        "preparer expose","halte","repartir","foyer","repere a","repere b","outil main","outil secondaire","meteo");
     private static final int CAP=256;
     /** Fixed contemporary reference supply counts only; no shape, location,
      * geometry, function, ownership, construction or progression claim. */
@@ -150,14 +158,15 @@ public final class SignedCampGuide implements AutoCloseable {
             String action=message.signedContent();
             if(action==null||!ACTIONS.contains(action)||!quota(actor.getUUID()))return 0;
             final long acceptedTick=requestTick; // Exact tick admitted by the existing quota.
-            final boolean toolRead=action.equals("outil main")||action.equals("outil secondaire");
-            if(toolRead&&(acceptedTick<0||level.getGameTime()!=acceptedTick))return 0;
+            final boolean instantRead=action.equals("outil main")||action.equals("outil secondaire")||action.equals("meteo");
+            if(instantRead&&(acceptedTick<0||level.getGameTime()!=acceptedTick))return 0;
             String body=switch(action){
                 case "aide" -> "Guide facultatif de campement : choisissez librement.\n"
                     +"/tlc-camp preparer court | preparer bivouac | preparer expose\n"
                     +"/tlc-camp halte | repartir | foyer\n"
                     +"/tlc-camp repere a | repere b : préparation matérielle facultative d'un repère contemporain, sans indication de lieu.\n"
                     +"/tlc-camp outil main | outil secondaire : lire les valeurs brutes du seul outil tenu dans cette main.\n"
+                    +"/tlc-camp meteo : indicateurs actuels du niveau Overworld ; aucune prévision ni garantie locale.\n"
                     +"Aucun prérequis, récompense ni contrôle de progression.";
                 case "halte" -> "Halte libre : choisissez un endroit accessible et sûr, installez votre abri ou votre feu si vous le souhaitez. Gardez une possibilité de retour. Laissez le camp avec accord ou démontez-le vous-mêmes.";
                 case "repartir" -> "Reprise libre : revérifiez ce que vous emportez, récupérez ce que vous voulez garder et choisissez de continuer ou de rentrer. Ni téléportation ni obligation de dormir.";
@@ -169,14 +178,91 @@ public final class SignedCampGuide implements AutoCloseable {
                 case "repere b" -> referencePreview(bound,false);
                 case "outil main" -> toolPreview(bound,true,acceptedTick);
                 case "outil secondaire" -> toolPreview(bound,false,acceptedTick);
+                case "meteo" -> weatherPreview(bound,acceptedTick);
                 default -> throw new IllegalStateException("unknown camp action");
             };
-            if(!live(bound)||(toolRead&&level.getGameTime()!=acceptedTick))return 0;
+            if(!live(bound)||(instantRead&&level.getGameTime()!=acceptedTick))return 0;
             actor.sendSystemMessage(Component.literal(body));
             return 1; // Not a readiness/quantity outcome.
         }catch(RuntimeException|LinkageError refused){
             retire();return 0; // Native uncertainty cannot revive this scope.
         }
+    }
+    /** Exact current Overworld-level indicators only. Vanilla uses interpolated
+     * native thresholds; this is not rain or thunder at the actor. */
+    private record WeatherFlags(boolean rain,boolean thunder){}
+    /** Internal single native static-column cache. No coordinates, height,
+     * chunk identity or geometry leave this call. */
+    private record Column(ChunkHolder holder,LevelChunk chunk,Heightmap heights,BlockPos eye,int highest){
+        @Override public String toString(){return "WeatherColumn[redacted]";}
+    }
+    private boolean weatherLevel(){
+        return level.dimension()==Level.OVERWORLD&&server.overworld()==level
+            &&level.dimensionType().hasSkyLight()&&!level.dimensionType().hasCeiling();
+    }
+    private WeatherFlags weatherFlags(){
+        return weatherLevel()?new WeatherFlags(level.isRaining(),level.isThundering()):null;
+    }
+    private BlockPos weatherEye(ServerPlayer actor){
+        // Current native coordinates, never a request, target, raycast or
+        // transformed body witness. Do not query a different position.
+        if(actor.isPassenger())return null;
+        double x=actor.getX(), y=actor.getEyeY(), z=actor.getZ();
+        if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)
+            ||x< -30_000_000||x>=30_000_000||z< -30_000_000||z>=30_000_000
+            ||y<level.getMinBuildHeight()||y>=level.getMaxBuildHeight())return null;
+        BlockPos eye=BlockPos.containing(x,y,z),feet=actor.blockPosition();
+        return feet!=null&&feet.getX()==eye.getX()&&feet.getZ()==eye.getZ()?eye:null;
+    }
+    private Column weatherColumn(Bound actor){
+        BlockPos eye=weatherEye(actor.player());if(eye==null)return null;
+        var pos=new ChunkPos(eye);
+        // Vanilla visible map + already-ticking future, never getChunkNow,
+        // getChunk, heightmap priming, biome, canSeeSky or isRainingAt.
+        var holder=level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos.toLong());
+        if(holder==null||holder.getClass()!=ChunkHolder.class)return null;
+        var chunk=holder.getTickingChunk();
+        if(chunk==null||chunk.getClass()!=LevelChunk.class||chunk.getLevel()!=level||!pos.equals(chunk.getPos()))return null;
+        var maps=chunk.getHeightmaps();if(maps==null||maps.size()>Heightmap.Types.values().length)return null;
+        Heightmap heights=null;
+        for(var entry:maps){
+            if(entry==null)return null;
+            if(entry.getKey()!=Heightmap.Types.MOTION_BLOCKING)continue;
+            if(heights!=null||entry.getValue()==null||entry.getValue().getClass()!=Heightmap.class)return null;
+            heights=entry.getValue();
+        }
+        if(heights==null)return null;
+        int highest=heights.getHighestTaken(Math.floorMod(eye.getX(),16),Math.floorMod(eye.getZ(),16));
+        // An empty/default column value is ambiguous (map entry existence
+        // alone does not establish priming). Never turn it into clear sky.
+        if(highest<level.getMinBuildHeight()||highest>=level.getMaxBuildHeight())return null;
+        if(!eye.equals(weatherEye(actor.player()))||holder.getTickingChunk()!=chunk
+            ||level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos.toLong())!=holder)return null;
+        return new Column(holder,chunk,heights,eye,highest);
+    }
+    private static boolean sameColumn(Column a,Column b){
+        return a!=null&&b!=null&&a.holder()==b.holder()&&a.chunk()==b.chunk()&&a.heights()==b.heights()
+            &&a.eye().equals(b.eye())&&a.highest()==b.highest();
+    }
+    private String weatherPreview(Bound actor,long acceptedTick){
+        String unknown="Météo du niveau non confirmée. Précipitations et exposition locales indéterminées ; aucune prévision.";
+        if(!live(actor)||acceptedTick<0||level.getGameTime()!=acceptedTick||!weatherLevel())return unknown;
+        var first=weatherFlags();if(first==null||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        var firstColumn=weatherColumn(actor);
+        if(!live(actor)||level.getGameTime()!=acceptedTick||!weatherLevel())return unknown;
+        var second=weatherFlags();if(second==null||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        var secondColumn=weatherColumn(actor);
+        if(!first.equals(second)||!live(actor)||level.getGameTime()!=acceptedTick||!weatherLevel())return unknown;
+        String column="Indice de colonne native indisponible.";
+        if(sameColumn(firstColumn,secondColumn)&&secondColumn.eye().equals(weatherEye(actor.player())))
+            column=secondColumn.highest()>=secondColumn.eye().getY()
+                ?"Indice de colonne native : le cache recense une cellule bloquant le mouvement ou contenant un fluide au niveau des yeux ou au-dessus."
+                :"Indice de colonne native : le sommet recensé par le cache est sous le niveau des yeux.";
+        return "Météo actuelle — indicateurs globaux Overworld, au tick de la demande.\n"
+            +"Pluie : "+(second.rain()?"actif":"inactif")+" ; orage : "+(second.thunder()?"actif":"inactif")+".\n"
+            +column+"\nLa colonne est un cache statique natif, pas une preuve d'abri ou de ciel ouvert. "
+            +"Les biomes, précipitations et corps mobiles ne sont pas évalués : pluie/exposition locales indéterminées. "
+            +"Aucune prévision, température, vent, protection ou sûreté déduits. Vous choisissez votre halte ou votre retour.";
     }
     /** Reads only the existing pinned classification. No additional inventory,
      * item-tag, block, container, environmental or equipment API. */
