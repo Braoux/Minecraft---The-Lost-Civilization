@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 17h24 Paris)
+## Non publié — 25 décembre 2026 (état à 17h26 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -36,6 +36,8 @@
 - [Atelier de départ et retour](docs/design/expedition-hall-pattern.md), 327 cellules et quatre baies facultatives ; matériel inerte fabriqué en privé et relu, aucun fonctionnement ou stock promis.
 
 - [Bail pilote candidat](docs/design/ground-steering-lineage-operator.md) v1.2, diff isolé #812 CI hors jeu verte, non appliqué au build historique ; aucune commande native. [Rendu réconcilié](docs/graphics-profiles.md) #813 et [dessin d’atelier](docs/design/expedition-hall-schematic.svg) hors jeu : aucun shader ou profil unifié adopté.
+
+- [Bruitages radio de contact](docs/design/radio-contact-cues.md) : deux assets originaux de 112/218 ms, WAV/Vorbis fabriqués en privé, vérification statique uniquement, aucun flux de voix/routage, aucune écoute ou activation.
 
 ### Maintenabilité et sauvegardes
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.

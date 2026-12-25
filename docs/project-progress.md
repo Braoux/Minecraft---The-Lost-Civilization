@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 17h26 Paris — deux premiers bruitages radio originaux (#507/#515)
+
+[#815](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/815) fusionnée (6983a5c), plan directeur auteur, aucun changement de l’alpha. [Sons radio d’ouverture/fermeture](design/radio-contact-cues.md), deux cues non musicaux originaux fabriqués en privé depuis bruit filtré déterministe, WAV mono 32 kHz PCM16 et Vorbis, 112/218 ms, crête −12 dBFS ; relecture indépendante format/empreintes GO. Aucune écoute humaine, voix, micro, vraie liaison, traitement réseau, déclencheur, installation ou test Minecraft ; pas de qualité sonore revendiquée. Source génératrice publique, binaires privés, intégration radio consentie toujours HOLD.
+
 ## 25 décembre 17h24 Paris — plan directeur de livraison de la campagne (#56/#346/#123)
 
 [#814](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/814) fusionnée (24be5ba), README et synthèse continuité & géographie. [Plan de reprise éditorial](design/campaign-integration-roadmap.md) : dossier maître privé, cinq arcs, quatre compositions récentes, 9 lots prioritaires, 9 jalons d’expérience, 6 groupes de blocage et 9 critiques, 32 pins privés +4 Git, revue indépendante GO conservation. Source #75 encore non associée, #354 original physique manquant, #373 author-only/HOLD, #390 source-only distincte d’un site. Aucune reconstruction ni conversion en canon, aucune implantation. Alpha libre conditionnée par portes réelles, conserver jamais écraser lignée Core0.3.5 ; progression ultérieure additive, voies parallèles, absence et fin satisfaisante. Aucun test, activation, intervention humaine ou détail sensible.
