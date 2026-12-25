@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 13h19 — alpha 3/5 critères, continuité et carnet :** [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) a son critère de prévision du jeu libre coché, deux critères réels restent ouverts, aucune demande de lancer l'alpha pendant la pause. [Composition auteur](docs/design/campaign-continuity-composition-author-v01.md) privée revue, branches facultatives indépendantes, aucun record hérité crédité deux fois. [Coins de souvenirs](docs/design/home-return-display-patterns.md) (#757) fabriqués hors monde ; [R&D : 26 concepts](docs/design/rd/README.md). [Bibliothèque carnet séparée inactive](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) #759 fusionnée (core 22, carnet 13 sources alternatives), pas de JAR ou déploiement. Alpha et sauvegardes intactes.
+
+
 **25/12 13h09 — préparation de l'alpha et continuité :** [point de vie libre](docs/design/alpha-free-survival-stop-plan.md) prévu au périmètre auteur, [fiche joueurs](docs/alpha-player-card-fr.md) à transmettre uniquement à l'ouverture réellement confirmée, [comparatif des pipelines de territoire](docs/design/atlas-pipeline-evidence.md) fondé sur les preuves historiques et limites restantes, [contrat de publication sans spoilers](docs/narrative-publication.md) clarifié. #756 audit compagnon fusionnée, potager fabriqué hors monde ; #757 coins de souvenirs en revue/CI. Aucune nouvelle activation ni preuve de démarrage réel, alpha intacte.
 
 
