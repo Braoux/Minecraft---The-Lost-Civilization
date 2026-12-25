@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h50 Paris)
+## Non publié — 25 décembre 2026 (état à 19h23 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -34,7 +34,12 @@
 
 - [Dossier d’intégration d’auteur](docs/design/campaign-continuity-composition-author-v01.md) de cinq moments et deux supports documentaires exacts, archive privée et relecture ; support antérieur conservé séparément, aucune implantation. [Dossier morphologique prospectif](docs/design/atlas-logical-author-contract.md) 121 valeurs relatives, collecte déclarative et interface inconnue ; pas d’hydrologie réelle.
 
+- [Atlas directeur intégré](docs/design/atlas-logical-author-contract.md) v0.2 (huit rôles/dix relations, 7 dossiers/35 membres), [contrat d’exploration libre](docs/design/atlas-free-exploration-contract.md) revu, [catalogue de six familles](docs/design/crew-family-catalogue.md) et application d’auteur au premier collectif aérien. Conception seulement ; territoire, capacités et trajet réels HOLD.
+
 ### Fonctionnalités candidates
+- [Trois repères génériques](docs/design/expedition-marker-recipes.md) fabriqués en archive auteur, carte partagée distincte ; [photo auteur](docs/design/private-photo-variant-author.md) texture synthétique et variante sans recette/placement, vrai cliché et registre de joueur non qualifiés. [Pause du suivi](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md), quatre CI ordinaires vertes, aucun frein ou arrêt physique.
+- [Budget inverse hypothétique](docs/design/atlas-inverse-travel-budget.md), calcul directionnel et horizon commun, non calibration de carte.
+
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
 - Coopération à quatre postes, livrets à quai et lecture personnelle d'historique disponibles en source candidate ; présence, locomotion relative et actions réellement causales restent à prouver. [Pupitre](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md).

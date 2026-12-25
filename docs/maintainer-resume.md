@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 19h23 Paris — repères, photos, atlas directeur et équipage
+
+#838–#841 fusionnées (5f942e0/ed500b9/c3c151e/6b5b05e), cinq CI ordinaires vertes. [Repères](design/expedition-marker-recipes.md) trois recettes génériques auteur, [photo](design/private-photo-variant-author.md) texture+variante sans item/tag/placement (HOLD), [atlas](design/atlas-logical-author-contract.md) v0.2, [exploration libre](design/atlas-free-exploration-contract.md) critères d’intention uniquement. [Catalogue #120](design/crew-family-catalogue.md) six familles et premier collectif auteur, première case de conception cochée seulement. [Budget](design/atlas-inverse-travel-budget.md) hypothèses calculées séparément des mesures. [Pupitre](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) pause du seul suivi, reprise explicite, état inactif. Alpha et client privés présents par métadonnées bibliothèque, aucun lancement ou changement d’octets. 48 issues au dernier relevé ; pas d’acceptation joueur/natif.
+
 ## 25 décembre 18h50 Paris — retrait réversible et paquet de préparation
 
 #835/#836 fusionnées (a094847/6426ed0). [Carnet](../runtime/expedition-core/EXPEDITION-NOTEBOOK-INTEGRATION.md) retrait confirmé + annulation unique privée 600 ticks, stockage exact et même attachement; CI ordinaires vertes, 66 classes, pas d’activation. [Transcription](design/cartography-practice-vanilla.md) bloquée par lease/identité native; ne pas affaiblir. [Options génériques](design/optional-author-staging.md) enveloppe non installable, matériaux v2 + audio séparés, retrait futur de recette conserve la référence. Autre pack auteur privé v2 27 cellules intactes et anciennes sources préservées. 48 issues (13 P0/27 P1/8 P2), aucune clôture sans preuve. Aucun test Minecraft ou monde modifié.
