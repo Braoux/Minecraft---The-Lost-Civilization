@@ -1,0 +1,27 @@
+# Guides personnels — propriétaire de cycle de vie (candidat source)
+
+La préparation d'une expédition peut déjà s'appuyer sur deux guides volontaires : secours (#512) et comparaison cartographique (#521). Le propriétaire natif `ExpeditionGuideOwner` compose ces guides sans modifier les sources historiques ni les preuves du laboratoire. Il réduit l'intégration future à une sélection explicite, sur le thread du serveur, d'un ou des deux guides (aucune sélection implicite).
+
+| Choix du propriétaire | Entrées accessibles au joueur (si ultérieurement intégrées) |
+| --- | --- |
+| `SAFETY` | `/tlc-secours aide`, `plongee`, `terrain`, `urgence` |
+| `HELD_MAPS` | `/tlc-cartes aide`, `comparer` |
+
+L'exécution reste exclusivement celle des guides natifs signés : acteur et connexion exacts, serveur dédié authentifié à profil sécurisé, niveau exact, réponse individuelle, limitation de débit. Aucun inventaire tiers, carte partagée, géographie, progression, télémétrie, buff ou état du monde n'est manipulé par le propriétaire.
+
+## Contrat d'intégration ultérieure
+
+- Le futur hôte doit retenir une seule poignée par dispatcher actif. Il décide explicitement des guides, du niveau et du moment; aucun événement, constructeur de mod, script ou profil existant ne déclenche l'installation.
+- Appeler `installSelected(level, dispatcher, Set.of(Guide.SAFETY, Guide.HELD_MAPS))` seulement après disponibilité du dispatcher **actif**, sur le thread serveur. Le niveau et le dispatcher ne sont pas fournis par un joueur. Pour zéro guide, ne rien installer.
+- Une collision de littéral sélectionné refuse l'ensemble avant construction/enregistrement. Les littéraux non choisis ne sont pas touchés. En cas d'échec partiel d'enregistrement, les enfants sont fermés; Brigadier peut garder un littéral inerte jusqu'au remplacement du dispatcher. Aucun effacement de nœud ni contournement de collision.
+- Fermer explicitement la poignée, sur le thread serveur, avant tout rechargement/remplacement du dispatcher, remplacement du niveau, changement d'autorisation ou arrêt. `retainIfCurrent()` permet au propriétaire de retirer une portée devenue invalide; ce n'est pas un listener ni une surveillance automatique. Ne jamais réutiliser un ancien dispatcher ni une poignée fermée. En cas d'échec ou de retrait, une prochaine installation exige un dispatcher sain et neuf si un littéral subsiste.
+- Le campement (#519) reste distinct : ses littéraux ne vérifient pas l'origine signée du geste et ne disposent pas de ce contrat de retrait. Le compagnon (#520) reste verrouillé : l'interaction dédiée doit être consommée par un hôte qualifié avant l'interaction Vanilla. Ni l'un ni l'autre n'est incorporé ici.
+- Ce candidat est uniquement une nouvelle composition source. Il n'est pas ajouté à un profil, à un pack, à un registre d'événements, à une sauvegarde ou aux workflows. Il ne valide aucun critère de connexion, comportement joueur, collision/rechargement runtime ou signature réelle. Avant une activation éventuelle : qualification de l'hôte et de son cycle de vie, refus des collisions/échecs partiels/rechargements, authentification réelle et commandes signées, vérification des cas refusés. Les tests de jeu sont actuellement suspendus.
+
+## Provenance
+
+Sources enfants lues au commit `d4412cfeb380a4f1718c758cb4c3162259756e4c` et inchangées :
+- `ExpeditionSafetyGuide.java` SHA-256 `59e87c54b39c9cf982ed82cc41aa68af6141b486e45859dca5927dc2f14b1849`
+- `HeldMapComparisonGuide.java` SHA-256 `f7909a17970adb9dd290b01ada1b9d089c6b953ace15d94f3bc3db10f59e2671`
+
+Revue statique des signatures et des gardes. Compilation minimale Java 21 des trois sources (propriétaire, secours, cartographie) sur les JAR locaux exacts Minecraft 1.21.1 (SRG) et NeoForge 21.1.268 (serveur patché en tête du classpath), via le module `jdk.compiler`: exit 0, sept classes produites, note de dépréciation du guide secours préexistant. Une première invocation avec le serveur non remappé a échoué faute de classes nommées; correction du classpath, sans modification des sources historiques. Aucun test ni lancement de jeu.
