@@ -40,3 +40,7 @@ Dépendances exactes publiques reprises après #772, non modifiées :
 - WorldFundingRegistry.java 13af575697bc9c84f35f833e2e99aa1edbb54c80eaae07389f65219628a46804.
 
 Compilation Java 21 minimale, cinq unités pures -proc:none, exit 0 et 24 classes. **Aucun constructeur, préparation, inspection, filesystem store, test, Gradle, monde, serveur, CI, activation ou modification alpha exécutés.** L'inventaire core24 reste inchangé et ce store n'est pas sélectionné dans sa bibliothèque inactive ; toute extension éventuelle exigera revue de fermeture/bytecode distincte et qualification de l'hôte, pas une activation automatique. #123 reste ouvert.
+
+## Autorité de réservation séparée (candidat source)
+
+[Implémentation candidate d'autorité extérieure](FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) : répertoire/verrou pré-provisionnés distincts et vérifiés, record de réservation et marqueur de clôture immuables, deux autorisations d'écriture indépendantes liées à leurs tentatives exactes et consommées durablement avant entrée ; témoin de lecture distinct, aucun droit de recréer un record disparu. La clôture ne rouvre jamais la préparation. L'autorité ne lit ni n'ouvre les fichiers de données/verrous du store local (identités métadonnées uniquement). L'indépendance réelle des domaines de restauration, le fournisseur authentifié anti-rejeu/anti-rollback, la persistance POSIX et l'escrow réel restent à établir. Aucune atomicité transversale, aucun transfert, aucun store réellement invoqué, aucun ajout à l'inventaire inactif ni nouveau test.

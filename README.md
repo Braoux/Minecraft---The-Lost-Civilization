@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**25/12 15h12 — réservation et ingénierie :** [#786](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/786) rencontre d’ingénierie auteur et 30e fiche R&D fusionnées. [Autorité de réservation unique](runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md), candidat source : deux autorisations d’écriture indépendantes et non réutilisables, lecture seule séparée. Le fournisseur durable et la transaction réelle restent HOLD. Aucun nouvel essai du jeu.
+
 **25/12 15h07 — ingénierie par résultat :** [#785](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/785) préparateur de gardes relatives source fusionné. [Nouvelle rencontre d’auteur](docs/design/campaign-engineering-encounter-author-v01.md) facultative, 55 positions inertes et contrat d’observation privé, sans effet réel présumé. [R&D : 30 concepts](docs/design/rd/README.md), plusieurs solutions légitimes sous contraintes réelles, aucun nouvel essai du jeu.
 
 **25/12 15h04 — préparation des emprises d’auteur :** [outil générique de gardes relatives](docs/design/author-relative-guard-builder.md), candidat source pour préparer des écritures relatives et des appuis/dégagements/retours prévus disjoints, sans accès ni modification de monde. #784 garde privée précédente conservée. Aucun nouvel essai du jeu.
