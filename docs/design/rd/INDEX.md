@@ -28,6 +28,7 @@
 | repere-a-seconde-lecture | Le repère familier prend un second sens | narration | documentée | #56 | decouverte, memoire, exploration, cooperation, retour |
 | repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | repli-maintenance | Choisir la capacité de réparation avant le départ | cooperation | documentée | #120 | equipage, ingenierie, voyage, ressources, reprise |
+| solution-equivalente | Prouver le résultat, pas recopier le plan | ingenierie | documentée | #56 | choix, ingenierie, observation, cooperation, liberte |
 | souvenir-expose-choisi | Un retour raconté par un souvenir choisi | absence | documentée | #505 | foyer, cooperation, absence, campagne, cartographie |
 | tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |
 | trace-avant-travaux | Conserver une trace avant de modifier un ouvrage | mystere | documentée | #514 | campagne, archeologie, ingenierie, cooperation |

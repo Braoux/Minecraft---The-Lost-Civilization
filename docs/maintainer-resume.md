@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h07 Paris — rencontre d'ingénierie prévue sans faux résultat
+
+#785 fusionnée (2fa9e7e), préparateur relatif source non invoqué. [Nouvelle rencontre d’ingénierie privée](design/campaign-engineering-encounter-author-v01.md) fabriquée, support inerte et contrat auteur distinct, aucun effet natif/recette ou progression, arrêt et retour explicitement gardés. R&D 30 concepts ; accepter les alternatives authentiquement valides sous contraintes et oracle indépendant, ne pas déduire une capacité réelle d’un plan. Préserver alpha et pause des essais; pas de reconstruction des sources historiques manquantes.
+
 ## 25 décembre 15h04 Paris — outil auteur de garde relative
 
 #784 fusionnée (3002b0d) ; [préparateur générique source](design/author-relative-guard-builder.md) reprend les validateurs exacts du prévisualiseur et du compilateur historique. Enveloppe indépendante épinglée, géométrie V1 plate, quatre ensembles disjoints, parcours relatifs déclarés, fichier privé ; ne pas le traiter comme un site, une autorité de poser, un contrôle de mobilité ou de terrain. Outil non invoqué, garde v0.2 historique préparée séparément. Poursuivre les capacités P0 et les structures/contrats auteur privés, aucune activation ni test pendant la pause.

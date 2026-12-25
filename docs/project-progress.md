@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 15h07 Paris — rencontre d'ingénierie et liberté de solution (#56/#123)
+
+[#785](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/785) fusionnée (2fa9e7e), préparation relative source AST seulement, aucun workflow applicable, outil non invoqué. [Rencontre d’ingénierie auteur](design/campaign-engineering-encounter-author-v01.md), 2 approches comparées, une structure inerte 55 positions/5 états fabriquée, archive privée 742B relue exactement, 9 états auteur et correction de l'arrêt/retour avant génération. La conséquence réelle, capacité, recette, emplacement, accès/retour, restauration et autorité restent HOLD. R&D `solution-equivalente` 30e hypothèse non adoptée, source Wube officielle : plusieurs solutions admissibles sous contraintes et preuve matérielle, pas de résultat injecté ou de fausse réussite. Aucun nouvel essai, alpha intacte, 48 tickets restent ouverts.
+
 ## 25 décembre 15h04 Paris — préparation auteur réutilisable (#123/#56)
 
 #784 fusionnée (3002b0d), spécification relative privée exacte et revue. Nouveau [préparateur générique de gardes relatives](design/author-relative-guard-builder.md) source : réemploie le validateur historique épinglé, enveloppe et source exactes, schéma plat V1 strict, quatre ensembles de positions disjoints, chemins locaux déclarés et retour inverse. Refuse les chevauchements, formats/positions hors bornes et géométrie non prise en charge ; les droits/site/terrain/registre/occupation/accès/sécurité/restauration réellement observés restent extérieurs. Sortie privée, pas d’écriture d’air, de pose, d’autorité ou de qualification. Revue indépendante statique favorable, AST seulement, outil non invoqué et aucune garde générée par cette source. Alpha intacte, aucun nouvel essai Minecraft, 48 tickets restent ouverts.

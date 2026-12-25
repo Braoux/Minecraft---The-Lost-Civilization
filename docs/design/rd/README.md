@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-29 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+30 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -73,3 +73,7 @@ La fiche `repere-a-seconde-lecture` transpose une hypothèse de narration motiv�
 ## Incrément 25/12 — fonction lisible avant le récit (#56)
 
 La fiche `fonction-lisible` distingue une architecture construite à partir d'usages crédibles d'un décor mystérieux mais arbitraire. Inspiration générale : [Kate Craig et Steve Gaynor, GDC](https://www.gdcvault.com/play/1022112/Level-Design-in-a-Day), recherche et construction de lieux plausibles et rôle de l’environnement dans l’émotion. L’adaptation TLC est une hypothèse originale, sans emprunt d’intrigue, de lieux ou d’objets distinctifs. Le témoin futur oppose lisibilité fonctionnelle et esthétique seule ; l’interprétation du joueur n’est pas une preuve historique. Aucun contenu de campagne, adoption ni essai.
+
+## Incrément 25/12 — prouver le résultat plutôt que recopier un plan (#56 / #123)
+
+La fiche `solution-equivalente` transpose une liberté d'agencement décrite par [Wube, journal de développement Factorio](https://www.factorio.com/blog/post/fff-284), en hypothèse TLC originale : plusieurs moyens matériellement distincts peuvent satisfaire une contrainte réellement observée, sans accepter un résultat injecté, une duplication ou un témoin insuffisant. Les contraintes d'un voyage collectif ou d'un environnement réel restent distinctes. Alternative/repli permis, aucune nouvelle mécanique adoptée ni essai.
