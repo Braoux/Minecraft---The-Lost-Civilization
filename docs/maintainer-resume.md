@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 25 décembre 13h09 Paris — conditions de livraison et d'extension
+
+Ne pas relancer essais ni qualification. [Point de vie libre](design/alpha-free-survival-stop-plan.md) est une prévision auteur, pas un lieu validé; [fiche joueurs](alpha-player-card-fr.md) à transmettre après ouverture réellement confirmée, aucune installation Playit chez les invités. [Contrat de publication](narrative-publication.md) clarifie les canaux, audit des membres/recipient scope, faits distincts du partage; réel serveur/journal/rattrapage encore non activés. [Pipelines atlas](design/atlas-pipeline-evidence.md) suivent les preuves historiques et les inconnus (RAM de pointe, coûts complets et comparaison homogène), aucune nouvelle génération ou migration. Lire les tickets avant tout travail; préserver alpha Core 0.3.5, 48 tickets ouverts.
+
+
 ## 25 décembre 12h52 Paris — reprendre sur les preuves intégrées
 
 Main a intégré #747–#753, code et descripteur uniquement : comparatif propriétaire, cycle des guides, inspection d'intentions, préparation cartographique, stock de rechange et inventaire 22 sources. Le JAR produit n'a pas été fabriqué. La pause essais reste active et le paquet alpha déjà remis reste intact. Le critère auteur #373 est coché (double revue; aucune implantation), l'[inventaire de lignée](design/common-map-lineage-inventory.md) est documenté et relu, la [seconde tranche auteur](design/campaign-resupply-return-author-v01.md) est archivée sous HOLD réel. Reprendre [journal](project-progress.md) et [tableau d'intégration](product-integration-2026-12-24.md), protéger les sources privées exactes et ne pas reconstruire les trois originaux indisponibles. Préserver les critères des tickets et priorités de livraison lundi; aucune demande de nouvel essai.
