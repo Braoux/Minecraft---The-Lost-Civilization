@@ -32,6 +32,20 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
     @FunctionalInterface
     public interface Authority {
         Optional<Selection> current(ServerPlayer actor, ServerLevel level, BlockPos installedSite);
+
+        /** Same owner, explicit alternate read of the current installed site.
+         * Return an atomic, independently read-authorized pair for this actor:
+         * first is the current primary selection; second is separately disclosed
+         * and eligible at this same site, for equivalent purpose. Establish
+         * compiler evidence origin, integrity, freshness and exact common scope;
+         * both selections use the same anchored, reconciled current registry.
+         * No client work ID, cached proof, side effect or authority expansion.
+         * Existing owners that cannot establish this return no comparison. */
+        default Optional<Alternatives> currentAlternatives(ServerPlayer actor,ServerLevel level,
+                BlockPos installedSite) {
+            return Optional.empty();
+        }
+
     }
 
     /** Internal server input, never a packet, UI DTO, or log record. */
@@ -47,6 +61,17 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             aggregateGrants = Set.copyOf(aggregateGrants);
         }
         @Override public String toString() { return "Selection[redacted]"; }
+    }
+
+    /** Private owner projection, never a packet, UI DTO or log record. */
+    public record Alternatives(Selection primary, Selection alternative,
+            WorkAlternativesCard.Comparison comparison) {
+        public Alternatives {
+            Objects.requireNonNull(primary);
+            Objects.requireNonNull(alternative);
+            Objects.requireNonNull(comparison);
+        }
+        @Override public String toString(){return "WorkAlternatives[redacted]";}
     }
 
     private final ServerLevel level;
@@ -105,6 +130,54 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             // Fixed response only; no internal exception, ID or material list.
             return unavailable(actor, listener, at);
         }
+    }
+
+    /** Distinct deliberate comparison gesture at the installed worksite, using
+     * only the existing current authority. No automatic display alongside a
+     * normal board read; no caller or path to activation is established here. */
+    public boolean presentAlternatives(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site) {
+        requireThread();
+        BlockPos at=null;
+        try{
+            if(!comparisonLive(actor,listener,site))return false;
+            at=site.immutable();
+            var primary=authority.current(actor,level,at);
+            if(primary==null||primary.isEmpty()||!comparisonLive(actor,listener,at))
+                return comparisonUnavailable(actor,listener,at);
+            var pair=authority.currentAlternatives(actor,level,at);
+            if(pair==null||pair.isEmpty()||!comparisonLive(actor,listener,at))
+                return comparisonUnavailable(actor,listener,at);
+            var exact=pair.get();
+            if(!primary.get().equals(exact.primary())
+                ||!exact.primary().dimension().equals(level.dimension().location().toString()))
+                return comparisonUnavailable(actor,listener,at);
+            var card=WorkAlternativesCard.render(exact.primary(),exact.alternative(),exact.comparison());
+            if(card.isEmpty())return comparisonUnavailable(actor,listener,at);
+            // Revalidate the primary authority and BOTH exact selections/proof;
+            // both reads are synchronous on the same thread, pure/non-reentrant.
+            var lastPrimary=authority.current(actor,level,at);
+            if(!primary.equals(lastPrimary)||!comparisonLive(actor,listener,at))
+                return comparisonUnavailable(actor,listener,at);
+            var lastPair=authority.currentAlternatives(actor,level,at);
+            if(!pair.equals(lastPair)||!comparisonLive(actor,listener,at))
+                return comparisonUnavailable(actor,listener,at);
+            actor.sendSystemMessage(card.get());
+            return true;
+        }catch(RuntimeException|LinkageError invalid){
+            return comparisonUnavailable(actor,listener,at);
+        }
+    }
+
+    private boolean comparisonLive(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
+        return server.isSameThread()&&server.isDedicatedServer()&&live(actor,listener,site)&&!actor.isSpectator();
+    }
+
+    private boolean comparisonUnavailable(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos at){
+        try{
+            if(comparisonLive(actor,listener,at))
+                actor.sendSystemMessage(Component.literal("Comparaison indisponible. Aucun transfert demandé."));
+        }catch(RuntimeException|LinkageError invalid){ /* fixed response, no raw error */ }
+        return false;
     }
 
     private boolean unavailable(ServerPlayer actor, ServerGamePacketListenerImpl listener, BlockPos at) {
