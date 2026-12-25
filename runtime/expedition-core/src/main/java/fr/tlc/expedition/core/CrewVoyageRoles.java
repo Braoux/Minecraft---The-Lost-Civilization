@@ -138,7 +138,19 @@ public final class CrewVoyageRoles {
         if(!current(expected)||offer==null||actor==null||(!actor.equals(offer.proposer())&&!actor.equals(offer.recipient())))return Result.REFUSED;
         changed();return Result.APPLIED;
     }
-    /** This is the credited-team model, not a gate on free movement/activities. */
+    /** Voluntary suspension of the credited-team model, by one exact present
+     * current holder. Never a brake, safe-handoff assertion or role release.
+     * Keep all assignments and recorded contributions; stop accepting new
+     * contribution events until the existing owner explicitly resumes. The
+     * future host independently authenticates the real actor and presence. */
+    public synchronized Result pauseCredited(Fence expected,UUID actor,Role role){
+        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!owns(actor,role))return Result.REFUSED;
+        phase=Phase.PAUSED_UNCREDITED;changed();return Result.APPLIED;
+    }
+    /** Explicit trusted owner decision to begin/resume the credited-team
+     * model after its independently verified conditions are satisfied. Never
+     * invoke automatically merely because safe/full happens to be true. Not
+     * a gate on free movement/activities or a player control route. */
     public synchronized Result beginOrResume(Fence expected){
         if(!current(expected)||mode!=Mode.TEAM||phase==Phase.ACTIVE||!safe||!full())return Result.REFUSED;
         phase=Phase.ACTIVE;changed();return Result.APPLIED;
