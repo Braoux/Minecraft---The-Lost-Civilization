@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "namespace": "tlc_observation_reference",
+  "structures": [
+    {
+      "key": "open_baseline",
+      "size": [
+        5,
+        1,
+        5
+      ],
+      "cells": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:polished_andesite",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            3,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            3
+          ],
+          "state": {
+            "name": "minecraft:cobblestone",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            4,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:polished_andesite",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            4
+          ],
+          "state": {
+            "name": "minecraft:polished_andesite",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ]
+}
