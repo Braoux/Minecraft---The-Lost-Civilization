@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h27 Paris — reprise des trois lots d’auteur et bibliothèque inactive
+
+#774 fusionnée (11a0b37) quatre CI vertes, guide CAMP préparation matière source ; #775 fusionnée (927e06e), fragment original privé non adopté, défaut omission ; #776 fusionnée (cd8e8de), core24 + notebook13 disjoints, deux CI ordinaires vertes, ancien roster à ne pas réutiliser, vrai build d’archive/JAR HOLD. [Composition privée agrégée](design/campaign-continuity-composition-author-v01.md) revue uniquement au stade auteur : trois branches facultatives sans ordre ni co-placement, aucun nouveau canon/lieu/credit. Les trois sources historiques manquantes #75/#354/#390 demeurent distinctes, aucun nouveau scan sans piste réelle. Prochaine priorité : capacités P0 réellement utiles, contenu privé cohérent, préserver l’alpha Core0.3.5 et la pause des essais. Aucune activation ni demande joueur.
+
 ## 25 décembre 14h21 Paris — préparation pratique et intention de transfert
 
 #772 fusionnée (095be90), 4 CI ordinaires vertes, [codec borné](../runtime/expedition-core/FUNDING-TRANSFER-INTENT-CODEC.md), aucun transfert et aucun ajout à l’inventaire de bibliothèque inactive, le propriétaire durable réel reste indispensable. #773 fusionnée (0de9e90), analogie privée fabriquée relue. [Préparer un repère contemporain](../runtime/expedition-core/CAMP-WAYMARK-MATERIAL-PREPARATION.md) candidate dans le même guide signé CAMP, choix opt-in et comptage direct acteur seulement, pas de géométrie, autorisation, pose ou sécurité. Garder les essais natifs en pause et ne pas modifier alpha; actualiser les lotissements privés sans spoiler.
