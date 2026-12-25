@@ -6,7 +6,7 @@ La préparation d'une expédition peut déjà s'appuyer sur trois guides volonta
 | --- | --- |
 | `SAFETY` | `/tlc-secours aide`, `plongee`, `terrain`, `urgence` |
 | `HELD_MAPS` | `/tlc-cartes aide`, `comparer`, `preparer` |
-| `CAMP` | `/tlc-camp aide`, `preparer court`, `preparer bivouac`, `preparer expose`, `halte`, `repartir`, `foyer` |
+| `CAMP` | `/tlc-camp aide`, `preparer court`, `preparer bivouac`, `preparer expose`, `halte`, `repartir`, `foyer`, `repere a`, `repere b` |
 
 L'exécution reste exclusivement celle des guides natifs signés : acteur et connexion exacts, serveur dédié authentifié à profil sécurisé, niveau exact, réponse individuelle, limitation de débit. Aucun inventaire tiers, carte partagée, géographie, progression, télémétrie, buff ou état du monde n'est manipulé par le propriétaire.
 
@@ -29,3 +29,5 @@ Sources enfants historiques lues au commit `d4412cfeb380a4f1718c758cb4c316225975
 Revue statique des signatures et des gardes. Compilation minimale Java 21 des cinq sources (propriétaire, secours, cartographie, service campement historique et adaptateur signé) sur les JAR locaux exacts Minecraft 1.21.1 (SRG) et NeoForge 21.1.268 (serveur patché en tête du classpath), via le module `jdk.compiler`: exit 0, quinze classes produites, note de dépréciation du guide secours préexistant. Une première invocation avec le serveur non remappé a échoué faute de classes nommées; correction du classpath, sans modification des sources historiques. Aucun test ni lancement de jeu.
 
 Évolution #521 : la version actuelle de `HeldMapComparisonGuide.java` SHA-256 `f743b0823a4d228d8ef8f68ee7891e4434d73a6c438779957b83cef8594ff05a` ajoute uniquement une préparation personnelle dans le même argument signé ; les pins ci-dessus restent les preuves historiques de la première composition. Aucun changement de sélection, de racine ni d’activation. Voir `EXPEDITION-MAP-PREPARATION.md`.
+
+**Actualisation CAMP — 25 décembre :** le choix propriétaire inchangé utilise le guide signé source étendu [préparation matérielle des repères](CAMP-WAYMARK-MATERIAL-PREPARATION.md). Les actions A/B sont volontaires, privées, sans pose ou lecture de monde; aucune nouvelle racine, autorité ou activation. Les preuves et pins ci-dessus restent historiques, la nouvelle compilation ciblée du guide est documentée séparément ; le futur inventaire de classes doit couvrir cette révision exacte.
