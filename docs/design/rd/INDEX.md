@@ -4,6 +4,7 @@
 |---|---|---|---|---|---|
 | anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | documentée | #123 | monde, anti-pattern |
 | boussole-qui-efface | Apprendre une méthode de route, puis s’en passer | exploration | documentée | #123 | monde, orientation, accessibilite, expedition |
+| cabine-halte-mobile | La cabine comme halte mobile, pas comme salle d'attente | cooperation | documentée | #558 | equipage, voyage, espace, foyer, survie |
 | cargaison-choisie | Cargaison qui engage un choix de route | voyage | documentée | #123 | monde, voyage |
 | carte-revisable | La carte comme hypothèse révisable | exploration | documentée | #201 | monde, cartographie, cooperation, accessibilite |
 | chantier-suspendu | Chantier suspendu : reprendre sans deviner | infrastructure | documentée | #123 | monde, infrastructure, reprise |

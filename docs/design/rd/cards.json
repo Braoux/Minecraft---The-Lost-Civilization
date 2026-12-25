@@ -1088,6 +1088,53 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Maquette de conception courte; temps, utilité et expérience de jeu inconnus."
+    },
+    {
+      "id": "cabine-halte-mobile",
+      "version": 1,
+      "title": "La cabine comme halte mobile, pas comme salle d'attente",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "voyage",
+        "espace",
+        "foyer",
+        "survie"
+      ],
+      "ticket": 558,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Un trajet habitable ne vaut pas simplement un cockpit plus grand : si les joueurs n'y font que surveiller des compteurs ou cliquer pour rester actifs, l'expédition devient une attente. À l'inverse, les occupants ne peuvent pas interrompre une manœuvre critique ou ignorer le vrai système de survie.",
+      "intention": "Faire sentir qu'un véhicule peut devenir un petit foyer collectif pendant les moments réellement calmes : chacun peut préparer un outil, réorganiser ses propres affaires ou observer le paysage, puis revenir à son poste lorsque la situation l'exige.",
+      "context": "Exercice public fictif, non canonique : une cabine d'expédition dans un univers de jeu. Aucun lieu, destination réelle ou condition de campagne. Les quatre postes restent indispensables à la séquence collective quand leurs actions le sont; la halte ne crédite aucune action de pilotage ou présence.",
+      "loop": "Avant départ, les quatre personnes examinent ensemble quelle activité de préparation sera utile à l'arrivée, et où elle est possible. Pendant un intervalle dont la sécurité et le vrai état de vie à bord sont établis par le fournisseur, les personnes libres de leur responsabilité immédiate peuvent préparer une ressource réellement disponible, ranger leurs propres objets ou observer une vue. À l'approche d'une manœuvre/incident, revenir volontairement au rôle; ne reprendre l'étape collective que lorsque les quatre présences et décisions réelles sont à nouveau acquises. À l'arrivée, constater ce qui est matériellement utile; l'abstention reste légitime.",
+      "risk": "La liberté physique ne prouve ni atmosphère, ni conduite, ni circulation durant mouvement. Un lit, un cadre ou une station sans contrôle natif ne rend pas la cabine sûre. Interdire déconnexion/reprise fictive, récompense de temps passé, tâche quotidienne ou confort qui remplace l'oxygène/énergie réelle. L'activité doit être possible sans perturber un poste critique ou disputer un stock.",
+      "variants": "A : cabine calme avec zone de préparation choisie, ressources et stock réels sous autorité. B : halte sûre hors transit, mêmes activités possibles à quai pour évaluer la nécessité de la cabine. Témoin : trajet à durée égale avec simple cockpit et aucune activité intérieure, sans obligation de remplir le temps. A reste HOLD si circulation, présence et atmosphère ne sont pas prouvées.",
+      "tech": "Réutiliser les fournisseurs natifs de déplacement et de vie à bord uniquement s'ils sont réellement qualifiés, pas de modèle concurrent d'atmosphère ou déplacement. Source actuelle de rôles #120, contraintes de #339/#558, matériaux/stock exacts distincts. Aucune conduite, oxygène, téléportation, chambre sûre, passager ou intervention physique déduite d'un décor.",
+      "effort": "moyen",
+      "fallback": "Planifier la préparation avant le départ ou lors d'une vraie halte sûre; si les conditions réelles à bord sont inconnues, rester au quai/phase d'exercice, préserver la survie ordinaire et les autres expéditions, pas d'avancement fictif.",
+      "hypothesis": "Dans un premier petit essai, trois équipages sur quatre identifient spontanément une activité intérieure qui a une utilité concrète à l'arrivée, sans perte d'attention à un poste critique, et aucun joueur ne se sent obligé de meubler un temps mort. Aucun seuil de durée de voyage ou O2 pour qualification aujourd’hui. Ce seuil est une cible exploratoire de petit nombre, jamais une certification; l’abstention volontaire n’est pas un échec.",
+      "test": "Après reprise des essais seulement, comparer une cabine réellement habitable qualifiée avec une halte au quai de durée comparable, disponibilité de matériaux identique; témoigner des décisions spontanées, conséquences utiles, interruptions, absence, retour et abstention. Les conditions doivent être sûres, volontaires et attribuées; ne pas mesurer une simulation comme un voyage. Aucun essai exécuté. Apparier mission, trajet et résultat matériel; contrebalancer l’ordre des variantes seulement lorsque les préconditions sont réellement établies et les participants consentants. Isoler temps calme, interruptions de poste critique et refus; aucune déduction causale si auto-sélection.",
+      "failure": "Écarter l’activité si elle est arbitraire, obligatoire, ne change rien au voyage ou distrait d'un poste critique ; suspendre la cabine si présence, circulation, sécurité, absence/reprise ou vie native ne sont pas établies.",
+      "source": {
+        "name": "Unknown Worlds — Cyclops Submarine Released (publication Early Access historique)",
+        "url": "https://unknownworlds.com/en/news/cyclops-submarine-released",
+        "observation": "L’annonce du studio décrit un grand véhicule avec compartiments, poste de conduite, stockage et possibilité de fabrication/réparation pendant l'exploration éloignée. L'oxygène annoncé à cette étape du développement est une condition historique, pas le système actuel ni celui de TLC.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation originale à TLC : faire de la cabine habitable une occasion de vie libre et de préparation matérielle, sans importer silhouette, intrigue, système d'oxygène ou contenu de Subnautica. Le défi des quatre rôles demeure distinct des moments de respiration.",
+      "evidence": [],
+      "related": [
+        "haltes-utiles",
+        "marge-commune",
+        "poste-causal",
+        "relance-absent",
+        "repli-maintenance",
+        "ingenierie-par-usage"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception courte, durée/conditions de trajet et expérience de la cabine inconnues."
     }
   ]
 }
