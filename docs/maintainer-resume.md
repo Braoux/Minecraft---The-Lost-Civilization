@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h41 Paris — protection d'évolution additive
+
+#793 fusionnée (010cb0c). [Comparateur de révision de base](../server/compare-alpha-base-revision.md) candidat source, réutilise engagement exact #376 et archive/reçu #372 vérifiés, pins indépendants, refuse ambiguïtés et différences ; résultat ne concerne que les deux arbres documentés, ni source vivante ni droit de promotion. Revue indépendante GO après correction P2 ; AST seulement, aucun appel. L'hôte doit conserver contrôle exclusif, preuve de fermeture réellement fraîche, sauvegarde/restauration et revalidation au point de promotion. Ne rien lancer ni changer pendant la pause.
+
 ## 25 décembre 15h39 Paris — composition auteur et README
 
 #792 fusionnée (4174f08), CI catalogue verte, 31 fiches R&D. La [composition d'auteur privée v0.1.3](design/campaign-continuity-composition-author-v01.md) possède sept options indépendantes ; nouvelle unité inerte de 63 positions, 3 archives vérifiées dans le delta, aucun site ou qualification réelle. README public recentré sur le projet ; chronologie historique conservée dans Git. Prochain : protection des mises à jour additives et autres incréments accessibles pendant la pause, sans tester ni activer.

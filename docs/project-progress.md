@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 15h41 Paris — préparation additive, comparaison de révision (#346/#354)
+
+[#793](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/793) fusionnée (010cb0c), documentation et conservation auteur revues. Nouveau [comparateur de révision de base](../server/compare-alpha-base-revision.md), source inactive : reçu #376 d'avant ajout et nouveau TAR fermé #372 indépendamment épinglés, vérification de l'époque attendue et inventaire opaque exact selon le domaine historique. Aucun fichier de jeu direct ni extraction ; résultat limité à la correspondance des deux arbres receipted, jamais fraîcheur source actuelle, CAS, autorité de promotion ou restauration. Revue indépendante GO v1.1 après correction P2 (aliases Windows usuels, SHA documentaire et limite concurrence exclusive) ; AST uniquement, aucun appel de l'outil ni test dédié. La vraie capture et promotion restent HOLD, conserver l'alpha et les sauvegardes. 48 tickets restent ouverts.
+
 ## 25 décembre 15h39 Paris — lisibilité du projet et continuité auteur (#56/#346)
 
 [#792](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/792) fusionnée (4174f08), CI catalogue 51800651513 verte. 31 hypothèses R&D non adoptées. La [composition d'auteur](design/campaign-continuity-composition-author-v01.md) privée v0.1.3 conserve les six unités précédentes et ajoute une option matérielle originale de 63 positions (7 états), graphe 12 nœuds/32 transitions ; trois archives pertinentes revues, aucun site, ordre, preuve historique, crédit, pose, adoption ou test. Le README est recentré sur vision, état, accès et preuves ; l'historique exact précédent reste accessible au ref 4174f08. Alpha et sauvegardes intactes ; 48 tickets restent ouverts, aucune clôture sans critères.
