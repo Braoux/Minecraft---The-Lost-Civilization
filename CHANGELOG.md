@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 16h49 Paris)
+## Non publié — 25 décembre 2026 (état à 16h57 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -24,6 +24,8 @@
 - [Bibliothèques sources](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) : core 27, carnet 13 sources séparées. Aucun nouveau JAR compilé en archive de release, installé ou activé.
 
 - [Lecture de deux inventaires natifs](runtime/expedition-core/NATIVE-MATERIAL-BARREL-OBSERVATION.md), [observation privée au quai](runtime/expedition-core/CREW-DOCK-CONSTRAINT-PRESENTATION.md) et [cartographie Vanilla](docs/design/cartography-practice-vanilla.md) : candidats non activés, sans transfert ni preuve de sûreté. #804 et #805 CI ordinaires vertes, #806 documentation.
+
+- [Codec de composants natifs](runtime/expedition-core/NATIVE-PLAIN-MASONRY-COMPONENTS.md) indépendant, non exécuté ; [ADR train](docs/design/train-locomotion-native.md) et [témoin de montage individuel](runtime/expedition-core/CREW-SEAT-MOUNT-OBSERVATION.md), jamais marche libre ni attribution des rôles. Un nouvel actif d’auteur privé du deuxième arc (36 cellules inertes) fabriqué et relu, aucune installation.
 
 ### Maintenabilité et sauvegardes
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
