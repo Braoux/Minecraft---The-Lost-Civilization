@@ -21,3 +21,5 @@ Le livret rappelle l'absence de qualification de l'autonomie de survie des moteu
 ## Vérification limitée
 
 Source native utilisant WrittenBookContent, WritableBookContent et DataComponents Vanilla (titres/auteur/pages littérales déjà résolues, aucun sélecteur, lien, commande, texte auteur secret ni données joueur). Les livres écrits et le carnet éditable sont de vrais types d'objets Minecraft, pas une simulation de GUI. Compilation Java21.0.13.1 contre ABI Core 1.21.1/NeoForge et l'enum Role existante réussie. Aucun objet créé dans un jeu, aucune lecture de livre/client, aucune pose, aucun test de comportement, serveur ou qualification de présence/vol.
+
+Incrément complémentaire : [plan propriétaire de stock documentaire](CREW-AIRSHIP-BRIEFING-STOCK.md), un tonneau Vanilla exact doit être désigné indépendamment, déjà chargé, vide et sans loot à générer ; le plan ne conserve aucun ItemStack mutable et fournit des candidats indépendants. Aucun remplissage ni installation n'est exécuté, aucune absence d'occupation passée ou autorité de poser ne se déduit de la lecture courante. Le stock historique n'est pas une cible.
