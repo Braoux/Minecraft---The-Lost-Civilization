@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h45 Paris — première session et remise privée
+
+#794 fusionnée (5d4fbd7), CI préflight hors jeu verte. #385 historique reste inchangé : la préparation ne doit jamais appeler la garde de révision sur son propre TAR comme preuve fraîche. Contrat de remise indépendante à prévoir. [Montage éditorial](design/first-session-continuity-author-v01.md) minimal sur 60–90 min indicatives, ouverture historique HOLD sans substitution, zéro ou une activité utile facultative de vie libre, autres options différées. Changelog actualisé comme non publié et roadmap active explicite ; anciennes priorités conservées dans Git, sans réarmement. Aucun changement de sauvegarde ni essai ; continuer l'écriture et les travaux produit indépendants de la pause.
+
 ## 25 décembre 15h41 Paris — protection d'évolution additive
 
 #793 fusionnée (010cb0c). [Comparateur de révision de base](../server/compare-alpha-base-revision.md) candidat source, réutilise engagement exact #376 et archive/reçu #372 vérifiés, pins indépendants, refuse ambiguïtés et différences ; résultat ne concerne que les deux arbres documentés, ni source vivante ni droit de promotion. Revue indépendante GO après correction P2 ; AST seulement, aucun appel. L'hôte doit conserver contrôle exclusif, preuve de fermeture réellement fraîche, sauvegarde/restauration et revalidation au point de promotion. Ne rien lancer ni changer pendant la pause.
