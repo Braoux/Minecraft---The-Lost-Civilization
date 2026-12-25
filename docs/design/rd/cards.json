@@ -1357,6 +1357,50 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception puis comparaison humaine uniquement après qualification ; temps, accessibilité et charge mentale non mesurés."
+    },
+    {
+      "id": "instrumentation-situee",
+      "version": 1,
+      "title": "Mesurer seulement ce que l'instrument peut observer",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "ingenierie",
+        "science",
+        "accessibilite"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Un HUD omniscient supprime le travail d'expédition ; un affichage incomplet ou des zéros ambigus fabriquent une fausse certitude.",
+      "intention": "Le navigateur, le mécanicien et les opérations lisent des états distincts depuis des équipements réellement associés à leur véhicule. Un instrument absent ou indisponible annonce explicitement une donnée inconnue, plutôt qu'une mesure inventée. Le pilote conserve une observation visuelle et le droit d'attendre ou revenir.",
+      "context": "Équipement sans contenu de campagne, première expédition collective à bord d'un véhicule physiquement qualifié ; entraînement volontaire possible au quai, sans crédit de poste.",
+      "loop": "Identifier l'instrument, consulter sa lecture volontaire et sa limite, confronter le mouvement réellement constaté à l'état des mécanismes, discuter l'écart, changer le plan ou se replier. Une lecture locale ne révèle pas les données d'un autre acteur ou lieu.",
+      "risk": "Trop d'indicateurs ou de menus rend la coopération mécanique et théorique ; afficher uniquement les mesures réellement actionnables. Une valeur inconnue n'est pas une panne et ne doit pas provoquer une pénalité automatique.",
+      "variants": "A : états locaux lisibles et conversations spontanées ; B : mêmes états complétés par une description de provenance et de limite ; pas de tableau omniscient ni de données fictives. Si B ne change pas la décision, préférer A.",
+      "tech": "Réutiliser les candidats de lecture machine et mouvement du corps exact, et les lectures dédiées d'occupation de stockage si elles existent. Pose, propriété, disponibilité, rôle causal et contrôle indépendants ; aucune donnée à distance ni autorité déduite d'un affichage.",
+      "effort": "moyen",
+      "fallback": "Garder la conduite visuelle, le retour choisi et la vie libre ; instrumentation facultative dans les activités ordinaires, ne jamais confondre absence de signal et état sûr.",
+      "hypothesis": "Lorsque deux indices du véhicule diffèrent entre postes ou l'un est indisponible, le groupe sait expliquer la limite et choisir une attente, une vérification concrète ou un retour, plutôt que conclure à partir d'une valeur arbitraire.",
+      "test": "Après autorisation et qualification : comparer les variantes A/B dans les mêmes états réellement disponibles ou indisponibles, à scénario et instruments identiques ; observer les explications et décisions sans souffler la réponse. Aucune exécution pendant la pause.",
+      "failure": "Les joueurs lisent un inconnu comme zéro/sécurité ou un état de machine comme preuve de mouvement ; la présence d'un tableau remplace la responsabilité de chaque poste ; retirer ou clarifier le dispositif.",
+      "source": {
+        "name": "Barotrauma — documentation officielle du jeu, Status Monitor",
+        "url": "https://www.barotraumagame.com/wiki/Status_Monitor",
+        "observation": "La documentation décrit une information d'eau reçue par le moniteur via le signal d'un détecteur relié, plutôt qu'une mesure indépendante du point de détection. La documentation avertit que ces données peuvent être anciennes ; aucune compatibilité ou actualité d'une version particulière n'est déduite.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Inférence de conception pour TLC : rendre l'information dépendante d'une observation effectivement disponible, sans copier interface, système de talents, cartes, sonar, personnages ou mécanique d'immersion de Barotrauma. N'ajouter ni capteur fictif, ni défaut arbitraire ni dispositif obligatoire.",
+      "evidence": [],
+      "related": [
+        "incident-lisible",
+        "poste-causal",
+        "marge-commune",
+        "plan-revisable-equipage"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Concept et futur essai humain à deux cas distincts ; temps de lecture, accessibilité et charge mentale non mesurés."
     }
   ]
 }

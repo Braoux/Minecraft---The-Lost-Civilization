@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-32 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+33 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -85,3 +85,7 @@ La fiche `repas-sans-obligation` propose de mettre à profit la cuisson simultan
 ## Incrément 25/12 — complexité causale sans précision artificielle (#120/#407)
 
 La fiche `coordination-sans-chronometre` extrapole une recommandation archivée du [guide d’accessibilité Microsoft sur les limites de temps hors mécaniques essentielles](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/116). Les quatre postes réellement actifs restent exigés pour le premier voyage collectif : on ne remplace ni geste causal ni équipier par une déclaration. En revanche, préparer et franchir un accès réellement qualifié ne devrait pas nécessiter un saut précis ou quatre clics à la même seconde. Attente/repli libre, redépart seulement sous observations et autorité adaptées. Voir [quai candidat](../airship-no-jump-quay-candidate.md), aucun accès ni readiness effectivement prouvé. Aucune adoption, conformité d’accessibilité ou essai revendiqué.
+
+## Incrément 25/12 — l’instrumentation située (#120)
+
+La fiche `instrumentation-situee` s'appuie sur le [moniteur de statut décrit dans la documentation officielle Barotrauma](https://www.barotraumagame.com/wiki/Status_Monitor), dont les informations d'eau proviennent d'un signal du détecteur raccordé (la page signale que les données peuvent être anciennes). L'adaptation TLC est une hypothèse : rendre utile la différence entre un instrument présent et une donnée inconnue, et faire communiquer les fonctions causales plutôt que donner un HUD omniscient. Les candidats de relevé des machines et de mouvement se limitent aux lectures natives exactes ; le contrôle, la présence, la navigation et la qualité vécue demeurent indépendants. Aucun statut ni mesure ne devient une preuve de progression ou une garantie de sécurité. Retenir la variante légère si la provenance n'aide pas la décision. Aucun nouveau test, instrument posé ou adoption.
