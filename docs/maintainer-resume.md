@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 20h55 Paris — ravitaillement, mobilier d’habitat et sélection de ressources
+
+[Point de reprise daté](progress-2026-12-25-2055.md). #862–#870 fusionnées, treize CI ordinaires vertes. Bibliothèque auteur de 9 structures + trousse de 5 recettes, sélection publique exacte (14 distinctes, 12 historiques communes identiques) : aucune installation ou empilement. 37 fiches R&D, 48 issues au dernier relevé ; #123 6/21, #121 1/7, #120 1/6, #346 3/5. Les validations monde/authentification/jeu sont suspendues. Préserver source historique #75 non associée, alpha et sauvegardes. Continuer produit et campagne avec propositions d'auteur et preuves exactes, aucun spoiler.
+
 ## 25 décembre 20h20 Paris — matériel d’expédition, équipage et deux incréments auteur
 
 [Point de reprise daté](progress-2026-12-25-2020.md). #852–#860 fusionnées, neuf CI ordinaires vertes. Trousse de cinq recettes fabriquée hors jeu ; ne pas empiler avec packs antérieurs. #851 (raccord narratif générique) intégré depuis le point précédent. 36 fiches R&D, aucun concept automatiquement adopté ; #123 6/21, #121 1/7, #120 1/6, #346 3/5. Les 48 tickets ouverts comprennent des critères natifs/joueurs et la source exacte #75 non associée ; ne pas fermer #314/#318 sur cases intermédiaires seules. Aucun lancement de Minecraft, activation, modification d'alpha/sauvegarde, tunnel ou sollicitation de session. Poursuivre les incréments utiles sans rouvrir les essais.

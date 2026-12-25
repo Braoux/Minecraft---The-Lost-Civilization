@@ -1,10 +1,15 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 20h20 Paris)
+## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
 ### Campagne et territoire
+- #863 : organisation de ravitaillement par vagues sur devis auteur exact de 250 pièces, 17 lots hypothétiques et deux capacités étudiées ; aucune capacité, stock, route ou durée réelle.
+- #864 : aménagement intérieur de vie commune distinct de toute coque : quatre niches libres, deux espaces d’activité, axe central ; 34 placements fabriqués hors jeu. Aucun air, pression, support ou usage réel.
+- #865 et revue critique privée complémentaire : raccord d’une tranche d’auteur historique, modèle documentaire deux pages littérales exactes ; vérification indépendante des limites d'une comparaison et proposition de contre-observation volontaire. Aucun contenu, lieu, fait nouveau ni résultat en jeu.
+- #867 : bibliothèque d’auteur unique de neuf structures génériques, 995 placements exacts. #870 : sélection de cinq recettes et neuf structures distinctes, 12 ressources historiques communes byte-identiques ; aucun empilement ou déploiement.
+- #868 : 37e fiche R&D, relais sans engorgement, non adoptée.
 - #857 : une séquence d’auteur originale et un modèle documentaire exact de deux pages (une seule source), conservés privés après revue ; aucune implantation, lecture ou provenance en jeu.
 - #855 et #856 : [aire latérale de préparation](docs/design/lateral-preparation-bay-pattern.md) de 115 placements réellement fabriquée hors jeu ; [raccord composé](docs/design/rise-bay-relative-composition.md) de 250 placements, interfaces nominales, aucun appui ni passage réel prouvé.
 - #854 : [36e fiche R&D et planche de signaux](docs/design/signal-equivalence-cards.md), forme et texte indépendants de la couleur, pas de certification d'accessibilité ni d'interface activée.
@@ -42,6 +47,9 @@
 - [Atlas directeur intégré](docs/design/atlas-logical-author-contract.md) v0.2 (huit rôles/dix relations, 7 dossiers/35 membres), [contrat d’exploration libre](docs/design/atlas-free-exploration-contract.md) revu, [catalogue de six familles](docs/design/crew-family-catalogue.md) et application d’auteur au premier collectif aérien. Conception seulement ; territoire, capacités et trajet réels HOLD.
 
 ### Fonctionnalités candidates
+- #862 : comparaison personnelle signée des matériaux exacts des deux plans de halte (40/59 unités), aucun objet transféré ou pose.
+- #866 : briefing local multi-sujets, ajout ou retrait individuel exact, agrégats par catégorie et audience consentie ; pas de vote ou départ automatique.
+- #869 : liste personnelle de ravitaillement à choix libre 1–4 types, source fusionnée et quatre CI ordinaires vertes ; pas de ration imposée, stockage, transfert ou preuve de sécurité.
 - #852 : changement atomique vers un poste vacant en préparation/suspension, sans perdre le rôle par le seul refus de cette action ; pupitre signé inactif.
 - #853 et #859 : fabrique de carnet d'intervention à sept pages et recette Vanilla facultative aux mêmes pages exactes, lot d'auteur fabriqué ; aucune distribution, consommation, réparation, preuve ou objet chargé en jeu.
 - #860 : [trousse générique de cinq recettes](docs/design/expedition-recipe-kit.md) réellement fabriquée depuis quatre sources publiques épinglées ; cinq ressources historiques byte-identiques, aucune installation. Ne pas empiler avec les packs précédents.
