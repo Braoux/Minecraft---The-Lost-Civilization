@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h35 Paris — champs numériques auteur et raccord piéton
+
+#816 fusionnée (57afdd5), bruitages privés non activés. Deux champs numériques relatifs fabriqués depuis plans exacts, 8 450 valeurs/162 ancres/65 paires égales ; aucune preuve terrain, site, couture ou R1/Core. [Atlas d’auteur](design/atlas-logical-author-contract.md) et [raccord piéton de deux blocs](design/footpath-rise-pattern.md) 135 cellules, ZIP privé hors jeu, dessin générique. GO conservation/HOLD implantation ; ne pas déduire d’accès/route, ne pas transformer une sauvegarde et ne pas reprendre d’essais.
+
 ## 25 décembre 17h26 Paris — assets sonores originaux
 
 #815 fusionnée (6983a5c) ; plan directeur auteur préservé. [Deux cues radio](design/radio-contact-cues.md), 112/218 ms, WAV et Vorbis réellement fabriqués hors jeu ; vérification indépendante des formats, écoute humaine non effectuée. Ne pas intégrer au transport, ouvrir de micro ou jouer des cues comme preuve de transmission. Owner/consentement/routage et mix réels HOLD, alpha et pause essais intacts.

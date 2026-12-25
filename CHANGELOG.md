@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 17h26 Paris)
+## Non publié — 25 décembre 2026 (état à 17h35 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -20,6 +20,8 @@
 
 - [Plan de reprise de la campagne](docs/design/campaign-integration-roadmap.md) : neuf lots et neuf jalons d’expérience, dossier maître d’auteur privé relu, lacunes et dépendances explicitement conservées ; aucune installation ni durée observée.
 
+- [Relief d’auteur](docs/design/atlas-logical-author-contract.md) : deux champs numériques relatifs créés en privé, 8 450 valeurs et 65 paires de bord déclarées égales ; aucune carte native ou couture physique.
+
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
@@ -38,6 +40,8 @@
 - [Bail pilote candidat](docs/design/ground-steering-lineage-operator.md) v1.2, diff isolé #812 CI hors jeu verte, non appliqué au build historique ; aucune commande native. [Rendu réconcilié](docs/graphics-profiles.md) #813 et [dessin d’atelier](docs/design/expedition-hall-schematic.svg) hors jeu : aucun shader ou profil unifié adopté.
 
 - [Bruitages radio de contact](docs/design/radio-contact-cues.md) : deux assets originaux de 112/218 ms, WAV/Vorbis fabriqués en privé, vérification statique uniquement, aucun flux de voix/routage, aucune écoute ou activation.
+
+- [Raccord piéton de relief](docs/design/footpath-rise-pattern.md) : 135 cellules inertes, quatre demi-marches, dessin illustré et archive privée fabriquée hors monde ; aucun passage réellement validé.
 
 ### Maintenabilité et sauvegardes
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
