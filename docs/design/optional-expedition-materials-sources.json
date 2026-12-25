@@ -1,0 +1,71 @@
+{
+  "ref": "8092332284b3faab126ae69407aef72603890783",
+  "inputs": [
+    {
+      "path": "docs/design/expedition-hall-relative-plan.json",
+      "kind": "structure",
+      "namespace": "tlc_expedition_hall",
+      "sha256": "3c05c26b703128ee79ff0fac5a157ea4a13bab6c19541b91f0727611a0887d7b",
+      "bytes": 26203,
+      "structures": 1,
+      "cells": 327,
+      "recipes": 0
+    },
+    {
+      "path": "docs/design/footpath-rise-relative-plan.json",
+      "kind": "structure",
+      "namespace": "tlc_footpath_rise",
+      "sha256": "43b8df1566ccdcfb514d1c872d885ae29c2cfe593ad0b1b6ec083b80bdb6b26b",
+      "bytes": 10777,
+      "structures": 1,
+      "cells": 135,
+      "recipes": 0
+    },
+    {
+      "path": "docs/design/short-open-crossing-relative-plan.json",
+      "kind": "structure",
+      "namespace": "tlc_footpath_crossing",
+      "sha256": "eee7802896424f67ebf8e8bb11a467ce47fd4706c40ac3bb234e3b201efe8dc0",
+      "bytes": 14885,
+      "structures": 1,
+      "cells": 185,
+      "recipes": 0
+    },
+    {
+      "path": "docs/design/route-repair-relative-plans.json",
+      "kind": "structure",
+      "namespace": "tlc_route_patterns",
+      "sha256": "268f6f1abca8304d13da0cc0ca16f86288196658b61a76438aa4e8bd123d980b",
+      "bytes": 6898,
+      "structures": 2,
+      "cells": 90,
+      "recipes": 0
+    },
+    {
+      "path": "docs/design/home-garden-relative-plan.json",
+      "kind": "structure",
+      "namespace": "tlc_home_garden",
+      "sha256": "b14c1e8c2b07479939e04c0d134205816047620cf9af2f452f2b0641fd7e951a",
+      "bytes": 3318,
+      "structures": 1,
+      "cells": 44,
+      "recipes": 0
+    },
+    {
+      "path": "docs/design/cartography-notebook-source.json",
+      "kind": "notebook",
+      "namespace": "tlc_cartography",
+      "sha256": "ec6eff974e20eb56d52bcab78ae2bc2c43c35f747c131b6f272a7eada45df9ec",
+      "bytes": 941,
+      "structures": 0,
+      "cells": 0,
+      "recipes": 1
+    }
+  ],
+  "composite_input_sha256": "55fca2c06d83a9650c67436db78e3a6ca1ff402c07195fcbec59e4d79dba2fe0",
+  "composite_input_bytes": 84801,
+  "structures": 6,
+  "cells": 781,
+  "recipes": 1,
+  "scope": "generic author-only uninstalled materials; no sensitive inputs"
+}
