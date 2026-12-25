@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="440" viewBox="0 0 900 440" role="img" aria-labelledby="title description">
+  <title id="title">Trois repères facultatifs de terrain</title>
+  <desc id="description">Dessin d'auteur : bleu avec bande blanche pour retour envisagé, jaune avec cercle noir pour à revoir, orange avec diagonale noire pour détour proposé. Les motifs physiques ne sont pas les icônes de carte.</desc>
+  <rect width="900" height="440" rx="20" fill="#19242b"/>
+  <text x="450" y="46" text-anchor="middle" fill="#f3f5f2" font-family="sans-serif" font-size="29" font-weight="600">Les repères de l’expédition</text>
+  <text x="450" y="74" text-anchor="middle" fill="#c6d0ca" font-family="sans-serif" font-size="15">Bannières choisies et posées par les joueurs, jamais des marqueurs automatiques</text>
+  <defs>
+    <clipPath id="fabric"><path d="M0 0H120V158H0Z"/></clipPath>
+  </defs>
+  <g transform="translate(95 107)">
+    <rect x="-7" y="-8" width="134" height="177" rx="7" fill="#10171c" stroke="#60717a"/>
+    <path d="M-14 -7H134M60 -11V174" stroke="#9f8061" stroke-width="8" stroke-linecap="round"/>
+    <g clip-path="url(#fabric)">
+      <rect width="120" height="158" fill="#285a9b"/>
+      <rect y="56" width="120" height="46" fill="#f0f3f1"/>
+      <path d="M5 0V158M115 0V158" fill="none" stroke="#ffffff" opacity=".14" stroke-width="3"/>
+    </g>
+    <text x="60" y="207" text-anchor="middle" fill="#f3f5f2" font-family="sans-serif" font-size="21" font-weight="600">Retour envisagé</text>
+    <text x="60" y="232" text-anchor="middle" fill="#b9c9cd" font-family="sans-serif" font-size="15">Point de retour proposé</text>
+  </g>
+  <g transform="translate(390 107)">
+    <rect x="-7" y="-8" width="134" height="177" rx="7" fill="#10171c" stroke="#60717a"/>
+    <path d="M-14 -7H134M60 -11V174" stroke="#9f8061" stroke-width="8" stroke-linecap="round"/>
+    <g clip-path="url(#fabric)">
+      <rect width="120" height="158" fill="#dfc84e"/>
+      <circle cx="60" cy="79" r="36" fill="#202327"/>
+      <path d="M5 0V158M115 0V158" fill="none" stroke="#ffffff" opacity=".14" stroke-width="3"/>
+    </g>
+    <text x="60" y="207" text-anchor="middle" fill="#f3f5f2" font-family="sans-serif" font-size="21" font-weight="600">À revoir</text>
+    <text x="60" y="232" text-anchor="middle" fill="#b9c9cd" font-family="sans-serif" font-size="15">Observation incertaine</text>
+  </g>
+  <g transform="translate(685 107)">
+    <rect x="-7" y="-8" width="134" height="177" rx="7" fill="#10171c" stroke="#60717a"/>
+    <path d="M-14 -7H134M60 -11V174" stroke="#9f8061" stroke-width="8" stroke-linecap="round"/>
+    <g clip-path="url(#fabric)">
+      <rect width="120" height="158" fill="#e38b41"/>
+      <path d="M-12 -18L138 176" stroke="#202327" stroke-width="35"/>
+      <path d="M5 0V158M115 0V158" fill="none" stroke="#ffffff" opacity=".14" stroke-width="3"/>
+    </g>
+    <text x="60" y="207" text-anchor="middle" fill="#f3f5f2" font-family="sans-serif" font-size="21" font-weight="600">Détour proposé</text>
+    <text x="60" y="232" text-anchor="middle" fill="#b9c9cd" font-family="sans-serif" font-size="15">Alternative à vérifier</text>
+  </g>
+  <rect x="44" y="375" width="812" height="38" rx="8" fill="#26353e"/>
+  <text x="450" y="399" text-anchor="middle" fill="#d6e0df" font-family="sans-serif" font-size="15">Dessin d’auteur, pas une capture Minecraft. Aucun lieu, itinéraire ou état de sécurité attesté.</text>
+</svg>
