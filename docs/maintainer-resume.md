@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h23 Paris — fragments humains et accessibilité d'équipage
+
+#800 fusionnée (2a3ae4a). [Fragments auteur](design/campaign-continuity-composition-author-v01.md) quatre propositions originales, un modèle documentaire privé exactement fabriqué, revue GO conservation et omission défaut, pas de canon, site ou lecture réelle. R&D 32e hypothèse non adoptée : complexité des quatre responsabilités, pas de précision artificielle ni saut obligatoire ; accès et sécurité à prouver. Conserver les portes alpha et pause d'essais.
+
 ## 25 décembre 16h17 Paris — atlas, détour et quai
 
 #798 fusionnée (20caff9) quatre CI vertes ; #799 fusionnée (b2dbf53) CI atlas ordinaire verte. [Atlas logique d'auteur](design/atlas-logical-author-contract.md) et diagramme privé exact revus (8 rôles/10 relations), première relation conditionnelle sans travaux proposée, aucune carte réelle. [Détour hypothétique](design/atlas-declared-detour-preview.md) source seulement, retrait conservateur des liens/halos, pas de trajet ni autorité. Préserver R1 distinct alpha, les protections et l'accès/retour ; toutes preuves physiques et la qualification de la lignée réelle restent ouvertes. [Quai neuf élargi](design/airship-no-jump-quay-candidate.md) module inerte 18 planches fabriqué hors monde ; ne jamais poser une liaison vers la coque avant preuves natives d’amarrage, accès, retrait et indépendance du corps. Aucun historique modifié ; ne rien tester ni installer maintenant.

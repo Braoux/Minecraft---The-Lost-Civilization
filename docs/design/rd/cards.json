@@ -1313,6 +1313,50 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Aucun développement de mod nécessaire pour proposer le geste; expérience, exactitude runtime et sécurité du site non vérifiées."
+    },
+    {
+      "id": "coordination-sans-chronometre",
+      "version": 1,
+      "title": "La difficulté vient des décisions, pas d'un geste simultané",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "accessibilite",
+        "voyage",
+        "cooperation"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Le premier voyage collectif exige quatre personnes actives, mais l'embarquement sur une passerelle rapide ou un départ à quatre clics synchronisés pourrait exclure une personne sans rendre l'ingénierie plus intéressante.",
+      "intention": "Distinguer une vraie difficulté technique et cognitive d'une difficulté motrice artificielle. Laisser chacun préparer, observer, décider et agir à un rythme approprié, tandis que le véhicule est dans un état d'attente réellement vérifié. Les quatre contributions distinctes restent nécessaires au premier voyage collectif; aucune validation de secours à trois.",
+      "context": "Exercice public fictif, non canonique : préparer une escale et une éventuelle liaison de quai à bord d'un véhicule collectif. Les acteurs peuvent attendre, renoncer ou revenir lorsque l'accès est réellement disponible. Aucun lieu, capacité ou installation réelle fournis.",
+      "loop": "Choisir les quatre fonctions et partager le plan, chacun vérifie/agit sur sa responsabilité causale à un moment utile. Au quai, attendre le vrai état sûr et un passage praticable, pas un saut imposé ni une fenêtre de quelques ticks. Les personnes peuvent se préparer successivement sans être remplacées ni laisser avancer le voyage en leur absence. L'équipage confirme les véritables préconditions et décide de partir ou de remettre à plus tard. Avant tout mouvement, revalider les observations et l'état de séparation; ne pas confondre une déclaration de disponibilité avec une autorisation de partir.",
+      "risk": "Des choix successifs peuvent dégénérer en checklist de clics ou attente imposée à d'autres, ou rendre les étapes monotones. L'absence de compte à rebours n'implique pas que la physique reste sûre indéfiniment. Accès, immobilisation, retrait d'une passerelle et repli demeurent des conditions réelles. Un joueur absent ne peut pas être remplacé par un siège, une IA, un clic préenregistré ou un faux contributeur.",
+      "variants": "A : décision causale sous pression temporelle naturelle réellement constatée, avec possibilité de renoncer; B : même responsabilité, préparation en état stationnaire vérifié et fenêtre de décision non chronométrée; C : embarquement individuel par accès progressif réellement prouvé, sans saut précis, ou attente/abstention. Ne pas imposer un QTE artificiel comme condition de progression.",
+      "tech": "Réutiliser le modèle CrewVoyageRoles et les preuves natives séparées d'autorité, présence, arrêt, accès et contributions. Le module de quai élargi est un support de préparation seulement, pas une liaison. Aucun compte à rebours, interverrouillage physique, nouveau contrôleur ou mod qualifié par cette fiche.",
+      "effort": "moyen",
+      "fallback": "Si les préconditions de vraie sécurité ou de quatre contributions manquent, garder l'attente ou le retour libre et le monde de survie accessible; ne jamais simuler un départ ou un crédit. Étudier une autre voie d'embarquement réelle.",
+      "hypothesis": "Dans un premier petit essai, à responsabilité technique et objectif égaux, l'équipage peut expliquer les décisions de chacun et conserver la coopération sans précision imposée des clics; aucune personne n'est contrainte à un saut, à une fenêtre de mouvement forcée ou à une attente sans choix. La valeur de la décision reste vérifiée par l'action et son effet réel, pas une unanimité de déclarations.",
+      "test": "Après reprise des essais seulement, opposer les modes A/B sur une situation fictive sûre et un véhicule préalablement qualifié, en conservant les mêmes tâches, quatre acteurs, critères physiques et retour. Ne jamais fabriquer une situation dangereuse ni provoquer un saut obligatoire. Observer ordre, retards, repli, actions causales et explication des décisions; recueillir librement les ressentis, sans profilage ni captation de conversations. Aucun essai exécuté.",
+      "failure": "Si la même personne peut effectuer tous les postes, si un clic ou une présence remplace une action vraie, si la synchronisation est artificielle ou si un retour sûr ne peut être observé, réviser la situation. Ne pas affaiblir les quatre rôles ou les protections de sécurité pour éviter la frustration.",
+      "source": {
+        "name": "Microsoft Game Dev — Xbox Accessibility Guideline 116, Time limits",
+        "url": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/116",
+        "observation": "La recommandation archivée traite les limites de temps d'interface hors mécaniques essentielles, à réserver aux cas inévitables et à rendre ajustables lorsque possible. Les mécaniques centrales et certains événements multijoueurs sont hors de ce périmètre. TLC extrapole ce principe à la préparation de l'équipage ; ni conformité ni preuve physique n'en découle.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation originale TLC : conserver une coopération technique réellement causale, avec attente et embarquement vérifiés plutôt qu'une barrière de précision arbitraire. Aucune reprise d'une mécanique, interface ou œuvre, aucune conformité d'accessibilité revendiquée.",
+      "evidence": [],
+      "related": [
+        "poste-causal",
+        "plan-revisable-equipage",
+        "relance-absent",
+        "releve-observee"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception puis comparaison humaine uniquement après qualification ; temps, accessibilité et charge mentale non mesurés."
     }
   ]
 }
