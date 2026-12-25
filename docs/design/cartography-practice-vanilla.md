@@ -1,0 +1,34 @@
+# #521 / #123 — Un atlas de joueurs annoté, sans nouveau moteur
+
+Un groupe peut commencer à tenir des cartes d'expédition même si les interfaces de carnet et de cartographie TLC ne sont pas activées. Cette proposition utilise uniquement des gestes ordinaires de Minecraft Java, librement effectués par les joueurs : carte, bannière, cadre et notes facultatives. Cela ne remplace ni les futures permissions de publication du carnet, ni les photos, ni un atlas d'auteur. Aucun objet, recette ou code n'est ajouté.
+
+## Préparer une carte, puis l'annoter volontairement
+
+La [note officielle Java 18w10d](https://feedback.minecraft.net/hc/en-us/articles/360004167851-Minecraft-Java-Edition-Snapshot-18W10D) décrit l'ajout d'un marqueur de carte en utilisant une carte sur une bannière et l'usage inverse pour le retirer ; une bannière nommée peut afficher son nom. Cette référence historique documente le geste Vanilla. Le comportement précis de notre Core 1.21.1 moddé n'a pas été nouvellement vérifié : l’essayer en jeu seulement lorsque les essais sont repris et que le propriétaire de la carte et du lieu le décide. Aucun nouveau test demandé ici.
+
+1. Un joueur choisit sa carte et ses propres matériaux. Une carte vierge/une carte existante peuvent être préparées comme indiqué dans le [guide des instruments](../../runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md). Ne jamais supposer que le nom de la carte indique un emplacement ou une donnée autorisée.
+2. Sur un emplacement déjà visité qu'il est autorisé à modifier, le joueur peut déposer une bannière ordinaire, nommée si souhaité à l'aide de l'enclume. Ne pas modifier un vestige ou une construction d'autrui. Utiliser uniquement des mots non sensibles.
+3. Sur Java, si la bannière est dans le périmètre de la carte choisie et la mécanique fonctionne, utiliser volontairement cette carte sur la bannière, puis vérifier **ce qui apparaît réellement**. Ne rien supposer si elle est hors carte, non lisible ou si l'action ne produit pas le résultat attendu. Le même geste peut retirer le marqueur ; la disparition d'un marqueur après retrait/destruction est une mécanique à vérifier dans ce profil, pas un rappel logiciel ni un effacement d'une copie lue.
+4. Si l'exposition est réellement souhaitée, présenter la carte choisie dans un cadre dans son [coin de retour](home-return-display-patterns.md) ou en main au groupe. Une annotation n'est jamais un fait de campagne. Chacun peut garder son matériel pour lui, comparer oralement, revenir sur place ou ne rien faire.
+
+## Une petite légende commune, sans marqueur omniscient
+
+Le groupe peut décider que les couleurs sont facultatives et les mots suffisent (couleur seule non indispensable). Ces trois exemples sont des suggestions pour des emplacements ordinaires, à nommer et modifier manuellement par les joueurs.
+
+| Exemple de mot | Signification proposée, strictement choisie par le joueur |
+| --- | --- |
+| Retour | Point déjà reconnu par les joueurs, pas une garantie automatique de sûreté ou un TP. |
+| À revoir | Observation incertaine ; une hypothèse à vérifier, pas une destination obligatoire ou une preuve. |
+| Détour | Une alternative envisagée à confronter à un trajet réel, pas une infrastructure générée ou une route validée. |
+
+Le monde et la carte ne disent pas spontanément où se trouvent les énigmes, structures cachées ou ressources. Éviter les coordonnées, indices, explications de scénario, vérités et noms secrets dans tout marqueur visible. Préserver les voies naturelles et la liberté de ne pas suivre les annotations.
+
+## Partage et retrait : une copie de carte n'est pas nécessairement privée
+
+Mojang documente dans [Java 1.20.5](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) que map_id référence un état partagé conservant contenu et marqueurs de carte. Il ne faut donc pas supposer qu'une copie, un nouveau nom d'objet ou un cadre crée une annotation indépendante. Plusieurs objets peuvent référencer **les mêmes données** ; une modification de celles-ci peut être visible à d'autres détenteurs. Le détail de la synchronisation, de la copie et des cartes verrouillées dans notre profil reste à qualifier. Une bannière nommée physiquement visible n'est pas protégée par TLC.
+
+- Pour une carte véritablement commune, choisir avec les détenteurs connus ce qu'il est acceptable de montrer et modifier ; aucune permission TLC n'est attribuée par possession, copie, bannière ou affichage. Si l'étendue du partage est inconnue, éviter de marquer des informations personnelles, ou préférer un papier/livre personnel hors des lieux accessibles aux tiers. Aucune confidentialité absolue de l'inventaire Vanilla n'est promise.
+- Une carte que l'on souhaite personnelle doit être créée séparément si l'on souhaite des données indépendantes, et non simplement clonée ou renommée ; même créée séparément, sa référence distincte doit être confirmée, sans garantie de confidentialité. Le [comparateur de cartes tenues](../../runtime/expedition-core/EXPEDITION-HELD-MAPS.md) pourra, si activé et autorisé, comparer uniquement leurs références opaques ; il ne certifie ni secret, ni droits, ni contenu ou synchronisation. Ne pas le traiter comme un contrôle d'accès.
+- Retirer une exposition ou un marqueur ne révoque pas ce qu'un autre joueur a vu, entendu ou copié. Aucun texte, état cartographique, coordonnée réelle, position joueur ou historique n'est lu, collecté, transmis ou modifié par TLC dans cette proposition.
+
+**Portée :** méthode de jeu Vanilla à réutiliser, sources documentaires historiques, aucun ajout logiciel, lecture native, nouvel essai, carte réelle, pose de bannière, partage automatique, photo, validation de confidentialité ou preuve d'usage multijoueur. La carte et l'alpha livrée restent inchangées. #521 reste ouvert.
