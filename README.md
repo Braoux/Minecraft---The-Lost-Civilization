@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 12h39 — extension de campagne et maintenance :** [boucle d’expédition complète](docs/design/campaign-ordinary-return-loop-author-v01.md) figée et relue en privé au périmètre auteur, deux variantes comparées et protocole futur sans test. [Nomenclature de réparation](docs/design/crew-airship-repair-preparation-fr.md) : 14 blocs structuraux, option symétrique 28 à étudier, sans montage, stock ou fonctionnalité présumée. [R&D : 25 concepts](docs/design/rd/README.md). [Bibliothèque produit inactive](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) #746 fusionnée, aucun JAR ni déploiement. #747–#749 en contrôle ordinaire. Alpha intacte et essais de jeu en pause.
+
+
 **25/12 12h27 — incréments fusionnés :** [comparatif de travaux](runtime/expedition-core/WORK-ALTERNATIVES-CARD.md) (#740), [guide bivouac signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) (#741), [comparaison d’observations](runtime/expedition-core/ARCHAEOLOGY-COMPARISON.md) (#742) et [manuel d’équipage à quai](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) (#744). CI ordinaires vertes à leurs commits. [Intégration produit](docs/product-integration-2026-12-24.md) actualisée, tout reste non activé. Alpha et sauvegardes intactes, pas de test Minecraft.
 
 
