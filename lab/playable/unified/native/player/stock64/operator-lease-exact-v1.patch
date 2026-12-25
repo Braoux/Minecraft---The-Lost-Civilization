@@ -1,0 +1,285 @@
+--- a/lab/playable/unified/native/player/stock64/GroundControlAdapter.java
++++ b/lab/playable/unified/native/player/stock64/GroundControlAdapter.java
+@@ -4,6 +4,7 @@
+ import java.util.Optional;
+ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.network.ServerGamePacketListenerImpl;
+ import net.minecraft.world.InteractionHand;
+ import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+@@ -43,9 +44,12 @@
+     }
+     private static volatile GroundControlAdapter current;
+     private final ServerLevel level;
++    private final Thread lane;
+     private final Scope scope;
+     private final Ground64InteractionPolicy policy;
+     private UUID operator;
++    private ServerPlayer operatorActor;
++    private ServerGamePacketListenerImpl operatorListener;
+     private boolean stale;
+     private boolean issued;
+     private long releaseTick=-1, brakeTick=-1;
+@@ -53,64 +57,142 @@
+     private static final AABB TRIAL_MOTION=new AABB(749,-59,-49,788,-48,50);
+     private static boolean enabled(){return GROUND_CONTROLS_ACTIVE||TARGET_TRIAL_ACTIVE;}
+     static boolean trialMode(){return TARGET_TRIAL_ACTIVE;}
+-    GroundControlAdapter(ServerLevel l,Scope s){level=l;scope=s;policy=new Ground64InteractionPolicy(l,this);}
++    GroundControlAdapter(ServerLevel l,Scope s){level=l;lane=Thread.currentThread();scope=s;policy=new Ground64InteractionPolicy(l,this);}
+     void bind(){
+-        if(!level.getServer().isSameThread()||current!=null)throw new IllegalStateException("ground scope");
++        if(Thread.currentThread()!=lane||!level.getServer().isSameThread()||current!=null)throw new IllegalStateException("ground scope");
+         current=this;
+     }
++    /** Native-lane loss on the captured owner thread is sticky. Do not
++     * access a world or clear the pending safety watcher on that path. */
++    private boolean nativeLane(){
++        if(Thread.currentThread()!=lane)return false;
++        try{if(level.getServer().isSameThread())return true;}
++        catch(RuntimeException|LinkageError refused){ /* unavailable */ }
++        stale=true;return false;
++    }
+     void invalidate(){
+-        if(TARGET_TRIAL_ACTIVE&&issued)try{stopTrialBrake();}catch(RuntimeException ignored){}
+-        stale=true;operator=null;issued=false;releaseTick=-1;brakeTick=-1;
++        if(!nativeLane())return;
++        stale=true;
++        if(TARGET_TRIAL_ACTIVE&&issued){
++            // Do not discard the old safety state before all four brakes
++            // have actually been observed. Host may have to stop externally.
++            try{
++                if(!stopTrialBrake()||!nativeLane())return;
++                var rig=trialRig();if(rig==null||!policy.brakes(rig)||!nativeLane())return;
++            }catch(RuntimeException|LinkageError unavailable){return;}
++        }
++        clearLease();
++    }
++    private void clearLease(){
++        operator=null;operatorActor=null;operatorListener=null;issued=false;releaseTick=-1;brakeTick=-1;
++    }
++    private boolean exactConnection(ServerPlayer p,ServerGamePacketListenerImpl listener){
++        if(!nativeLane())return false;
++        try{
++            return p!=null&&listener!=null&&p.getServer()==level.getServer()
++                &&p.level()==level&&p.connection==listener&&listener.player==p&&listener.isAcceptingMessages()
++                &&p.isAlive()&&!p.isRemoved()&&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
++                &&level.getServer().getPlayerList().getPlayer(p.getUUID())==p;
++        }catch(RuntimeException|LinkageError refused){if(operator!=null)stale=true;return false;}
++    }
++    /** Sticky refusal on an observed native identity interruption, even if a
++     * later connection uses the same Minecraft profile UUID. Keep issued and
++     * the old lease identity until the existing safety watcher stops it. */
++    private boolean leaseCurrent(){
++        if(Thread.currentThread()!=lane||operator==null||stale)return false;
++        try{
++            if(!nativeLane()||operatorActor==null||!operator.equals(operatorActor.getUUID())
++                ||!exactConnection(operatorActor,operatorListener)){
++                stale=true;return false;
++            }
++            return true;
++        }catch(RuntimeException|LinkageError refused){
++            // Preserve old refs and issued: tick still runs the existing
++            // brake watcher with no admissible actor, not a replacement.
++            stale=true;return false;
++        }
+     }
++    private boolean exactOperator(ServerPlayer p){return leaseCurrent()&&p==operatorActor;}
+     void close(){
++        if(!nativeLane())return;
+         invalidate();
++        if(!nativeLane()||issued)return;
+         if(current==this)current=null;
+     }
+     void arrival(ServerPlayer p){
+-        if(!enabled()||stale||operator!=null||!scope.live()||!scope.admitted(p)
+-            ||!scope.initialStockReady()||!scope.exclusivelyInGround(p)||scope.groundId()==null)return;
+-        // Exact successful stock transit callback, not arbitrary event position.
+-        operator=p.getUUID();
++        if(!enabled()||Thread.currentThread()!=lane||stale||operator!=null||p==null)return;
++        var listener=p.connection;
++        if(!exactConnection(p,listener)||!scope.live()||!scope.admitted(p)
++            ||!scope.initialStockReady()||!scope.exclusivelyInGround(p)||scope.groundId()==null
++            ||stale||operator!=null||!scope.live()||!exactConnection(p,listener))return;
++        // Exact successful stock transit callback, not arbitrary event position
++        // or a profile UUID alone. No reconnect/respawn inherits the lease.
++        operator=p.getUUID();operatorActor=p;operatorListener=listener;
+         if(TARGET_TRIAL_ACTIVE){
+             ServerSubLevel rig=trialRig();BlockState lever=exactLever(rig);
+-            if(lever==null||!lever.getValue(BlockStateProperties.POWERED)||!policy.brakes(rig)){operator=null;stale=true;return;}
+-            try{if(!provisionFuel(p)){operator=null;stale=true;return;}}catch(RuntimeException fault){operator=null;stale=true;scope.trialFault();return;}
++            if(lever==null||!lever.getValue(BlockStateProperties.POWERED)||!policy.brakes(rig)||!exactOperator(p)){stale=true;clearLease();return;}
++            try{if(!provisionFuel(p)){stale=true;clearLease();return;}}catch(RuntimeException fault){stale=true;clearLease();scope.trialFault();return;}
+             issued=true;
++            if(!exactOperator(p)){scope.trialFault();return;}
+             p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Essai limité : un charbon fourni. Freins automatiques après vingt secondes continues, perte du siège/opérateur ou limite de zone."));
+         }
+     }
+     boolean canEnter(ServerPlayer p){
+-        return !TARGET_TRIAL_ACTIVE||(operator==null&&!stale&&!issued&&emptyInventory(p));
++        return !TARGET_TRIAL_ACTIVE||(p!=null&&exactConnection(p,p.connection)&&operator==null&&!stale&&!issued&&emptyInventory(p));
+     }
+     void departure(ServerPlayer p){
++        if(p==null||!nativeLane())return;
+         if(operator!=null&&operator.equals(p.getUUID())){
++            if(!exactOperator(p))stale=true; // replaced actor is not a normal lease completion
++            if(!nativeLane())return;
+             if(TARGET_TRIAL_ACTIVE&&issued){
+-                ServerSubLevel rig=trialRig();
+-                if(!stopTrialBrake()||rig==null||!policy.brakes(rig)){scope.trialFault();return;}
++                try{
++                    if(!stopTrialBrake()){stale=true;if(nativeLane())scope.trialFault();return;}
++                    if(!nativeLane())return;
++                    ServerSubLevel rig=trialRig();
++                    if(rig==null||!policy.brakes(rig)){stale=true;scope.trialFault();return;}
++                }catch(RuntimeException|LinkageError refused){stale=true;if(nativeLane())scope.trialFault();return;}
+             }
+-            operator=null;issued=false;releaseTick=-1;brakeTick=-1;
++            if(nativeLane())clearLease();
+         }
+     }
+     void tick(){
+-        if(operator==null)return;
+-        ServerPlayer p=level.getServer().getPlayerList().getPlayer(operator);
+-        if(TARGET_TRIAL_ACTIVE&&issued){
+-            try{
+-                if(!trialTick(p)){scope.trialFault();return;}
+-                if(p!=null&&!boundedInventory(p)){if(p.containerMenu!=p.inventoryMenu)p.closeContainer();scope.trialFault();return;}
++        if(Thread.currentThread()!=lane||operator==null)return;
++        try{
++            // Both the captured Java lane AND the currently valid native
++            // server lane are mandatory before any safety watcher access.
++            // Identity failures on that valid lane can still brake with null;
++            // native-lane failure preserves pending refs/issued without access.
++            if(!nativeLane())return;
++            ServerPlayer p=leaseCurrent()?operatorActor:null;
++            if(!nativeLane())return;
++            if(TARGET_TRIAL_ACTIVE&&issued){
++                if(!trialTick(p)){stale=true;if(nativeLane())scope.trialFault();return;}
++                if(!nativeLane())return;
++                boolean pilot=admitted(p)&&scope.live()&&exactOperator(p);
++                if(!nativeLane())return;
++                if(pilot&&!boundedInventory(p)){
++                    if(exactOperator(p)&&nativeLane()&&p.containerMenu!=p.inventoryMenu)p.closeContainer();
++                    stale=true;if(nativeLane())scope.trialFault();return;
++                }
+                 // On invalid/disconnected lease, retain only the internal
+                 // safety watcher until all four native brake signals apply.
+-                if(p==null||!scope.admitted(p)||!scope.exclusivelyInGround(p)||!scope.live()){
++                if(!pilot||!exactOperator(p)){
++                    stale=true;
++                    if(!nativeLane())return;
+                     ServerSubLevel rig=trialRig();
+-                    if(rig!=null&&policy.brakes(rig)){stale=true;operator=null;issued=false;releaseTick=-1;brakeTick=-1;}
++                    if(rig!=null&&policy.brakes(rig)&&nativeLane())clearLease();
+                 }
+                 return;
+-            }catch(RuntimeException unsafe){scope.trialFault();return;}
+-        }
+-        // Lease cannot silently change players or survive a stale/disconnected actor.
+-        // Leave the native world untouched; do not eject/teleport/reset.
+-        if(p==null||!scope.admitted(p)||!scope.exclusivelyInGround(p)||!scope.live()){
+-            stale=true;operator=null;issued=false;releaseTick=-1;brakeTick=-1;
++            }
++            // Lease cannot silently change players or survive a stale/disconnected actor.
++            // Leave the native world untouched; do not eject/teleport/reset.
++            if(!exactOperator(p)||!scope.admitted(p)||!scope.exclusivelyInGround(p)||!scope.live()||!exactOperator(p)){
++                stale=true;if(nativeLane())clearLease();
++            }
++        }catch(RuntimeException|LinkageError unsafe){
++            stale=true;
++            if(nativeLane())scope.trialFault();
+         }
+     }
+     Optional<GroundSteeringWitness.Sample> diagnostic(ServerPlayer p){
+@@ -120,11 +202,11 @@
+     boolean click(PlayerInteractEvent.RightClickBlock event){
+         if(!enabled()||event.isCanceled()||!(event.getEntity() instanceof ServerPlayer p))return false;
+         Ground64InteractionPolicy.BlockAction action=policy.groundClick(p,event.getHand(),event.getHitVec());
+-        return (!TARGET_TRIAL_ACTIVE&&action==Ground64InteractionPolicy.BlockAction.GROUND_CHEST)
++        return admitted(p)&&((!TARGET_TRIAL_ACTIVE&&action==Ground64InteractionPolicy.BlockAction.GROUND_CHEST)
+             ||action==Ground64InteractionPolicy.BlockAction.GROUND_SEAT
+             ||action==Ground64InteractionPolicy.BlockAction.GROUND_FUEL
+             ||action==Ground64InteractionPolicy.BlockAction.GROUND_BRAKE
+-            ||action==Ground64InteractionPolicy.BlockAction.GROUND_STEERING;
++            ||action==Ground64InteractionPolicy.BlockAction.GROUND_STEERING);
+     }
+     /** Called at exact native HEAD before the first state write, on pinned
+      * Simulated 1.3.3. True cancels. An unrelated server is not governed.
+@@ -136,7 +218,7 @@
+         if(p.getServer()!=g.level.getServer())return false;
+         try{
+             return !enabled()||!g.nativePacketHooksReady(Ground64InteractionPolicy.Vehicle.GROUND)||!g.level.getServer().isSameThread()
+-                ||msg==null||!g.policy.groundSteeringInput(p,msg.pos(),msg.targetAngle(),msg.shouldStop());
++                ||msg==null||!g.policy.groundSteeringInput(p,msg.pos(),msg.targetAngle(),msg.shouldStop())||!g.admitted(p);
+         }catch(RuntimeException refused){return true;}
+     }
+     boolean withinAuthorizedGround(ServerPlayer p){
+@@ -176,11 +258,13 @@
+         return enabled()&&!stale&&l==level&&scope.live();
+     }
+     @Override public boolean admitted(ServerPlayer p){
+-        return operator!=null&&operator.equals(p.getUUID())&&scope.admitted(p)&&scope.exclusivelyInGround(p);
++        if(!exactOperator(p))return false;
++        try{return scope.admitted(p)&&scope.exclusivelyInGround(p)&&exactOperator(p);}
++        catch(RuntimeException|LinkageError refused){stale=true;return false;}
+     }
+     @Override public UUID stockId(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND?scope.groundId():null;}
+     @Override public UUID operator(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND?operator:null;}
+-    @Override public boolean landingQualified(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND&&operator!=null;}
++    @Override public boolean landingQualified(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND&&leaseCurrent();}
+     @Override public boolean nativePacketHooksReady(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND&&(NATIVE_HOOK_PROVEN||(TARGET_TRIAL_ACTIVE&&scope.transformedHooks()));}
+     @Override public boolean menuGuardReady(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND&&MENU_PROVEN&&!TARGET_TRIAL_ACTIVE;}
+     @Override public boolean motionEnvelopeReady(Ground64InteractionPolicy.Vehicle k){return k==Ground64InteractionPolicy.Vehicle.GROUND&&MOTION_AND_EXIT_PROVEN;}
+@@ -204,7 +288,7 @@
+         return n<=1;
+     }
+     private boolean provisionFuel(ServerPlayer p){
+-        if(!TARGET_TRIAL_ACTIVE||!scope.admitted(p)||!scope.exclusivelyInGround(p)||!emptyInventory(p)
++        if(!TARGET_TRIAL_ACTIVE||!admitted(p)||!emptyInventory(p)
+             ||!level.getBlockState(FUEL_CHEST).is(Blocks.CHEST)
+             ||!(level.getBlockEntity(FUEL_CHEST) instanceof ChestBlockEntity chest)||chest.getContainerSize()!=27)return false;
+         int total=0,source=-1;for(int i=0;i<27;i++){
+@@ -212,9 +296,9 @@
+             if(!coal(item)||item.getCount()<1||item.getCount()>8)return false;
+             total+=item.getCount();if(source<0)source=i;
+         }
+-        if(total<1||total>8||source<0||p.getInventory().selected<0||p.getInventory().selected>8)return false;
++        if(total<1||total>8||source<0||p.getInventory().selected<0||p.getInventory().selected>8||!admitted(p))return false;
+         ItemStack existing=chest.removeItem(source,1);
+-        if(!coal(existing)||existing.getCount()!=1)throw new IllegalStateException("trial fuel");
++        if(!coal(existing)||existing.getCount()!=1||!exactOperator(p))throw new IllegalStateException("trial fuel");
+         p.getInventory().setItem(p.getInventory().selected,existing);
+         chest.setChanged();p.getInventory().setChanged();
+         int remaining=0;for(int i=0;i<27;i++)remaining+=chest.getItem(i).getCount();
+@@ -243,23 +327,29 @@
+     }
+     private boolean stopTrialBrake(){
+         if(!TARGET_TRIAL_ACTIVE||!issued)return true;
++        if(!nativeLane())return false;
+         ServerSubLevel rig=trialRig();BlockState state=exactLever(rig);if(state==null)return false;
+         BlockPos pos=brakePos(rig);
+         // Native server-side safety stop, no fabricated player/packet. Only
+         // ever toggle the exact known unpowered brake to powered.
+         if(!state.getValue(BlockStateProperties.POWERED)){
++            if(!nativeLane())return false;
+             ((LeverBlock)state.getBlock()).pull(state,level,pos,null);
+             brakeTick=level.getGameTime();
+             System.out.println("TLC_GROUND_TRIAL_BRAKE_APPLIED");
+         }
++        if(!nativeLane())return false;
+         BlockState observed=exactLever(rig);
+         return observed!=null&&observed.getValue(BlockStateProperties.POWERED);
+     }
+     private boolean trialTick(ServerPlayer p){
++        if(!nativeLane())return false;
+         ServerSubLevel rig=trialRig();BlockState lever=exactLever(rig);if(lever==null)return false;
+         var box=rig.boundingBox();AABB actual=new AABB(box.minX(),box.minY(),box.minZ(),box.maxX(),box.maxY(),box.maxZ());
+         if(!finite(actual))return false;
+-        boolean actor=p!=null&&scope.admitted(p)&&scope.exclusivelyInGround(p)&&scope.live()&&boundedInventory(p);
++        boolean actor=exactOperator(p)&&scope.admitted(p)&&scope.exclusivelyInGround(p)&&scope.live()
++            &&exactOperator(p)&&boundedInventory(p);
++        if(!nativeLane())return false;
+         if(lever.getValue(BlockStateProperties.POWERED)){
+             if(releaseTick>=0&&brakeTick<0)brakeTick=level.getGameTime();
+             releaseTick=-1;
