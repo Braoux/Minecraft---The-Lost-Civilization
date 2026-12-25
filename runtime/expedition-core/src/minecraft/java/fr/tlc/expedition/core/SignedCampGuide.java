@@ -48,7 +48,7 @@ import fr.tlc.expedition.core.CampPreparationGuide.Snapshot;
 public final class SignedCampGuide implements AutoCloseable {
     private static final String COMMAND="tlc-camp", ARGUMENT="tlc_camp_action";
     private static final Set<String> ACTIONS=Set.of("aide","preparer court","preparer bivouac",
-        "preparer expose","halte","repartir","foyer","repere a","repere b","outil main","outil secondaire","meteo");
+        "preparer expose","halte","repartir","foyer","repere a","repere b","outil main","outil secondaire","meteo","abri leger","abri collectif");
     private static final int CAP=256;
     /** Fixed contemporary reference supply counts only; no shape, location,
      * geometry, function, ownership, construction or progression claim. */
@@ -65,12 +65,20 @@ public final class SignedCampGuide implements AutoCloseable {
             new ReferenceMaterial("minecraft:smooth_stone_slab",Items.SMOOTH_STONE_SLAB,"Dalle de roche lisse",3)
         );
     }
-    private static boolean exactReference(List<ReferenceMaterial> materials){
-        if(materials.size()<3||materials.size()>4)return false;
+    /** Material units of the two published relative shelter plans; all slabs
+     * are single, not doubled. No geometry, placement or recipe cost here. */
+    private static List<ReferenceMaterial> shelter(boolean collective){
+        return List.of(new ReferenceMaterial("minecraft:spruce_log",Items.SPRUCE_LOG,"Bûches de sapin",12),
+            new ReferenceMaterial("minecraft:spruce_slab",Items.SPRUCE_SLAB,"Dalles de sapin",collective?35:20),
+            new ReferenceMaterial("minecraft:white_wool",Items.WHITE_WOOL,"Laine blanche",collective?12:8));
+    }
+    private static boolean exactReference(List<ReferenceMaterial> materials){return exactReference(materials,12);}
+    private static boolean exactReference(List<ReferenceMaterial> materials,int expectedTotal){
+        if((expectedTotal!=12&&expectedTotal!=40&&expectedTotal!=59)||materials.size()<3||materials.size()>4)return false;
         int total=0;var seen=new HashSet<ResourceLocation>();
         for(var row:materials){
             var id=ResourceLocation.tryParse(row.id());
-            if(id==null||!seen.add(id)||row.units()<1||row.units()>12
+            if(id==null||!seen.add(id)||row.units()<1||row.units()>expectedTotal
                 ||!(row.item() instanceof BlockItem block)
                 ||BuiltInRegistries.ITEM.getOptional(id).orElse(null)!=row.item()
                 ||!id.equals(BuiltInRegistries.ITEM.getKey(row.item()))
@@ -79,7 +87,7 @@ public final class SignedCampGuide implements AutoCloseable {
                 ||block.getBlock().asItem()!=row.item())return false;
             total+=row.units();
         }
-        return total==12;
+        return total==expectedTotal;
     }
     private record Bound(ServerPlayer player, ServerGamePacketListenerImpl connection) {
         @Override public String toString(){return "Bound[redacted]";}
@@ -158,7 +166,8 @@ public final class SignedCampGuide implements AutoCloseable {
             String action=message.signedContent();
             if(action==null||!ACTIONS.contains(action)||!quota(actor.getUUID()))return 0;
             final long acceptedTick=requestTick; // Exact tick admitted by the existing quota.
-            final boolean instantRead=action.equals("outil main")||action.equals("outil secondaire")||action.equals("meteo");
+            final boolean instantRead=action.equals("outil main")||action.equals("outil secondaire")||action.equals("meteo")
+                ||action.equals("abri leger")||action.equals("abri collectif");
             if(instantRead&&(acceptedTick<0||level.getGameTime()!=acceptedTick))return 0;
             String body=switch(action){
                 case "aide" -> "Guide facultatif de campement : choisissez librement.\n"
@@ -167,6 +176,7 @@ public final class SignedCampGuide implements AutoCloseable {
                     +"/tlc-camp repere a | repere b : préparation matérielle facultative d'un repère contemporain, sans indication de lieu.\n"
                     +"/tlc-camp outil main | outil secondaire : lire les valeurs brutes du seul outil tenu dans cette main.\n"
                     +"/tlc-camp meteo : indicateurs actuels du niveau Overworld ; aucune prévision ni garantie locale.\n"
+                    +"/tlc-camp abri leger | abri collectif : comparer vos objets aux matériaux des plans facultatifs.\n"
                     +"Aucun prérequis, récompense ni contrôle de progression.";
                 case "halte" -> "Halte libre : choisissez un endroit accessible et sûr, installez votre abri ou votre feu si vous le souhaitez. Gardez une possibilité de retour. Laissez le camp avec accord ou démontez-le vous-mêmes.";
                 case "repartir" -> "Reprise libre : revérifiez ce que vous emportez, récupérez ce que vous voulez garder et choisissez de continuer ou de rentrer. Ni téléportation ni obligation de dormir.";
@@ -179,6 +189,8 @@ public final class SignedCampGuide implements AutoCloseable {
                 case "outil main" -> toolPreview(bound,true,acceptedTick);
                 case "outil secondaire" -> toolPreview(bound,false,acceptedTick);
                 case "meteo" -> weatherPreview(bound,acceptedTick);
+                case "abri leger" -> shelterPreview(bound,false,acceptedTick);
+                case "abri collectif" -> shelterPreview(bound,true,acceptedTick);
                 default -> throw new IllegalStateException("unknown camp action");
             };
             if(!live(bound)||(instantRead&&level.getGameTime()!=acceptedTick))return 0;
@@ -345,6 +357,33 @@ public final class SignedCampGuide implements AutoCloseable {
             .append("Vous pouvez ne rien construire. Choisissez vous-même une construction et un lieu autorisés, sans modifier les biens d'autrui. ")
             .append("Aucun objet déplacé, aucune pose ni progression.");
         return text.toString();
+    }
+
+    private String shelterPreview(Bound actor,boolean collective,long tick){
+        final String unavailable="Comparaison des matériaux de halte indisponible. Aucun stock confirmé.";
+        if(!live(actor)||tick<0||level.getGameTime()!=tick)return unavailable;
+        var materials=shelter(collective);int expected=collective?59:40;
+        if(!exactReference(materials,expected))return unavailable;
+        Inventory inv=actor.player().getInventory();
+        if(inv==null||inv.player!=actor.player())return unavailable;
+        var first=referenceCounts(inv,materials);
+        if(first==null||!live(actor)||level.getGameTime()!=tick||actor.player().getInventory()!=inv||inv.player!=actor.player())
+            return unavailable;
+        var second=referenceCounts(inv,materials);
+        if(second==null||!Arrays.equals(first,second)||!exactReference(materials,expected)||!live(actor)
+                ||level.getGameTime()!=tick||actor.player().getInventory()!=inv||inv.player!=actor.player())return unavailable;
+        StringBuilder text=new StringBuilder("HALTE FACULTATIVE — ")
+            .append(collective?"collective":"légère").append(" (").append(expected).append(" unités de référence)");
+        for(int i=0;i<materials.size();i++){
+            var row=materials.get(i);
+            text.append("\n").append(row.label()).append(" : plan ").append(row.units())
+                .append(" | objets portés ").append(second[i])
+                .append(" | écart à la référence ").append(Math.max(0,row.units()-second[i]));
+        }
+        return text.append("\nComparaison personnelle des 36 emplacements principaux et de la main secondaire. ")
+            .append("Ni recette, ni réserve commune, mobilier, équipement, emplacement, capacité ou pose confirmés. ")
+            .append("Un écart nul ne prouve ni disponibilité future, ni protection, ni sûreté. ")
+            .append("Vous choisissez librement de construire autrement ou de ne rien construire. Aucun objet déplacé, aucune pose ni progression.").toString();
     }
 
     /** Chosen direct hand only. Classify by exact native TOOL and damageable
