@@ -1,0 +1,95 @@
+{
+  "bill_finished_cells": {
+    "minecraft:polished_andesite": 72,
+    "minecraft:polished_andesite_slab": 12,
+    "minecraft:stone": 48,
+    "minecraft:stone_brick_slab": 40,
+    "minecraft:stone_bricks": 78
+  },
+  "cells_without_written_immediate_lower_neighbor": 138,
+  "central_pairs_equal_after_translation": 3,
+  "compiled_nbt": false,
+  "input_sha256": [
+    "43b8df1566ccdcfb514d1c872d885ae29c2cfe593ad0b1b6ec083b80bdb6b26b",
+    "0fb8c9b89c71b469cbeccab9d1f06df03206558c010046f42a453ed3f7c881ed"
+  ],
+  "installed": false,
+  "interface_pairs": [
+    {
+      "first_halfblock_height": 6,
+      "naive_delta_halfblocks": -3,
+      "naive_second_halfblock_height": 3,
+      "role": "side",
+      "translated_delta_halfblocks": 1,
+      "translated_second_halfblock_height": 7,
+      "x_relative": 0
+    },
+    {
+      "first_halfblock_height": 6,
+      "naive_delta_halfblocks": -4,
+      "naive_second_halfblock_height": 2,
+      "role": "central",
+      "translated_delta_halfblocks": 0,
+      "translated_second_halfblock_height": 6,
+      "x_relative": 1
+    },
+    {
+      "first_halfblock_height": 6,
+      "naive_delta_halfblocks": -4,
+      "naive_second_halfblock_height": 2,
+      "role": "central",
+      "translated_delta_halfblocks": 0,
+      "translated_second_halfblock_height": 6,
+      "x_relative": 2
+    },
+    {
+      "first_halfblock_height": 6,
+      "naive_delta_halfblocks": -4,
+      "naive_second_halfblock_height": 2,
+      "role": "central",
+      "translated_delta_halfblocks": 0,
+      "translated_second_halfblock_height": 6,
+      "x_relative": 3
+    },
+    {
+      "first_halfblock_height": 6,
+      "naive_delta_halfblocks": -3,
+      "naive_second_halfblock_height": 3,
+      "role": "side",
+      "translated_delta_halfblocks": 1,
+      "translated_second_halfblock_height": 7,
+      "x_relative": 4
+    }
+  ],
+  "output_sha256": "d370042ced38b6aea289236edc05fbfadf61ebbb0cee179ae1f71b98c45989a7",
+  "overlap": 0,
+  "retained_cells": 250,
+  "route_status": "HOLD_NOT_OBSERVED",
+  "schema": "tlc-author-relative-interface-readback-v1",
+  "scope": "RELATIVE_DRAWING_ONLY_NO_OBSERVED_NETWORK",
+  "site_authority": false,
+  "size": [
+    9,
+    4,
+    22
+  ],
+  "source_cells": [
+    135,
+    115
+  ],
+  "source_translations": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      11
+    ]
+  ],
+  "support_status": "HOLD_NOT_OBSERVED",
+  "unwritten": 542,
+  "unwritten_cells_below_elevated_bay_floor": 166
+}

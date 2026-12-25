@@ -1,0 +1,418 @@
+{
+  "below_column_top": {
+    "minecraft:stone": 48,
+    "minecraft:stone_bricks": 64
+  },
+  "bill_finished_cells": {
+    "minecraft:polished_andesite": 72,
+    "minecraft:polished_andesite_slab": 12,
+    "minecraft:stone": 48,
+    "minecraft:stone_brick_slab": 40,
+    "minecraft:stone_bricks": 78
+  },
+  "central_column_tops": {
+    "minecraft:polished_andesite": 72,
+    "minecraft:polished_andesite_slab": 12,
+    "minecraft:stone_brick_slab": 18,
+    "minecraft:stone_bricks": 7
+  },
+  "cross_sections_z": [
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite_slab": 3,
+      "minecraft:stone": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite_slab": 3,
+      "minecraft:stone": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 3,
+      "minecraft:stone_bricks": 4
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 3,
+      "minecraft:stone_bricks": 4
+    },
+    {
+      "minecraft:polished_andesite_slab": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 4
+    },
+    {
+      "minecraft:polished_andesite_slab": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 4
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 6,
+      "minecraft:stone_brick_slab": 3,
+      "minecraft:stone_bricks": 3
+    },
+    {
+      "minecraft:polished_andesite": 7,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 7,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 7,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 6,
+      "minecraft:stone_brick_slab": 3,
+      "minecraft:stone_bricks": 3
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 6,
+      "minecraft:stone_bricks": 6
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    },
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone_brick_slab": 2,
+      "minecraft:stone_bricks": 2
+    }
+  ],
+  "duration": null,
+  "layers_y": [
+    {
+      "minecraft:polished_andesite": 3,
+      "minecraft:stone": 30,
+      "minecraft:stone_bricks": 22
+    },
+    {
+      "minecraft:polished_andesite": 6,
+      "minecraft:polished_andesite_slab": 6,
+      "minecraft:stone": 18,
+      "minecraft:stone_brick_slab": 4,
+      "minecraft:stone_bricks": 16
+    },
+    {
+      "minecraft:polished_andesite": 63,
+      "minecraft:polished_andesite_slab": 6,
+      "minecraft:stone_brick_slab": 4,
+      "minecraft:stone_bricks": 40
+    },
+    {
+      "minecraft:stone_brick_slab": 32
+    }
+  ],
+  "nominal_cells": 250,
+  "resource_recipe": null,
+  "schema": "tlc-author-masonry-nomenclature-v1",
+  "scope": "RELATIVE_FINISHED_CELLS_ONLY_NO_WORLD",
+  "shape_width_height_length": [
+    9,
+    4,
+    22
+  ],
+  "side_column_tops": {
+    "minecraft:stone_brick_slab": 22,
+    "minecraft:stone_bricks": 7
+  },
+  "site_authority": false,
+  "stock_hypothesis": null,
+  "top_heights_halfblocks_relative_by_z_then_x": [
+    [
+      2,
+      2,
+      2,
+      2,
+      2,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      3,
+      3,
+      3,
+      3,
+      3,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      3,
+      3,
+      3,
+      3,
+      3,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      4,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      4,
+      4,
+      4,
+      4,
+      4,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      5,
+      5,
+      5,
+      5,
+      5,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      5,
+      5,
+      5,
+      5,
+      5,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      6,
+      6,
+      6,
+      6,
+      6,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      6,
+      6,
+      6,
+      6,
+      6,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      6,
+      6,
+      6,
+      6,
+      6,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      6,
+      6,
+      6,
+      6,
+      6,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      6,
+      6,
+      6,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      6,
+      6,
+      6,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      null,
+      null,
+      null,
+      null
+    ],
+    [
+      7,
+      6,
+      6,
+      6,
+      7,
+      null,
+      null,
+      null,
+      null
+    ]
+  ],
+  "unwritten_cells": 542
+}
