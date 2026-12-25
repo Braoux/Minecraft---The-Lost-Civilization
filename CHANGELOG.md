@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 16h23 Paris)
+## Non publié — 25 décembre 2026 (état à 16h49 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -12,6 +12,8 @@
 - [Atlas logique d’auteur](docs/design/atlas-logical-author-contract.md) et diagramme privé (8 rôles, 10 relations), proposition de reconnaissance sans travaux, aucun terrain réel ni localisation attribués.
 - [Bibliothèque R&D](docs/design/rd/README.md) portée à 32 concepts documentés, non adoptés automatiquement ; alternatives d'ingénierie, contraste des lieux, préparation, coopération et vie de foyer.
 
+- Deuxième arc majeur au stade auteur, cinq scènes non linéaires, trois approches facultatives, deux hypothèses ; revue éditoriale indépendante, aucune implantation ni détail sensible. [Compte rendu](docs/design/campaign-continuity-composition-author-v01.md).
+
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
@@ -21,7 +23,10 @@
 - [Quai neuf élargi](docs/design/airship-no-jump-quay-candidate.md) : module inerte de 18 planches fabriqué hors monde, embarquement sans saut explicitement non validé, pas de liaison fabriquée ou installée.
 - [Bibliothèques sources](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) : core 27, carnet 13 sources séparées. Aucun nouveau JAR compilé en archive de release, installé ou activé.
 
+- [Lecture de deux inventaires natifs](runtime/expedition-core/NATIVE-MATERIAL-BARREL-OBSERVATION.md), [observation privée au quai](runtime/expedition-core/CREW-DOCK-CONSTRAINT-PRESENTATION.md) et [cartographie Vanilla](docs/design/cartography-practice-vanilla.md) : candidats non activés, sans transfert ni preuve de sûreté. #804 et #805 CI ordinaires vertes, #806 documentation.
+
 ### Maintenabilité et sauvegardes
+- [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
 - [Comparer les références client](docs/alpha-client-update-plan.md) avant une évolution de l'instance et [rapprocher les révisions d'archives](server/compare-alpha-base-revision.md) avant une promotion de copie. Outils candidats, pas de preuve de fraîcheur du monde en cours, d'autorité de promotion ou de compatibilité joueur.
 - [README](README.md) lisible par les nouveaux visiteurs, détail des preuves gardé dans le journal ; [ancienne chronologie conservée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/blob/4174f082ee5a1eaa02874bdf320fb4e9e77d6e1e/README.md).
 - Derniers incréments source : [#798](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/798), quatre CI ordinaires vertes, et [#799](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/799), [CI atlas hors jeu 51805407096](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51805407096) verte. Les preuves exactes de chaque PR et les critères ouverts sont reliés dans le [journal](docs/project-progress.md).
