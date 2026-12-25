@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h49 Paris — extensions et deuxième arc
+
+#804/#805/#806 fusionnées, preuves reliées dans le [journal](project-progress.md). Cartographie Vanilla volontaire, deux barils natifs source inactive, observations privées au quai ; aucun transfert, commande ou sûreté. Deuxième arc complet au stade auteur, préservé en privé (5 scènes, 3 approches, 2 hypothèses), GO éditorial/HOLD opérationnel. [Aperçu additif](design/campaign-catalog-extension-preview.md) doit conserver règles, témoins et clés d’effet, ne confère aucune autorité de migration ; source seulement, aucun appel. Préserver Core0.3.5, laboratoire, pause essais et protections ; ne publier ni activer de contenu sensible.
+
 ## 25 décembre 16h37 Paris — présentation d'un témoin privé et fenêtres d'observation
 
 #802 fusionnée (b0382fe), trois CI vertes ; #803 fusionnée (2c49249), CI atlas hors jeu verte. [Fenêtres d'observation](design/atlas-surface-observation-windows.md) source auteur, pas un plan ou emplacement réel. [Présentation d'amarrage](../runtime/expedition-core/CREW-DOCK-CONSTRAINT-PRESENTATION.md) source candidate au pupitre de quai, défaut refus, deux observations exactes distinctes, départ observé latch toute entrée active, aucun droit/sûreté et aucun appel Sable. Revue double GO v1.1/compile minimale. Garder source non activée et toutes preuves natives indépendantes ; ne pas relancer les essais.
