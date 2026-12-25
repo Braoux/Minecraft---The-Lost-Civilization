@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 14h16 Paris — continuité d’exploration, carnet et matériel d’auteur (#56/#123/#521)
+
+[#770](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/770) fusionnée (ae833554), trois CI ordinaires 51789957121/51789957168/51789957186 vertes, raccord réel du carnet HOLD. [#771](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/771) fusionnée (cc6a758), [deux repères de retour contemporains](design/player-waymarks-return-author-v01.md), 24 écritures relatives/5 états, archive privée et relecture exacte, aucune implantation. Nouveau [modèle d’analogie scientifique](design/campaign-scientific-analogy-author-v01.md) fabriqué, 15 écritures/3 états, archive 577B, précision épistémique corrigée et relecture indépendante, pas de mesure ou nécessité de voyage prouvée. #772 contrat d’encodage d’une intention de transfert ouvert, revue source GO, CI ordinaire en cours ; propriétaire réel et écriture physique restent HOLD. Alpha intacte, aucun test Minecraft ni spoiler, 48 tickets restent ouverts.
+
 ## 25 décembre 14h07 Paris — continuité du carnet personnel (#521 / #56)
 
 [#769](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/769) fusionnée (e06ddf7), catalogue R&D 28 fiches, CI 51789635149 verte. Nouveau candidat source [rapprochement d’une phase choisie](../runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md) dans l’overlay carnet existant : commande signée volontaire, comparaison des catégories gardées avec la seule ligne autorisée de l’audience courante, revalidation exacte autour de la lecture durable/éphémère, sans partage ni données de tiers, avertissement sur déduction possible. Pas de chronologie, causalité, fait ou progression déduit. Compilation Java 21 ciblée 13 sources/61 classes, revue indépendante statique favorable. Reste raccord hôte et preuve réelle, carte annotée/photo distinctes. Essais de jeu en pause, alpha intacte, 48 tickets restent ouverts.
