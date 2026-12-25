@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h15 Paris)
+## Non publié — 25 décembre 2026 (état à 18h22 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -29,6 +29,8 @@
 - Composant d’environnement d’auteur original (202 cellules inertes) examiné graphiquement, révisé et fabriqué en privé ; aucun lieu ou canon. Nouvelles couches préparatoires du relief (contraste du modèle et masques d’auteur, pas pentes ou écoulement réels), différences normales de bord conservées sans lissage. [Terrain auteur](docs/design/atlas-logical-author-contract.md).
 
 - [Option de raccord relatif](docs/design/atlas-logical-author-contract.md) distincte, 36 changements intérieurs et 63/65 normales égales, contrastes max augmentés ; originaux conservés, aucune adoption ou couture réelle.
+
+- Deux supports d’observation environnementale (62 placements) originaux réellement fabriqués et relus en privé, indépendamment omissibles ; aucune implantation, mesure native ni preuve de perception.
 
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
