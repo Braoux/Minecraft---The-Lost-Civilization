@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h55 Paris — quatre instruments candidats
+
+#819/#821/#822 fusionnées, CI ordinaires vertes et détails dans le [journal](project-progress.md). Météo volontaire globale, navigateur natif relatif, occupation cargo exact et R&D33. [Lecture pilote](../runtime/expedition-core/CREW-SABLE-PILOT-READOUT.md) source inactive des états POWERED de quatre blocs, aucun câblage ni commande déduit. [Composition des postes](design/crew-instrumentation-integration.md), responsabilité et lecture d’état distinctes. [Obstacle serveur Sable](design/crew-free-player-support-seam.md) exact : chemin ServerPlayer évite solveur de contact et propage suivi client, aucun oracle libre. Ne pas forcer le solveur ou utiliser le siège comme roster ; garder owner/ordre réel, causalité et retour HOLD. Pause essais/alpha intactes.
+
 ## 25 décembre 17h46 Paris — navigateur et matériaux supplémentaires
 
 #818/#820 fusionnées (4d1471f/14af721), preuves exactes dans le [journal](project-progress.md). [Relevé navigateur](../runtime/expedition-core/CREW-SABLE-NAVIGATION-READOUT.md) source inactive, quatre scalaires natifs/relatifs sous scope et double lecture ; pas de cap, présence ni pilotage, post-physique/caller exclusif HOLD. [Traversée générique](design/short-open-crossing-pattern.md) matériel auteur, visualisation privée de relief ; deux documents auteurs littéraux matérialisés en privé. GO conservation source, aucun essai, site, pose ou changement alpha.
