@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h17 Paris — atlas, détour et quai
+
+#798 fusionnée (20caff9) quatre CI vertes ; #799 fusionnée (b2dbf53) CI atlas ordinaire verte. [Atlas logique d'auteur](design/atlas-logical-author-contract.md) et diagramme privé exact revus (8 rôles/10 relations), première relation conditionnelle sans travaux proposée, aucune carte réelle. [Détour hypothétique](design/atlas-declared-detour-preview.md) source seulement, retrait conservateur des liens/halos, pas de trajet ni autorité. Préserver R1 distinct alpha, les protections et l'accès/retour ; toutes preuves physiques et la qualification de la lignée réelle restent ouvertes. [Quai neuf élargi](design/airship-no-jump-quay-candidate.md) module inerte 18 planches fabriqué hors monde ; ne jamais poser une liaison vers la coque avant preuves natives d’amarrage, accès, retrait et indépendance du corps. Aucun historique modifié ; ne rien tester ni installer maintenant.
+
 ## 25 décembre 16h08 Paris — préparation de contribution volontaire
 
 #797 fusionnée (5272fb8), comparaison de lots d'auteur source inactive. [Geste de préparation personnelle](../runtime/expedition-core/WORK-CONTRIBUTION-PREPARATION.md) candidat sur tableau : autorité dédiée du geste, consentements collectifs, manque comptabilisé et ressources propres, aucune mutation ni dépôt. Revue indépendante v1.2 GO, compile minimale Java21. Fournisseur exact du geste, audience et événements réels non qualifiés ; aucun accès réel, activation ou test. Poursuivre les autres capacités sous pause, ne pas déduire une preuve native.
