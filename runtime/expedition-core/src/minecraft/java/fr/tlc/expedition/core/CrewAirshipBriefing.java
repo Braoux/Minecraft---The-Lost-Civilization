@@ -108,6 +108,28 @@ public final class CrewAirshipBriefing {
         return result;
     }
 
+    /** Optional separate writable maintenance/return notebook. Fresh vanilla
+     * item and literal editable pages only; no observed data, automatic
+     * record/reading, repair, delivery or slot in the historical six books. */
+    public static ItemStack maintenanceLogTemplate(){
+        var pages=List.of(
+            "CARNET D'INTERVENTION\n\nFacultatif. Écrivez uniquement ce que vous voulez partager. Pas de noms, coordonnées ou secrets. Si vous ignorez une chose, notez inconnu.",
+            "1 — SIGNAL OBSERVÉ\n\nCe qui a été réellement vu :\n\nHypothèse (pas une preuve) :\n\nCe qui reste inconnu :\n\nDécision du groupe :",
+            "2 — RETOUR\nPilote / navigation\n\nProcédure réellement choisie :\n\nÉtat du retour constaté :\n\nSûreté inconnue ? Pas de descente ni réparation.",
+            "3 — DIAGNOSTIC\nMachines\n\nÉlément observé :\n\nÉtat relevé avant :\n\nPièce suspectée / à vérifier :\n\nConfiguration inconnue :",
+            "4 — STOCK\nOpérations\n\nPièce effectivement retirée :\n\nQuantité constatée avant :\n\nQuantité constatée après :\n\nRetour au stock / inconnu :",
+            "5 — INTERVENTION\nMachines / opérations\n\nCe qui a réellement été fait :\n\nRéférences de réglage vérifiées ou inconnues :\n\nCe qui reste à faire :",
+            "6 — RELECTURE\nÉquipage\n\nContrôle réellement effectué :\n\nRésultat observé / inconnu :\n\nDécision du groupe :\n\nRésumé volontaire pour un absent :"
+        );
+        if(pages.size()>8||pages.stream().anyMatch(page->page.isBlank()||page.length()>220||page.lines().count()>10))
+            throw new IllegalStateException("maintenance notebook template");
+        List<Filterable<String>> content=pages.stream().map(Filterable::passThrough).toList();
+        var result=new ItemStack(Items.WRITABLE_BOOK);
+        result.set(DataComponents.WRITABLE_BOOK_CONTENT,new WritableBookContent(content));
+        result.set(DataComponents.CUSTOM_NAME,Component.literal("Carnet d'intervention facultatif"));
+        return result;
+    }
+
     /** Six material candidates, new in-memory copies each call. If reviewed
      * later, a separate owner may offer this set in a clean dedicated stock;
      * this factory does not inspect, fill, grant or reserve anything. */
