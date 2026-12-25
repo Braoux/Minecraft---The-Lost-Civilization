@@ -39,6 +39,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final Pattern WITHDRAW = Pattern.compile("^withdraw ([0-9]{1,19}) (first|second)$");
     private static final Pattern VIEW = Pattern.compile("^view(?: ([1-9][0-9]{0,2}))?$");
     private static final Pattern RECAP = Pattern.compile("^reprise sommaire(?: ([1-9][0-9]{0,2}))?$");
+    private static final Pattern COMPARE = Pattern.compile("^comparer (0|[1-9][0-9]{0,18}) (0|[1-9][0-9]{0,18})$");
     private static final int PAGE_SIZE = 8;
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
@@ -445,6 +446,14 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             showRecap(actor,session,recap.group(1)==null?1:Integer.parseInt(recap.group(1)));
             return true;
         }
+        var compare=COMPARE.matcher(line);
+        if(compare.matches()){
+            if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
+            try{
+                showPhaseDelta(actor,session,Long.parseLong(compare.group(1)),Long.parseLong(compare.group(2)));
+            }catch(NumberFormatException invalid){respond(actor,Change.REFUSED);}
+            return true;
+        }
         // A neutral entrance never reads the journal, counts notes, shows
         // private values or announces the presence of other people's shares.
         if(line.equals("carnet")){
@@ -453,6 +462,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" carnet perso : relire vos notes uniquement.\n"
                 + PREFIX+" reprise : reprendre à votre rythme, sans révélation imposée.\n"
                 + PREFIX+" view : consulter les notes volontairement partagées avec le public actuel.\n"
+                + PREFIX+" comparer <phase 1> <phase 2> : comparer deux phases choisies dans view.\n"
                 + PREFIX+" carnet effacer 1 a : retirer votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b).\n"
                 + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
                 + "Une lecture n'est ni une conclusion ni une progression. "
@@ -596,6 +606,46 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if(!attached(actor,session))return;
         if(!before.equals(current(actor))){respond(actor,Change.REFUSED);return;}
         actor.sendSystemMessage(Component.literal(result));
+    }
+
+    /** Cross-phase material comparison for two player-chosen local phases.
+     * Only the same current-audience projection used by view; no own notebook,
+     * frame, hidden value, timing, global fact, or persisted hypothesis read. */
+    private void showPhaseDelta(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,long first,long second){
+        if(!attached(actor,session))return;
+        if(first<0||second<0||first==second){respond(actor,Change.REFUSED);return;}
+        var before=current(actor);
+        if(before.isEmpty()){respond(actor,Change.REFUSED);return;}
+        var projected=host.sharedForCurrentAudience(actor,session);
+        if(!attached(actor,session))return;
+        if(projected.isEmpty()||!before.equals(current(actor))
+            ||projected.get().size()>SharedPhaseNotes.MAX_SHARED_KEYS){respond(actor,Change.REFUSED);return;}
+        SharedPhaseNotes.View a=null,b=null;
+        long previous=-1;
+        for(var row:projected.get()){
+            if(row==null||row.phase()<=previous){respond(actor,Change.REFUSED);return;}
+            previous=row.phase();
+            if(row.phase()==first)a=row;
+            if(row.phase()==second)b=row;
+        }
+        // No arbitrary phase lookup or disclosure beyond the exact authorized list.
+        // Missing and invalid pair produce the same fixed refusal.
+        if(a==null||b==null){respond(actor,Change.REFUSED);return;}
+        String result="COMPARAISON — Deux phases locales choisies"
+            +"\nPoste 1 : "+phaseDelta(a.first(),b.first())
+            +"\nPoste 2 : "+phaseDelta(a.second(),b.second())
+            +"\nLes rapprochements concernent les lectures partagées, pas la chronologie du monde ni une preuve de cause."
+            +"\nSi vous souhaitez poursuivre : formulez une prédiction pour chaque poste, ne changez qu'une condition d'un dispositif prévu pour l'expérience"
+            +", observez à nouveau les deux postes (ensemble ou chacun à son tour), puis partagez si vous le souhaitez."
+            +" Ne touchez pas aux vestiges. Une répétition peut contredire votre hypothèse ; aucun résultat n'est présumé.";
+        if(!attached(actor,session))return;
+        if(!before.equals(current(actor))){respond(actor,Change.REFUSED);return;}
+        actor.sendSystemMessage(Component.literal(result));
+    }
+
+    private static String phaseDelta(java.util.Set<TrialClock.Value> a,java.util.Set<TrialClock.Value> b){
+        if(a.size()!=1||b.size()!=1)return "indéterminé : lecture manquante ou divergente";
+        return a.equals(b)?"même lecture partagée":"lectures partagées différentes";
     }
 
     /** No private frame. This projection includes only voluntary shares of the CURRENT audience. */
