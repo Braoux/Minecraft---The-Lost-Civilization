@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h40 Paris — correction critique des carnets et matériaux d’auteur
+
+#832/#833 fusionnées (999a445/592dfdd), [audio facultatif](design/hearth-audio-pair.md) et [compilateurs v2](design/notebook-flat-codec-v2.md) : ne pas installer les recettes v1 affectées par FLAT_CODEC. Nouveau regroupement générique v2 6 005 octets, 6 structures identiques, v1 témoin préservé. Autres lots privés affectés à traiter seulement avec sources authentiques. [Dossier d’auteur](design/campaign-continuity-composition-author-v01.md) cinq moments, deux modèles fabriqués et troisième support réutilisé ; [morphologie relative](design/atlas-logical-author-contract.md) distincte, interface UNKNOWN, aucune eau ou route réelle. R&D 34 concepts non adoptés. Alpha, pause essais et protections intactes.
+
 ## 25 décembre 18h25 Paris — fabrication facultative reproductible
 
 #829/#830 fusionnées (6e2066b/a3f6acf). [Reproduction du lot](design/optional-expedition-materials-bundle.md) par préparation exacte puis compositeur existant ; source/doco GO, non invoquée, #828 demeure la seule fabrication. Aucun déploiement, test jeu ou migration. 48 issues ouvertes ; #346 3/5. Prochaine priorité : contenu et fonctions réellement utiles, préserver monde et éviter les micro-lots redondants.

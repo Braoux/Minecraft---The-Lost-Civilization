@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h25 Paris)
+## Non publié — 25 décembre 2026 (état à 18h40 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -31,6 +31,8 @@
 - [Option de raccord relatif](docs/design/atlas-logical-author-contract.md) distincte, 36 changements intérieurs et 63/65 normales égales, contrastes max augmentés ; originaux conservés, aucune adoption ou couture réelle.
 
 - Deux supports d’observation environnementale (62 placements) originaux réellement fabriqués et relus en privé, indépendamment omissibles ; aucune implantation, mesure native ni preuve de perception.
+
+- [Dossier d’intégration d’auteur](docs/design/campaign-continuity-composition-author-v01.md) de cinq moments et deux supports documentaires exacts, archive privée et relecture ; support antérieur conservé séparément, aucune implantation. [Dossier morphologique prospectif](docs/design/atlas-logical-author-contract.md) 121 valeurs relatives, collecte déclarative et interface inconnue ; pas d’hydrologie réelle.
 
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
@@ -63,7 +65,11 @@
 
 - [Pictogrammes originaux](docs/design/crew-role-symbols.md) et [examen volontaire d’instrument tenu](runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md), aucun état, rôle, cap ni position affirmé. [Paquet facultatif de matériaux](docs/design/optional-expedition-materials-bundle.md) fabriqué et relu, six structures/781 cellules et une recette, non installé.
 
+- [Pastille sonore](docs/design/hearth-audio-pair.md) : paire data/resource fabriquée, musique originale 32 s mono, recette et écoute volontaires ; aucune activation. R&D : 34 concepts, ambiance à la demande non adoptée.
+
 ### Maintenabilité et sauvegardes
+- [Correctif v2 des carnets](docs/design/notebook-flat-codec-v2.md) : encodage texte FLAT_CODEC corrigé après revue ABI ; 6 NBT identiques, recette sémantiquement inchangée, nouveau regroupement d’auteur. Recettes v1 affectées HOLD, versions historiques intactes.
+
 - [Préparation reproductible](docs/design/optional-expedition-materials-bundle.md) du composite facultatif : six sources publiques et trois compilateurs épinglés, prévol exact puis compositeur ; code relu, non invoqué, aucun déploiement.
 
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
