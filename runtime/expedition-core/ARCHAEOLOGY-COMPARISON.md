@@ -1,0 +1,20 @@
+# #514 / #505 — Revenir sur une expérience et confronter deux phases
+
+L'enquête #514 doit mener à une comparaison expérimentale, sans confondre faits et hypothèses. Le carnet optionnel (#521 / #56) possède déjà les observations matérielles de deux postes, la publication volontaire, le résumé d'absence et le détail des lectures effectivement partagées. Il manquait la **comparaison inter-phases** : le joueur veut savoir si un poste a changé entre deux observations qualifiées, et si ce constat mérite une nouvelle expérience.
+
+Sur le dispositif déjà prévu pour l'expérience, avec le carnet optionnel uniquement :
+
+1. Le joueur observe librement chacun des deux postes, avant/après une variation qu'il choisit de provoquer sur un dispositif explicitement prévu et non sur les vestiges. Les relevés peuvent être individuels ou répartis ; le partage reste volontaire.
+2. En revenant à la table de lecture, il consulte `/tlc-notes view` pour identifier deux phases effectivement partagées avec le public actuel.
+3. Il demande explicitement `/tlc-notes comparer <phase 1> <phase 2>`. Les positions A/B sont ses deux choix de phase, pas les lectures A/B du banc. Pour chaque poste, la réponse française indique « même lecture partagée », « lectures partagées différentes » ou « indéterminé : lecture manquante ou divergente ». Comparer exige exactement une valeur partagée pour chacun des deux relevés d'un poste.
+4. Le joueur reçoit une invitation facultative à formuler une prédiction, à ne changer qu'une condition sur le banc, observer puis éventuellement partager à nouveau. Aucun verdict, aucune solution, aucune nouvelle progression n'est produit. Il peut simplement revenir à sa vie libre. La relation entre phases ne prouve ni causalité, ni simultanéité, ni une chronologie globale ; le résultat peut être contredit.
+
+## Portée et sécurité
+
+Le seul fichier de code modifié est l'overlay facultatif `src/notebook/.../AuthoredTrialConsentCommands.java`, pas le duplicat historique `src/minecraft`. La comparaison est un sous-usage du même argument signé, de l'attachement exact et du quota existant du carnet ; aucune nouvelle racine, autorité, inscription d'événement, interaction, sauvegarde ou commandement de machine. La source ne s'active que si le propriétaire choisit le carnet existant. `host.sharedForCurrentAudience` est la même projection déjà autorisée pour le détail ; les phases sont recherchées uniquement dans celle-ci. Deux identifiants décimaux bornés, distincts et existants sont requis, valeurs ambiguës ou absentes indéterminées, liste strictement ordonnée et bornée à 512, aucune lecture cachée ou d'anciens publics. Avant/après projection et avant affichage, vérification de l'attachement exact et de l'audience inchangée. Aucun identifiant, valeur brute, auteur, emplacement, résultat de campagne ni scénario n'est affiché par la comparaison. Les entrées neutres restent neutres : seule la rubrique d'aide du carnet mentionne le nouvel usage, sans lire aucune donnée.
+
+Aucun nouvel état métier, registre, fait durable, récompense, stockage d'hypothèse ni mutation du monde. Les partages révoqués ne sont pas repris ; les propriétés de persistance et de réconciliation demeurent celles du propriétaire existant. L'expérience matérielle elle-même, son accessibilité à la base, sa qualification multijoueur et sa persistance restent à vérifier ; ceci est un incrément sur une interface existante, **pas** la clôture de #514 ni la boucle complète #505.
+
+## Provenance et preuve disponible
+
+Source de départ : `AuthoredTrialConsentCommands.java` overlay carnet, SHA256 `143f982592e840b4a3e9748dfa9ddfb5f1a9c3c8986d34620101c8089a2da85e` ; dernier commit de ce fichier `667f693` ; dependencies Java lues sur main `fe94a9c6f53001d4d15ff4293dd50c3b377aca5b`. Compilation minimale Java 21 sur API locale exacte Minecraft 1.21.1 SRG, NeoForge 21.1.268 serveur patché, `-proc:none`, exit 0 et 59 classes transitives produites. Aucun test, lancement de jeu, appel au comparatif, installation, modification de profil ou de données.
