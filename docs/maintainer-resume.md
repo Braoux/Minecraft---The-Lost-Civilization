@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h22 Paris — observation scientifique facultative
+
+#828 fusionnée (48c926b). [Deux supports d’auteur](design/campaign-continuity-composition-author-v01.md), 62 cellules inertes en archive privée, origine et usages à établir, aucun placement. Aucun ticket clos artificiellement : #318 et #314 ont encore des critères explicites hors cases déjà cochées. Aucun test ni changement d’alpha.
+
 ## 25 décembre 18h15 Paris — regroupement facultatif et instruments
 
 #825/#827/#826 fusionnées (8092332/d1168f6/416f3b6), CI ordinaires #826 vertes. [Matériaux d’expédition](design/optional-expedition-materials-bundle.md) 6 structures/781 cellules/1 recette, archive privée effectivement fabriquée et relue sans monde ; aucune activation/installation. [Option de bord](design/atlas-logical-author-contract.md) 36 valeurs intérieures distinctes, 63/65 normales, compromis contrastes/périmètre ; garder originaux, pas de site ni adoption. [Instrument tenu](../runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md) source inactive, données déclarées uniquement ; [pictogrammes](design/crew-role-symbols.md) non intégrés. Alpha Core0.3.5, pause essais et critères physiques inchangés.
