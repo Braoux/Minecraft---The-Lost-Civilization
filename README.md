@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 12h52 — géographie, campagne et assemblage produit :** [inventaire de lignée](docs/design/common-map-lineage-inventory.md) et plan de migration réversible documentés, ancre Core 0.3.5 préservée; [nouvelle tranche d'expédition distincte](docs/design/campaign-resupply-return-author-v01.md) archivée/revue en privé, aucun nouveau canon. [Préparation cartographique](runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md) et [stock de rechange à quai](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) fusionnés #751/#752, [bibliothèque inactive 22 unités](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) #753 fusionnée (descripteur seulement). Le premier critère auteur #373 a été coché et tous les critères de terrain/jeu restent ouverts. Aucun essai Minecraft, aucune activation, alpha intacte.
+
+
 **25/12 12h39 — extension de campagne et maintenance :** [boucle d’expédition complète](docs/design/campaign-ordinary-return-loop-author-v01.md) figée et relue en privé au périmètre auteur, deux variantes comparées et protocole futur sans test. [Nomenclature de réparation](docs/design/crew-airship-repair-preparation-fr.md) : 14 blocs structuraux, option symétrique 28 à étudier, sans montage, stock ou fonctionnalité présumée. [R&D : 25 concepts](docs/design/rd/README.md). [Bibliothèque produit inactive](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) #746 fusionnée, aucun JAR ni déploiement. #747–#749 en contrôle ordinaire. Alpha intacte et essais de jeu en pause.
 
 
