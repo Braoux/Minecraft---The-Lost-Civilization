@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 12h09 — reprise développement produit :** [nouveau choix de travaux utile au terrain](docs/design/campaign-field-access-works-author-v01.md) préparé en privé (plan manuel et documents exacts). #736 et #737 fusionnées ; [plan du stock des six livres](runtime/expedition-core/CREW-AIRSHIP-BRIEFING-STOCK.md), [expérience matérielle d’auteur](docs/design/campaign-mechanical-choice-author-v01.md). Les archives d’auteur et les deux composites précédents ont été reconstitués à l’identique après reprise de l’environnement de travail. Aucun essai Minecraft, aucune activation et alpha intacte.
+
+
 **24/12 23h21 — nouveaux choix d’enquête et fonctionnalités :** [actif mécanique d’auteur](docs/design/campaign-mechanical-choice-author-v01.md) et deux modèles documentaires réellement fabriqués en privé ; [paquet séparé des deux carnets](docs/design/author-material-composite.md), sans structure ni document secret. [Admission propriétaire des faits](runtime/expedition-core/CAMPAIGN-FACT-ADMISSION.md), [guide sécurité](runtime/expedition-core/EXPEDITION-SAFETY-GUIDE.md), [comparaison de cartes](runtime/expedition-core/EXPEDITION-HELD-MAPS.md) et [guide compagnons](runtime/expedition-core/COMPANION-CARE-GUIDE.md) fusionnés #731/#733. #735/#736 en CI ordinaire. Aucun nouvel essai, aucune activation et alpha intacte.
 
 
