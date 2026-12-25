@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 14h41 Paris — préparation persistante d'une intention de travaux (#123)
+
+[#779](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/779) fusionnée (0e2148a), CI catalogue ordinaire 51793806891 verte. [Candidat store d’intention préparée](../runtime/expedition-core/FUNDING-PREPARED-INTENT-STORE.md) source POSIX locale : répertoire dédié, verrou stable exact, réservation extérieure durable indépendante, un seul CREATE_NEW puis force/scellement et double relecture exacte du codec ; inspection distincte sans réparation, toute ambiguïté en quarantaine. Revue indépendante statique favorable, compilation 5 sources / 24 classes, aucun appel store, écriture, effet, transfert, qualification de persistance ou atomicité. Autorité externe/escrow/anti-rollback/slots réels encore HOLD, bibliothèque inactive non modifiée. Alpha intacte, aucun nouvel essai, 48 tickets restent ouverts.
+
 ## 25 décembre 14h39 Paris — préparation client et architecture d’auteur (#346/#56/#373)
 
 [#778](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/778) fusionnée (12a6322), comparateur borné de références .mrpack autonomes exactes, 2 SHA indépendants, refus overrides/format non géré, sortie agrégée, aucune installation ni compatibilité déduite. Revue indépendante P1 corrigée puis GO (O_NONBLOCK, CLI générique, doublons déclarés); syntaxe AST seulement, aucun workflow applicable, aucune archive réelle lue. [Modèle environnemental](design/campaign-environmental-place-author-v01.md) original fabriqué en privé, 100 positions / 11 états, ZIP 1 023B, deux alternatives comparées et une retenue, revue indépendante pré/post GO conservation ; ni site ni fonction historique/usage réel attesté. R&D `fonction-lisible` 29e fiche non adoptée, source GDC officielle, distinction observation spatiale/attribution, catalogue régénéré. Alpha inchangée, 48 tickets restent ouverts.

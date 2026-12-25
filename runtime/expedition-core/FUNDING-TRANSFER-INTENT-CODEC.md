@@ -23,3 +23,7 @@ Sources de dépendance exactes lues sur `be7933b` (et identiques au main lu lors
 - `WorldFundingRegistry.java` : `13af575697bc9c84f35f833e2e99aa1edbb54c80eaae07389f65219628a46804`.
 
 Compilation Java 21 minimale, quatre sources pures, `-proc:none`, exit 0 et 16 classes. Aucun appel de codec ni de transfert, aucune création ou lecture de store, aucun test, Gradle, monde, serveur, CI ou changement alpha. La persistance réelle, la reprise après crash, la preuve de reçu, la concurrence et le cycle joueur de reconstruction ne sont pas validés. #123 reste ouvert.
+
+## Candidat de préparation persistante (#123)
+
+[Store d'intention préparée](FUNDING-PREPARED-INTENT-STORE.md) : source Linux/POSIX locale à un seul fichier, répertoire et inode de verrou dédié pré-provisionnés, autorité externe indépendante de réservation durable à tentative unique, création exclusive/synchronisation/scellement/relecture du codec exact ; toute tentative ambiguë demeure en quarantaine. Inspection distincte de l'existant sans écriture de réparation ni replay. Aucun store ouvert, aucun reçu confirmé, aucun mouvement de stock, aucune atomicité entre système externe et monde, aucune sélection dans la bibliothèque inactive. L'autorité externe et la vraie preuve de persistance/escrow/transaction/reprise restent HOLD.

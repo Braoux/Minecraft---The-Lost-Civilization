@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h41 Paris — store préparatoire source et lieu d'auteur
+
+#779 fusionnée (0e2148a), R&D 29 concepts et lieu privé 100 positions revu, hors monde. [Store d’intention préparée](../runtime/expedition-core/FUNDING-PREPARED-INTENT-STORE.md) candidat source uniquement, réservation extérieure durable préalable, verrou/inode exact, CREATE_NEW, sceau et relecture, refus/exception en quarantaine ; pas de transfert ni ouverture réelle de store. Ne pas traiter la lecture comme preuve physique ou capacité active, propriétaire durable externe et vraie qualification POSIX/escrow/anti-rollback toujours nécessaires. Poursuivre les incréments fonctionnels et auteur; préserver alpha et pause des essais.
+
 ## 25 décembre 14h39 Paris — évolution client et environnement d’auteur
 
 #778 fusionnée (12a6322), [préparation des mises à jour client](alpha-client-update-plan.md) strictement source et format limité ; aucune archive réelle comparée ni qualification de Prism, ne pas demander d’essai pendant la pause. [Nouveau lieu auteur privé](design/campaign-environmental-place-author-v01.md) : 100 positions, relecture exacte, aucune implantation, site, fonction canonique ou usage réel validé. R&D 29 concepts non adoptés. Préparer les prochains lots cohérents et le P0 reconstruction/continuité sans toucher à l’alpha Core0.3.5 ; ne pas relancer les recherches d'archives #75/#354/#390 sans nouvelle piste.
