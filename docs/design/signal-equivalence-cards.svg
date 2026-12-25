@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img" aria-labelledby="t d">
+  <title id="t">Quatre états locaux, sans dépendance de couleur</title>
+  <desc id="d">Demande, Lecture disponible, Indisponible, Refus. Les symboles n'indiquent pas un état physique, un effet, une sûreté ou une réception distante.</desc>
+  <rect x="0" y="0" width="960" height="424" fill="#faf8f2"/>
+  <g fill="#191919" font-family="sans-serif">
+    <text x="34" y="42" font-size="26" font-weight="700">Signal local — quatre états distincts</text>
+    <text x="34" y="68" font-size="15">Planche d’auteur : forme + mots, aucune couleur nécessaire</text>
+  </g>
+  <g stroke="#191919" stroke-width="2" fill="#ffffff">
+    <rect x="34" y="91" width="436" height="129" rx="8"/>
+    <rect x="490" y="91" width="436" height="129" rx="8"/>
+    <rect x="34" y="234" width="436" height="129" rx="8"/>
+    <rect x="490" y="234" width="436" height="129" rx="8"/>
+  </g>
+  <g transform="translate(52 111)" stroke="#191919" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M10 10 H70 V55 H10 Z M10 10 L40 35 L70 10 M40 71 V83 M29 83 H51"/>
+  </g>
+  <g transform="translate(508 111)" stroke="#191919" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="10" y="10" width="60" height="65" rx="4"/>
+    <path d="M23 27 H57 M23 42 H57 M23 57 H46"/>
+  </g>
+  <g transform="translate(52 254)" stroke="#191919" stroke-width="5" stroke-linecap="round" fill="none">
+    <circle cx="40" cy="42" r="31" stroke-dasharray="14 8"/>
+    <path d="M26 42 H54"/>
+  </g>
+  <g transform="translate(508 254)" stroke="#191919" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M25 10 H55 L72 29 V55 L55 74 H25 L8 55 V29 Z M22 42 H58"/>
+  </g>
+  <g fill="#191919" font-family="sans-serif">
+    <text x="151" y="128" font-size="22" font-weight="700">DEMANDE LOCALE</text>
+    <text x="151" y="157" font-size="15">Geste demandé par le joueur.</text>
+    <text x="151" y="181" font-size="15">Ne prouve pas sa réalisation.</text>
+    <text x="607" y="128" font-size="22" font-weight="700">LECTURE DISPONIBLE</text>
+    <text x="607" y="157" font-size="15">Valeur locale à interpréter.</text>
+    <text x="607" y="181" font-size="15">Ne garantit ni effet ni sûreté.</text>
+    <text x="151" y="271" font-size="22" font-weight="700">INDISPONIBLE</text>
+    <text x="151" y="300" font-size="15">Information non confirmée.</text>
+    <text x="151" y="324" font-size="15">Ni zéro, ni panne, ni sécurité.</text>
+    <text x="607" y="271" font-size="22" font-weight="700">REFUS</text>
+    <text x="607" y="300" font-size="15">Cette demande n'est pas admise.</text>
+    <text x="607" y="324" font-size="15">Ne définit pas l'état du monde.</text>
+    <text x="34" y="397" font-size="15">Un signe représente une présentation, jamais une seconde preuve. Aucun écran de jeu activé.</text>
+  </g>
+</svg>

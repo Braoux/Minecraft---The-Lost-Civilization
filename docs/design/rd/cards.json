@@ -1487,6 +1487,50 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Revue d'auteur puis comparaison humaine future; qualité et durée en jeu inconnues."
+    },
+    {
+      "id": "signal-sans-modalite-unique",
+      "version": 1,
+      "title": "Le même état, plusieurs voies de perception",
+      "family": "cooperation",
+      "tags": [
+        "accessibilite",
+        "audio",
+        "equipage",
+        "observation",
+        "mystere"
+      ],
+      "ticket": 515,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Un signal sonore, une couleur seule ou un indicateur graphique indistinct peut rendre une décision indispensable inaccessible, notamment lorsque le son est coupé ou le joueur n'a pas vu l'événement. Inversement, dupliquer tous les effets en messages transforme le monde en console.",
+      "intention": "Distinguer les états qui changent une décision de ceux qui enrichissent seulement l'ambiance. Fournir au premier groupe au moins une alternative perceptible, située et volontaire, sans fabriquer une nouvelle preuve, ni dévoiler une information à un autre destinataire.",
+      "context": "Pupitre fictif d'expédition, radio locale facultative ou signal environnemental accessible au même acteur ; sans contenu de campagne ni résultat natif.",
+      "loop": "Consulter une demande ou lecture locale, distinguer donnée disponible, indisponible et refusée, choisir une autre observation ou un retour. L'équivalent textuel/visuel porte exactement la même limite que la source sonore. Le joueur peut demander de relire une information essentielle, jamais un message caché.",
+      "risk": "Un doublon sonore et textuel pourrait être pris pour deux preuves indépendantes ; un sous-titre pourrait révéler une réception, présence distante ou localisation non authentifiée. Ne pas répéter les effets d'ambiance ni transformer la couleur en ordre.",
+      "variants": "A : signal sonore seul ou couleur seule (témoin de conception, pas une option recommandée) ; B : libellé et forme locale distincte, équivalent alternatif sans degré de certitude ajouté ; C : ambiance purement facultative, sans doublage obligatoire.",
+      "tech": "Réutiliser les sous-titres natifs de sons d'auteur #845, les libellés de relevé existants et la séparation autorité/observation du pupitre. Planche vectorielle de quatre états neutres en noir et blanc, non branchée ; toute narration ou lecture non visuelle requiert la qualification de l'interface et de son canal réel.",
+      "effort": "faible",
+      "fallback": "Si aucune alternative fiable n'est disponible, ne pas conditionner une étape essentielle au signal, conserver une autre observation autorisée et un retour libre. Aucun besoin d'activer la voix ni de rendre les bannières obligatoires.",
+      "hypothesis": "Dans une future comparaison sans audio ou sans distinction des couleurs, les joueurs comprennent les quatre états proposés et prennent la même décision admissible qu'en modalité principale, sans conclure qu'une demande est un effet ou qu'un silence signifie sûreté. Les variantes essentielles restent accessibles.",
+      "test": "Après autorisation : présenter les situations synthétiques identiques avec/sans son, sans couleur, puis vérifier compréhension, action et faux positifs ; vérifier que la restitution reste réservée au même acteur et ne crée aucune seconde preuve. Interroger les joueurs sur le confort et la charge, sans exiger une mise en difficulté réelle.",
+      "failure": "Une indication révèle un état non disponible, un destinataire distant ou est incompréhensible sans une seule modalité ; retirer ou rendre réellement optionnel le signal concerné. Les formes seules ne prouvent aucun accès pour une personne aveugle.",
+      "source": {
+        "name": "Microsoft Game Dev — Xbox Accessibility Guideline 103: Additional channels for visual and audio cues",
+        "url": "https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103",
+        "observation": "La recommandation distingue les signaux nécessaires à la compréhension du jeu et conseille une autre voie sensorielle pour rendre leur information perceptible. Une couleur seule ne suffit pas. L'application aux états et aux frontières d'audience est une inférence TLC, pas une certification.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Pour TLC, un signal indispensable doit rester compréhensible par une alternative réellement accessible dans le contexte autorisé, sans recopier l'interface d'un jeu ou rendre tous les sons obligatoirement visibles. Conserver la progression par exploration et la responsabilité des quatre postes.",
+      "evidence": [],
+      "related": [
+        "instrumentation-situee",
+        "ambiance-a-la-demande",
+        "coordination-sans-chronometre"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Planche vectorielle auteur, aucune intégration ni essai ; compréhension, audition, lisibilité et performance non qualifiées."
     }
   ]
 }
