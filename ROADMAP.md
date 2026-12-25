@@ -1,6 +1,6 @@
 # Roadmap — The Lost Civilization
 
-**Ordre de travail actif au 25 décembre 2026, 18h15 Paris.** La décision du 24/12 à 22h01 prévaut : **pause des essais techniques, développement de la campagne et des fonctionnalités produit.** Ne lancer aucune nouvelle qualification de mod, essai de serveur ou client, banc QA, enquête exclusivement destinée aux tests, demande de session joueur ou première connexion/réseau avant nouvelle instruction du commanditaire. Les CI ordinaires hors jeu applicables aux sources/documents modifiés restent distinctes. Ne jamais fermer un critère d'expérience sur une preuve de compilation.
+**Ordre de travail actif au 25 décembre 2026, 18h25 Paris.** La décision du 24/12 à 22h01 prévaut : **pause des essais techniques, développement de la campagne et des fonctionnalités produit.** Ne lancer aucune nouvelle qualification de mod, essai de serveur ou client, banc QA, enquête exclusivement destinée aux tests, demande de session joueur ou première connexion/réseau avant nouvelle instruction du commanditaire. Les CI ordinaires hors jeu applicables aux sources/documents modifiés restent distinctes. Ne jamais fermer un critère d'expérience sur une preuve de compilation.
 
 ## Notre objectif de livraison
 

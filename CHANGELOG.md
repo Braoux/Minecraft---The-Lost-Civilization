@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h22 Paris)
+## Non publié — 25 décembre 2026 (état à 18h25 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -64,6 +64,8 @@
 - [Pictogrammes originaux](docs/design/crew-role-symbols.md) et [examen volontaire d’instrument tenu](runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md), aucun état, rôle, cap ni position affirmé. [Paquet facultatif de matériaux](docs/design/optional-expedition-materials-bundle.md) fabriqué et relu, six structures/781 cellules et une recette, non installé.
 
 ### Maintenabilité et sauvegardes
+- [Préparation reproductible](docs/design/optional-expedition-materials-bundle.md) du composite facultatif : six sources publiques et trois compilateurs épinglés, prévol exact puis compositeur ; code relu, non invoqué, aucun déploiement.
+
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
 - [Comparer les références client](docs/alpha-client-update-plan.md) avant une évolution de l'instance et [rapprocher les révisions d'archives](server/compare-alpha-base-revision.md) avant une promotion de copie. Outils candidats, pas de preuve de fraîcheur du monde en cours, d'autorité de promotion ou de compatibilité joueur.
 - [README](README.md) lisible par les nouveaux visiteurs, détail des preuves gardé dans le journal ; [ancienne chronologie conservée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/blob/4174f082ee5a1eaa02874bdf320fb4e9e77d6e1e/README.md).

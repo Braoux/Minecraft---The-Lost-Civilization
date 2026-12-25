@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h25 Paris — fabrication facultative reproductible
+
+#829/#830 fusionnées (6e2066b/a3f6acf). [Reproduction du lot](design/optional-expedition-materials-bundle.md) par préparation exacte puis compositeur existant ; source/doco GO, non invoquée, #828 demeure la seule fabrication. Aucun déploiement, test jeu ou migration. 48 issues ouvertes ; #346 3/5. Prochaine priorité : contenu et fonctions réellement utiles, préserver monde et éviter les micro-lots redondants.
+
 ## 25 décembre 18h22 Paris — observation scientifique facultative
 
 #828 fusionnée (48c926b). [Deux supports d’auteur](design/campaign-continuity-composition-author-v01.md), 62 cellules inertes en archive privée, origine et usages à établir, aucun placement. Aucun ticket clos artificiellement : #318 et #314 ont encore des critères explicites hors cases déjà cochées. Aucun test ni changement d’alpha.
