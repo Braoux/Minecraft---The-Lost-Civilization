@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "scope": "generic interior fit-out candidate, no airtightness or actual furnishing",
+  "size": [
+    11,
+    3,
+    13
+  ],
+  "written_cells": 34,
+  "unwritten_cells": 395,
+  "reference_blocks": {
+    "minecraft:cut_copper": 4,
+    "minecraft:glass": 4,
+    "minecraft:polished_andesite_slab": 6,
+    "minecraft:spruce_slab": 8,
+    "minecraft:white_terracotta": 12
+  },
+  "reserved_aisle": {
+    "x": [
+      4,
+      6
+    ],
+    "y": [
+      0,
+      2
+    ],
+    "z": [
+      0,
+      12
+    ],
+    "unwritten_cells": 117
+  },
+  "reserved_personal_niches": {
+    "count": 4,
+    "width": 3,
+    "length": 3,
+    "height": 3,
+    "unwritten_cells_each": 27
+  },
+  "floor_y0_unwritten": 143,
+  "nonwritten_is_not_air": true,
+  "support_observed": false,
+  "furniture_supplied": false,
+  "oxygen_or_pressure_verified": false
+}
