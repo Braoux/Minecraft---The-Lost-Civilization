@@ -1,6 +1,7 @@
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.util.zip.ZipFile
+import java.util.jar.Manifest
 import java.security.MessageDigest
 import java.util.HexFormat
 import org.gradle.util.GradleVersion
@@ -22,12 +23,36 @@ neoForge {
     version = '21.1.268'
 }
 
-def inventory = file('inactive-sources.txt').readLines('UTF-8')
-def allowedPath = ~/src\/(main|minecraft)\/java\/fr\/tlc\/expedition\/core\/[A-Za-z][A-Za-z0-9]*\.java/
+// Build-time choice only, never a game profile. Keep the existing default
+// exact inventory and output; the notebook is a separate alternative artifact.
+def sourceGroup = providers.gradleProperty('tlcSourceGroup').getOrElse('core')
+if (!(sourceGroup in ['core', 'notebook']))
+    throw new GradleException('Unknown inactive library source group')
+def notebookGroup = sourceGroup == 'notebook'
+def inventoryName = notebookGroup ? 'inactive-notebook-sources.txt' : 'inactive-sources.txt'
+def artifactName = notebookGroup ? 'tlc-expedition-notebook-inactive' : 'tlc-expedition-core-inactive'
+def artifactRole = notebookGroup ? 'inactive-notebook-overlay-library-not-a-mod' : 'inactive-library-not-a-mod'
+if (notebookGroup) layout.buildDirectory.set(layout.projectDirectory.dir('build/notebook-inactive'))
+def inventory = file(inventoryName).readLines('UTF-8')
+def allowedPath = notebookGroup ?
+    ~/src\/(main|minecraft|notebook)\/java\/fr\/tlc\/expedition\/core\/[A-Za-z][A-Za-z0-9]*\.java/ :
+    ~/src\/(main|minecraft)\/java\/fr\/tlc\/expedition\/core\/[A-Za-z][A-Za-z0-9]*\.java/
 if (inventory.isEmpty() || inventory != inventory.sort(false)
     || inventory.toSet().size() != inventory.size()
     || !inventory.every { it ==~ allowedPath })
     throw new GradleException('Invalid inactive source inventory')
+
+def historicalCommands = 'src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java'
+def overlayCommands = 'src/notebook/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java'
+if (inventory.contains(historicalCommands) ||
+    (notebookGroup && !inventory.contains(overlayCommands)))
+    throw new GradleException('Mixed or missing notebook command owner')
+if (notebookGroup) {
+    // These are alternative candidate libraries, never a union build.
+    def coreNames = file('inactive-sources.txt').readLines('UTF-8').collect { it.substring(it.lastIndexOf('/') + 1) }.toSet()
+    if (inventory.any { coreNames.contains(it.substring(it.lastIndexOf('/') + 1)) })
+        throw new GradleException('Notebook inventory overlaps the default library')
+}
 
 def root = projectDir.canonicalFile.toPath()
 def sourceFilesAllowed = inventory.collect { path ->
@@ -45,8 +70,18 @@ if (includePaths.toSet().size() != inventory.size())
 sourceSets {
     main {
         java {
-            setSrcDirs(['src/main/java', 'src/minecraft/java'])
+            setSrcDirs(notebookGroup ? ['src/main/java', 'src/minecraft/java', 'src/notebook/java'] :
+                ['src/main/java', 'src/minecraft/java'])
             setIncludes(includePaths.toSet())
+            if (notebookGroup) {
+                // Both command implementations have the same relative
+                // package path. Filter by exact rooted path, not by basename,
+                // and let the existing compile doFirst guard refuse any
+                // deviation before the compiler sees a source.
+                def allowedLexical = inventory.collect { projectDir.toPath().resolve(it).toAbsolutePath().normalize() }.toSet()
+                exclude { details -> !details.isDirectory() &&
+                    !allowedLexical.contains(details.file.toPath().toAbsolutePath().normalize()) }
+            }
         }
         resources.setSrcDirs([])
     }
@@ -61,6 +96,12 @@ tasks.withType(JavaCompile).configureEach {
     // No compile-time annotation hooks or generated fallback sources.
     options.compilerArgs.add('-proc:none')
     options.incremental = false
+    if (notebookGroup) {
+        // The chosen overlay is the only explicit owner source. Prevent
+        // javac from looking up an unselected source implicitly.
+        options.sourcepath = files()
+        options.compilerArgs.add('-implicit:none')
+    }
 }
 // If ModDev schedules ABI preparation, do not allow clean to erase its
 // generated inputs between preparation and compilation.
@@ -74,7 +115,8 @@ tasks.named('compileJava', JavaCompile) {
     dependsOn tasks.named('clean')
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf('inactive candidate requires fresh class output') { true }
-    inputs.file('inactive-sources.txt')
+    inputs.file(inventoryName)
+    inputs.property('tlcSourceGroup', sourceGroup)
     doFirst {
         def destination = destinationDirectory.get().asFile
         if (destination.exists() && (!destination.isDirectory() || destination.listFiles() == null
@@ -99,6 +141,14 @@ def allowedDirs = ['META-INF/', 'fr/', 'fr/tlc/', 'fr/tlc/expedition/', 'fr/tlc/
 def verifyStructure = { File artifact ->
     def seen = new HashSet<String>()
     new ZipFile(artifact).withCloseable { zip ->
+        if (notebookGroup) {
+            def metadata = zip.getEntry('META-INF/MANIFEST.MF')
+            if (metadata == null) throw new GradleException('Notebook manifest missing')
+            def mainAttrs = zip.getInputStream(metadata).withCloseable { stream -> new Manifest(stream).mainAttributes }
+            if (mainAttrs.getValue('TLC-Artifact-Role') != artifactRole ||
+                mainAttrs.getValue('TLC-Source-Group') != 'notebook')
+                throw new GradleException('Notebook artifact role mismatch')
+        }
         zip.entries().each { entry ->
             def name = entry.name
             def permitted = entry.isDirectory() ? allowedDirs.contains(name) :
@@ -118,16 +168,18 @@ def verifyStructure = { File artifact ->
 
 tasks.named('jar', Jar) {
     dependsOn tasks.named('clean')
-    archiveBaseName = 'tlc-expedition-core-inactive'
-    inputs.file('inactive-sources.txt')
+    archiveBaseName = artifactName
+    inputs.file(inventoryName)
+    inputs.property('tlcSourceGroup', sourceGroup)
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf('inactive candidate requires fresh archive output') { true }
     preserveFileTimestamps = false
     reproducibleFileOrder = true
     duplicatesStrategy = DuplicatesStrategy.FAIL
     manifest {
-        attributes('TLC-Artifact-Role': 'inactive-library-not-a-mod',
+        attributes('TLC-Artifact-Role': artifactRole,
             'TLC-Core-Minecraft': '1.21.1', 'TLC-Core-NeoForge': '21.1.268')
+        if (notebookGroup) attributes('TLC-Source-Group': 'notebook')
     }
     // Fail on structural leakage and on mismatches to this fresh compiler
     // output, but do not claim independent nested-class or bytecode review.

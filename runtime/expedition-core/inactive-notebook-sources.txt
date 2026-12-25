@@ -1,0 +1,13 @@
+src/main/java/fr/tlc/expedition/core/AudienceRevisionFence.java
+src/main/java/fr/tlc/expedition/core/ExpeditionAudienceRoster.java
+src/main/java/fr/tlc/expedition/core/ObservationJournalState.java
+src/main/java/fr/tlc/expedition/core/PhaseObservationCoordinator.java
+src/main/java/fr/tlc/expedition/core/SharedPhaseNotes.java
+src/main/java/fr/tlc/expedition/core/TrialClock.java
+src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseObservationProvider.java
+src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseTrialHost.java
+src/minecraft/java/fr/tlc/expedition/core/PhaseObservationNativeAdapter.java
+src/notebook/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java
+src/notebook/java/fr/tlc/expedition/core/PersonalNotebookOwner.java
+src/notebook/java/fr/tlc/expedition/core/PersonalNotebookSavedData.java
+src/notebook/java/fr/tlc/expedition/core/PosixNotebookAuthority.java
