@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**25/12 14h51 — préparation d’équipage :** [#780](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/780) store d’intention fusionné, quatre CI ordinaires vertes après panne externe et une relance ciblée ; aucune écriture réelle. [#781](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/781) aperçu auteur source et variante artistique fusionnés. [Historique personnel volontaire des catégories de rôles](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md), candidat source sans nouvelle progression ni présence qualifiée. Alpha intacte, aucun nouvel essai du jeu.
+
 **25/12 14h41 — reprise des chantiers :** [store candidat d’intention préparée](runtime/expedition-core/FUNDING-PREPARED-INTENT-STORE.md), source Linux/POSIX à tentative unique, sceau et relecture, autorité externe et vraie transaction toujours HOLD. [#779](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/779) lieu environnemental auteur et 29e fiche R&D fusionnés, aucun nouvel essai du jeu.
 
 **25/12 14h39 — mises à jour et environnement :** [#778](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/778) comparateur de références client source fusionné, sans modifier Prism, télécharger ni installer. [Lieu environnemental auteur](docs/design/campaign-environmental-place-author-v01.md) inédit, 100 positions et 11 états, fabriqué hors monde et relu indépendamment. [R&D : 29 concepts](docs/design/rd/README.md), méthode de fonction lisible avant le récit. Aucun nouvel essai du jeu.
