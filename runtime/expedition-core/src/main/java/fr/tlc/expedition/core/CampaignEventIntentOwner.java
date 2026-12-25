@@ -83,6 +83,24 @@ final class CampaignEventIntentOwner {
         }
         @Override public String toString(){return "Decision[status="+status+"]";}
     }
+    /** Owner-only diagnostic result, not a workflow state or dispatch permit. */
+    enum InspectionStatus { PENDING, NOT_PENDING, REFUSED, UNINITIALIZED, CONFLICT, UNAVAILABLE }
+    record PendingReference(Proposal proposal,String checkpointDigest) {
+        PendingReference {
+            Objects.requireNonNull(proposal);
+            if(checkpointDigest==null||!checkpointDigest.matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("campaign checkpoint reference");
+        }
+        @Override public String toString(){return "PendingReference[redacted]";}
+    }
+    record Inspection(InspectionStatus status,Optional<PendingReference> reference) {
+        Inspection {
+            Objects.requireNonNull(status);Objects.requireNonNull(reference);
+            if((status==InspectionStatus.PENDING)!=reference.isPresent())
+                throw new IllegalArgumentException("campaign inspection");
+        }
+        @Override public String toString(){return "Inspection[status="+status+"]";}
+    }
     private enum Prior { PENDING, EFFECT, NO_EFFECT }
     private record Loaded(CampaignSnapshotStore.Loaded checkpoint,CampaignFacts model) {
         @Override public String toString(){return "Loaded[redacted]";}
@@ -116,6 +134,60 @@ final class CampaignEventIntentOwner {
     /** Explicit read-only native reconciliation followed, only if verified,
      * by one settlement CAS. Never redispatch a pending effect. */
     Decision reconcile(Object nativeAttempt){return run(nativeAttempt,false);}
+
+    /** Explicit owner-only inspection before native reconciliation. Uses the
+     * existing reconciliation authority; a caller cannot supply a request ID
+     * or select an effect. Returned checkpoint/proposal is a historical read,
+     * never proof of current pending state, safe dispatch, effect or no debit.
+     * No consumer may use it to settle: reconcile() freshly reloads and uses
+     * the independent actual native oracle. No save, rearm or new journal. */
+    Inspection inspectPending(Object nativeAttempt) {
+        if(nativeAttempt==null||!lane.enterCompanion(store,catalog,expected))
+            return inspected(InspectionStatus.REFUSED);
+        try{
+            final ReconcilePermit permit;
+            try{
+                if(!live())return inspected(InspectionStatus.REFUSED);
+                var allowed=authority.authorizeReconciliation(nativeAttempt);
+                if(allowed==null||allowed.isEmpty())return inspected(InspectionStatus.REFUSED);
+                permit=allowed.get();
+                if(permit.attempt()!=nativeAttempt||!same(expected,permit.scope())||!reconcileCurrent(permit))
+                    return inspected(InspectionStatus.REFUSED);
+            }catch(RuntimeException refused){return inspected(InspectionStatus.REFUSED);}
+            final Loaded loaded;
+            try{
+                var found=load();
+                if(found.isEmpty())return inspected(InspectionStatus.UNINITIALIZED);
+                loaded=found.get();
+            }catch(CampaignSnapshotStore.Conflict conflict){return inspected(InspectionStatus.CONFLICT);}
+            catch(IOException|RuntimeException unavailable){return inspected(InspectionStatus.UNAVAILABLE);}
+            try{
+                var snapshot=loaded.checkpoint().snapshot();
+                var known=request(snapshot,permit.request());
+                if(known==null||!reconcileCurrent(permit))return inspected(InspectionStatus.REFUSED);
+                var state=prior(snapshot,known);
+                if(state==null)return inspected(InspectionStatus.REFUSED);
+                if(state!=Prior.PENDING)return inspected(InspectionStatus.NOT_PENDING);
+                var pending=exactPending(loaded,known);
+                if(pending.isEmpty()||!reconcileCurrent(permit))return inspected(InspectionStatus.REFUSED);
+                return new Inspection(InspectionStatus.PENDING,
+                    Optional.of(new PendingReference(pending.get(),loaded.checkpoint().digest())));
+            }catch(RuntimeException refused){return inspected(InspectionStatus.REFUSED);}
+        }finally{
+            // No save attempted here. Never clear a previously blocked lane;
+            // it could not have been entered and this finally cannot reopen it.
+            lane.leaveCompanion(false);
+        }
+    }
+
+    private static Inspection inspected(InspectionStatus status){
+        return new Inspection(status,Optional.empty());
+    }
+
+    private static Optional<Proposal> exactPending(Loaded loaded,Requested known){
+        var pending=loaded.model().pending().stream().filter(p->p.request().equals(known)).toList();
+        return pending.size()==1?Optional.of(pending.getFirst()):Optional.empty();
+    }
 
     private Decision run(Object attempt,boolean staging) {
         if(attempt==null||!lane.enterCompanion(store,catalog,expected))return result(Status.REFUSED);
@@ -189,9 +261,9 @@ final class CampaignEventIntentOwner {
             if(state==null)return result(Status.REFUSED);
             if(state!=Prior.PENDING)return replay(prior,known);
             // Recover only the kernel's existing exact pending proposal.
-            var pending=loaded.model().pending().stream().filter(p->p.request().equals(known)).toList();
-            if(pending.size()!=1)return result(Status.REFUSED);
-            var proposal=pending.getFirst();
+            var pending=exactPending(loaded,known);
+            if(pending.isEmpty())return result(Status.REFUSED);
+            var proposal=pending.get();
             var reading=oracle.observe(permit,proposal);
             if(reading==null||!same(expected,reading.scope())||!permit.authorization().equals(reading.authorization())
                     ||!proposal.equals(reading.proposal())||!reconcileCurrent(permit))return result(Status.REFUSED);
