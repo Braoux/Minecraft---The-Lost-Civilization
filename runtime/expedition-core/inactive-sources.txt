@@ -5,6 +5,8 @@ src/main/java/fr/tlc/expedition/core/CampaignSnapshotCodec.java
 src/main/java/fr/tlc/expedition/core/CampaignSnapshotStore.java
 src/main/java/fr/tlc/expedition/core/CrewPresenceObservation.java
 src/main/java/fr/tlc/expedition/core/CrewVoyageRoles.java
+src/main/java/fr/tlc/expedition/core/FundingTransferIntentCodec.java
+src/main/java/fr/tlc/expedition/core/FundingTransferRecovery.java
 src/main/java/fr/tlc/expedition/core/WorkFundingBoard.java
 src/main/java/fr/tlc/expedition/core/WorkFundingLedger.java
 src/main/java/fr/tlc/expedition/core/WorldFundingRegistry.java
