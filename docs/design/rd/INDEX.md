@@ -25,3 +25,4 @@
 | relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
 | repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |
+| trace-avant-travaux | Conserver une trace avant de modifier un ouvrage | mystere | documentée | #514 | campagne, archeologie, ingenierie, cooperation |

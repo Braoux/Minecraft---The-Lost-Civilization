@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-23 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+24 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -49,3 +49,7 @@ Nouvelle fiche non adoptée sur le réemploi volontaire d'un ouvrage pour un bes
 ## Incrément 24/12 — reprise au choix et carnet (#521 / #56)
 
 La fiche `recap-choisi` v4 est enrichie à partir du [journal de développement Mobius Digital](https://www.mobiusdigitalgames.com/news/planet-progress) : le classement d’informations influence leur interprétation. L’adaptation TLC ne crée pas de graphe révélateur : elle distingue reprise pratique, observations consenties et possibilité de nouvelle expédition. Une note physique volontairement copiée ne peut pas être retirée par le logiciel. Réutiliser carnet et partage existants ; aucune preuve humaine ajoutée et aucun essai lancé pendant la pause.
+
+## Incrément 25/12 — préserver le contexte sans bloquer la réparation (#514 / #123)
+
+La fiche `trace-avant-travaux` propose un petit exercice fictif de comparaison entre une note libre et un support vierge avant amélioration volontaire d'un ouvrage. Inspiré de l'approche archéologique présentée par [Jon Ingold à Cambridge](https://www.arch.cam.ac.uk/events/computational-and-digital-archaeology-laboratory-series/playing-archaeologist-turning), le transfert à Minecraft est une hypothèse : préserver ce qui peut être observé, distinguer fait/hypothèse et proposer un autre passage sans récompense de checklist. Utiliser le carnet et la comparaison d'observations existants; aucun nouveau mécanisme adopté, aucun essai lancé. Ne jamais publier les données d'auteur.
