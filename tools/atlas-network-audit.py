@@ -256,6 +256,94 @@ def preview_declared_detour(data, *, expected_selection, withdrawal, expected_wi
         raise ValueError("declared detour preview refused") from None
 
 
+def preview_surface_observation_windows(data, *, expected_selection, request, expected_request):
+    """Private author planning, not the compilation of an actual work plan.
+
+    Divide the interior of a selected link into bounded horizontal windows
+    where the declared projected surface is one block above known dry relief.
+    The existing exact construction bridge still needs independent real
+    three-dimensional observations, a selected trusted request and exact
+    compiler/ledger binding before it may even summarize a work proposal.
+    """
+    try:
+        need(type(expected_selection) is str and len(expected_selection) == 64
+             and type(expected_request) is str and len(expected_request) == 64)
+        need(type(data) is dict and len(json.dumps(data, ensure_ascii=True,
+                 separators=(",", ":"), allow_nan=False)) <= MAX_INPUT)
+        baseline = audit(data)
+        need(baseline["status"] == "composition-candidate"
+             and baseline["selection_digest"] == expected_selection)
+        doc = data["document"]
+        need(type(request) is dict and request.keys() == {"segment", "min_cells", "max_cells"})
+        segment = request["segment"]
+        minimum, maximum = request["min_cells"], request["max_cells"]
+        need(type(minimum) is int and type(maximum) is int and 1 <= minimum <= maximum <= 32)
+        selected = set(data["expected_solution"]["outbound"]["links"]) | set(data["expected_solution"]["return"]["links"])
+        need(type(segment) is str and segment in selected)
+        route = next(r for r in doc["routes"] if r["id"] == segment)
+        choice = dict(scope=doc["scope"], evidence=baseline["evidence"], selection=expected_selection,
+                      halo=data["halo"], segment=segment, min_cells=minimum, max_cells=maximum,
+                      policy="horizontal-interior-surface-observation-v1")
+        need(pin(choice) == expected_request)
+        rows = {tuple(row["at"]): row for row in doc["observations"]}
+        # Other selected links may traverse a column in either direction;
+        # report that overlap, never duplicate the material budget or imply
+        # that a shared column is independently constructible/usable.
+        shared = {tuple(step["at"]) for r in doc["routes"] if r["id"] in selected and r["id"] != segment
+                  for step in r["trace"]}
+        runs, run = [], []
+        level = None
+        ineligible = 0
+        for i, step in enumerate(route["trace"][1:-1], start=1):
+            at,y = tuple(step["at"]),step["y"]
+            row = rows[at]
+            eligible = (row["relief"] is not None and row["relief"] == y-1
+                        and row["hydrology"] == "dry" and row["protection"] == "clear"
+                        and row["exposure"] is not None)
+            if not eligible or (run and y != level):
+                if run:
+                    runs.append(run)
+                    run = []
+            if not eligible:
+                ineligible += 1
+                level = None
+                continue
+            run.append((i,at in shared))
+            level = y
+        if run:
+            runs.append(run)
+        windows, unassigned = [], 0
+        for items in runs:
+            count = len(items)
+            # Fewest windows respecting maximum; distribute evenly if all
+            # can reach minimum. Otherwise retain the whole short/awkward run
+            # as unassigned, never silently underfill or invent cells.
+            parts = (count+maximum-1)//maximum
+            if count < parts*minimum:
+                unassigned += count
+                continue
+            width, extra = divmod(count,parts)
+            cursor = 0
+            for part in range(parts):
+                length = width+(1 if part<extra else 0)
+                batch = items[cursor:cursor+length]
+                need(minimum <= length <= maximum and len(batch)==length
+                     and batch[-1][0]-batch[0][0]+1==length)
+                windows.append(dict(first_step=batch[0][0],last_step=batch[-1][0],
+                                    cells=length,shared_selected_cells=sum(v for _,v in batch)))
+                cursor+=length
+            need(cursor==count)
+        covered = sum(w["cells"] for w in windows)
+        need(covered+unassigned+ineligible==len(route["trace"])-2)
+        return dict(schema="tlc-surface-observation-windows-v1",
+                    status="observation-windows" if windows else "no-window-proposed",
+                    proposed_windows=windows, covered_cells=covered,
+                    unassigned_eligible_cells=unassigned, ineligible_interior_cells=ineligible,
+                    execution_authorized=False)
+    except Exception:
+        raise ValueError("surface observation windows refused") from None
+
+
 if __name__=="__main__":
     try:
         raw=sys.stdin.buffer.read(MAX_INPUT+1);need(len(raw)<=MAX_INPUT)
