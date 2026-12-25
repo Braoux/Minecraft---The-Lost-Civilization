@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h07 Paris — étoffer le terrain, la campagne et le foyer
+
+#810 fusionnée (18ed1e5), trois CI ordinaires vertes. [Atelier ouvert](design/expedition-hall-pattern.md) générique facultatif, 327 cellules réellement fabriquées et relues hors monde. [Géomorphologie auteur](design/atlas-logical-author-contract.md) hypothèse distincte de Core/R1, 2 intentions d’écoulement, 3 voies de fabrication, pas de site. [Troisième arc](design/campaign-continuity-composition-author-v01.md) six scènes/3 approches/7 portes auteur, GO conservation, aucune donnée sensible publique. Ne pas installer ni reprendre les essais ; chaque preuve physique/acteur reste HOLD.
+
 ## 25 décembre 16h57 Paris — train, composants et siège candidat
 
 #807/#809/#808 fusionnées ; 4 CI ordinaires #808 vertes, preuves dans le [journal](project-progress.md). Conserver le train Create ; [ADR locomotion](design/train-locomotion-native.md) source uniquement, pas de cause joueur établie. [Témoin siège exact](../runtime/expedition-core/CREW-SEAT-MOUNT-OBSERVATION.md) individuel source v1.1, authentification/rapport réciproque natif, pas de roster ni de marche libre, ne jamais confondre tracking client et présence. [Codec composants](../runtime/expedition-core/NATIVE-PLAIN-MASONRY-COMPONENTS.md) non exécuté, pas de transfert. Actif auteur privé distinct (36 cellules) GO conservation uniquement, prérequis réels HOLD. Pause des essais et alpha inchangées.
