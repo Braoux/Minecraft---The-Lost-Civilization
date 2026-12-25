@@ -38,6 +38,36 @@ final class CampaignFactAdmission {
         @Override public String toString(){return "Permit[redacted]";}
     }
 
+    /** Explicit provisioning only, never created by a client. The witness
+     * is an independently retained one-shot provisioning reservation, established
+     * durably outside restoration scope before this call, never reusable after
+     * an attempted CAS or process loss. It is not the mere absence of a local file or a fact observation. Store identity
+     * denotes the exact already selected store object, compared by reference. */
+    record InitializationPermit(Scope scope,Object nativeAttempt,UUID authorization,
+            Object provisioningWitness,Object storeIdentity){
+        InitializationPermit{
+            Objects.requireNonNull(scope);Objects.requireNonNull(nativeAttempt);
+            Objects.requireNonNull(provisioningWitness);Objects.requireNonNull(storeIdentity);
+            if(authorization==null||ZERO.equals(authorization))
+                throw new IllegalArgumentException("campaign initialization authorization");
+        }
+        @Override public String toString(){return "InitializationPermit[redacted]";}
+    }
+    /** Independent provisioning oracle result. It must attest the exact new
+     * lineage and store have never held installed campaign state and are covered
+     * by that same independently fenced, one-shot reservation; a lost or
+     * restored directory is not fresh. This does not atomically couple stores. Unavailable or unknown never qualifies. */
+    record FreshInitialization(Scope scope,UUID authorization,Object provisioningWitness,
+            Object storeIdentity,boolean neverInitialized){
+        FreshInitialization{
+            Objects.requireNonNull(scope);Objects.requireNonNull(provisioningWitness);
+            Objects.requireNonNull(storeIdentity);
+            if(authorization==null||ZERO.equals(authorization))
+                throw new IllegalArgumentException("campaign initialization witness");
+        }
+        @Override public String toString(){return "FreshInitialization[redacted]";}
+    }
+
     enum Measurement { POSITIVE, UNKNOWN, CONTRADICTORY, UNAVAILABLE }
     /** Oracle output, not a client assertion: repeat of the same positive
      * historical evidence must carry its stable native witness identity. */
@@ -63,6 +93,10 @@ final class CampaignFactAdmission {
          * revocation. Read-only, nonmutating, nonreentrant; no consent inferred
          * from a recorded observation. */
         boolean current(Permit permit);
+        /** Separate server-owner action, default deny. Real fresh provisioning
+         * authority and exact store identity are mandatory, never recovery. */
+        default Optional<InitializationPermit> authorizeInitialization(Object nativeAttempt){return Optional.empty();}
+        default boolean currentInitialization(InitializationPermit permit){return false;}
     }
     interface NativeOracle {
         /** Read-only, nonmutating and nonreentrant actual live world binding. */
@@ -71,8 +105,16 @@ final class CampaignFactAdmission {
          * it does not attest success. Nonmutating, nonreentrant; never trust
          * a client or notebook value. */
         Reading observe(Permit permit);
+        /** Independent fresh-lineage evidence retained outside restoration
+         * scope, exact store/world/catalogue; read-only and nonreentrant.
+         * External durable one-shot reservation must already exist, not be
+         * issued or consumed by a callback. File absence alone is NOT evidence. Existing oracles default deny. */
+        default Optional<FreshInitialization> inspectFreshInitialization(InitializationPermit permit){
+            return Optional.empty();
+        }
     }
 
+    enum InitializationStatus { INITIALIZED, REFUSED, CONFLICT, UNCERTAIN }
     enum Status { APPLIED, REPLAY, REFUSED, NOT_POSITIVE, UNINITIALIZED,
         CAPACITY, CONFLICT, UNAVAILABLE, UNCERTAIN }
     /** Internal, ephemeral evidence for explicit reconciliation only. It is
@@ -101,6 +143,9 @@ final class CampaignFactAdmission {
     private final NativeOracle oracle;
     private final Thread ownerLane;
     private boolean admitting;
+    // Monotonic, instance-local bootstrap fence; spent before the CAS even
+    // if it conflicts or fails. Does not disable otherwise valid fact writes.
+    private boolean initializationSpent;
     // Irreversible for this instance. Never start a second append after an
     // ambiguous save, even if a later observation would otherwise be REPLAY.
     private boolean blocked;
@@ -117,8 +162,72 @@ final class CampaignFactAdmission {
         this.oracle=Objects.requireNonNull(oracle);
         ownerLane=Thread.currentThread();
         if((Object)authority==oracle||!catalog.identity().equals(expected.catalogIdentity())
-                ||!same(expected,authority.scope())||!same(expected,oracle.scope()))
+                ||!store.boundTo(catalog,expected.campaign())||!same(expected,authority.scope())||!same(expected,oracle.scope()))
             throw new IllegalArgumentException("campaign owner authorities");
+    }
+
+    /**
+     * Explicit owner-only initialization of an independently proven untouched
+     * lineage. This is not a recovery path for UNINITIALIZED, an absent read,
+     * or an incomplete checkpoint. One empty CAS; no event, fact, effect,
+     * retry, overwrite or player-facing progression. No caller wired here.
+     */
+    InitializationStatus initialize(Object nativeAttempt){
+        if(Thread.currentThread()!=ownerLane||blocked||admitting||initializationSpent||nativeAttempt==null)
+            return InitializationStatus.REFUSED;
+        admitting=true;
+        try{return initializeOnce(nativeAttempt);}
+        finally{admitting=false;}
+    }
+
+    private InitializationStatus initializeOnce(Object nativeAttempt){
+        final InitializationPermit permit;
+        final Snapshot first;
+        final String expectedDigest;
+        try{
+            if(!live())return InitializationStatus.REFUSED;
+            var authorized=authority.authorizeInitialization(nativeAttempt);
+            if(authorized==null||authorized.isEmpty())return InitializationStatus.REFUSED;
+            permit=authorized.get();
+            if(permit.nativeAttempt()!=nativeAttempt||permit.storeIdentity()!=store
+                ||!same(expected,permit.scope())||!initializationCurrent(permit))
+                return InitializationStatus.REFUSED;
+            var observed=oracle.inspectFreshInitialization(permit);
+            if(observed==null||observed.isEmpty())return InitializationStatus.REFUSED;
+            var fresh=observed.get();
+            if(!fresh.neverInitialized()||fresh.storeIdentity()!=store
+                ||fresh.provisioningWitness()!=permit.provisioningWitness()
+                ||!same(expected,fresh.scope())||!permit.authorization().equals(fresh.authorization())
+                ||!initializationCurrent(permit))return InitializationStatus.REFUSED;
+            first=new CampaignFacts(expected.campaign(),catalog).snapshot();
+            if(!first.ledger().isEmpty())return InitializationStatus.REFUSED;
+            expectedDigest=CampaignSnapshotCodec.digest(CampaignSnapshotCodec.encode(catalog,expected.campaign(),first));
+            if(!initializationCurrent(permit))return InitializationStatus.REFUSED;
+        }catch(IOException|RuntimeException|LinkageError refused){return InitializationStatus.REFUSED;}
+
+        // Same owner lane and shared irreversible latch as fact/event commits.
+        // No pre-load or implicit freshness from absence; only exact empty CAS.
+        initializationSpent=true;
+        boolean ambiguousSave=true;
+        try{
+            var committed=store.save(Optional.empty(),first);
+            if(!first.equals(committed.snapshot())||!expectedDigest.equals(committed.digest())){
+                blocked=true;return InitializationStatus.UNCERTAIN;
+            }
+            ambiguousSave=false;
+            return InitializationStatus.INITIALIZED;
+        }catch(CampaignSnapshotStore.Conflict conflict){
+            ambiguousSave=false;return InitializationStatus.CONFLICT;
+        }catch(IOException|RuntimeException|LinkageError ambiguous){
+            blocked=true;return InitializationStatus.UNCERTAIN;
+        }finally{
+            if(ambiguousSave)blocked=true;
+        }
+    }
+
+    private boolean initializationCurrent(InitializationPermit permit){
+        return admitting&&!blocked&&!initializationSpent&&live()&&authority.currentInitialization(permit)
+            &&admitting&&!blocked&&!initializationSpent&&live();
     }
 
     /**
@@ -228,7 +337,8 @@ final class CampaignFactAdmission {
     }
 
     private boolean live() {
-        return Thread.currentThread()==ownerLane&&same(expected,authority.scope())&&same(expected,oracle.scope());
+        return Thread.currentThread()==ownerLane&&store.boundTo(catalog,expected.campaign())
+                &&same(expected,authority.scope())&&same(expected,oracle.scope());
     }
     private static boolean same(Scope expected,Scope actual) {
         return actual!=null&&expected.campaign().equals(actual.campaign())

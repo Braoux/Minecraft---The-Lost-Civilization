@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 13h54 Paris — continuité et initialisation propriétaire
+
+#767 fusionnée (be7933b), les originaux retrouvés permettent une reprise sur canon. Deux modèles documentaires privés fabriqués, non adoptés/posés; les sources exactes #75, #354 (manifeste initial) et lot matériel physique #390 demeurent distinctement HOLD, preuves historiques préservées. [Initialisation propriétaire source](../runtime/expedition-core/CAMPAIGN-INITIALIZATION-OWNER.md) exige autorité et témoin externe distincts, CAS vide et même latch d’incertitude que faits/intentions ; ne pas assimiler absence de fichier à un nouveau monde. Fournisseurs et preuves réelles restent à établir. Poursuivre les incréments fonctionnels et préserver alpha; essais toujours en pause.
+
 ## 25 décembre 13h43 Paris — récupération des originaux, priorité de progression
 
 Les trois originaux historiquement indisponibles de la campagne sont retrouvés à l’identique et neuf documents associés ont été récupérés et relus indépendamment en privé; [statut agrégé](design/campaign-source-recovery-status.md). La continuité auteur a été revue sur le canon intégral, le fragment proposé reste non adopté. [Transition spatiale conditionnelle](design/campaign-spatial-transition-author-v01.md), explicitement falsifiable sans départ artificiel, quatre fonctions; [habitat fixe](design/space-habitat-preparation-fr.md) distinct de la preuve mobile. #763, #765 et #766 fusionnées, #764 fusionnée (e9d47e8), quatre CI ordinaires vertes; #346 3/5, portes réelles non exécutées. Prochaine priorité : [reprendre les sources originales disponibles pour le premier parcours](design/first-session-continuity-author-v01.md) et ne pas inventer l'ouverture manquante, aucun nouveau test, mod, pose, réseau ou activation sous pause. Ne jamais publier les sources d'auteur.

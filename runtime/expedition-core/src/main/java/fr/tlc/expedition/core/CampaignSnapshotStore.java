@@ -65,7 +65,15 @@ public final class CampaignSnapshotStore {
         markerPayload=("TLC-CAMPAIGN-STORE-1\n"+scope+"\n"+catalog.identity()+"\n").getBytes(StandardCharsets.US_ASCII);
     }
 
-    /** Empty means never initialized (both marker and data absent), not corruption or lost data. */
+    /** Exact immutable owner binding, no filesystem access. Distinct from
+     * equality of two catalogue contents: composition uses one object. */
+    boolean boundTo(Catalog exactCatalog,UUID expectedScope){
+        return catalog==exactCatalog&&scope.equals(expectedScope);
+    }
+
+    /** Empty means both marker and data are currently absent. This structural
+     * observation alone cannot distinguish fresh provisioning from loss or
+     * coordinated restoration. The owner must independently authorize initialization. */
     public Optional<Loaded> load() throws IOException {
         return locked(this::current);
     }

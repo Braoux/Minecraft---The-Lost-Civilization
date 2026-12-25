@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**25/12 13h54 — progression et continuité :** [#767](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/767) fusionnée ; deux documents originaux de campagne matérialisés en modèles privés et non installables. [Démarrage explicitement autorisé du moteur de faits](runtime/expedition-core/CAMPAIGN-INITIALIZATION-OWNER.md) : candidat source uniquement, pas de réinitialisation implicite, fournisseur réel et preuve de persistance HOLD. Alpha intacte, aucun nouvel essai du jeu.
+
 **25/12 13h43 — sources narratives et préparation spatiale :** [trois originaux retrouvés à l’identique et neuf documents associés récupérés et relus](docs/design/campaign-source-recovery-status.md) et revus indépendamment dans le périmètre privé; aucun spoiler. [Transition spatiale auteur v0.1.1](docs/design/campaign-spatial-transition-author-v01.md) : deux relations de prédiction qualitatives falsifiables et quatre fonctions causales, preuves réelles HOLD. [Repère matériel d’observation](docs/design/observation-reference-pattern.md) #765 fabriqué hors monde ; [nomenclature habitat fixe et vie à bord](docs/design/space-habitat-preparation-fr.md) #766 fusionnée, R&D 27 concepts. [Continuité de première session](docs/design/first-session-continuity-author-v01.md) préparée au stade auteur, ouverture exacte préservée; alpha intacte, aucun nouvel essai.
 
 
