@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 20h20 Paris — matériel d’expédition, équipage et deux incréments auteur
+
+[Point de reprise daté](progress-2026-12-25-2020.md). #852–#860 fusionnées, neuf CI ordinaires vertes. Trousse de cinq recettes fabriquée hors jeu ; ne pas empiler avec packs antérieurs. #851 (raccord narratif générique) intégré depuis le point précédent. 36 fiches R&D, aucun concept automatiquement adopté ; #123 6/21, #121 1/7, #120 1/6, #346 3/5. Les 48 tickets ouverts comprennent des critères natifs/joueurs et la source exacte #75 non associée ; ne pas fermer #314/#318 sur cases intermédiaires seules. Aucun lancement de Minecraft, activation, modification d'alpha/sauvegarde, tunnel ou sollicitation de session. Poursuivre les incréments utiles sans rouvrir les essais.
+
 ## 25 décembre 19h50 Paris — produit et chantiers asynchrones
 
 [Point de reprise daté](progress-2026-12-25-1950.md). #843–#849 fusionnées, treize CI ordinaires vertes. #123 conserve 6 critères sur 21 ; modèle #121 1/7 ; #120 1/6. Aucune activation, qualification native, migration, ouverture réseau ou modification d'alpha. #849 checkpoint privé et retrait au niveau source, stockage réel HOLD. Préférer un incrément produit/campagne réalisable sans remettre en cause la pause et la lignée de l'alpha privée.
