@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h12 Paris — autorité de réservation candidate
+
+#786 fusionnée (318bf1f), R&D 30 et rencontre auteur inerte 55 positions. [Autorité de réservation source](../runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) réutilise le store préparé, deux grants d’écriture indépendants liés à leurs instances et durablement non rejouables, record/clôture immuables, lecture historique distincte ; ne pas reconstituer un record manquant ni prétendre une atomicité. Fournisseur indépendant et son anti-rollback, isolement réel des domaines, POSIX et escrow restent indispensables, aucun runtime ou activation. Poursuivre les autres capacités produit/campagne sous pause, préserver alpha.
+
 ## 25 décembre 15h07 Paris — rencontre d'ingénierie prévue sans faux résultat
 
 #785 fusionnée (2fa9e7e), préparateur relatif source non invoqué. [Nouvelle rencontre d’ingénierie privée](design/campaign-engineering-encounter-author-v01.md) fabriquée, support inerte et contrat auteur distinct, aucun effet natif/recette ou progression, arrêt et retour explicitement gardés. R&D 30 concepts ; accepter les alternatives authentiquement valides sous contraintes et oracle indépendant, ne pas déduire une capacité réelle d’un plan. Préserver alpha et pause des essais; pas de reconstruction des sources historiques manquantes.
