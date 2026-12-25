@@ -182,6 +182,80 @@ def bind_selected_surface_plan(data, *, expected_selection, segment, current,
     return dict(**record,binding_digest=pin(record))
 
 
+# Author-side counterfactual only. No CLI, no mutation or returned route
+# selection. Reuse the exact existing v2 compiler/solver/composition audit.
+def preview_declared_detour(data, *, expected_selection, withdrawal, expected_withdrawal):
+    """Ask whether the *declared* two-way network has a candidate when a
+    chosen interior part of a selected link is hypothetically unavailable.
+    Not a real road closure, topology assertion or route authorization.
+    """
+    try:
+        # The private caller has independently selected both anchors, owns the
+        # exact checkout and data. A digest is not observational authority.
+        need(type(expected_selection) is str and len(expected_selection) == 64
+             and type(expected_withdrawal) is str and len(expected_withdrawal) == 64)
+        need(type(data) is dict and len(json.dumps(data, ensure_ascii=True,
+                 separators=(",", ":"), allow_nan=False)) <= MAX_INPUT)
+        baseline = audit(data)
+        need(baseline["status"] == "composition-candidate"
+             and baseline["selection_digest"] == expected_selection)
+        doc = data["document"]
+        radius = data["halo"]
+        # Positive planning halo only. It is not a real vehicle clearance.
+        need(1 <= radius <= 3)
+        need(type(withdrawal) is dict and withdrawal.keys() == {"segment", "closed"})
+        segment = withdrawal["segment"]
+        closed = withdrawal["closed"]
+        selected = set(data["expected_solution"]["outbound"]["links"]) | set(data["expected_solution"]["return"]["links"])
+        need(type(segment) is str and segment in selected)
+        route = next(r for r in doc["routes"] if r["id"] == segment)
+        need(type(closed) is list and 1 <= len(closed) <= 64)
+        # Reuse the compiler's exact position domain; endpoints of the
+        # selected link aren't declared closed by this narrow exercise.
+        points = [COMPILER["position"](p) for p in closed]
+        need(len(set(points)) == len(points))
+        interior = {tuple(step["at"]) for step in route["trace"][1:-1]}
+        need(set(points) <= interior)
+        # Pin the order-insensitive exact private choice, not a physical fact.
+        choice = dict(scope=doc["scope"], baseline_evidence=baseline["evidence"],
+                      baseline_selection=expected_selection, halo=radius,
+                      segment=segment, closed=sorted(points))
+        need(pin(choice) == expected_withdrawal)
+        unavailable = {(x+dx,z+dz) for x,z in points
+                       for dx in range(-radius,radius+1)
+                       for dz in range(-radius,radius+1)}
+        # Withdraw *all* routes in both directions whose planned trace
+        # or halo hits the hypothetical closure. Removing only its named edge
+        # could leave an alias or opposite-direction path through the same area.
+        routes = [r for r in doc["routes"]
+                  if not any(tuple(step["at"]) in unavailable for step in r["trace"])]
+        need(len(routes) < len(doc["routes"]) and all(r["id"] != segment for r in routes))
+        reduced = {**doc, "routes":routes}
+        compiled = compile_profiles(reduced)
+        solution = solve(compiled["graph"])
+        reviewed = audit(dict(document=reduced,expected_evidence=compiled["evidence"],
+                              expected_solution=solution,halo=radius))
+        status = ("detour-candidate" if reviewed["status"]=="composition-candidate" else
+                  "no-round-trip-in-reduced-graph" if reviewed["status"]=="no-round-trip" else
+                  "composition-review-required")
+        result = dict(schema="tlc-declared-detour-preview-v1",status=status,
+                      closed_columns=len(points),withdrawn_directed_links=len(doc["routes"])-len(routes),
+                      execution_authorized=False)
+        if status=="detour-candidate":
+            # Same profile and v2 directional metric domain, no conversion
+            # to time, real cost or promise of usability. No route IDs, pins
+            # or geometry; another owner-attested observation must precede
+            # any actual rerouting or work proposal.
+            for direction in ("outbound", "return"):
+                before = data["expected_solution"][direction]["costs"]
+                after = solution[direction]["costs"]
+                result[direction+"_declared_metric_delta"] = {k:after[k]-before[k] for k in before}
+            result["shared_edges"] = reviewed["counts"]["shared_edges"]
+        return result
+    except Exception:
+        raise ValueError("declared detour preview refused") from None
+
+
 if __name__=="__main__":
     try:
         raw=sys.stdin.buffer.read(MAX_INPUT+1);need(len(raw)<=MAX_INPUT)
