@@ -1531,6 +1531,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Planche vectorielle auteur, aucune intégration ni essai ; compréhension, audition, lisibilité et performance non qualifiées."
+    },
+    {
+      "id": "relais-sans-engorgement",
+      "version": 1,
+      "title": "Le relais libère le passage au lieu d'imposer des allers-retours",
+      "family": "infrastructure",
+      "tags": [
+        "voyage",
+        "cooperation",
+        "logistique",
+        "absence",
+        "ingenierie"
+      ],
+      "ticket": 123,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Un ravitaillement intermédiaire peut encombrer un passage ou multiplier les trajets si le groupe lance plus de lots que le relais et le retour ne peuvent recevoir. Des navettes répétées ne sont pas un intérêt de jeu en soi.",
+      "intention": "Faire du choix de capacité, du fractionnement et de la reprise à un relais une décision locale et utile, non une attente ou une règle de progression imposée. Laisser aux joueurs la liberté d'aller directement ou de ne pas participer.",
+      "context": "Deux tronçons hypothétiques d'un itinéraire, un lieu neutre de préparation, un ouvrage à matériaux déclarés et des capacités choisies dans le modèle uniquement ; aucune destination réelle.",
+      "loop": "Examiner le devis et les capacités effectivement disponibles quand elles sont connues, choisir un lot de matériaux et une vague, prévoir retour et dégagement du relais, déplacer uniquement les ressources autorisées, puis reconsidérer la suite d'après les observations. Si l'accès est indisponible ou l'équipe absente, suspendre, laisser ses ressources ou reprendre autrement sans perdre la progression.",
+      "risk": "Optimiser le nombre de voyages sur papier peut surcharger un endroit ou faire croire à une durée ou capacité mesurée. Un relais ne doit pas obliger à respecter un plan ou consommer une ressource ; les retours, la sécurité, l'état du passage et l'autorité sont indépendants.",
+      "variants": "A : transport direct quand la route et les capacités sont prouvées ; B : relais fractionné en petites vagues ; C : tampon plus grand avec moins de trajets chargés dans un modèle choisi. Pas de règle universelle, ni transbordement obligatoire.",
+      "tech": "Le calculateur auteur #863 compare deux capacités purement hypothétiques depuis le devis public exact de 250 pièces : 17 lots indivisibles, 9 ou 8 jambes chargées minimum sous la politique spécifiée, retours séparés. #855 aire latérale et #856 raccord restent des plans relatifs, sans preuve de capacité, circulation ou stockage. Aucun dispatch automatique.",
+      "effort": "faible",
+      "fallback": "Garder la construction libre, la voie ouverte et les matériaux non livrés à leur propriétaire ; annuler/replanifier plutôt qu'accumuler des lots au passage ou imposer une rotation sans intérêt.",
+      "hypothesis": "Dans une future comparaison à tâches et matériaux identiques, les joueurs savent expliquer une décision de direct/relais/vague et garder l'accès au retour sans que l'un doive attendre ou répéter arbitrairement un transport. La variante plus petite n'est retenue que si elle améliore une vraie décision ou la coopération, pas le seul nombre du modèle.",
+      "test": "Après autorisation et qualification des chemins/stock/transport, confronter deux organisations au même chantier fictif : difficultés, retour, temps réel mesuré, interruption et récupération, satisfaction de quatre joueurs et participation occasionnelle. Mesures et plaisir séparés ; ne pas verrouiller la campagne sur ces scénarios.",
+      "failure": "Si le relais crée du grind, de l'attente, de la congestion, une perte au retour, une autorité de stockage présumée ou un calcul assimilé au vrai transport, réduire/déplacer/omettre l'étape et préserver une alternative directe autorisée.",
+      "source": {
+        "name": "Wube Software — Factorio, Friday Facts #361: Train stop limit",
+        "url": "https://www.factorio.com/blog/post/fff-361",
+        "observation": "L'équipe décrit comment limiter les arrivées aux haltes ferroviaires pour éviter qu'un seul lieu encombre le réseau, et préserver les réservations déjà en route lors d'un changement de capacité. TLC en tire une question de capacité disponible, sans transposer les règles d'automatisation ou de réservation du jeu.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Rendre la logistique lisible aux joueurs de TLC par des lots choisis et des zones de préparation ouvertes utiles hors campagne, sans copier trains, interface, noms, chemins, règles d'automate ou systèmes de Factorio. Les temps et gains réels dépendent de la géographie et de véhicules effectivement qualifiés.",
+      "evidence": [],
+      "related": [
+        "cargaison-choisie",
+        "haltes-utiles",
+        "chantier-suspendu",
+        "ingenierie-par-usage"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Un calcul auteur et une intention de conception, aucun usage humain ou débit réel établi."
     }
   ]
 }

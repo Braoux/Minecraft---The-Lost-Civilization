@@ -26,6 +26,7 @@
 | poste-causal | Quatre postes avec effets distincts | cooperation | documentée | #120 | equipage, cooperation |
 | preuves-concurrentes | Deux preuves, aucune exposition forcée | mystere | évaluée | #56 | campagne, mystere |
 | recap-choisi | Récapitulatif à profondeur choisie | absence | documentée | #56 | campagne, absence |
+| relais-sans-engorgement | Le relais libère le passage au lieu d'imposer des allers-retours | infrastructure | documentée | #123 | voyage, cooperation, logistique, absence, ingenierie |
 | relance-absent | Reprise au point sûr | absence | documentée | #120 | equipage, absence |
 | releve-observee | Relève par démonstration observable | cooperation | documentée | #305 | absence, cooperation, accessibilite, equipage |
 | relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
