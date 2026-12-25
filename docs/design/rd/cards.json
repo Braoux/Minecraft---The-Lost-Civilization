@@ -997,6 +997,52 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Premier exercice papier 10–20 min, temps de jeu inconnu."
+    },
+    {
+      "id": "repli-maintenance",
+      "version": 1,
+      "title": "Choisir la capacité de réparation avant le départ",
+      "family": "cooperation",
+      "tags": [
+        "equipage",
+        "ingenierie",
+        "voyage",
+        "ressources",
+        "reprise"
+      ],
+      "ticket": 120,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Un équipage qui ne transporte que le carburant et lance une intervention scriptée de réparation ne fait aucun choix de maintenance ; à l'inverse, casser une pièce au hasard rend la préparation punitive et les retours interminables.",
+      "intention": "Transformer la préparation de secours en choix réel des joueurs : préserver une possibilité de continuer, garder une capacité de réparation sur place ou organiser une retraite connue. Le retour sûr est une réussite technique, pas un échec narratif.",
+      "context": "Exercice public fictif, non canonique : transport d'un lot de matériaux entre deux quais connus. L'équipage peut préparer un sous-système de secours effectivement construit, des pièces réellement disponibles pour l'intervention, ou une capacité de repli déjà établie. Ne pas supposer que le mod permet chacun de ces choix ; utiliser uniquement le candidat qualifié au moment de la mise en œuvre.",
+      "loop": "Avant départ, les quatre postes déterminent quel effort de préparation est utile et le coût en matériaux ou temps. Sur un exercice de panne explicitement volontaire et réversible, observation identifie le problème; maintenance confirme si une réparation physique est faisable avec les moyens réellement présents; navigation détermine si le quai connu reste accessible; conduite immobilise et applique l'option convenue. Chaque poste contribue à un changement distinct, pas un bouton d'approbation. Vérifier la récupération réelle avant reprise; conserver le retour ou arrêt au point sûr si un moyen manque.",
+      "risk": "Ne pas rendre une réserve magique, ne pas inventer une consommation ni une protection, ne pas créditer un succès sur un texte. Aucune panne artificielle dans un véhicule joué sans consentement. Pas de temps réel de réparation affirmé, pas de réinjection gratuite de ressources.",
+      "variants": "A : capacité de secours installée à l'avance, avec un coût réel et démontrable. B : pièces récupérables transportées et réparation manuelle réellement supportée. C : retour vers un quai accessible pour remise en état, sans imposer de matériel impossible à transporter. Témoin : trajet égal, aucun incident; aucune architecture universellement meilleure.",
+      "tech": "Réutiliser les mécanismes réels du véhicule et les contrats de présence/équipage existants #120; plan de stock distinct de toute autorité de dépenser. D'abord exercice manuel public sans canon; inventaire absent ou API action inconnue = option indisponible, pas de contournement.",
+      "effort": "moyen",
+      "fallback": "Immobiliser au point sûr avec ressource intacte, expliquer le problème concret et permettre retour/reprise volontaire. Conserver le mod de base et une route prudente; désactiver la panne dédiée si les protections ou la récupération ne sont pas qualifiées.",
+      "hypothesis": "Dans un premier petit essai comparatif, au moins trois équipages sur quatre peuvent nommer leur choix de préparation, son coût réel et une alternative crédible, et tout équipage arrêté peut revenir ou reprendre sans perte non consentie. Seuil local de décision, pas généralisation.",
+      "test": "Après reprise des essais seulement, comparer B ou A avec une variante de repli à mission équivalente, ordre alterné et incident consenti identique. Noter choix, coût réel, actions distinctes par poste, arrêt/récupération et compréhension spontanée; ne créditer que les états observés. Témoin sans incident et cas d'absence. Protocole non exécuté.",
+      "failure": "Retirer l'incident s'il détruit ou bloque les joueurs, si les choix ne divergent pas réellement, si une fonction attend sans action propre, si une liste de pièces devient une corvée obligatoire, ou si le coût n'est pas mesuré.",
+      "source": {
+        "name": "Keen Software House — Space Engineers, Services Terminal Guide et présentation du jeu",
+        "url": "https://www.spaceengineersgame.com/new-players/services-terminal-guide/",
+        "observation": "Le guide officiel décrit un service de réparation d'une grille au coût lié aux composants manquants; la présentation du jeu décrit construction/déconstruction manuelles en survie. Cela donne deux modes de récupération distincts. Aucune supériorité ludique du service n'est démontrée.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation originale à TLC : choisir une capacité réellement présente avant une expédition et conserver un retour réparable, sans importer monnaie, station NPC, interface ni modèle de dommages du jeu source. Les mécaniques doivent être prouvées sur le candidat réel avant promotion.",
+      "evidence": [],
+      "related": [
+        "incident-lisible",
+        "marge-commune",
+        "cargaison-choisie",
+        "relance-absent",
+        "plan-revisable-equipage"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Séance de conception courte; durée de préparation/réparation en jeu inconnue."
     }
   ]
 }

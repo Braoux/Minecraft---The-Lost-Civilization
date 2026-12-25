@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-24 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+25 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -53,3 +53,7 @@ La fiche `recap-choisi` v4 est enrichie à partir du [journal de développement 
 ## Incrément 25/12 — préserver le contexte sans bloquer la réparation (#514 / #123)
 
 La fiche `trace-avant-travaux` propose un petit exercice fictif de comparaison entre une note libre et un support vierge avant amélioration volontaire d'un ouvrage. Inspiré de l'approche archéologique présentée par [Jon Ingold à Cambridge](https://www.arch.cam.ac.uk/events/computational-and-digital-archaeology-laboratory-series/playing-archaeologist-turning), le transfert à Minecraft est une hypothèse : préserver ce qui peut être observé, distinguer fait/hypothèse et proposer un autre passage sans récompense de checklist. Utiliser le carnet et la comparaison d'observations existants; aucun nouveau mécanisme adopté, aucun essai lancé. Ne jamais publier les données d'auteur.
+
+## Incrément 25/12 — maintenance choisie et sortie sûre (#120)
+
+La fiche `repli-maintenance` distingue prévention installée, réparation avec ressources effectivement présentes et retrait vers un état sûr. Le [guide officiel de Space Engineers](https://www.spaceengineersgame.com/new-players/services-terminal-guide/) décrit la réparation par service, distincte de la construction manuelle décrite dans la [présentation du jeu](https://www.spaceengineersgame.com/features/). TLC ne reprend ni monnaie, NPC, interface ni casse arbitraire : l'adaptation porte sur la décision avant départ, les moyens physiques réels et une issue sans perte non consentie. Les quatre fonctions restent causales. Aucune adoption, mécanique qualifiée ou durée jouée ajoutée; essais suspendus.

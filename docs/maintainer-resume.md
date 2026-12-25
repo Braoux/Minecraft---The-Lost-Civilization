@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 25 décembre 12h39 Paris — directive active et reprise reproductible
+
+La pause des essais donnée par le commanditaire le 24 décembre reste prioritaire : pas de nouveau banc, serveur/client, qualification de mod, test joueur ou activation. L’alpha Core 0.3.5 est intacte et déjà remise; aucun redéploiement ni tunnel avant gardes réelles. Main a intégré le descripteur [bibliothèque inactive #746](../runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md), sans construction d'archive. Les #747–#749 sont des candidats source à intégrer seulement après CI ordinaires et head exact. La [boucle d'expédition auteur](design/campaign-ordinary-return-loop-author-v01.md) a passé deux revues éditoriales et la [nomenclature de préparation mécanique](design/crew-airship-repair-preparation-fr.md) a été révisée et relue indépendamment; pas de site, preuve en jeu ni stock posé. R&D 25 concepts non canoniques. Lire d'abord [roadmap](../ROADMAP.md), [journal](project-progress.md) et commentaires des tickets #354/#373/#390/#56/#120/#123; privilégier cohérence et actifs réutilisables, jamais inventer un canon absent ou qualifier une interaction sur papier. Le contenu exact d'auteur et les sauvegardes ne sont pas publiés.
+
+
 ## 24 décembre 22h25 Paris — interface d’équipage et suite produit (#120)
 
 [Pupitre des rôles](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md). Le pupitre d’équipage privé #715 est intégré en source verrouillée : briefing à quai, quatre postes, candidature/libération, proposition, acceptation ou annulation d’échange signée. Identité/connexion et fence serveur exacts, aucune publication des identités tierces ; présence native actuelle ne donne aucun droit de rôle, donc aucun jeton ni attribution physique. Aucun mouvement, commande véhicule ni récompense. Compilation Java21 ciblée huit classes et CI ordinaires vertes, revue statique GO ; pas d’essai dédié ou d’activation. [Séquence d’intégration produit](product-integration-2026-12-24.md).

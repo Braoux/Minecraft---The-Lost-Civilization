@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "version": "0.1.1",
+  "tickets": [
+    120,
+    407
+  ],
+  "kind": "manual-repair-preparation-material-bill",
+  "status": "source-only-hold-installation",
+  "source_ref": "749ad4f",
+  "source_pins": {
+    "tests/airship-fuel-hull407-native/src/fr/tlc/crewair/CrewAirshipDockNative.java": "7e7ed0f29a24233a8548d7f2de96f0ff305f6fb333d8a338f71184356a5b5cbb",
+    "docs/design/airship-survival-lift-audit.md": "6b8e8e9bde2a9e3050b84bd01378afb3dc824972c52b2053043d1798db4fe39c",
+    "docs/design/habitable-airship-hold-2026-12-24.md": "3261dca799de320a1f2b7c76be598770957367aaf13c7c590cbf7cbab3b4efff",
+    "runtime/expedition-core/CREW-VOYAGE-ROLES.md": "ac7049b950f36d61749e0a0931f8dffeae4e7a8dc814b93f56236e1baeb286a8",
+    "docs/design/crew-airship-trial-fr.md": "e0d5651b29d451e60c41f6ae92b69a85368158670932a0a5330e28303d1d2b80",
+    "runtime/expedition-core/CREW-AIRSHIP-BRIEFING-STOCK.md": "8eb1c884be56fcb2c90ac7651ef684c6e8caf3047a15a231e9e53bbbf3de7064",
+    "experiments/crew-airship/balanced/crew-airship-balanced-fixture.json": "127bf13f533179e39631dc0d0176e6d3c33c7412f451eb8cca34654a52982182"
+  },
+  "scope": "Nomenclature structurelle de blocs correspondant à une seule branche de propulsion de survie du banc historique 710 cellules. Ni installation complète, ni consommables, ni configuration des commandes, ni enveloppe, chauffe, coque ou amarrage.",
+  "activation": false,
+  "qa_executed": false,
+  "installed": false,
+  "stocked": false,
+  "stock": {
+    "container": "minecraft:barrel",
+    "dedicated_new_owner_selected": false,
+    "slots": [
+      {
+        "slot": 0,
+        "item": "simulated:white_portable_engine",
+        "count": 1,
+        "role": "moteur"
+      },
+      {
+        "slot": 1,
+        "item": "create:large_cogwheel",
+        "count": 3,
+        "role": "grandes roues dentées"
+      },
+      {
+        "slot": 2,
+        "item": "create:cogwheel",
+        "count": 3,
+        "role": "petites roues dentées"
+      },
+      {
+        "slot": 3,
+        "item": "create:clutch",
+        "count": 1,
+        "role": "embrayage"
+      },
+      {
+        "slot": 4,
+        "item": "aeronautics:wooden_propeller",
+        "count": 1,
+        "role": "hélice"
+      },
+      {
+        "slot": 5,
+        "item": "minecraft:spruce_planks",
+        "count": 1,
+        "role": "support du moteur"
+      },
+      {
+        "slot": 6,
+        "item": "minecraft:lever",
+        "count": 1,
+        "role": "commande"
+      },
+      {
+        "slot": 7,
+        "item": "create:redstone_link",
+        "count": 2,
+        "role": "liaison émission/réception"
+      },
+      {
+        "slot": 8,
+        "item": "minecraft:redstone_torch",
+        "count": 1,
+        "role": "inverseur"
+      }
+    ],
+    "units": 14,
+    "distinct_item_ids": 9,
+    "existing_document_stock_excluded": true,
+    "manual_only": true,
+    "requires_dedicated_new_owner_selected": true,
+    "budget_scope": "14 objets structuraux, uniquement les blocs physiques nommés; aucune disponibilité ni installation compatibilité confirmée. Hors références de configuration de commande et consommables.",
+    "availability_verified": false
+  },
+  "choices": [
+    {
+      "id": "spare-at-dock",
+      "material_multiplier": 1,
+      "units": 14,
+      "status": "manual-selection-proposed",
+      "description": "Préparer le lot de 14 blocs structuraux correspondant à une branche en rechange, hors véhicule, dans le tonneau du quai. Les deux branches existantes restent intactes. La configuration des liens, son matériel de référence, sa disponibilité et les consommables sont hors budget."
+    },
+    {
+      "id": "installed-symmetric-reserve",
+      "material_multiplier": 2,
+      "units": 28,
+      "status": "hold-design-and-installation",
+      "description": "Budget structurel indicatif de 28 blocs pour deux ensembles additionnels symétriques; hors configuration des commandes, disponibilité, consommables et tout support additionnel. Aucune géométrie, capacité portante, coexistence ou commutation qualifiée. Pas de réservation ou montage tant que les interfaces, le support, le poids, les charges et l’arrêt indépendant ne sont pas prouvés."
+    }
+  ],
+  "fuel": {
+    "item": "minecraft:coal",
+    "count": 2,
+    "separate_from_repair_stock": true,
+    "scope": "Un charbon par moteur dans le banc historique à deux branches; ce n'est pas une autonomie ni un débit de réapprovisionnement garanti."
+  },
+  "instructions_fr": [
+    "Au quai qualifié et avec un tonneau dédié réellement sélectionné par le propriétaire, choisissez le lot structurel de rechange ou étudiez la réserve installée; ne cumulez pas les budgets.",
+    "Vérifiez la disponibilité des neuf références structurelles. Vérifiez séparément les références d’objets nécessaires aux commandes. Ne configurez aucun lien à partir d’une valeur devinée.",
+    "En cas de doute pendant un trajet, annoncez l'interruption. N'utilisez que les procédures de mise en sécurité et de retour déjà qualifiées; pas de réparation en mouvement.",
+    "Arrêt de propulsion ne signifie ni atterrissage ni amarrage. Le combustible engagé continue à brûler, même embrayage coupé.",
+    "Uniquement après retour au quai et état sûr attesté, identifiez la pièce et reconstituez manuellement la configuration validée; ne touchez pas au trajet si une preuve manque."
+  ],
+  "gates": [
+    "Quai indépendant, nouvelle lignée, récupération réelle et accès authentifié qualifiés avant toute proposition en jeu.",
+    "Conteneur dédié, vide, stock propriétaire réservé et pas de stockage documentaire historique.",
+    "Disponibilité du lot structurel et des références d’objets de configuration vérifiées séparément; leur coût/consommation n’est pas supposé.",
+    "État sûr natif vérifié, retour et contact indépendants; immobilisation seule insuffisante.",
+    "Revue indépendante de l'assemblage, masse, inertie, capacité, équilibrage, fréquences de liaison et arrêt avant tout montage ou remise en mouvement.",
+    "Sélection et réparation de joueur volontaires; aucune attribution ou contribution d'équipage automatique."
+  ],
+  "nonclaims": [
+    "Aucune réparation automatique, aucun remplacement en vol, aucune mutation du monde ni distribution.",
+    "Aucun nouveau mod, recette, composant, ni fonctionnalité inventée.",
+    "Pas de redondance réellement installée, de mode dégradé, de consommation arrêtée, d'atterrissage ou d'amarrage attestés.",
+    "Aucune qualification joueur, co-op, persistance, navigation ou incident; ne remplace ni stock six livres ni fixture incident.",
+    "Ni kit d’installation complet ni preuve de disponibilité des références de configuration; aucun consommable ou réglage inclus dans les budgets 14/28."
+  ],
+  "configuration_references": {
+    "status": "hold-separate-verification",
+    "required_source": "CrewAirshipDockNative.tuneLinks/frequencySecond",
+    "scope": "Les liens utilisent des références d’objets distinctes dans la configuration native de fréquence. Vérifier possession et autorité séparément à partir de la configuration exacte revue; ne pas révéler de fréquence ni inventer d’objet ou supposer une consommation. Ces références et leur disponibilité sont exclues des 14/28 unités structurelles."
+  },
+  "inherited_fixture_scope": "Fixture historique 687 chargée par FIXTURE_SHA exact dans la source native; deux états create:clutch recensés. Cette lecture des sources ne qualifie ni la manipulation ni un montage nouveau."
+}
