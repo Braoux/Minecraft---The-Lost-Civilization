@@ -93,3 +93,7 @@ La fiche `instrumentation-situee` s'appuie sur le [moniteur de statut décrit da
 ## Incrément 25/12 — ambiance volontaire au foyer (#515)
 
 La fiche `ambiance-a-la-demande` décline la [chanson pilotée par données et le composant de jukebox introduits par Mojang](https://feedback.minecraft.net/hc/en-us/articles/27547857163917-Minecraft-Java-Edition-1-21-Tricky-Trials) en choix de vie quotidienne : silence par défaut, écouter volontairement, interrompre et laisser les autres activités libres. [Paire de packs d’auteur](../hearth-audio-pair.md) fabriquée, non installée. Une trace de lecture ne prouve ni plaisir, consentement, qualité musicale ni lieu; l'hypothèse est non adoptée et aucun essai exécuté.
+
+## Incrément 25/12 — densité choisie des supports facultatifs (#56)
+
+La fiche `densite-de-supports-choisie` transpose le principe d'évocation présenté par [Daniel Greenberg (GDC 2014)](https://gdcvault.com/play/1020028) à un choix éditorial : un ou deux supports facultatifs si chacun apporte une observation ou un geste distinct, omission si redondance. Ce n'est pas une limite sur les preuves essentielles : toujours préserver leur accessibilité, leur indépendance et les solutions alternatives. Aucune intrigue ou exposition copiée, aucun contenu de campagne publié, aucun essai ou adoption. La qualité d'interprétation restera à confronter à un témoin en jeu.

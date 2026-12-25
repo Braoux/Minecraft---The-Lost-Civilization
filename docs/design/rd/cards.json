@@ -1443,6 +1443,50 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Séquence d'observation sociale ultérieure courte; durée de jeu et préférence humaine inconnues."
+    },
+    {
+      "id": "densite-de-supports-choisie",
+      "version": 1,
+      "title": "Deux supports utiles plutôt qu’une accumulation de décor",
+      "family": "narration",
+      "tags": [
+        "environnement",
+        "mystere",
+        "rythme",
+        "accessibilite",
+        "observation"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Des objets, journaux et signes ajoutés presque à chaque lieu peuvent se répéter, encombrer l'enquête et rendre les vrais indices indistincts.",
+      "intention": "Sélectionner le minimum de supports facultatifs qui change réellement le regard, une décision ou la compréhension de la fonction d'un lieu, sans transformer une hypothèse en fait établi.",
+      "context": "Lieu fictif de vie ordinaire, contexte réel déjà reconnu par les joueurs; aucune vérité canonique ni ressemblance à un jeu existant.",
+      "loop": "Observer librement un premier support à usage crédible, éventuellement comparer une deuxième observation indépendante, formuler une hypothèse ou s'abstenir. Omettre le décor supplémentaire qui répète le même sens. Une énigme essentielle conserve ses indices accessibles et ses chemins indépendants.",
+      "risk": "Une limite éditoriale appliquée mécaniquement pourrait supprimer des indices essentiels ou imposer une interprétation unique. Une lecture esthétique, un motif ou un meuble ne prouve ni origine ni fait historique.",
+      "variants": "Témoin chargé de quatre objets facultatifs redondants ; version condensée à un ou deux supports réellement utiles et distinction observation/hypothèse ; variante silence et usage ordinaire lorsque le contexte manque.",
+      "tech": "Sélection d'auteur avant implantation, monde et inventaire inchangés, pas de moteur de génération ou d'attribution automatique. Les sources exactes et supports non sélectionnés restent conservés séparément.",
+      "effort": "faible",
+      "fallback": "Retirer un élément redondant de la proposition, conserver les sources et tout indice essentiel, ne pas forcer de révélation ou de marqueur; retour à la vie libre.",
+      "hypothesis": "Dans une future comparaison à l'aveugle, au moins trois groupes sur quatre peuvent expliquer une observation utile et distinguer leur hypothèse du fait visible avec la version condensée, sans augmenter les erreurs ni rendre inaccessible un indice essentiel. Sinon restaurer une preuve indépendante pertinente, pas un décor arbitraire.",
+      "test": "Après reprise des essais, comparer la compréhension et les décisions dans deux lieux fictifs équivalents, sans script explicatif. Noter ce qui a réellement été observé, les hypothèses divergentes, abstention et temps; préserver l'accès à toutes les preuves indispensables.",
+      "failure": "Si le contexte devient ambigu, la seule conclusion est induite par un texte ou un indice essentiel disparaît, revoir/omettre l'élément facultatif. Ne jamais valider qualité narrative ou vérité historique par comptage d'assets.",
+      "source": {
+        "name": "Daniel Greenberg — Evocative Storytelling: Write Less, Reveal More (GDC 2014)",
+        "url": "https://gdcvault.com/play/1020028",
+        "observation": "Le résumé de sa présentation défend une information narrative concentrée qui laisse place à l'interprétation du joueur, plutôt qu'une exposition répétée. La limite éditoriale et ses précautions appartiennent à TLC.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adapter ce principe à l'exploration Vanilla+ en choisissant les supports optionnels selon leur fonction, tout en préservant les preuves indépendantes indispensables. Aucun contenu, personnage ou lieu emprunté.",
+      "evidence": [],
+      "related": [
+        "fonction-lisible",
+        "preuves-concurrentes",
+        "repere-a-seconde-lecture"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Revue d'auteur puis comparaison humaine future; qualité et durée en jeu inconnues."
     }
   ]
 }
