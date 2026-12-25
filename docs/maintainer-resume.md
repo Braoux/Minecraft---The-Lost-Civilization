@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h46 Paris — navigateur et matériaux supplémentaires
+
+#818/#820 fusionnées (4d1471f/14af721), preuves exactes dans le [journal](project-progress.md). [Relevé navigateur](../runtime/expedition-core/CREW-SABLE-NAVIGATION-READOUT.md) source inactive, quatre scalaires natifs/relatifs sous scope et double lecture ; pas de cap, présence ni pilotage, post-physique/caller exclusif HOLD. [Traversée générique](design/short-open-crossing-pattern.md) matériel auteur, visualisation privée de relief ; deux documents auteurs littéraux matérialisés en privé. GO conservation source, aucun essai, site, pose ou changement alpha.
+
 ## 25 décembre 17h37 Paris — relevé mécanicien et support d’auteur
 
 #817 fusionnée (2dd7d63). [Relevé machines](../runtime/expedition-core/CREW-SABLE-ENGINEER-READOUT.md) source inactive Sable, RPM effectif/LIT/compteur de combustion engagé/caches SU exacts si disponibles, aucune inférence de consommation totale, puissance, vol ou présence. Revue indépendante GO, 12 classes compile minimale, aucune invocation. [Actif d’auteur local](design/campaign-continuity-composition-author-v01.md) 79 cellules exactes, 88 gardes disjointes, aucune pose, lieu ou crédit de campagne ; espace existant priorité, HOLD réel. Pause essais maintenue.
