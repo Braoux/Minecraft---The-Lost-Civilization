@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 12h27 — incréments fusionnés :** [comparatif de travaux](runtime/expedition-core/WORK-ALTERNATIVES-CARD.md) (#740), [guide bivouac signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) (#741), [comparaison d’observations](runtime/expedition-core/ARCHAEOLOGY-COMPARISON.md) (#742) et [manuel d’équipage à quai](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) (#744). CI ordinaires vertes à leurs commits. [Intégration produit](docs/product-integration-2026-12-24.md) actualisée, tout reste non activé. Alpha et sauvegardes intactes, pas de test Minecraft.
+
+
 **25/12 12h20 — campagne et coopération :** #738/#739 fusionnées : [raccord volontaire des guides](runtime/expedition-core/EXPEDITION-GUIDE-OWNER.md) et choix de travaux d’auteur privés. [Nouvelle tranche de consultation](docs/design/campaign-consultation-memory-author-v01.md) conservée hors jeu ; support moderne facultatif préparé, fragment proposé non adopté. [R&D : 24 concepts](docs/design/rd/README.md), nouvelle hypothèse sur le contexte d'une réparation. #740–#742 en intégration ordinaire (comparatif de travaux, bivouac, observations). Les essais Minecraft restent en pause, alpha intacte.
 
 
