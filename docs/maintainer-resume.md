@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h16 Paris — exploration, continuité et analogie scientifique
+
+#770 fusionnée (ae833554), trois CI ordinaires vertes ; #771 fusionnée (cc6a758), deux modèles contemporains privés de retour. [Analogie scientifique auteur](design/campaign-scientific-analogy-author-v01.md) nouvel actif inerte revu, aucune preuve physique/nécessité du phénomène ou accès/sûreté. #772 candidat d’intention de transfert en CI ; pas d’écriture, d’autorité ou source durable réellement raccordée. Réutiliser les acquis à la reprise, préserver les archives #75/#354/#390 et l'alpha, poursuivre produit et auteur confidentiel, sans essais natifs ou activation.
+
 ## 25 décembre 14h07 Paris — retour après absence, carnet
 
 #769 fusionnée (e06ddf7), 28 concepts R&D non adoptés. [Rapprochement personnel d’une phase](../runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md), extension source de l’overlay carnet optionnel uniquement, pas du noyau historique. Réutilise l’audience actuelle autorisée, la signature exacte et le propriétaire ; refus sur projection changée, mode durable sans repli. Aucun nouveau registre, activation, partage ou validation joueur; conserver séparation des groupes de compilation et mettre à jour le futur roster indépendant. Ne pas traiter les catégories comme faits ni révéler les secrets. Alpha et sauvegardes préservées, essais en pause.
