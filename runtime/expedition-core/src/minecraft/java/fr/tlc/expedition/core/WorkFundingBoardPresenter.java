@@ -1,5 +1,9 @@
 package fr.tlc.expedition.core;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,6 +18,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -60,6 +67,28 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             return Optional.empty();
         }
 
+        /** Independently establish THIS genuine voluntary personal inventory
+         * inspection gesture at this installed site, exact live actor/listener,
+         * owner-issued gesture object and nonreused authorization epoch. The
+         * current board-read grant alone is insufficient. Repeated synchronous
+         * reads must resolve the same currently authorized object/epoch, never
+         * reconstruct it from player input or resurrect a revoked gesture.
+         * No callback may mutate, open inventory, publish or reenter the owner. */
+        default Optional<PreparationGesture> currentContributionPreparationGesture(ServerPlayer actor,
+                ServerGamePacketListenerImpl exactListener,ServerLevel level,BlockPos installedSite,
+                long requestTick,Selection primary) {
+            return Optional.empty();
+        }
+    }
+
+    /** Internal current owner projection; object identity, not equals/hash,
+     * binds the observed gesture. It is not evidence or a permit by itself. */
+    public record PreparationGesture(Object exactGesture,long epoch){
+        public PreparationGesture {
+            Objects.requireNonNull(exactGesture);
+            if(epoch<0)throw new IllegalArgumentException("preparation gesture unavailable");
+        }
+        @Override public String toString(){return "PreparationGesture[redacted]";}
     }
 
     /** Internal server input, never a packet, UI DTO, or log record. */
@@ -121,24 +150,47 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
     private final ServerLevel level;
     private final MinecraftServer server;
     private final Authority authority;
+    private final Thread ownerLane;
     private boolean closed;
+    private boolean readInFlight;
 
     public WorkFundingBoardPresenter(ServerLevel level, Authority authority) {
         this.level = Objects.requireNonNull(level);
         this.server = level.getServer();
         this.authority = Objects.requireNonNull(authority);
+        this.ownerLane=Thread.currentThread();
         requireThread();
         if (!ACTIVATION || !server.isDedicatedServer() || !server.usesAuthentication() ||
             !server.enforceSecureProfile()) throw new IllegalStateException("funding board locked");
     }
 
     private void requireThread() {
-        if (!server.isSameThread()) throw new IllegalStateException("server thread required");
+        if(Thread.currentThread()!=ownerLane||!server.isSameThread())
+            throw new IllegalStateException("server thread required");
     }
 
+    // Owner lane only. An observed global scope loss is permanent; no
+    // dispatcher/level restoration can revive this owner. Off-lane callers
+    // do not inspect native scope, clear state or retire another lane's owner.
+    private boolean globalLive(){
+        if(Thread.currentThread()!=ownerLane||closed)return false;
+        try{
+            if(!server.isSameThread()||!server.isDedicatedServer()||!server.usesAuthentication()
+                ||!server.enforceSecureProfile()||server.getLevel(level.dimension())!=level){
+                closed=true;return false;
+            }
+            return true;
+        }catch(RuntimeException|LinkageError invalid){closed=true;return false;}
+    }
+    private boolean beginRead(){
+        if(Thread.currentThread()!=ownerLane||readInFlight||!globalLive())return false;
+        readInFlight=true;return true;
+    }
+    private void endRead(){readInFlight=false;}
+    private boolean failNative(){closed=true;return false;}
+
     private boolean live(ServerPlayer actor, ServerGamePacketListenerImpl listener, BlockPos site) {
-        return !closed && server.usesAuthentication() && server.enforceSecureProfile() &&
-            server.getLevel(level.dimension()) == level && actor != null && listener != null &&
+        return globalLive() && actor != null && listener != null &&
             !(actor instanceof FakePlayer) && !actor.isRemoved() && actor.isAlive() &&
             actor.serverLevel() == level && actor.connection == listener && listener.player == actor &&
             actor.getGameProfile() != null && actor.getUUID().equals(actor.getGameProfile().getId()) &&
@@ -149,13 +201,13 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
     /** Genuine worksite-use handler only. Exact live listener and installed
      * site, no command, client-selected work ID, async callback or poll. */
     public boolean present(ServerPlayer actor, ServerGamePacketListenerImpl listener, BlockPos site) {
-        requireThread();
+        if(!beginRead())return false;
         BlockPos at = null;
         try {
             if (!live(actor, listener, site)) return false;
             at = site.immutable();
             var first = authority.current(actor, level, at);
-            if (first == null || first.isEmpty()) return unavailable(actor, listener, at);
+            if (first == null || first.isEmpty() || !live(actor, listener, at)) return unavailable(actor, listener, at);
             var selection = first.get();
             if (!selection.dimension().equals(level.dimension().location().toString()))
                 return unavailable(actor, listener, at);
@@ -171,16 +223,192 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             actor.sendSystemMessage(component.get());
             return true;
         } catch (RuntimeException | LinkageError invalid) {
-            // Fixed response only; no internal exception, ID or material list.
-            return unavailable(actor, listener, at);
+            // Unexpected native/owner failure retires the owner permanently.
+            return failNative();
+        }finally{endRead();}
+    }
+
+    /** A separate, personally requested worksite gesture, never the default
+     * board read. The future host must establish genuine intent to consult
+     * own carried material at this authorized installed site. No deposit,
+     * item reservation, inventory operation, receipt or construction. */
+    public boolean presentContributionPreparation(ServerPlayer actor,
+            ServerGamePacketListenerImpl listener, BlockPos site) {
+        if(!beginRead())return false;
+        BlockPos at=null;
+        try {
+            if(!comparisonLive(actor,listener,site))return false;
+            at=site.immutable();
+            long tick=level.getGameTime();
+            var first=authority.current(actor,level,at);
+            if(first==null||first.isEmpty()||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var selection=first.get();
+            if(!selection.dimension().equals(level.dimension().location().toString()))
+                return preparationUnavailable(actor,listener,at,tick);
+            var gesture=authority.currentContributionPreparationGesture(actor,listener,level,at,tick,selection);
+            if(gesture==null||gesture.isEmpty()||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var view=WorkFundingBoard.project(selection.registry(),selection.world(),selection.dimension(),
+                selection.exactPlan(),actor.getUUID(),selection.actorMayReadAggregate(),selection.aggregateGrants());
+            if(view.isEmpty()||view.get().collective().isEmpty())
+                return preparationUnavailable(actor,listener,at,tick);
+            var collective=view.get().collective().get();
+            // No actionable shortfall after cancellation, no automatic read
+            // when the quote is already funded, and no inferred aggregate.
+            if(collective.phase()!=WorkFundingLedger.Phase.FUNDING)
+                return preparationUnavailable(actor,listener,at,tick);
+            var materials=preparationMaterials(view.get(),selection.exactPlan());
+            if(materials==null||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var beforeGesture=authority.currentContributionPreparationGesture(actor,listener,level,at,tick,selection);
+            if(!sameGesture(gesture,beforeGesture)||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            Inventory inventory=actor.getInventory();
+            if(inventory==null||inventory.player!=actor)
+                return preparationUnavailable(actor,listener,at,tick);
+            var before=observeCarried(inventory,materials);
+            if(before==null||actor.getInventory()!=inventory||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            // The very same independently anchored selection, phase/revision,
+            // actor eligibility and all grants must still be current. Pure,
+            // synchronous, nonreentrant owner callback on the server lane.
+            var last=authority.current(actor,level,at);
+            if(!first.equals(last)||actor.getInventory()!=inventory||inventory.player!=actor
+                ||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var afterGesture=authority.currentContributionPreparationGesture(actor,listener,level,at,tick,last.orElseThrow());
+            if(!sameGesture(gesture,afterGesture)||actor.getInventory()!=inventory||inventory.player!=actor
+                ||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var after=observeCarried(inventory,materials);
+            if(after==null||!sameCarried(before,after)||!currentMaterialTypes(materials)
+                ||actor.getInventory()!=inventory||inventory.player!=actor||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var card=renderContributionPreparation(materials,after);
+            if(!preparationLive(actor,listener,at,tick)||actor.getInventory()!=inventory||inventory.player!=actor)
+                return false;
+            // Rendering may invoke native item description lookup. Repeat the
+            // authorization and exact observation checkpoint after rendering;
+            // the owner oracle itself must remain pure/nonreentrant and reject
+            // a revoked epoch even if its projection becomes equal again.
+            var finalPrimary=authority.current(actor,level,at);
+            if(!first.equals(finalPrimary)||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var finalGesture=authority.currentContributionPreparationGesture(actor,listener,level,at,tick,finalPrimary.orElseThrow());
+            if(!sameGesture(gesture,finalGesture)||actor.getInventory()!=inventory||inventory.player!=actor
+                ||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            var finalObservation=observeCarried(inventory,materials);
+            if(finalObservation==null||!sameCarried(after,finalObservation)||!currentMaterialTypes(materials)
+                ||actor.getInventory()!=inventory||inventory.player!=actor||!preparationLive(actor,listener,at,tick))
+                return preparationUnavailable(actor,listener,at,tick);
+            actor.sendSystemMessage(card);
+            return true;
+        }catch(RuntimeException|LinkageError refused){
+            // Never disclose a slot, custom component, raw exception or ID.
+            return failNative();
+        }finally{endRead();}
+    }
+
+    private static boolean sameGesture(Optional<PreparationGesture> a,Optional<PreparationGesture> b){
+        return a!=null&&b!=null&&a.isPresent()&&b.isPresent()
+            &&a.get().exactGesture()==b.get().exactGesture()&&a.get().epoch()==b.get().epoch();
+    }
+    private boolean preparationLive(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site,long tick){
+        return comparisonLive(actor,listener,site)&&level.getGameTime()==tick;
+    }
+    private boolean preparationUnavailable(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos at,long tick){
+        if(preparationLive(actor,listener,at,tick))
+            actor.sendSystemMessage(Component.literal("Préparation de contribution indisponible. Aucun dépôt demandé."));
+        return false;
+    }
+
+    private record PreparationMaterial(ResourceLocation key,Item item,int missing){
+        @Override public String toString(){return "PreparationMaterial[redacted]";}
+    }
+    private record CarriedSlot(int index,ItemStack exactStack,Item item,int count){
+        @Override public String toString(){return "CarriedSlot[redacted]";}
+    }
+    private static List<PreparationMaterial> preparationMaterials(WorkFundingBoard.View view,WorkFundingLedger.Plan plan){
+        var rows=view.collective().orElseThrow().materials();
+        if(rows.size()!=view.materials().size()||rows.size()!=plan.bill().size())return null;
+        var result=new ArrayList<PreparationMaterial>();
+        var seen=Collections.newSetFromMap(new IdentityHashMap<Item,Boolean>());
+        for(int i=0;i<rows.size();i++){
+            var row=rows.get(i);var own=view.materials().get(i);
+            if(!row.material().equals(own.material())||!plan.bill().containsKey(row.material())
+                ||own.quote()!=plan.bill().get(row.material())||row.missingToFund().isEmpty())return null;
+            int missing=row.missingToFund().getAsInt();
+            if(missing<0||missing>own.quote())return null;
+            if(missing==0)continue; // do not inspect stock for funded materials
+            ResourceLocation key=ResourceLocation.tryParse(row.material());
+            if(key==null||!key.toString().equals(row.material()))return null;
+            Item item=BuiltInRegistries.ITEM.getOptional(key).orElse(null);
+            if(item==null||item==Items.AIR||!key.equals(BuiltInRegistries.ITEM.getKey(item))||!seen.add(item))return null;
+            // This gesture is deliberately limited to ordinary stackable
+            // items in their native default component state.
+            int max=new ItemStack(item).getMaxStackSize();
+            if(max<=1||max>99)return null;
+            result.add(new PreparationMaterial(key,item,missing));
         }
+        return result.isEmpty()?null:List.copyOf(result);
+    }
+    private static boolean currentMaterialTypes(List<PreparationMaterial> materials){
+        for(var row:materials)
+            if(BuiltInRegistries.ITEM.getOptional(row.key()).orElse(null)!=row.item()
+                ||!row.key().equals(BuiltInRegistries.ITEM.getKey(row.item())))return false;
+        return true;
+    }
+    private static List<CarriedSlot> observeCarried(Inventory inv,List<PreparationMaterial> materials){
+        if(inv.items.size()!=Inventory.INVENTORY_SIZE||inv.items.size()!=36)return null;
+        var result=new ArrayList<CarriedSlot>();
+        var seen=Collections.newSetFromMap(new IdentityHashMap<ItemStack,Boolean>());
+        for(int i=0;i<36;i++){
+            ItemStack stack=inv.items.get(i);
+            if(stack==null)return null;
+            if(stack.isEmpty())continue;
+            for(var row:materials){
+                if(stack.getItem()!=row.item())continue;
+                int count=stack.getCount(),maximum=stack.getMaxStackSize();
+                if(!seen.add(stack)||count<=0||count>99||count>maximum
+                    ||!ItemStack.isSameItemSameComponents(stack,new ItemStack(row.item())))return null;
+                result.add(new CarriedSlot(i,stack,row.item(),count));
+                break;
+            }
+        }
+        return List.copyOf(result);
+    }
+    private static boolean sameCarried(List<CarriedSlot> a,List<CarriedSlot> b){
+        if(a.size()!=b.size())return false;
+        for(int i=0;i<a.size();i++){
+            var x=a.get(i);var y=b.get(i);
+            if(x.index()!=y.index()||x.exactStack()!=y.exactStack()||x.item()!=y.item()||x.count()!=y.count())return false;
+        }
+        return true;
+    }
+    private static Component renderContributionPreparation(List<PreparationMaterial> materials,List<CarriedSlot> observed){
+        var text=Component.literal("CHANTIER — Préparer votre contribution (facultatif)");
+        for(var row:materials){
+            int carried=0;
+            for(var slot:observed)if(slot.item()==row.item())carried=Math.addExact(carried,slot.count());
+            int hypothetical=Math.min(carried,row.missing());
+            text.append(Component.literal("\n")).append(Component.translatable(row.item().getDescriptionId()))
+                .append(Component.literal(" : manque comptabilisé " +row.missing()+" | unités simples portées " +carried
+                    +" | exemple de lot " +hypothetical+" | écart si ce lot comptait " +(row.missing()-hypothetical)));
+        }
+        text.append(Component.literal("\nHypothèse arithmétique, non promesse de dépôt. 36 emplacements personnels principaux seulement ;"
+            +" ni main secondaire, armure, coffre, sac ni stock collectif inspecté. Un objet personnalisé du type demandé rend l'aperçu indisponible."));
+        text.append(Component.literal("\nLes reçus ne prouvent pas le stock physique ; les objets portés ne prouvent ni propriété, prêt, éligibilité au financement,"
+            +" ni possibilité de don. Vous pouvez garder toutes vos ressources ou reporter le projet. Aucun objet déplacé, lot réservé, reçu ou droit de travaux."));
+        return text;
     }
 
     /** Distinct deliberate comparison gesture at the installed worksite, using
      * only the existing current authority. No automatic display alongside a
      * normal board read; no caller or path to activation is established here. */
     public boolean presentAlternatives(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site) {
-        requireThread();
+        if(!beginRead())return false;
         BlockPos at=null;
         try{
             if(!comparisonLive(actor,listener,site))return false;
@@ -207,15 +435,14 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
                 return comparisonUnavailable(actor,listener,at);
             actor.sendSystemMessage(card.get());
             return true;
-        }catch(RuntimeException|LinkageError invalid){
-            return comparisonUnavailable(actor,listener,at);
-        }
+        }catch(RuntimeException|LinkageError invalid){return failNative();}
+        finally{endRead();}
     }
 
     /** Distinct genuine local read gesture, never a request to choose a
      * segment or issue a work order. Uses the same existing current owner. */
     public boolean presentSelectedNetworkWork(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
-        requireThread();
+        if(!beginRead())return false;
         BlockPos at=null;
         try{
             if(!comparisonLive(actor,listener,site))return false;
@@ -241,7 +468,8 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             if(!proposed.equals(last)||!comparisonLive(actor,listener,at))
                 return networkUnavailable(actor,listener,at);
             actor.sendSystemMessage(card.get());return true;
-        }catch(RuntimeException|LinkageError invalid){return networkUnavailable(actor,listener,at);}
+        }catch(RuntimeException|LinkageError invalid){return failNative();}
+        finally{endRead();}
     }
 
     private static Optional<Component> renderNetworkWork(SelectedNetworkWork quote){
@@ -265,19 +493,19 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
         try{
             if(comparisonLive(actor,listener,at))
                 actor.sendSystemMessage(Component.literal("Aperçu de chantier indisponible. Aucun transfert demandé."));
-        }catch(RuntimeException|LinkageError invalid){ /* fixed response only */ }
+        }catch(RuntimeException|LinkageError invalid){ return failNative(); }
         return false;
     }
 
     private boolean comparisonLive(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
-        return server.isSameThread()&&server.isDedicatedServer()&&live(actor,listener,site)&&!actor.isSpectator();
+        return live(actor,listener,site)&&!actor.isSpectator();
     }
 
     private boolean comparisonUnavailable(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos at){
         try{
             if(comparisonLive(actor,listener,at))
                 actor.sendSystemMessage(Component.literal("Comparaison indisponible. Aucun transfert demandé."));
-        }catch(RuntimeException|LinkageError invalid){ /* fixed response, no raw error */ }
+        }catch(RuntimeException|LinkageError invalid){ return failNative(); }
         return false;
     }
 
@@ -287,6 +515,7 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
                 actor.sendSystemMessage(Component.literal("Tableau indisponible. Aucun transfert demandé."));
         } catch (RuntimeException | LinkageError invalid) {
             // The unavailable response is itself best-effort; do not expose exceptions.
+            return failNative();
         }
         return false;
     }
@@ -331,7 +560,9 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
     }
 
     @Override public void close() {
-        requireThread();
+        if(Thread.currentThread()!=ownerLane)return;
+        // Explicit same-lane host retirement BEFORE every replacement/unload,
+        // including changes not observed by a read. No resurrection.
         closed = true;
     }
 }
