@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h26 Paris — assets sonores originaux
+
+#815 fusionnée (6983a5c) ; plan directeur auteur préservé. [Deux cues radio](design/radio-contact-cues.md), 112/218 ms, WAV et Vorbis réellement fabriqués hors jeu ; vérification indépendante des formats, écoute humaine non effectuée. Ne pas intégrer au transport, ouvrir de micro ou jouer des cues comme preuve de transmission. Owner/consentement/routage et mix réels HOLD, alpha et pause essais intacts.
+
 ## 25 décembre 17h24 Paris — plan directeur de la campagne entière
 
 #814 fusionnée (24be5ba). [Plan de reprise](design/campaign-integration-roadmap.md) : dossier maître auteur privé de 9 lots et 9 jalons, GO intégrité/HOLD jeu, acquis historiques et quatre compositions conservés. Ne pas refaire #276 ou remplacer canon, ne pas précharger les arcs ou substituer la survie à #75. Le dossier exact #75 et les fichiers physiques #354 restent manquants ; #373/#390 HOLD implantation. Priorité alpha libre #346 après portes hôte/connexion/sauvegarde, puis lots additifs. Aucun test ni divulgation ou activation pendant la pause.
