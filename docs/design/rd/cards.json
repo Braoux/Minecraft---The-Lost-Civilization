@@ -953,6 +953,50 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Banc court 15–25 minutes envisagé, aucune durée mesurée ni adoption."
+    },
+    {
+      "id": "trace-avant-travaux",
+      "version": 1,
+      "title": "Conserver une trace avant de modifier un ouvrage",
+      "family": "mystere",
+      "tags": [
+        "campagne",
+        "archeologie",
+        "ingenierie",
+        "cooperation"
+      ],
+      "ticket": 514,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Une réparation utile peut effacer ce qui rend une structure compréhensible, mais imposer un inventaire exhaustif transforme la survie en devoir.",
+      "intention": "Faire réfléchir les joueurs à ce qu’ils observent, ce qu’ils supposent et ce qu’ils changent, sans sanctionner une autre façon d’explorer.",
+      "context": "Exercice public fictif, non canonique : une ferme ordinaire avec deux conduites inutilisées et un passage cassé. Aucun secret ou carte du projet. Solo, duo ou groupe; le joueur absent peut choisir d’examiner l’observation existante ou refaire le parcours.",
+      "loop": "Reconnaître un détail visible; s’il est utile, dessiner ou noter un état avant travaux; choisir entre rendre un passage praticable sans modifier ce détail ou utiliser un chemin de repli. Comparer ensuite les observations réellement accessibles; différencier une trace et une interprétation, même si les joueurs n’adhèrent pas à la même.",
+      "risk": "L’enregistrement risque de devenir un rituel obligatoire ou d’offrir une réponse implicite. Ne jamais bloquer la survie ou prétendre qu’une note écrite, une photo ou un état restauré est une preuve d’origine.",
+      "variants": "A : laisser les joueurs noter librement une trace avant une réparation facultative. B : proposer une fiche vierge à trois rubriques (vu, supposé, à revoir), sans réponse. Témoin : même ouvrage et mêmes accès, sans fiche. Pas de mesure cachée de la qualité des notes.",
+      "tech": "Papier ou carnet existant #521; vue matérielle existante, comparaison volontaire autorisée #514; repli manuel. Aucun nouveau type d’objet, couche d’autorité ou contrôle de pose nécessaire pour ce concept.",
+      "effort": "faible",
+      "fallback": "Le bâtiment, le passage de secours et la conclusion locale restent accessibles si personne ne note quoi que ce soit. Aucun texte secret, aucune validation d’hypothèse.",
+      "hypothesis": "Dans un premier petit essai, au moins trois équipes sur quatre distinguent spontanément un fait observé d’une hypothèse et peuvent expliquer une conséquence de leur choix, sans que la fiche soit présentée comme une quête. Ce seuil est une cible locale, pas une généralisation.",
+      "test": "Comparer variantes A/B dans un même cadre fictif, alterner l’ordre, laisser un joueur arriver après les travaux. Relever explications spontanées, utilité de la trace pour le retour, cas d’abstention et signes de checklist. Aucun protocole exécuté pendant la pause.",
+      "failure": "Rendre la fiche facultative ou la retirer si elle devient un formulaire à remplir, si la conclusion dépend de son existence, si elle enseigne la solution ou expose des observations hors audience.",
+      "source": {
+        "name": "Jon Ingold (inkle), University of Cambridge, Department of Archaeology",
+        "url": "https://www.arch.cam.ac.uk/events/computational-and-digital-archaeology-laboratory-series/playing-archaeologist-turning",
+        "observation": "La présentation du créateur décrit une expérience d’archéologie fondée sur la découverte, la formulation de théories et les déductions contextuelles, plutôt que sur la seule collecte de trésors; elle ne démontre pas la supériorité du dispositif TLC.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation originale à une construction Minecraft réversible : garder l’observation distincte d’une interprétation et de la modification du lieu; ne reproduit ni langage, intrigue, interface ni artefact de l’œuvre.",
+      "evidence": [],
+      "related": [
+        "contre-epreuve-choisie",
+        "preuves-concurrentes",
+        "ingenierie-par-usage",
+        "recap-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Premier exercice papier 10–20 min, temps de jeu inconnu."
     }
   ]
 }

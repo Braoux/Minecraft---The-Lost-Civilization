@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 12h20 — campagne et coopération :** #738/#739 fusionnées : [raccord volontaire des guides](runtime/expedition-core/EXPEDITION-GUIDE-OWNER.md) et choix de travaux d’auteur privés. [Nouvelle tranche de consultation](docs/design/campaign-consultation-memory-author-v01.md) conservée hors jeu ; support moderne facultatif préparé, fragment proposé non adopté. [R&D : 24 concepts](docs/design/rd/README.md), nouvelle hypothèse sur le contexte d'une réparation. #740–#742 en intégration ordinaire (comparatif de travaux, bivouac, observations). Les essais Minecraft restent en pause, alpha intacte.
+
+
 **25/12 12h09 — reprise développement produit :** [nouveau choix de travaux utile au terrain](docs/design/campaign-field-access-works-author-v01.md) préparé en privé (plan manuel et documents exacts). #736 et #737 fusionnées ; [plan du stock des six livres](runtime/expedition-core/CREW-AIRSHIP-BRIEFING-STOCK.md), [expérience matérielle d’auteur](docs/design/campaign-mechanical-choice-author-v01.md). Les archives d’auteur et les deux composites précédents ont été reconstitués à l’identique après reprise de l’environnement de travail. Aucun essai Minecraft, aucune activation et alpha intacte.
 
 
