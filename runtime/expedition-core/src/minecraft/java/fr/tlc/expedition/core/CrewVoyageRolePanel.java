@@ -3,6 +3,9 @@ package fr.tlc.expedition.core;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.IdentityHashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -14,6 +17,16 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -48,11 +61,50 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
          * exact reviewed airship whose cabin fittings match #729. Existing
          * hosts decline this automatically; never infer type from roles. */
         default boolean dockAirshipManualAllowed(ServerPlayer actor, ServerLevel level, Fence expected){return false;}
+        /** Independent real dock/item-stock authority for fuel710 only.
+         * Same exact current selector object must be returned on recheck;
+         * after any revocation/reselection it must NEVER be reused. No
+         * fallback to the documentary barrel or an inferred empty site. */
+        default Optional<RepairStockAccess> currentRepairStock(ServerPlayer actor,ServerLevel level,Fence expected){
+            return Optional.empty();
+        }
     }
     record BoardAccess(CrewPresenceObservation presence, boolean independentlySafeHandoff) {
         BoardAccess { Objects.requireNonNull(presence); }
         @Override public String toString(){return "BoardAccess[redacted]";}
     }
+
+    /** Trusted host selection only: independently reviewed dedicated repair
+     * stock, live local access, same fuel710 dock, exact historical exclusion.
+     * Neither receipt shape nor this selector authenticates review provenance.
+     * Identity of this object is the revocable scope; never reissue it. */
+    record RepairStockAccess(ServerLevel level,BlockPos position,BarrelBlockEntity barrel,
+            BlockPos protectedDocumentPosition,UUID repairLineage,UUID documentLineage,
+            String reviewReceipt,Fence fence,long tick){
+        RepairStockAccess{
+            Objects.requireNonNull(level);position=Objects.requireNonNull(position).immutable();
+            Objects.requireNonNull(barrel);
+            protectedDocumentPosition=Objects.requireNonNull(protectedDocumentPosition).immutable();
+            Objects.requireNonNull(repairLineage);Objects.requireNonNull(documentLineage);Objects.requireNonNull(fence);
+            if(position.equals(protectedDocumentPosition)||repairLineage.equals(documentLineage)||tick<0
+                ||reviewReceipt==null||!reviewReceipt.matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("repair stock review refused");
+        }
+        @Override public String toString(){return "RepairStockAccess[redacted]";}
+    }
+    private record RepairPart(String item,String label,int required){}
+    // Exact structural scope from merged #750 v0.1.1. No fuel, configuration
+    // references, books, supplementary supports or installed reserve promise.
+    private static final List<RepairPart> REPAIR_BILL=List.of(
+        new RepairPart("simulated:white_portable_engine","Moteur blanc",1),
+        new RepairPart("create:large_cogwheel","Grande roue dentée",3),
+        new RepairPart("create:cogwheel","Petite roue dentée",3),
+        new RepairPart("create:clutch","Embrayage",1),
+        new RepairPart("aeronautics:wooden_propeller","Hélice",1),
+        new RepairPart("minecraft:spruce_planks","Support en planche de sapin",1),
+        new RepairPart("minecraft:lever","Levier",1),
+        new RepairPart("create:redstone_link","Lien redstone",2),
+        new RepairPart("minecraft:redstone_torch","Torche redstone",1));
 
     private record Current(Snapshot snapshot, Offer offer, Set<UUID> present, boolean driverSafe) {
         @Override public String toString(){return "Current[redacted]";}
@@ -227,6 +279,105 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             }
             text.append(Component.literal("\n\nLecture privée à quai : aucun livre distribué, aucune fonction attribuée, aucune autorisation de partir."));
             if(!dockManualScope(actor,listener,f,tick))return false;
+            actor.sendSystemMessage(text);return true;
+        }catch(RuntimeException|LinkageError refused){return false;}
+    }
+
+    private boolean repairActorScope(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Fence fence,long tick){
+        return live(actor,listener)&&sameOwner(fence)&&level.getGameTime()==tick
+            &&fence.equals(owner.snapshot().fence());
+    }
+    private RepairStockAccess repairAccess(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Fence fence,long tick){
+        if(!repairActorScope(actor,listener,fence,tick)||!authority.dockBriefAllowed(actor,level,fence)
+            ||!repairActorScope(actor,listener,fence,tick))return null;
+        var found=authority.currentRepairStock(actor,level,fence);
+        if(found==null||found.isEmpty()||!repairActorScope(actor,listener,fence,tick))return null;
+        var access=found.get();
+        return access.level()==level&&fence.equals(access.fence())&&access.tick()==tick
+            &&actor.distanceToSqr(Vec3.atCenterOf(access.position()))<=36.0?access:null;
+    }
+
+    /** Single exact, already loaded, closed vanilla barrel. Like #736, never
+     * call getBlockEntity(CHECK), never unpack a loot table or force a chunk.
+     * Dedicated status and separation from all documentary/old stocks are
+     * additionally independent host assertions, not inferred from contents. */
+    private static LevelChunk repairLoaded(RepairStockAccess access){
+        ServerLevel level=access.level();MinecraftServer server=level.getServer();
+        var pos=access.position();var barrel=access.barrel();
+        if(!server.isSameThread()||!server.isDedicatedServer()||!server.usesAuthentication()
+            ||!server.enforceSecureProfile()||server.getLevel(level.dimension())!=level
+            ||level.isOutsideBuildHeight(pos)||pos.equals(access.protectedDocumentPosition())
+            ||access.repairLineage().equals(access.documentLineage()))return null;
+        var chunk=level.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
+        if(chunk==null||chunk.getLevel()!=level||chunk.getPos().x!=(pos.getX()>>4)||chunk.getPos().z!=(pos.getZ()>>4)
+            ||barrel.getClass()!=BarrelBlockEntity.class||barrel.getType()!=BlockEntityType.BARREL
+            ||barrel.isRemoved()||barrel.getLevel()!=level||!pos.equals(barrel.getBlockPos())
+            ||chunk.getBlockEntities().get(pos)!=barrel)return null;
+        var state=chunk.getBlockState(pos);
+        if(!state.is(Blocks.BARREL)||state.getValue(BarrelBlock.OPEN)||!state.equals(barrel.getBlockState())
+            ||barrel.getContainerSize()!=27||barrel.getLootTable()!=null||barrel.getLootTableSeed()!=0L)return null;
+        return chunk;
+    }
+
+    /** Exact item registry IDs only. Default registry fallback, malformed
+     * counts, other items (including books) and non-current scope refuse.
+     * No component/NBT content or configuration interpretation. */
+    private static List<Integer> repairCounts(RepairStockAccess access){
+        var chunk=repairLoaded(access);if(chunk==null)return null;
+        var indexes=new IdentityHashMap<Item,Integer>();
+        for(int i=0;i<REPAIR_BILL.size();i++){
+            var id=ResourceLocation.parse(REPAIR_BILL.get(i).item());
+            Item item=BuiltInRegistries.ITEM.get(id);
+            if(item==null||item==Items.AIR||!id.equals(BuiltInRegistries.ITEM.getKey(item))
+                ||indexes.put(item,i)!=null)return null;
+        }
+        int[] counts=new int[REPAIR_BILL.size()];
+        var barrel=access.barrel();
+        for(int slot=0;slot<27;slot++){
+            if(barrel.getLootTable()!=null||barrel.getLootTableSeed()!=0L)return null;
+            var stack=barrel.getItem(slot);if(stack==null)return null;
+            if(stack.isEmpty())continue;
+            Integer part=indexes.get(stack.getItem());int n=stack.getCount();
+            if(part==null||n<=0||n>99||n>stack.getMaxStackSize())return null;
+            counts[part]=Math.addExact(counts[part],n);
+        }
+        if(repairLoaded(access)!=chunk)return null;
+        var result=new ArrayList<Integer>(counts.length);
+        for(int n:counts)result.add(n);
+        return List.copyOf(result);
+    }
+
+    /** Voluntary real local dock gesture, no new route. This displays only
+     * the nine structural counts of the independently selected repair
+     * barrel. It does NOT issue, reserve, inspect books, configure a link,
+     * recognize installed components, or certify vehicle readiness. */
+    public boolean presentDockRepairStock(ServerPlayer actor,ServerGamePacketListenerImpl listener){
+        requireThread();
+        try{
+            if(!live(actor,listener))return false;
+            long tick=level.getGameTime();Fence f=owner.snapshot().fence();
+            if(!manualQuota(actor.getUUID(),tick))return false;
+            var first=repairAccess(actor,listener,f,tick);
+            if(first==null)return false;
+            var counts=repairCounts(first);
+            if(repairAccess(actor,listener,f,tick)!=first)return false;
+            var refreshed=repairCounts(first);
+            if(!repairActorScope(actor,listener,f,tick)||repairLoaded(first)==null)return false;
+            if(counts==null||!counts.equals(refreshed)){
+                actor.sendSystemMessage(Component.literal("Lecture du lot structurel indisponible. Aucun stock confirmé."));
+                return false;
+            }
+            MutableComponent text=Component.literal("Rechange à quai — comptage instantané du lot structurel (une branche)");
+            for(int i=0;i<REPAIR_BILL.size();i++){
+                var part=REPAIR_BILL.get(i);int n=counts.get(i);
+                text.append(Component.literal("\n"+part.label()+" : "+n+" présent(s) / "+part.required()
+                    +" prévu(s) ; manque "+Math.max(0,part.required()-n)));
+            }
+            text.append(Component.literal("\nRéférences d'objets seulement, état et composants non vérifiés."
+                +" Ni configuration, consommables, autres supports, réserve installée, réparation ni départ validés. Rien n'est réservé ou déplacé."));
+            if(!repairActorScope(actor,listener,f,tick)||repairLoaded(first)==null)return false;
             actor.sendSystemMessage(text);return true;
         }catch(RuntimeException|LinkageError refused){return false;}
     }
