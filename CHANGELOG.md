@@ -1,16 +1,17 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 15h45 Paris)
+## Non publié — 25 décembre 2026 (état à 15h50 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
 ### Campagne et territoire
 - Progression et choix facultatifs d'auteur retravaillés en privé, archives existantes réutilisées et matériaux originaux inertes préparés ; [composition v0.1.3](docs/design/campaign-continuity-composition-author-v01.md) : sept options indépendantes, aucune localisation, pose, crédit, nouvel événement ou canon publié.
 - [Montage de première session](docs/design/first-session-continuity-author-v01.md) recentré sur une survie libre et une seule activité facultative au plus ; ouverture historique préservée, raccords encore HOLD. Le temps 60–90 minutes est une intention, pas une durée de jeu mesurée.
+- Un arc ultérieur complet au stade auteur : cinq scènes non linéaires, deux hypothèses réfutables, trois relations de préparation/réinterprétation et conclusion locale ; durée non mesurée, aucune implantation ni expérience réelle. [Compte rendu sans spoiler](docs/design/campaign-continuity-composition-author-v01.md).
 - [Bibliothèque R&D](docs/design/rd/README.md) portée à 31 concepts documentés, non adoptés automatiquement ; alternatives d'ingénierie, contraste des lieux, préparation, coopération et vie de foyer.
 
 ### Fonctionnalités candidates
-- Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate, activation verrouillée. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
+- Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
 - Coopération à quatre postes, livrets à quai et lecture personnelle d'historique disponibles en source candidate ; présence, locomotion relative et actions réellement causales restent à prouver. [Pupitre](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md).
 - Contrats de réservation et d’intention d’ouvrage à persistance candidate, protections anti-rejeu et comparateur d'observations matérielles en source ; aucun fournisseur indépendant, transfert réel, prêt ou restitution qualifiés. [Réservation](runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) · [observation](runtime/expedition-core/MATERIAL-TRANSPORT-OBSERVATION.md).
