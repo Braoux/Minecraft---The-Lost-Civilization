@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**24/12 23h21 — nouveaux choix d’enquête et fonctionnalités :** [actif mécanique d’auteur](docs/design/campaign-mechanical-choice-author-v01.md) et deux modèles documentaires réellement fabriqués en privé ; [paquet séparé des deux carnets](docs/design/author-material-composite.md), sans structure ni document secret. [Admission propriétaire des faits](runtime/expedition-core/CAMPAIGN-FACT-ADMISSION.md), [guide sécurité](runtime/expedition-core/EXPEDITION-SAFETY-GUIDE.md), [comparaison de cartes](runtime/expedition-core/EXPEDITION-HELD-MAPS.md) et [guide compagnons](runtime/expedition-core/COMPANION-CARE-GUIDE.md) fusionnés #731/#733. #735/#736 en CI ordinaire. Aucun nouvel essai, aucune activation et alpha intacte.
+
+
 **24/12 23h15 — préparation d’expédition et campagne :** [composition privée d’actifs #728](docs/design/author-material-composite.md), [tranche départ/atelier/retour #730](docs/design/campaign-expedition-return-author-v01.md) et [prochaine observation](docs/design/campaign-next-observation-author-v01.md) fabriquées, sans implantation. [Récapitulatif choisi](runtime/expedition-core/EXPEDITION-RECAP.md), [six livres de bord](runtime/expedition-core/CREW-AIRSHIP-BRIEFING.md) et [fiche d’emprise #729](runtime/expedition-core/WORK-FOOTPRINT-CARD.md) fusionnés ; [deux plans de passage #732](docs/design/route-repair-patterns.md) préparés. Aucun essai Minecraft ni alpha modifiée.
 
 
