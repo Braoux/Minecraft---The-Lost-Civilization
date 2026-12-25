@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 17h35 Paris)
+## Non publié — 25 décembre 2026 (état à 17h37 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -22,6 +22,8 @@
 
 - [Relief d’auteur](docs/design/atlas-logical-author-contract.md) : deux champs numériques relatifs créés en privé, 8 450 valeurs et 65 paires de bord déclarées égales ; aucune carte native ou couture physique.
 
+- Support facultatif du prochain lot local, 79 cellules d’auteur inertes effectivement fabriquées et relues, aucune installation ni crédit narratif.
+
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
 - Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
@@ -42,6 +44,8 @@
 - [Bruitages radio de contact](docs/design/radio-contact-cues.md) : deux assets originaux de 112/218 ms, WAV/Vorbis fabriqués en privé, vérification statique uniquement, aucun flux de voix/routage, aucune écoute ou activation.
 
 - [Raccord piéton de relief](docs/design/footpath-rise-pattern.md) : 135 cellules inertes, quatre demi-marches, dessin illustré et archive privée fabriquée hors monde ; aucun passage réellement validé.
+
+- [Relevé mécanicien candidat](runtime/expedition-core/CREW-SABLE-ENGINEER-READOUT.md) de deux moteurs portables et hélices exacts, lecture bornée RPM/LIT/compteur/cache SU optionnel ; aucune présence, commande, vol ou réserve prouvés.
 
 ### Maintenabilité et sauvegardes
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.

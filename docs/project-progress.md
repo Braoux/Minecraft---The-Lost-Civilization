@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 17h37 Paris — machines d’équipage et actif du prochain lot local (#120/#407/#56/#373)
+
+[#817](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/817) fusionnée (2dd7d63), reliefs numériques relatifs et raccord piéton générique. [Relevé mécanicien candidat](../runtime/expedition-core/CREW-SABLE-ENGINEER-READOUT.md) : deux moteurs portables et deux hélices exacts, RPM Create signés, LIT, compteur de combustion engagé optionnel, caches SU distincts si natifs valides ; références chargées, deux lectures même tick, inconnus distincts. ACT=false, absence de vrai geste/présence/autorité/affichage, pas d’inventaire, commande ou puissance/vol déduits. Compile minimale Java21 12 classes et revue indépendante GO. [Actif d’auteur local](design/campaign-continuity-composition-author-v01.md) original fabriqué en privé, 79 cellules/6 états/68 appuis/88 gardes sans écriture, espace existant préférable si utile ; revue GO conservation/HOLD usage. Aucun secret, pose, site, test natif, activation ou changement d’alpha.
+
 ## 25 décembre 17h35 Paris — de l’intention du relief aux données et matériaux d’auteur (#123)
 
 [#816](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/816) fusionnée (57afdd5), deux bruitages originaux radio non installés. [Deux champs relatifs](design/atlas-logical-author-contract.md) distincts fabriqués hors Minecraft : 8 450 valeurs, 162 ancres et 65 paires de bord déclaré égales (delta 0), revue indépendante GO auteur. Aucun champ absolu, couture native, écoulement, lieu ou lien Core/R1. [Raccord piéton de relief](design/footpath-rise-pattern.md) générique : 135 cellules/5 états, quatre demi-marches, 3 blocs d’allée ; archive inerte fabriquée en privé et coupe illustrée hors jeu. Revues statiques indépendantes GO conservation, pas de capacité véhicule, drainage, appui ou trajet validés. Alpha et pause essais préservées.
