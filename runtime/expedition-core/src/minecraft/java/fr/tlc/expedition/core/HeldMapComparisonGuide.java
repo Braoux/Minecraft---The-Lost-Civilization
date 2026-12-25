@@ -21,16 +21,16 @@ import net.minecraft.world.level.saveddata.maps.MapId;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /** Optional private native comparison of the two actual held vanilla map
- * item references. No map-data lookup, shape/coordinate inference, copying,
+ * item references and preparation of an ordinary personal map kit. No map-data lookup, shape/coordinate inference, copying,
  * mutations, publication, tracking, player inventory scan or auto-registration. */
 public final class HeldMapComparisonGuide implements AutoCloseable {
     private static final String COMMAND="tlc-cartes", ARGUMENT="tlc_map_action";
     private static final int MAX_REQUESTERS=256;
-    private static final Set<String> ACTIONS=Set.of("aide","comparer");
+    private static final Set<String> ACTIONS=Set.of("aide","comparer","preparer");
     private record Bound(ServerPlayer player,ServerGamePacketListenerImpl listener){
         @Override public String toString(){return "Bound[redacted]";}
     }
-    private record Held(ItemStack stack,boolean filled,boolean pending,MapId reference){
+    private record Held(ItemStack stack,boolean filled,boolean blank,boolean compass,boolean pending,MapId reference){
         @Override public String toString(){return "Held[redacted]";}
     }
     private final ServerLevel level;
@@ -69,19 +69,23 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
         if(tick!=requestTick){requested.clear();requestTick=tick;}
         return requested.size()<MAX_REQUESTERS&&requested.add(actor);
     }
-    /** Only actual held vanilla filled item and its component. Never consult
-     * dimensions, anchors, decoration names, pixels, NBT files or map storage. */
+    /** Only actual held vanilla item types and filled-map reference component.
+     * Never consult dimensions, anchors, compass targets, decoration names,
+     * pixels, NBT files or map storage. */
     private static Held capture(ItemStack stack){
-        boolean filled=stack!=null&&!stack.isEmpty()&&stack.is(Items.FILLED_MAP);
-        if(!filled)return new Held(stack,false,false,null);
+        boolean present=stack!=null&&!stack.isEmpty();
+        boolean filled=present&&stack.is(Items.FILLED_MAP);
+        if(!filled)return new Held(stack,false,present&&stack.is(Items.MAP),
+            present&&stack.is(Items.COMPASS),false,null);
         var id=stack.get(DataComponents.MAP_ID);
         boolean pending=stack.has(DataComponents.MAP_POST_PROCESSING);
         if(id!=null&&id.id()<0)id=null;
-        return new Held(stack,true,pending,id);
+        return new Held(stack,true,false,false,pending,id);
     }
     private static boolean same(Held original,ItemStack current){
         var now=capture(current);
-        return now.stack()==original.stack()&&now.filled()==original.filled()&&now.pending()==original.pending()
+        return now.stack()==original.stack()&&now.filled()==original.filled()&&now.blank()==original.blank()
+            &&now.compass()==original.compass()&&now.pending()==original.pending()
             &&Objects.equals(now.reference(),original.reference());
     }
     private static String reference(Held held){
@@ -103,6 +107,40 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
             +"Zone, échelle, état verrouillé et contenu non vérifiés par ce contrôle. Consultez l'infobulle avancée Vanilla si les données sont déjà visibles ; comparez vous-même les contours et les repères observés. Ne déduisez pas une zone inconnue d'un blanc.\n"
             +"La possession d'une carte ne vaut pas accord pour la partager. Vous pouvez choisir de la montrer à votre équipage, sans transfert automatique.";
     }
+    /** Personal inventory-free preparation: a filled and an empty map are
+     * different items for distinct vanilla actions. No recipe, map data,
+     * count, compass target, origin or permission to copy is inferred. */
+    private static String supply(Held held){
+        if(held.blank())return "carte vierge Vanilla";
+        if(held.compass())return "boussole Vanilla ; cible non vérifiée";
+        if(held.filled())return reference(held);
+        return "aucun de ces instruments tenu";
+    }
+    private static boolean referenceReady(Held held){
+        return held.filled()&&!held.pending()&&held.reference()!=null;
+    }
+    private static String prepare(Held main,Held off){
+        String suggestion;
+        boolean alias=main.stack()==off.stack()&&(main.filled()||main.blank()||main.compass());
+        if(alias)suggestion="Préparation indéterminée : les deux mains renvoient le même objet.";
+        else if((referenceReady(main)&&off.blank())||(referenceReady(off)&&main.blank()))
+            suggestion="Vous tenez une carte remplie avec référence et une carte vierge. Si vous souhaitez obtenir une copie, vérifiez vous-même l'aperçu d'une table de cartographie autorisée avant toute consommation. Aucun résultat de copie n'est attesté.";
+        else if((main.filled()&&!referenceReady(main))||(off.filled()&&!referenceReady(off)))
+            suggestion="Une carte présente un traitement potentiel ou une référence indisponible : ne présumez pas qu'une copie est possible.";
+        else if(main.blank()||off.blank())
+            suggestion="Pour relever une nouvelle zone, une carte vierge peut être utilisée volontairement à l'endroit choisi. Préparer une copie d'une carte existante est une autre action.";
+        else if(main.filled()&&off.filled())
+            suggestion="Deux cartes remplies sont tenues : /"+COMMAND+" comparer permet de rapprocher leurs références.";
+        else if(main.filled()||off.filled())
+            suggestion="Une carte remplie est tenue ; emportez une seconde carte ou une carte vierge seulement si votre objectif l'exige.";
+        else suggestion="Aucune carte tenue : vous pouvez utiliser des repères visibles, prendre votre propre carte ou reporter.";
+        return "Préparation personnelle de cartographie (objets tenus, instantané)\n"
+            +"Main principale : "+supply(main)+".\nMain secondaire : "+supply(off)+".\n"
+            +suggestion+"\n"
+            +"Choisissez un repère de départ et de retour que vous reconnaissez. Une boussole n'atteste pas un cap vers votre base. Aucun lieu, échelle, contenu, recette réelle, portée ni inventaire complet n'est vérifié. "
+            +"Ne consommez rien si l'aperçu ne vous convient pas. Aucune carte n'est créée, modifiée, copiée ni partagée par ce guide.";
+    }
+
     private int execute(CommandContext<CommandSourceStack> context){
         Bound b=null;boolean authorized=false;
         try{
@@ -118,11 +156,11 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
             if(action.equals("aide")){
                 if(!live(b))return 0;
                 actor.sendSystemMessage(Component.literal("Cartographie facultative. Tenez deux cartes remplies Vanilla, puis /"
-                    +COMMAND+" comparer. Aucun partage ni changement de carte. Vous pouvez aussi repartir sans rien lire."));
+                    +COMMAND+" comparer, ou /"+COMMAND+" preparer pour les instruments réellement tenus. Aucun partage ni changement de carte. Vous pouvez aussi repartir sans rien lire."));
                 return 1;
             }
             Held main=capture(actor.getMainHandItem()),off=capture(actor.getOffhandItem());
-            String result=compare(main,off);
+            String result=action.equals("preparer")?prepare(main,off):compare(main,off);
             // Exact hand objects and map components still held; exact bound
             // actor/listener still active before individualized response.
             if(!live(b)||!same(main,actor.getMainHandItem())||!same(off,actor.getOffhandItem())||!live(b))return 0;
