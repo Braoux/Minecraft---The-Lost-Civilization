@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h34 Paris — produit et préparation de campagne pendant la pause
+
+#790 fusionnée (a6f6331) core27, carnet13 séparé, aucun JAR produit. #791 fusionnée (f736b0b), quatre CI ordinaires vertes, consultation volontaire de l’outil tenu en source inactive. R&D 31e hypothèse non adoptée et proposition de repas libre autour du camp, sans système supplémentaire ni résultat de jeu. Continuer les incréments auteur et préparation d'alpha indépendante des tests, pas de modification du monde ou reprise technique. Revenir aux portes de livraison #346/#75 uniquement quand la pause des essais est levée ; préserver les résultats historiques et ne pas annoncer une version jouée.
+
 ## 25 décembre 15h25 Paris — préparation personnelle et six unités auteur
 
 #787 fusionnée (0fdd0ca) autorité de réservation source, quatre CI ordinaires vertes, fournisseur indépendant anti-rejeu/anti-rollback/escrow HOLD ; #788 fusionnée (ee0f370) comparateur matériel pur, quatre CI ordinaires vertes, vrai témoin/action/cause non prouvé. #789 fusionnée (5bad686), logistique auteur 44 positions et graphe 6 branches facultatives, aucune opération de prêt/usage réel. #790 fusionnée (a6f6331), 2 CI ordinaires vertes, inventaire core27 ; pas de build archive, registre de bytecode ancien invalide. [Contrôle de l’outil tenu](../runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md) candidat source signé CAMP, une main explicite, composants bruts que le futur hôte pourra lire, même tick, aucun contenu privé ni garantie d’usure, de prêt ou de sécurité. Poursuivre les incréments autorisés, garder l’alpha et la pause des essais.
