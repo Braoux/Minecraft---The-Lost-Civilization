@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-33 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+36 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -97,3 +97,7 @@ La fiche `ambiance-a-la-demande` décline la [chanson pilotée par données et l
 ## Incrément 25/12 — densité choisie des supports facultatifs (#56)
 
 La fiche `densite-de-supports-choisie` transpose le principe d'évocation présenté par [Daniel Greenberg (GDC 2014)](https://gdcvault.com/play/1020028) à un choix éditorial : un ou deux supports facultatifs si chacun apporte une observation ou un geste distinct, omission si redondance. Ce n'est pas une limite sur les preuves essentielles : toujours préserver leur accessibilité, leur indépendance et les solutions alternatives. Aucune intrigue ou exposition copiée, aucun contenu de campagne publié, aucun essai ou adoption. La qualité d'interprétation restera à confronter à un témoin en jeu.
+
+## Incrément 25/12 — un état, plusieurs voies de perception (#515/#56/#120)
+
+La fiche `signal-sans-modalite-unique` adapte la [recommandation Microsoft XAG 103](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103) au contexte de TLC : distinguer une ambiance facultative d'une information indispensable, préserver la même portée et ne jamais confondre deux présentations avec deux preuves. [Planche vectorielle d’auteur et limites](../signal-equivalence-cards.md) : quatre états neutres, forme et texte indépendants des couleurs, sans affirmation de sécurité ou de réception. Aucun canal non visuel ni comportement en jeu qualifié. Aucun concept adopté automatiquement.
