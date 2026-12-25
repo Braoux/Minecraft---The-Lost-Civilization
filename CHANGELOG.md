@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 17h18 Paris)
+## Non publié — 25 décembre 2026 (état à 17h24 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -17,6 +17,8 @@
 - Troisième arc majeur au stade auteur, six scènes, trois approches, sept portes éditoriales. [Géomorphologie auteur](docs/design/atlas-logical-author-contract.md) : composition hypothétique et alternatives, pas de carte réelle. Relectures indépendantes, aucune implantation.
 
 - Continuité de trois ordres facultatifs et composition de la finale en six mouvements à partir des 21 scènes et 42 actifs historiques conservés. [Dossier agrégé](docs/design/campaign-continuity-composition-author-v01.md), revue auteur uniquement. [Composition géographique aval](docs/design/atlas-logical-author-contract.md) relative : 9 valeurs de bord exactes, recette non exécutée, aucune couture ou implantation.
+
+- [Plan de reprise de la campagne](docs/design/campaign-integration-roadmap.md) : neuf lots et neuf jalons d’expérience, dossier maître d’auteur privé relu, lacunes et dépendances explicitement conservées ; aucune installation ni durée observée.
 
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).

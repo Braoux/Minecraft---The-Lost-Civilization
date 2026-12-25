@@ -17,7 +17,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 ## À quel stade est le projet ?
 
-**En développement actif — état au 25 décembre 2026, 17h18 Paris. Pas de version publique jouable de campagne.** Une alpha privée Core 0.3.5 et son pack client séparé ont été remis au commanditaire. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
+**En développement actif — état au 25 décembre 2026, 17h24 Paris. Pas de version publique jouable de campagne.** Une alpha privée Core 0.3.5 et son pack client séparé ont été remis au commanditaire. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
 
 | Axe | Ce qui existe / ce qui reste à faire |
 | --- | --- |
@@ -45,7 +45,7 @@ La version complète ne peut pas encore être téléchargée publiquement. Les j
 
 GitHub est la source de vérité publique du projet. Les tickets portent les critères d'acceptation ; les PR et leur CI attestent d'un changement donné, pas d'une fonctionnalité jouée. Les rapports séparent conception, source compilée, comportement serveur réel sans joueur et véritable expérience en jeu.
 
-- [Roadmap](ROADMAP.md) · [Tickets](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues) · [PR](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pulls)
+- [Roadmap](ROADMAP.md) · [Plan de reprise de la campagne](docs/design/campaign-integration-roadmap.md) · [Tickets](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues) · [PR](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pulls)
 - [Journal de développement](docs/project-progress.md) · [Reprendre le projet](docs/maintainer-resume.md) · [Changelog](CHANGELOG.md)
 - [Historique détaillé de cette page, conservé dans Git](https://github.com/Braoux/Minecraft---The-Lost-Civilization/blob/4174f082ee5a1eaa02874bdf320fb4e9e77d6e1e/README.md) : anciennes étapes et preuves natives, sans suppression.
 - [Architecture](docs/architecture.md) · [Assurance qualité](docs/qa-automation.md) · [Rapports techniques](tests/reports) · [R&D Game Design](docs/design/rd/README.md)

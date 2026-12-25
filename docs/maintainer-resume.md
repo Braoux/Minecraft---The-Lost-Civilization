@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h24 Paris — plan directeur de la campagne entière
+
+#814 fusionnée (24be5ba). [Plan de reprise](design/campaign-integration-roadmap.md) : dossier maître auteur privé de 9 lots et 9 jalons, GO intégrité/HOLD jeu, acquis historiques et quatre compositions conservés. Ne pas refaire #276 ou remplacer canon, ne pas précharger les arcs ou substituer la survie à #75. Le dossier exact #75 et les fichiers physiques #354 restent manquants ; #373/#390 HOLD implantation. Priorité alpha libre #346 après portes hôte/connexion/sauvegarde, puis lots additifs. Aucun test ni divulgation ou activation pendant la pause.
+
 ## 25 décembre 17h18 Paris — continuité et références graphiques
 
 #811/#812/#813 fusionnées ; CI hors jeu #812 verte et preuves historico-source dans le [journal](project-progress.md). [Bail voiture](design/ground-steering-lineage-operator.md) v1.2 diff isolé non appliqué (ne jamais repinner preuve historique), vrai pilote et contrôle toujours HOLD. Core sans shader, Sodium ancien incompatible unifié, 0.8.12 candidat titre DEV seulement. [Continuité d’auteur](design/campaign-continuity-composition-author-v01.md) et finale historique assemblées, quatre joueurs actifs exigés pour le premier voyage ; aucun canon nouveau. [Aval géographique](design/atlas-logical-author-contract.md) bord relatif / interpolation d’auteur non exécutée, aucune couture native. Préserver pause essais, source et lignée alpha ; aucun emplacement ou exposition sensible.
