@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h25 Paris — préparation personnelle et six unités auteur
+
+#787 fusionnée (0fdd0ca) autorité de réservation source, quatre CI ordinaires vertes, fournisseur indépendant anti-rejeu/anti-rollback/escrow HOLD ; #788 fusionnée (ee0f370) comparateur matériel pur, quatre CI ordinaires vertes, vrai témoin/action/cause non prouvé. #789 fusionnée (5bad686), logistique auteur 44 positions et graphe 6 branches facultatives, aucune opération de prêt/usage réel. #790 fusionnée (a6f6331), 2 CI ordinaires vertes, inventaire core27 ; pas de build archive, registre de bytecode ancien invalide. [Contrôle de l’outil tenu](../runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md) candidat source signé CAMP, une main explicite, composants bruts que le futur hôte pourra lire, même tick, aucun contenu privé ni garantie d’usure, de prêt ou de sécurité. Poursuivre les incréments autorisés, garder l’alpha et la pause des essais.
+
 ## 25 décembre 15h12 Paris — autorité de réservation candidate
 
 #786 fusionnée (318bf1f), R&D 30 et rencontre auteur inerte 55 positions. [Autorité de réservation source](../runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) réutilise le store préparé, deux grants d’écriture indépendants liés à leurs instances et durablement non rejouables, record/clôture immuables, lecture historique distincte ; ne pas reconstituer un record manquant ni prétendre une atomicité. Fournisseur indépendant et son anti-rollback, isolement réel des domaines, POSIX et escrow restent indispensables, aucun runtime ou activation. Poursuivre les autres capacités produit/campagne sous pause, préserver alpha.

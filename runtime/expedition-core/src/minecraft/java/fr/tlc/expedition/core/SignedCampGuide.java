@@ -15,12 +15,14 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Tool;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,7 +40,7 @@ import fr.tlc.expedition.core.CampPreparationGuide.Snapshot;
 public final class SignedCampGuide implements AutoCloseable {
     private static final String COMMAND="tlc-camp", ARGUMENT="tlc_camp_action";
     private static final Set<String> ACTIONS=Set.of("aide","preparer court","preparer bivouac",
-        "preparer expose","halte","repartir","foyer","repere a","repere b");
+        "preparer expose","halte","repartir","foyer","repere a","repere b","outil main","outil secondaire");
     private static final int CAP=256;
     /** Fixed contemporary reference supply counts only; no shape, location,
      * geometry, function, ownership, construction or progression claim. */
@@ -76,6 +78,7 @@ public final class SignedCampGuide implements AutoCloseable {
     }
     private final ServerLevel level;
     private final MinecraftServer server;
+    private final Thread lane;
     private CommandDispatcher<CommandSourceStack> dispatcher;
     private boolean registered,closed;
     private long requestTick=-1;
@@ -83,34 +86,47 @@ public final class SignedCampGuide implements AutoCloseable {
 
     public SignedCampGuide(ServerLevel level){
         this.level=Objects.requireNonNull(level);
-        server=level.getServer();
+        server=level.getServer();lane=Thread.currentThread();
         if(!host())throw new IllegalStateException("camp guide scope refused");
     }
+    private void retire(){
+        if(Thread.currentThread()!=lane)return;
+        closed=true;registered=false;dispatcher=null;requested.clear();
+    }
     private boolean host(){
-        return !closed&&server.isSameThread()&&server.isDedicatedServer()
-            &&server.usesAuthentication()&&server.enforceSecureProfile()
-            &&server.getLevel(level.dimension())==level
-            &&(!registered||(dispatcher!=null&&dispatcher==server.getCommands().getDispatcher()));
+        if(Thread.currentThread()!=lane||closed)return false;
+        try{
+            if(!server.isSameThread()||!server.isDedicatedServer()||!server.usesAuthentication()
+                ||!server.enforceSecureProfile()||level.getServer()!=server||server.getLevel(level.dimension())!=level
+                ||(registered&&(dispatcher==null||dispatcher!=server.getCommands().getDispatcher()))){
+                retire();return false;
+            }
+            return true;
+        }catch(RuntimeException|LinkageError refused){retire();return false;}
     }
     private boolean live(Bound b){
         if(!host()||b==null)return false;
-        var p=b.player();var c=b.connection();
-        return p!=null&&c!=null&&!(p instanceof FakePlayer)&&!p.isRemoved()&&p.isAlive()
-            &&!p.isSpectator()&&p.serverLevel()==level&&p.connection==c&&c.player==p
-            &&c.isAcceptingMessages()&&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
-            &&server.getPlayerList().getPlayer(p.getUUID())==p;
+        try{
+            var p=b.player();var c=b.connection();
+            return p!=null&&c!=null&&!(p instanceof FakePlayer)&&!p.isRemoved()&&p.isAlive()
+                &&!p.isSpectator()&&p.serverLevel()==level&&p.connection==c&&c.player==p
+                &&c.isAcceptingMessages()&&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
+                &&server.getPlayerList().getPlayer(p.getUUID())==p&&host();
+        }catch(RuntimeException|LinkageError refused){retire();return false;}
     }
     /** Explicit trusted owner only. Old unsigned route and new route share the
      * exact root: any existing root refuses registration rather than merging. */
     public void register(CommandDispatcher<CommandSourceStack> selected){
-        if(!host()||registered||selected==null||selected!=server.getCommands().getDispatcher()
-            ||selected.getRoot().getChild(COMMAND)!=null)throw new IllegalStateException("camp registration refused");
+        if(Thread.currentThread()!=lane)throw new IllegalStateException("camp registration refused");
         try{
+            if(!host()||registered||selected==null||selected!=server.getCommands().getDispatcher()
+                ||selected.getRoot().getChild(COMMAND)!=null)throw new IllegalStateException("camp registration refused");
             selected.register(Commands.literal(COMMAND)
                 .then(Commands.argument(ARGUMENT,MessageArgument.message()).executes(this::execute)));
             dispatcher=selected;registered=true;
+            if(!host())throw new IllegalStateException("camp registration refused");
         }catch(RuntimeException|LinkageError failure){
-            close();throw failure;
+            retire();throw new IllegalStateException("camp registration refused");
         }
     }
     private boolean quota(UUID actor){
@@ -120,7 +136,7 @@ public final class SignedCampGuide implements AutoCloseable {
         return requested.size()<CAP&&requested.add(actor);
     }
     private int execute(CommandContext<CommandSourceStack> context){
-        Bound bound=null;boolean authorized=false;
+        Bound bound=null;
         try{
             if(!host()||!registered||context==null)return 0;
             var src=context.getSource();
@@ -133,12 +149,15 @@ public final class SignedCampGuide implements AutoCloseable {
             if(message==null||!message.hasSignatureFrom(actor.getUUID()))return 0;
             String action=message.signedContent();
             if(action==null||!ACTIONS.contains(action)||!quota(actor.getUUID()))return 0;
-            authorized=true;
+            final long acceptedTick=requestTick; // Exact tick admitted by the existing quota.
+            final boolean toolRead=action.equals("outil main")||action.equals("outil secondaire");
+            if(toolRead&&(acceptedTick<0||level.getGameTime()!=acceptedTick))return 0;
             String body=switch(action){
                 case "aide" -> "Guide facultatif de campement : choisissez librement.\n"
                     +"/tlc-camp preparer court | preparer bivouac | preparer expose\n"
                     +"/tlc-camp halte | repartir | foyer\n"
                     +"/tlc-camp repere a | repere b : préparation matérielle facultative d'un repère contemporain, sans indication de lieu.\n"
+                    +"/tlc-camp outil main | outil secondaire : lire les valeurs brutes du seul outil tenu dans cette main.\n"
                     +"Aucun prérequis, récompense ni contrôle de progression.";
                 case "halte" -> "Halte libre : choisissez un endroit accessible et sûr, installez votre abri ou votre feu si vous le souhaitez. Gardez une possibilité de retour. Laissez le camp avec accord ou démontez-le vous-mêmes.";
                 case "repartir" -> "Reprise libre : revérifiez ce que vous emportez, récupérez ce que vous voulez garder et choisissez de continuer ou de rentrer. Ni téléportation ni obligation de dormir.";
@@ -148,17 +167,15 @@ public final class SignedCampGuide implements AutoCloseable {
                 case "preparer expose" -> preview(bound,Plan.EXPOSED);
                 case "repere a" -> referencePreview(bound,true);
                 case "repere b" -> referencePreview(bound,false);
+                case "outil main" -> toolPreview(bound,true,acceptedTick);
+                case "outil secondaire" -> toolPreview(bound,false,acceptedTick);
                 default -> throw new IllegalStateException("unknown camp action");
             };
-            if(!live(bound))return 0;
+            if(!live(bound)||(toolRead&&level.getGameTime()!=acceptedTick))return 0;
             actor.sendSystemMessage(Component.literal(body));
             return 1; // Not a readiness/quantity outcome.
         }catch(RuntimeException|LinkageError refused){
-            try{
-                if(authorized&&live(bound))bound.player().sendSystemMessage(Component.literal(
-                    "Lecture indisponible. Vous restez libre de préparer et de repartir."));
-            }catch(RuntimeException|LinkageError ignored){/* no output */}
-            return 0;
+            retire();return 0; // Native uncertainty cannot revive this scope.
         }
     }
     /** Reads only the existing pinned classification. No additional inventory,
@@ -244,12 +261,56 @@ public final class SignedCampGuide implements AutoCloseable {
         return text.toString();
     }
 
+    /** Chosen direct hand only. Classify by exact native TOOL and damageable
+     * stack, never by display name, nested contents, other hand or inventory.
+     * Hold the component only to compare exact object identity on recheck;
+     * never inspect or render mining rules, attributes, enchantments or names. */
+    private record HeldTool(ItemStack stack,Item item,ResourceLocation id,Tool tool,int damage,int maximum){
+        @Override public String toString(){return "HeldTool[redacted]";}
+    }
+    private static HeldTool captureTool(ItemStack stack){
+        if(stack==null||stack.isEmpty()||stack.getCount()!=1||!stack.isDamageableItem())return null;
+        Tool tool=stack.get(DataComponents.TOOL);
+        Integer damage=stack.get(DataComponents.DAMAGE),maximum=stack.get(DataComponents.MAX_DAMAGE);
+        // No default or clamped getDamageValue/getMaxDamage fallback.
+        if(tool==null||damage==null||maximum==null||maximum<=0||damage<0||damage>=maximum)return null;
+        Item item=stack.getItem();ResourceLocation id=BuiltInRegistries.ITEM.getKey(item);
+        if(item==Items.AIR||id==null||id.toString().length()>128
+            ||BuiltInRegistries.ITEM.getOptional(id).orElse(null)!=item)return null;
+        return new HeldTool(stack,item,id,tool,damage,maximum);
+    }
+    private static boolean sameTool(HeldTool first,HeldTool second){
+        return first!=null&&second!=null&&first.stack()==second.stack()&&first.item()==second.item()
+            &&first.tool()==second.tool()&&first.id().equals(second.id())
+            &&first.damage()==second.damage()&&first.maximum()==second.maximum();
+    }
+    private static ItemStack chosenHand(ServerPlayer actor,boolean main){
+        return main?actor.getMainHandItem():actor.getOffhandItem();
+    }
+    private String toolPreview(Bound actor,boolean main,long acceptedTick){
+        String hand=main?"main principale":"main secondaire";
+        String unknown="État d'outil non confirmé — "+hand+". Seul un outil tenu, avec composant TOOL natif, "
+            + "pile unique et valeurs d'usure brutes cohérentes est pris en compte. "
+            + "Aucune conclusion sur votre autre main, un autre objet ou son usage.";
+        if(!live(actor)||acceptedTick<0||level.getGameTime()!=acceptedTick)return unknown;
+        HeldTool first=captureTool(chosenHand(actor.player(),main));
+        if(first==null||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        HeldTool second=captureTool(chosenHand(actor.player(),main));
+        if(!sameTool(first,second)||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        return "OUTIL TENU — "+hand+" (instantané personnel facultatif)\n"
+            +"Type natif exact : "+second.id()+"\n"
+            +"Valeur brute DAMAGE : "+second.damage()+" ; MAX_DAMAGE : "+second.maximum()+"\n"
+            +"Ces valeurs ne prédisent ni usages restants, durée de vie, réparation, sécurité, "
+            +"disponibilité future ni aptitude à une opération. Elles ne prouvent ni propriété, prêt, retour ou usage. "
+            +"Choisissez vous-même de préparer un autre outil ou de reporter votre tâche. Aucun objet déplacé, changé ou prêté.";
+    }
+
     private static String stock(Snapshot s,Kit kit){
         int count=s.count(kit);
         return count==0?"non repéré":count+" repéré(s)";
     }
     @Override public void close(){
-        if(!server.isSameThread())throw new IllegalStateException("camp guide owner thread required");
-        closed=true;requested.clear();
+        if(Thread.currentThread()!=lane)throw new IllegalStateException("camp guide owner thread required");
+        retire();
     }
 }
