@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h39 Paris — composition auteur et README
+
+#792 fusionnée (4174f08), CI catalogue verte, 31 fiches R&D. La [composition d'auteur privée v0.1.3](design/campaign-continuity-composition-author-v01.md) possède sept options indépendantes ; nouvelle unité inerte de 63 positions, 3 archives vérifiées dans le delta, aucun site ou qualification réelle. README public recentré sur le projet ; chronologie historique conservée dans Git. Prochain : protection des mises à jour additives et autres incréments accessibles pendant la pause, sans tester ni activer.
+
 ## 25 décembre 15h34 Paris — produit et préparation de campagne pendant la pause
 
 #790 fusionnée (a6f6331) core27, carnet13 séparé, aucun JAR produit. #791 fusionnée (f736b0b), quatre CI ordinaires vertes, consultation volontaire de l’outil tenu en source inactive. R&D 31e hypothèse non adoptée et proposition de repas libre autour du camp, sans système supplémentaire ni résultat de jeu. Continuer les incréments auteur et préparation d'alpha indépendante des tests, pas de modification du monde ou reprise technique. Revenir aux portes de livraison #346/#75 uniquement quand la pause des essais est levée ; préserver les résultats historiques et ne pas annoncer une version jouée.
