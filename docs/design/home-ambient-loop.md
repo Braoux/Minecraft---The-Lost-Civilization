@@ -26,3 +26,7 @@ Le générateur emploie Python/NumPy 2.3.5 dans un dossier de sortie neuf ; conv
 - La vraie écoute, la transition et le niveau dans le mix devront être appréciés en jeu lorsque les essais seront repris ; les paramètres actuels ne garantissent pas le confort ou les performances des PC.
 
 **Preuve :** fabrication d'auteur réelle et valeurs numériques du fichier, pas de capture de jeu ni de validation humaine sonore. Aucun client, serveur, microphone, flux de voix, téléchargement d'œuvre, lecture native, test Minecraft, paquet de ressources, adoption ou modification de sauvegarde.
+
+## Incrément de produit ultérieur — écoute volontaire au foyer
+
+Une [paire de packs d’auteur](hearth-audio-pair.md) a été fabriquée à partir du mix original réduit en mono, avec une recette de pastille sonore, un véritable format candidat de chanson de jukebox et le son original dans des ressources dédiées. Elle reste non installée et sans écoute humaine ou native vérifiée. Aucune musique automatique, ressource Vanilla remplacée ou nouvelle progression.
