@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-25 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+26 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -57,3 +57,7 @@ La fiche `trace-avant-travaux` propose un petit exercice fictif de comparaison e
 ## Incrément 25/12 — maintenance choisie et sortie sûre (#120)
 
 La fiche `repli-maintenance` distingue prévention installée, réparation avec ressources effectivement présentes et retrait vers un état sûr. Le [guide officiel de Space Engineers](https://www.spaceengineersgame.com/new-players/services-terminal-guide/) décrit la réparation par service, distincte de la construction manuelle décrite dans la [présentation du jeu](https://www.spaceengineersgame.com/features/). TLC ne reprend ni monnaie, NPC, interface ni casse arbitraire : l'adaptation porte sur la décision avant départ, les moyens physiques réels et une issue sans perte non consentie. Les quatre fonctions restent causales. Aucune adoption, mécanique qualifiée ou durée jouée ajoutée; essais suspendus.
+
+## Incrément 25/12 — souvenir choisi au foyer (#505 / #521)
+
+La fiche `souvenir-expose-choisi` explore un retour volontaire à la base et la décoration par un souvenir non narratif choisi par son propriétaire. [Nintendo](https://www.nintendo.com/jp/ichikara/acbaa/02_en.html) décrit un musée qui expose les contributions dans Animal Crossing: New Horizons; le transfert à TLC reste une hypothèse sans collecte exhaustive, récompense ni musée obligatoire. Un objet placé en jeu est visible à qui accède physiquement au lieu et son retrait ne révoque pas une lecture passée : ne jamais en faire un canal de secrets ou de partage logiciel. Support matériel facultatif, carnet/rattrapage consentis distincts, aucun essai ou adoption.

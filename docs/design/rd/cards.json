@@ -1043,6 +1043,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Séance de conception courte; durée de préparation/réparation en jeu inconnue."
+    },
+    {
+      "id": "souvenir-expose-choisi",
+      "version": 1,
+      "title": "Un retour raconté par un souvenir choisi",
+      "family": "absence",
+      "tags": [
+        "foyer",
+        "cooperation",
+        "absence",
+        "campagne",
+        "cartographie"
+      ],
+      "ticket": 505,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Une base partagée devient vite un entrepôt ou une vitrine automatique de toutes les découvertes. Les absents risquent d’y lire une révélation qu’ils auraient préféré vivre et les joueurs présents de transformer le musée en quota à remplir.",
+      "intention": "Faire revenir les joueurs dans une base qu’ils façonnent eux-mêmes : un souvenir ordinaire choisi nourrit une conversation et prépare une prochaine sortie, sans que le musée devienne un registre des secrets ou un journal de progression.",
+      "context": "Exercice public fictif, non canonique : retour de deux joueurs après une sortie ordinaire. Une place vide facultative sur un mur ou une petite table; chacun peut garder ses objets pour soi ou exposer volontairement un objet non narratif. Aucun emplacement de campagne, indice ni objet secret utilisé.",
+      "loop": "Choisir de garder, raconter ou exposer un objet ordinaire réellement possédé. L’exposer physiquement seulement si le joueur souhaite le rendre visible à tous ceux qui peuvent accéder à cet espace; le récit de la sortie est facultatif. Un joueur absent choisit de demander une information pratique sans détail ou de refaire sa propre sortie. Le groupe peut retirer les objets, mais cela ne retire pas ce qu’autrui a déjà vu.",
+      "risk": "L’objet affiché peut révéler son nom, image, légende, itinéraire ou NBT à quiconque y accède. Un mur ou une pièce n’est pas une garantie d’accès privé; le partage logiciel révoqué ne rétracte pas une exposition physique. Ne jamais encourager l’exposition des cartes remplies, photos ou documents de campagne suspects. Une collection exhaustive est une checklist, pas une découverte.",
+      "variants": "A : vitrine manuelle libre de quelques objets neutres, aucun compteur. B : récit volontaire sans objet exposé, support vide repositionnable. Témoin : retour au foyer sans vitrine ni récit. Les trois parcours conservent les mêmes ressources et liberté, aucun crédit pour nombre de souvenirs.",
+      "tech": "Géométrie relative inerte modulable et choix Vanilla de cadres/contenants manuels. Les joueurs décident quoi construire, exposer ou conserver. Le futur produit réutilise le carnet #521 et le récapitulatif consentis #56, mais ne synchronise pas une exposition physique avec eux. Aucun affichage ou accès automatisé, aucun nouveau registre.",
+      "effort": "faible",
+      "fallback": "Vitrine vide ou supprimée, objets gardés par leur propriétaire, base et progression inchangées. Les absents peuvent jouer sans lire de résumé; aucun accès à la galerie requis.",
+      "hypothesis": "Dans un premier petit essai, au moins trois groupes sur quatre utilisent le retour à la base pour raconter librement une décision ou préparer une autre sortie, et aucun joueur ne reçoit d’information qu’il avait explicitement refusée. Une vitrine ignorée n’est pas un échec individuel et ne change aucun état de campagne.",
+      "test": "Après reprise des essais seulement, proposer variantes A/B de même contexte et un témoin sans vitrine, consentement et évitement toujours possibles. Observer conversations spontanées, utilité de préparation, choix de ne pas exposer et arrivée tardive. Déclarer auto-sélection observationnelle; aucune comparaison causale ni preuve humaine aujourd’hui.",
+      "failure": "Retirer ou revoir la piste si elle provoque exposition de contenu narratif, rétention d’objets obligatoire, compétition de collecte, automatisation non souhaitée ou détour forcé. Aucun mécanisme physique ne doit être présenté comme une barrière contre les spoilers.",
+      "source": {
+        "name": "Nintendo — Animal Crossing: New Horizons, Growing your island",
+        "url": "https://www.nintendo.com/jp/ichikara/acbaa/02_en.html",
+        "observation": "La présentation officielle décrit comment le musée expose les contributions des joueurs, rendant visible une activité ordinaire de collecte. Elle ne démontre ni une meilleure coopération ni une protection des révélations.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation TLC originale : trace concrète facultative, sans musée NPC, collection à compléter, identités, récompense ou contenu imposé. L’usage d’une vitrine physique ne délègue jamais à la technique le consentement ou le secret de campagne.",
+      "evidence": [],
+      "related": [
+        "recap-choisi",
+        "trace-avant-travaux",
+        "carte-revisable",
+        "relance-absent"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Maquette de conception courte; temps, utilité et expérience de jeu inconnus."
     }
   ]
 }

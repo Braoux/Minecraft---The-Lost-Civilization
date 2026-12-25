@@ -25,5 +25,6 @@
 | relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
 | repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | repli-maintenance | Choisir la capacité de réparation avant le départ | cooperation | documentée | #120 | equipage, ingenierie, voyage, ressources, reprise |
+| souvenir-expose-choisi | Un retour raconté par un souvenir choisi | absence | documentée | #505 | foyer, cooperation, absence, campagne, cartographie |
 | tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |
 | trace-avant-travaux | Conserver une trace avant de modifier un ouvrage | mystere | documentée | #514 | campagne, archeologie, ingenierie, cooperation |
