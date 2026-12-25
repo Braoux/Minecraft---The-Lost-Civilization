@@ -47,3 +47,7 @@ Le pupitre reste vide sur la lignée actuelle ; ces textes seront intégrés seu
 5. **Session réelle à quatre** : chacun agit, chacun peut expliquer sa décision ; retour et sauvegarde, rapport agrégé sans identité/position. Réussite d'équipe seulement après preuves d'arrivée et des quatre contributions. Un deuxième essai contrôlé avec renfort coupé vérifie coopération, repli et reprise. Le plaisir/charge mentale sont évalués par les joueurs, pas par le serveur.
 
 Le scénario ne retarde pas l'alpha Core 0.3.5. Il se construit sur un banc synthétique et sera adapté au canon en privé seulement après qualification. Aucun réglage de sécurité, moteur de campagne ou autorisation réseau changé.
+
+## Le contrat de famille au-delà du banc d'essai
+
+Le [catalogue générique des voyageurs collectifs](crew-family-catalogue.md) explicite les six familles, décisions, incidents conditionnels et replis, les mécaniques effectivement réalisées en source ou lors des preuves historiques, et leurs compléments. Une véritable application d'auteur privée au premier collectif aérien (six moments, quatre contributions sur un même appareil, alternative et retour) a été conçue et revue indépendamment, distincte du présent banc factice ; aucun emplacement, canon ni preuve de vol, d'accès, d'arrivée, de crédit ou de joueur n’est communiqué. Cette application relève exclusivement du critère de conception, pas d'une qualification/installation.

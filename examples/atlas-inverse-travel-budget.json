@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "synthetic_author_travel_budget_hypothesis",
+  "status": "HYPOTHESIS_NOT_OBSERVED",
+  "scenarios": [
+    {
+      "id": "walk-budget-shape",
+      "outbound": {"speed_milliblocks_per_sim_second": [2500,3500], "stop_s": [45,90], "turn_s": [15,30], "resupply_s": [0,60], "target_s": [360,720]},
+      "return": {"speed_milliblocks_per_sim_second": [1800,2800], "stop_s": [45,90], "turn_s": [15,30], "resupply_s": [0,60], "target_s": [420,900]},
+      "destination_dwell_s": [120,240],
+      "horizon_s": 1680
+    },
+    {
+      "id": "medium-uncertain-shape",
+      "outbound": {"speed_milliblocks_per_sim_second": [4000,7000], "stop_s": [60,120], "turn_s": [30,60], "resupply_s": [0,60], "target_s": [360,600]},
+      "return": {"speed_milliblocks_per_sim_second": [2500,5000], "stop_s": [60,150], "turn_s": [30,90], "resupply_s": [0,60], "target_s": [420,660]},
+      "destination_dwell_s": [120,240],
+      "horizon_s": 1440
+    }
+  ]
+}
