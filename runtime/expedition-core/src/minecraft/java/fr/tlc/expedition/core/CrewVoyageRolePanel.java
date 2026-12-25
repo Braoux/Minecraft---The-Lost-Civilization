@@ -141,7 +141,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private record Current(Snapshot snapshot, Offer offer, Set<UUID> present, boolean driverSafe) {
         @Override public String toString(){return "Current[redacted]";}
     }
-    private enum Kind { CLAIM, RELEASE, OFFER, ACCEPT, CANCEL, PERSONAL_HISTORY }
+    private enum Kind { CLAIM, RELEASE, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY }
     private record Action(Kind kind, Role from, Role to){}
     private record Prompt(ServerPlayer actor, ServerGamePacketListenerImpl listener,
                           Fence fence, UUID nonce, long tick, Map<String,Action> actions) {
@@ -274,6 +274,10 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             for(Role role:Role.values())if(!s.owners().containsKey(role)&&safe(c,role,role))
                 a.put("claim."+code(role),new Action(Kind.CLAIM,role,null));
         }else{
+            // Suspending only the model's credit must never depend on the
+            // driver's physical safe-handoff predicate. It does NOT control
+            // the vehicle, release a role, or establish safe state.
+            if(s.phase()==Phase.ACTIVE)a.put("pause",new Action(Kind.PAUSE_CREDIT,own,null));
             if(safe(c,own,own))a.put("release",new Action(Kind.RELEASE,own,null));
             if(c.offer()==null){
                 for(Role to:Role.values())if(to!=own&&s.owners().containsKey(to)&&safe(c,own,to))
@@ -539,6 +543,14 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             Role assigned=own(s,id);
             if(assigned!=null)text.append(Component.literal("\nVotre responsabilité : "+brief(assigned)));
             text.append(Component.literal("\nPilotage : "+(c.driverSafe()?"transfert sûr observé.":"transfert indisponible.")));
+            String credit=switch(s.phase()){
+                case PREPARATION->"préparation";case ACTIVE->"suivi d'équipe actif dans le modèle";
+                case PAUSED_UNCREDITED->"suivi du modèle suspendu ; aucune nouvelle contribution enregistrable par ce modèle";
+                case MODEL_COMPLETE->"modèle terminé (pas de déblocage de campagne)";
+            };
+            text.append(Component.literal("\nSuivi de l'équipage : "+credit+"."));
+            if(assigned!=null&&s.phase()==Phase.ACTIVE)
+                text.append(Component.literal("\nVous pouvez suspendre le suivi pour discuter ou réorganiser : vos postes et contributions enregistrées restent, une proposition d'échange en attente est annulée. Aucun freinage ni arrêt du véhicule ; reprise seulement par l'autorité existante après conditions vérifiées."));
             var offer=c.offer();
             if(offer!=null&&id.equals(offer.recipient()))
                 text.append(Component.literal("\nProposition reçue : passer de "+label(offer.to())+" à "+label(offer.from())+". Accepter ou annuler librement."));
@@ -561,6 +573,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                         case OFFER->"Proposer l'échange avec "+label(a.to());
                         case ACCEPT->"Accepter cette proposition";
                         case CANCEL->"Annuler cette proposition";
+                        case PAUSE_CREDIT->"Suspendre le suivi de l'équipage (pas le véhicule)";
                         case PERSONAL_HISTORY->"Relire mes catégories de contribution enregistrées (historique)";
                     };
                     String command="/"+COMMAND+" "+entry.getKey()+" "+nonce;
@@ -673,11 +686,14 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 case OFFER->owner.offerExchange(f,id,action.from(),action.to());
                 case ACCEPT->owner.acceptExchange(f,id);
                 case CANCEL->owner.cancelExchange(f,id);
+                case PAUSE_CREDIT->owner.pauseCredited(f,id,action.from());
                 case PERSONAL_HISTORY->throw new IllegalStateException("read-only choice");
             };
             if(result!=Result.APPLIED)return refused(actor,listener);
             applied=true;
-            if(live(actor,listener))actor.sendSystemMessage(Component.literal("Choix pris en compte. Relisez le tableau. Aucun déplacement ni crédit de voyage."));
+            if(live(actor,listener))actor.sendSystemMessage(Component.literal(action.kind()==Kind.PAUSE_CREDIT
+                ?"Suspension du suivi d'équipage prise en compte. Vos postes et contributions enregistrées sont conservés par cette suspension. Aucun freinage, déplacement ou arrêt. Relisez le tableau."
+                :"Choix pris en compte. Relisez le tableau. Aucun déplacement ni crédit de voyage."));
             return 1;
         }catch(RuntimeException|LinkageError invalid){retire();return applied?1:0;}finally{endEntry();}
     }
