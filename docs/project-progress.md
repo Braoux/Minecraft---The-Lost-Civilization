@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 17h35 Paris — de l’intention du relief aux données et matériaux d’auteur (#123)
+
+[#816](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/816) fusionnée (57afdd5), deux bruitages originaux radio non installés. [Deux champs relatifs](design/atlas-logical-author-contract.md) distincts fabriqués hors Minecraft : 8 450 valeurs, 162 ancres et 65 paires de bord déclaré égales (delta 0), revue indépendante GO auteur. Aucun champ absolu, couture native, écoulement, lieu ou lien Core/R1. [Raccord piéton de relief](design/footpath-rise-pattern.md) générique : 135 cellules/5 états, quatre demi-marches, 3 blocs d’allée ; archive inerte fabriquée en privé et coupe illustrée hors jeu. Revues statiques indépendantes GO conservation, pas de capacité véhicule, drainage, appui ou trajet validés. Alpha et pause essais préservées.
+
 ## 25 décembre 17h26 Paris — deux premiers bruitages radio originaux (#507/#515)
 
 [#815](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/815) fusionnée (6983a5c), plan directeur auteur, aucun changement de l’alpha. [Sons radio d’ouverture/fermeture](design/radio-contact-cues.md), deux cues non musicaux originaux fabriqués en privé depuis bruit filtré déterministe, WAV mono 32 kHz PCM16 et Vorbis, 112/218 ms, crête −12 dBFS ; relecture indépendante format/empreintes GO. Aucune écoute humaine, voix, micro, vraie liaison, traitement réseau, déclencheur, installation ou test Minecraft ; pas de qualité sonore revendiquée. Source génératrice publique, binaires privés, intégration radio consentie toujours HOLD.
