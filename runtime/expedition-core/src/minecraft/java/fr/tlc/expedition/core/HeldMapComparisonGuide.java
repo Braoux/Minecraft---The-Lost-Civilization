@@ -1,32 +1,47 @@
 package fr.tlc.expedition.core;
 
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import com.google.common.collect.ImmutableMap;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.CompassItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.MapDecorations;
+import net.minecraft.world.item.component.MapPostProcessing;
+import net.minecraft.world.item.component.LodestoneTracker;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 /** Optional private native comparison of the two actual held vanilla map
- * item references and preparation of an ordinary personal map kit. No map-data lookup, shape/coordinate inference, copying,
+ * item references and preparation of an ordinary personal map kit. Separate
+ * chosen-hand examination reads only declared item-component metadata.
+ * No map-data lookup, target dereference, shape/coordinate inference, copying,
  * mutations, publication, tracking, player inventory scan or auto-registration. */
 public final class HeldMapComparisonGuide implements AutoCloseable {
     private static final String COMMAND="tlc-cartes", ARGUMENT="tlc_map_action";
     private static final int MAX_REQUESTERS=256;
-    private static final Set<String> ACTIONS=Set.of("aide","comparer","preparer");
+    private static final Set<String> ACTIONS=Set.of("aide","comparer","preparer","examiner main","examiner secondaire");
+    private static final int MAX_DECLARED_DECORS=64;
     private record Bound(ServerPlayer player,ServerGamePacketListenerImpl listener){
         @Override public String toString(){return "Bound[redacted]";}
     }
@@ -35,33 +50,52 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
     }
     private final ServerLevel level;
     private final MinecraftServer server;
+    private final Thread lane;
     private CommandDispatcher<CommandSourceStack> registeredDispatcher;
     private boolean registered,closed;
     private long requestTick=-1;
     private final Set<UUID> requested=new HashSet<>();
 
     public HeldMapComparisonGuide(ServerLevel level){
-        this.level=Objects.requireNonNull(level);server=level.getServer();
+        this.level=Objects.requireNonNull(level);server=level.getServer();lane=Thread.currentThread();
         if(!host())throw new IllegalStateException("map guide scope refused");
     }
-    private boolean host(){return !closed&&server.isSameThread()&&server.isDedicatedServer()
-        &&server.usesAuthentication()&&server.enforceSecureProfile()&&server.getLevel(level.dimension())==level
-        &&(!registered||(registeredDispatcher!=null&&registeredDispatcher==server.getCommands().getDispatcher()));}
+    private void retire(){
+        if(Thread.currentThread()!=lane)return;
+        closed=true;registered=false;registeredDispatcher=null;requested.clear();
+    }
+    private boolean host(){
+        if(Thread.currentThread()!=lane||closed)return false;
+        try{
+            if(!server.isSameThread()||!server.isDedicatedServer()||!server.usesAuthentication()
+                ||!server.enforceSecureProfile()||level.getServer()!=server||server.getLevel(level.dimension())!=level
+                ||(registered&&(registeredDispatcher==null||registeredDispatcher!=server.getCommands().getDispatcher()))){
+                retire();return false;
+            }
+            return true;
+        }catch(RuntimeException|LinkageError refused){retire();return false;}
+    }
     private boolean live(Bound b){
         if(!host()||b==null)return false;
-        var p=b.player();var c=b.listener();
-        return p!=null&&c!=null&&!(p instanceof FakePlayer)&&!p.isRemoved()&&p.isAlive()
-            &&p.serverLevel()==level&&p.connection==c&&c.player==p&&c.isAcceptingMessages()
-            &&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
-            &&server.getPlayerList().getPlayer(p.getUUID())==p;
+        try{
+            var p=b.player();var c=b.listener();
+            return p!=null&&c!=null&&!(p instanceof FakePlayer)&&!p.isRemoved()&&p.isAlive()&&!p.isSpectator()
+                &&p.serverLevel()==level&&p.connection==c&&c.player==p&&c.isAcceptingMessages()
+                &&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
+                &&server.getPlayerList().getPlayer(p.getUUID())==p&&host();
+        }catch(RuntimeException|LinkageError refused){retire();return false;}
     }
     /** Explicit trusted owner hook only; no replacement of previous command. */
     public void register(CommandDispatcher<CommandSourceStack> dispatcher){
-        if(!host()||registered||dispatcher==null||dispatcher!=server.getCommands().getDispatcher()
-            ||dispatcher.getRoot().getChild(COMMAND)!=null)throw new IllegalStateException("map guide registration refused");
-        dispatcher.register(Commands.literal(COMMAND)
-            .then(Commands.argument(ARGUMENT,MessageArgument.message()).executes(this::execute)));
-        registeredDispatcher=dispatcher;registered=true;
+        if(Thread.currentThread()!=lane)throw new IllegalStateException("map guide registration refused");
+        try{
+            if(!host()||registered||dispatcher==null||dispatcher!=server.getCommands().getDispatcher()
+                ||dispatcher.getRoot().getChild(COMMAND)!=null)throw new IllegalStateException("map guide registration refused");
+            dispatcher.register(Commands.literal(COMMAND)
+                .then(Commands.argument(ARGUMENT,MessageArgument.message()).executes(this::execute)));
+            registeredDispatcher=dispatcher;registered=true;
+            if(!host())throw new IllegalStateException("map guide registration refused");
+        }catch(RuntimeException|LinkageError failure){retire();throw new IllegalStateException("map guide registration refused");}
     }
     private boolean quota(UUID actor){
         long tick=level.getGameTime();
@@ -141,40 +175,146 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
             +"Ne consommez rien si l'aperçu ne vous convient pas. Aucune carte n'est créée, modifiée, copiée ni partagée par ce guide.";
     }
 
+    /** One actual chosen-hand instrument only. No raw component graph,
+     * reference ID, map décor entries, compass target or aliases ever leave
+     * this synchronous request; do not call record equals on these types. */
+    private enum InstrumentKind { MAP, COMPASS }
+    private static final class Examined {
+        final ItemStack stack;
+        final InstrumentKind kind;
+        final MapId mapRef;
+        final MapPostProcessing post;
+        final MapDecorations decors;
+        final Map<?,?> decorBacking;
+        final OptionalInt decorCount;
+        final LodestoneTracker tracker;
+        final Optional<?> declaredTarget;
+        final boolean hasTarget,tracked;
+        Examined(ItemStack stack,InstrumentKind kind,MapId mapRef,MapPostProcessing post,
+                MapDecorations decors,Map<?,?> decorBacking,OptionalInt decorCount,
+                LodestoneTracker tracker,Optional<?> declaredTarget,boolean hasTarget,boolean tracked){
+            this.stack=stack;this.kind=kind;this.mapRef=mapRef;this.post=post;this.decors=decors;
+            this.decorBacking=decorBacking;this.decorCount=decorCount;this.tracker=tracker;
+            this.declaredTarget=declaredTarget;this.hasTarget=hasTarget;this.tracked=tracked;
+        }
+        // Identity-only Object.equals/hashCode: no generated traversal of
+        // map decorations or compass target even on accidental comparison.
+        @Override public String toString(){return "ExaminedInstrument[redacted]";}
+    }
+    private static boolean exactItem(Item item,String path,Class<?> type){
+        var id=ResourceLocation.fromNamespaceAndPath("minecraft",path);
+        return item.getClass()==type&&id.equals(BuiltInRegistries.ITEM.getKey(item))&&BuiltInRegistries.ITEM.getOptional(id).orElse(null)==item;
+    }
+    /** Native MapDecorations record can alias a caller-supplied Map. Only
+     * exact reviewed immutable backing types may supply a size, without
+     * enumerating/copying entries or invoking arbitrary Map code. Unknown
+     * or over-bound backing => no numeric value. */
+    private static OptionalInt declaredDecorCount(Map<?,?> backing){
+        if(backing==null)return OptionalInt.empty();
+        Class<?> type=backing.getClass();String name=type.getName();
+        boolean jdk=type.getClassLoader()==null&&(name.equals("java.util.ImmutableCollections$MapN")||name.equals("java.util.ImmutableCollections$Map1"));
+        boolean guava=backing instanceof ImmutableMap<?,?>&&type.getClassLoader()==ImmutableMap.class.getClassLoader()
+            &&(name.equals("com.google.common.collect.RegularImmutableMap")||name.equals("com.google.common.collect.SingletonImmutableBiMap"));
+        if(!jdk&&!guava)return OptionalInt.empty();
+        int size=backing.size();return size>=0&&size<=MAX_DECLARED_DECORS?OptionalInt.of(size):OptionalInt.empty();
+    }
+    private static Examined examineStack(ItemStack stack){
+        if(stack==null||stack.getClass()!=ItemStack.class||stack.isEmpty())return null;
+        var item=stack.getItem();
+        if(item==Items.FILLED_MAP&&exactItem(item,"filled_map",MapItem.class)){
+            // No MapId.key, MapItem.getSavedData, dimension store, pixels,
+            // actual scale/lock, dynamic decorations or map packet.
+            var id=stack.get(DataComponents.MAP_ID);if(id==null||id.id()<0)return null;
+            var post=stack.get(DataComponents.MAP_POST_PROCESSING);
+            if(stack.has(DataComponents.MAP_POST_PROCESSING)!=(post!=null)
+                ||(post!=null&&post!=MapPostProcessing.LOCK&&post!=MapPostProcessing.SCALE))return null;
+            var decor=stack.get(DataComponents.MAP_DECORATIONS);
+            if(stack.has(DataComponents.MAP_DECORATIONS)!=(decor!=null))return null;
+            var backing=decor==null?null:decor.decorations();
+            return new Examined(stack,InstrumentKind.MAP,id,post,decor,backing,declaredDecorCount(backing),null,null,false,false);
+        }
+        if(item==Items.COMPASS&&exactItem(item,"compass",CompassItem.class)){
+            var tracker=stack.get(DataComponents.LODESTONE_TRACKER);
+            if(stack.has(DataComponents.LODESTONE_TRACKER)!=(tracker!=null))return null;
+            // Read only Optional presence, never get()/equals()/toString()
+            // of the GlobalPos or its dimension/position, and never tick().
+            Optional<?> target=tracker==null?null:tracker.target();
+            if(tracker!=null&&target==null)return null;
+            return new Examined(stack,InstrumentKind.COMPASS,null,null,null,null,OptionalInt.empty(),tracker,target,
+                target!=null&&target.isPresent(),tracker!=null&&tracker.tracked());
+        }
+        return null;
+    }
+    private static boolean sameExamined(Examined a,Examined b){
+        return a!=null&&b!=null&&a.stack==b.stack&&a.kind==b.kind&&a.mapRef==b.mapRef
+            &&a.post==b.post&&a.decors==b.decors&&a.decorBacking==b.decorBacking
+            &&a.decorCount.equals(b.decorCount)&&a.tracker==b.tracker&&a.declaredTarget==b.declaredTarget
+            &&a.hasTarget==b.hasTarget&&a.tracked==b.tracked;
+    }
+    private static ItemStack selectedHand(ServerPlayer actor,boolean main){return main?actor.getMainHandItem():actor.getOffhandItem();}
+    private String examine(Bound actor,boolean main,long acceptedTick){
+        String hand=main?"main principale":"main secondaire";
+        String unknown="Instrument non confirmé dans la "+hand+". Tenez une carte remplie Vanilla à référence présente ou une boussole Vanilla ; aucune métadonnée confirmée.";
+        if(!live(actor)||acceptedTick<0||level.getGameTime()!=acceptedTick)return unknown;
+        var first=examineStack(selectedHand(actor.player(),main));
+        if(first==null||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        var second=examineStack(selectedHand(actor.player(),main));
+        if(!sameExamined(first,second)||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        String text;
+        if(second.kind==InstrumentKind.MAP){
+            String pending=second.post==null?"aucun traitement déclaré dans le composant":
+                second.post==MapPostProcessing.LOCK?"verrouillage demandé par le composant, non confirmé effectué":"traitement d'échelle déclaré par le composant, non confirmé effectué";
+            String decors=second.decorCount.isPresent()?"Entrées de décors déclarées dans l'objet : "+second.decorCount.orElseThrow()+" (pas les icônes affichées).":
+                "Nombre d'entrées de décors de l'objet indéterminé.";
+            text="Carte remplie tenue — "+hand+".\nTraitement item : "+pending+".\n"+decors
+                +"\nL'échelle, le verrouillage effectif, la zone, les données/repères affichés et la réussite d'une copie ne sont pas vérifiés. "
+                +"Si vous envisagez une copie ou un verrouillage, contrôlez manuellement l'aperçu Vanilla autorisé avant de consommer du matériel.";
+        }else{
+            text="Boussole tenue — "+hand+".\n"+
+                (second.tracker==null?"Composant de liaison magnétite absent ; aucune cible confirmée.":
+                    "Cible magnétite déclarée dans le composant : "+(second.hasTarget?"oui":"non")+" ; vérification de la cible demandée par le composant (tracked) : "+(second.tracked?"oui":"non")+".")
+                +"\nLa cible, sa dimension, sa présence effective, le cap et la validité de l'instrument ne sont pas vérifiés. "
+                +"Choisissez un point de retour que vous reconnaissez indépendamment ; ni cap domicile ni trajet garantis.";
+        }
+        // Reconfirm the exact selected object/components after rendering,
+        // without ever observing the other hand or any external data.
+        if(!live(actor)||level.getGameTime()!=acceptedTick||!sameExamined(second,examineStack(selectedHand(actor.player(),main)))
+            ||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        return text+"\nAucun objet, emplacement ou donnée cartographique modifié ou partagé.";
+    }
+
     private int execute(CommandContext<CommandSourceStack> context){
-        Bound b=null;boolean authorized=false;
         try{
             if(!host()||!registered||context==null)return 0;
             var source=context.getSource();
             if(source.getServer()!=server||source.getLevel()!=level)return 0;
-            var actor=source.getPlayer();if(actor==null)return 0;
-            b=new Bound(actor,actor.connection);if(!live(b))return 0;
+            var actor=source.getPlayer();if(actor==null||source.getEntity()!=actor)return 0;
+            var b=new Bound(actor,actor.connection);if(!live(b))return 0;
             var signed=source.getSigningContext().getArgument(ARGUMENT);
             if(signed==null||!signed.hasSignatureFrom(actor.getUUID()))return 0;
             var action=signed.signedContent();if(action==null||!ACTIONS.contains(action)||!quota(actor.getUUID()))return 0;
-            authorized=true;
+            final long acceptedTick=requestTick;
+            if(acceptedTick<0||level.getGameTime()!=acceptedTick)return 0;
+            String result;
             if(action.equals("aide")){
-                if(!live(b))return 0;
-                actor.sendSystemMessage(Component.literal("Cartographie facultative. Tenez deux cartes remplies Vanilla, puis /"
-                    +COMMAND+" comparer, ou /"+COMMAND+" preparer pour les instruments réellement tenus. Aucun partage ni changement de carte. Vous pouvez aussi repartir sans rien lire."));
-                return 1;
+                result="Cartographie facultative. Tenez deux cartes remplies Vanilla, puis /"
+                    +COMMAND+" comparer, ou /"+COMMAND+" preparer pour les instruments réellement tenus.\n/"
+                    +COMMAND+" examiner main | examiner secondaire : métadonnées déclarées d'une carte ou boussole tenue dans la seule main choisie."
+                    +" Aucun partage ni changement de carte. Vous pouvez aussi repartir sans rien lire.";
+            }else if(action.equals("examiner main")||action.equals("examiner secondaire")){
+                result=examine(b,action.equals("examiner main"),acceptedTick);
+            }else{
+                Held main=capture(actor.getMainHandItem()),off=capture(actor.getOffhandItem());
+                result=action.equals("preparer")?prepare(main,off):compare(main,off);
+                // Existing two-hand actions retain their exact held checks.
+                if(!live(b)||!same(main,actor.getMainHandItem())||!same(off,actor.getOffhandItem())||!live(b))return 0;
             }
-            Held main=capture(actor.getMainHandItem()),off=capture(actor.getOffhandItem());
-            String result=action.equals("preparer")?prepare(main,off):compare(main,off);
-            // Exact hand objects and map components still held; exact bound
-            // actor/listener still active before individualized response.
-            if(!live(b)||!same(main,actor.getMainHandItem())||!same(off,actor.getOffhandItem())||!live(b))return 0;
+            if(!live(b)||level.getGameTime()!=acceptedTick)return 0;
             actor.sendSystemMessage(Component.literal(result));return 1;
-        }catch(RuntimeException|LinkageError refused){
-            // A broken guard cannot authorize even the generic response.
-            try{
-                if(authorized&&live(b))b.player().sendSystemMessage(Component.literal("Comparaison indisponible. Aucune information de carte confirmée."));
-            }catch(RuntimeException|LinkageError ignored){/* no output */}
-            return 0;
-        }
+        }catch(RuntimeException|LinkageError refused){retire();return 0;}
     }
     @Override public void close(){
-        if(!server.isSameThread())throw new IllegalStateException("map guide owner thread required");
-        closed=true;requested.clear();
+        if(Thread.currentThread()!=lane)throw new IllegalStateException("map guide owner thread required");
+        retire();
     }
 }
