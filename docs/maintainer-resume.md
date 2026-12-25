@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h58 Paris — gardes relatives et cohérence auteur
+
+#782 fusionnée (7e58d40), quatre CI ordinaires vertes, consultation personnelle volontaire source et retrait terminal du pupitre, présence native HOLD. #783 fusionnée (8204726), graphe de quatre unités indépendantes, deux variantes d'un seul modèle logiquement exclusives ou omission. [Gardes relatives privées](design/campaign-environmental-place-author-v01.md) préparées et revues à partir de v0.2 exacte (95 écritures, appuis/dégagement distincts), aucun terrain, route, registre, lieu ou droit réel. Ne pas traiter la géométrie comme preuve de sécurité, pas de pose/test/activation, préserver alpha et archives historiques. Poursuivre les incréments P0 réellement exécutables sous pause.
+
 ## 25 décembre 14h51 Paris — retrait irréversible du pupitre et reprise
 
 #780 fusionnée (52f9011), quatre CI vertes après une seule relance ciblée de deux erreurs HTTP 502 externes ; aucun transfert, owner/escrow réel HOLD. #781 fusionnée (005c4f5), nouvel aperçu auteur source non invoqué, schémas privés de travail et v0.2 artistique 95 positions distincte et non installée. [Historique volontaire d’équipage source](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) sous même nonce, acteur et scope, retrait terminal lors d’invalidation observée du dispatcher, revalidation avant mutation. Native presence et rôles réels non qualifiés. Poursuivre produit/campagne privée, pas d'essais natifs ni de changement alpha.
