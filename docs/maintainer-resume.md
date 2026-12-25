@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 25 décembre 13h43 Paris — récupération des originaux, priorité de progression
+
+Les trois originaux historiquement indisponibles de la campagne sont retrouvés à l’identique et neuf documents associés ont été récupérés et relus indépendamment en privé; [statut agrégé](design/campaign-source-recovery-status.md). La continuité auteur a été revue sur le canon intégral, le fragment proposé reste non adopté. [Transition spatiale conditionnelle](design/campaign-spatial-transition-author-v01.md), explicitement falsifiable sans départ artificiel, quatre fonctions; [habitat fixe](design/space-habitat-preparation-fr.md) distinct de la preuve mobile. #763, #765 et #766 fusionnées, #764 fusionnée (e9d47e8), quatre CI ordinaires vertes; #346 3/5, portes réelles non exécutées. Prochaine priorité : [reprendre les sources originales disponibles pour le premier parcours](design/first-session-continuity-author-v01.md) et ne pas inventer l'ouverture manquante, aucun nouveau test, mod, pose, réseau ou activation sous pause. Ne jamais publier les sources d'auteur.
+
+
 ## 25 décembre 13h19 Paris — continuité source et portes toujours ouvertes
 
 #346 a 3 critères sur 5 cochés (point de vie libre prévu, pas un lieu ou parcours réel confirmé). #56 et le comparatif complet de pipelines #123 restent ouverts. Les archives privées de campagne existantes sont inventoriées et [composition auteur](design/campaign-continuity-composition-author-v01.md) revue uniquement au stade documentaire : ne pas fusionner réellement les branches ou créditer deux fois le record partagé, aucune géographie présumée. #759 ajoute au [descripteur inactif](../runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) une alternative carnet à 13 sources, aucun JAR ni stockage qualifiés ; ne pas combiner les implémentations historiques. #757 coins de souvenirs et R&D 26, fabrication privée uniquement. Voir [journal](project-progress.md) et [roadmap](../ROADMAP.md). La directive de pause s'applique à tous les essais ; aucun nouveau test, déploiement, demande utilisateur ou modification alpha.
