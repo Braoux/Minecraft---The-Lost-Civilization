@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 19h50 Paris — produit et chantiers asynchrones
+
+[Point de reprise daté](progress-2026-12-25-1950.md). #843–#849 fusionnées, treize CI ordinaires vertes. #123 conserve 6 critères sur 21 ; modèle #121 1/7 ; #120 1/6. Aucune activation, qualification native, migration, ouverture réseau ou modification d'alpha. #849 checkpoint privé et retrait au niveau source, stockage réel HOLD. Préférer un incrément produit/campagne réalisable sans remettre en cause la pause et la lignée de l'alpha privée.
+
 ## 25 décembre 19h23 Paris — repères, photos, atlas directeur et équipage
 
 #838–#841 fusionnées (5f942e0/ed500b9/c3c151e/6b5b05e), cinq CI ordinaires vertes. [Repères](design/expedition-marker-recipes.md) trois recettes génériques auteur, [photo](design/private-photo-variant-author.md) texture+variante sans item/tag/placement (HOLD), [atlas](design/atlas-logical-author-contract.md) v0.2, [exploration libre](design/atlas-free-exploration-contract.md) critères d’intention uniquement. [Catalogue #120](design/crew-family-catalogue.md) six familles et premier collectif auteur, première case de conception cochée seulement. [Budget](design/atlas-inverse-travel-budget.md) hypothèses calculées séparément des mesures. [Pupitre](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) pause du seul suivi, reprise explicite, état inactif. Alpha et client privés présents par métadonnées bibliothèque, aucun lancement ou changement d’octets. 48 issues au dernier relevé ; pas d’acceptation joueur/natif.
