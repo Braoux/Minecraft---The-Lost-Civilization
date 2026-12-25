@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "status": "author-selection-only-no-world",
+  "pack_format": 48,
+  "candidate_resource_total": 14,
+  "candidate_recipe_structure_overlap": 0,
+  "candidate_sets": [
+    {
+      "candidate": "recipes",
+      "source_builder": "tools/build-expedition-recipe-kit.py",
+      "builder_sha256": "4b1b9e30cc9d337a662e4b02ded6e8daff27e9a69a6691895e319b197694f2f1",
+      "resource_count": 5,
+      "resource_paths": [
+        {
+          "resource_path": "data/tlc_cartography/recipe/carnet_cartes.json",
+          "bytes": 1276,
+          "sha256": "2d456ebd117019dbe2eb4c8a62f2ef81d7755f36ffef6282cee3a53b2882e526"
+        },
+        {
+          "resource_path": "data/tlc_crew_maintenance/recipe/intervention.json",
+          "bytes": 1600,
+          "sha256": "3f14d905a257022db190646d567cb15802b82f1920e9ce83de4656ee1a790735"
+        },
+        {
+          "resource_path": "data/tlc_expedition_markers/recipe/detour.json",
+          "bytes": 586,
+          "sha256": "b25ea34eab4753c0a3ea12ceee8f2f581aee663d21a88984d4dfab99d1f66723"
+        },
+        {
+          "resource_path": "data/tlc_expedition_markers/recipe/return.json",
+          "bytes": 569,
+          "sha256": "43afc7a297a0ec8778431eb2ae9e90a982ce355cca2da2197490af53937f3f5a"
+        },
+        {
+          "resource_path": "data/tlc_expedition_markers/recipe/review.json",
+          "bytes": 569,
+          "sha256": "f30554ce9617e3dbaf2faf9d5965c2d0e4f3b47c3c5e0dfe781103819899c7d9"
+        }
+      ],
+      "status": "author-only-uninstalled"
+    },
+    {
+      "candidate": "structures",
+      "source_builder": "tools/build-expedition-structure-library.py",
+      "builder_sha256": "9fafdba49fc479ba5a9232bd05a53a26be030b8863e82b1f9cbe86ce4b6d173a",
+      "resource_count": 9,
+      "resource_paths": [
+        {
+          "resource_path": "data/tlc_camp_shelters/structure/shelter_group.nbt",
+          "bytes": 368,
+          "sha256": "3278b8f21185425ef52e1ae702af9387b11213d3076e26b9364b15a463fb556c"
+        },
+        {
+          "resource_path": "data/tlc_camp_shelters/structure/shelter_solo.nbt",
+          "bytes": 319,
+          "sha256": "2d742e8e7618692082473fc15f2f1e01ffc301c2e9ad0a12ccd639acefbbb2d1"
+        },
+        {
+          "resource_path": "data/tlc_expedition_hall/structure/open_workshop.nbt",
+          "bytes": 1159,
+          "sha256": "c203ebdf5734ecd1545e450624ce0288b4362f3d3c3f945bebc2cf0f2a106d99"
+        },
+        {
+          "resource_path": "data/tlc_footpath_crossing/structure/short_open_crossing.nbt",
+          "bytes": 708,
+          "sha256": "301d3c8935902ce9e0214a6083b711543db8fad6281e06769872f0f2970b0ad5"
+        },
+        {
+          "resource_path": "data/tlc_footpath_rise/structure/two_block_rise.nbt",
+          "bytes": 587,
+          "sha256": "a848a2480187313a95a914443f39922bd5a37826ebcdd0e844b5a467d080c54a"
+        },
+        {
+          "resource_path": "data/tlc_home_garden/structure/garden_paths.nbt",
+          "bytes": 257,
+          "sha256": "5494249d995f7fe8fb76231f8603f4448ae1543c9a1a2f51419db80eda98553c"
+        },
+        {
+          "resource_path": "data/tlc_lateral_preparation/structure/lateral_preparation_bay.nbt",
+          "bytes": 518,
+          "sha256": "151f8fa7efee947f7b6413a1072f6af11f66f5cee94211f86176898a6b265986"
+        },
+        {
+          "resource_path": "data/tlc_route_patterns/structure/passage_stone.nbt",
+          "bytes": 276,
+          "sha256": "6efc967394faa8121dfd961ec6611b69e50a197dd6484680a2c07d5f61746fe1"
+        },
+        {
+          "resource_path": "data/tlc_route_patterns/structure/passage_wood.nbt",
+          "bytes": 294,
+          "sha256": "d9b6da5f969247245b4829bc5da7c942fdef3c35fc2158268ffb3259f7baec64"
+        }
+      ],
+      "status": "author-only-uninstalled"
+    }
+  ],
+  "historic_resource_comparisons": [
+    {
+      "historic_candidate": "generic_composite_v2",
+      "overlapping_resources": 7,
+      "byte_identical_resources": 7,
+      "resources": [
+        "data/tlc_cartography/recipe/carnet_cartes.json",
+        "data/tlc_expedition_hall/structure/open_workshop.nbt",
+        "data/tlc_footpath_crossing/structure/short_open_crossing.nbt",
+        "data/tlc_footpath_rise/structure/two_block_rise.nbt",
+        "data/tlc_home_garden/structure/garden_paths.nbt",
+        "data/tlc_route_patterns/structure/passage_stone.nbt",
+        "data/tlc_route_patterns/structure/passage_wood.nbt"
+      ],
+      "policy": "do-not-stack"
+    },
+    {
+      "historic_candidate": "lateral_bay",
+      "overlapping_resources": 1,
+      "byte_identical_resources": 1,
+      "resources": [
+        "data/tlc_lateral_preparation/structure/lateral_preparation_bay.nbt"
+      ],
+      "policy": "do-not-stack"
+    },
+    {
+      "historic_candidate": "maintenance_recipe",
+      "overlapping_resources": 1,
+      "byte_identical_resources": 1,
+      "resources": [
+        "data/tlc_crew_maintenance/recipe/intervention.json"
+      ],
+      "policy": "do-not-stack"
+    },
+    {
+      "historic_candidate": "three_markers",
+      "overlapping_resources": 3,
+      "byte_identical_resources": 3,
+      "resources": [
+        "data/tlc_expedition_markers/recipe/detour.json",
+        "data/tlc_expedition_markers/recipe/return.json",
+        "data/tlc_expedition_markers/recipe/review.json"
+      ],
+      "policy": "do-not-stack"
+    }
+  ],
+  "historic_comparison_count": 12,
+  "external_collision_check": "HOLD",
+  "installation": "not_authorized_or_executed",
+  "world_lineage": "untouched",
+  "no_private_content": true
+}
