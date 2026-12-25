@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.ClickEvent;
@@ -68,6 +70,36 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         default Optional<RepairStockAccess> currentRepairStock(ServerPlayer actor,ServerLevel level,Fence expected){
             return Optional.empty();
         }
+        /** Independent exact installed quay and genuine chosen personnel read
+         * of the current native fixed-handle observation. Existing owners
+         * deny by default. Each call must obtain a fresh observation from the
+         * exact inactive #802 primitive's future qualified owner, never cache,
+         * copy a prior sample, infer from LOCKED or accept a client value.
+         * Bind to actor/listener, exact owner/fence, level, immutable static
+         * dock and tick; verify current gesture/pair authorization and epoch.
+         * Never reissue gesture or selection identity after revocation or
+         * replacement. Synchronous, read-only and nonreentrant on this lane. */
+        default Optional<DockConstraintAccess> currentDockConstraintObservation(ServerPlayer actor,
+                ServerGamePacketListenerImpl listener,ServerLevel level,CrewVoyageRoles owner,Fence expected,long tick){
+            return Optional.empty();
+        }
+    }
+    enum DockConstraintReading { NATIVE_FIXED_HANDLE_OBSERVED, UNKNOWN }
+    /** Internal owner projection, never a packet or native handle. The fresh
+     * sample identity differentiates observations but cannot authenticate a
+     * provider or establish that a native read really happened by itself. */
+    record DockConstraintAccess(ServerPlayer actor,ServerGamePacketListenerImpl listener,ServerLevel level,
+            CrewVoyageRoles owner,Fence fence,BlockPos dock,long tick,Object gesture,Object pairOwner,
+            long epoch,Object sampleIdentity,DockConstraintReading reading){
+        DockConstraintAccess{
+            Objects.requireNonNull(actor);Objects.requireNonNull(listener);Objects.requireNonNull(level);
+            Objects.requireNonNull(owner);Objects.requireNonNull(fence);dock=Objects.requireNonNull(dock).immutable();
+            Objects.requireNonNull(gesture);Objects.requireNonNull(pairOwner);Objects.requireNonNull(sampleIdentity);
+            Objects.requireNonNull(reading);
+            if(tick<0||epoch<0||gesture==pairOwner||gesture==sampleIdentity||pairOwner==sampleIdentity)
+                throw new IllegalArgumentException("dock observation unavailable");
+        }
+        @Override public String toString(){return "DockConstraintAccess[redacted]";}
     }
     record BoardAccess(CrewPresenceObservation presence, boolean independentlySafeHandoff) {
         BoardAccess { Objects.requireNonNull(presence); }
@@ -123,7 +155,9 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private final Fence initial;
     private final Authority authority;
     private final Map<UUID,Prompt> prompts=new LinkedHashMap<>();
-    private boolean closed,registered;
+    private boolean closed,registered,entryInFlight,entryDeparture;
+    private ServerPlayer activeActor;
+    private ServerGamePacketListenerImpl activeListener;
     private CommandDispatcher<CommandSourceStack> registeredDispatcher;
     private static final int MANUAL_CAP=256;
     private long manualTick=-1;
@@ -159,20 +193,28 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             return true;
         }catch(RuntimeException|LinkageError refused){retire();return false;}
     }
+    // Bound all presentation/role-command entries against authority callback
+    // recursion. Actual close/departure may still revoke while in flight.
+    private boolean beginEntry(ServerPlayer actor,ServerGamePacketListenerImpl listener){
+        if(Thread.currentThread()!=lane||entryInFlight||!scope())return false;
+        activeActor=actor;activeListener=listener;entryDeparture=false;entryInFlight=true;return true;
+    }
+    private void endEntry(){activeActor=null;activeListener=null;entryDeparture=false;entryInFlight=false;}
+    private boolean entryValid(){return !entryInFlight||!entryDeparture;}
     private boolean currentDispatcher(){
-        return scope()&&registered;
+        return scope()&&entryValid()&&registered;
     }
     private boolean sameOwner(Fence fence){
         return fence!=null&&initial.session().equals(fence.session())&&initial.vehicle().equals(fence.vehicle())&&
             initial.incarnation().equals(fence.incarnation());
     }
     private boolean live(ServerPlayer actor,ServerGamePacketListenerImpl listener){
-        if(!scope())return false;
+        if(!scope()||!entryValid())return false;
         try{
             return actor!=null&&listener!=null&&!(actor instanceof FakePlayer)&&!actor.isRemoved()&&actor.isAlive()
                 &&!actor.isSpectator()&&actor.serverLevel()==level&&actor.connection==listener&&listener.player==actor
                 &&actor.getGameProfile()!=null&&actor.getUUID().equals(actor.getGameProfile().getId())
-                &&listener.isAcceptingMessages()&&server.getPlayerList().getPlayer(actor.getUUID())==actor&&scope();
+                &&listener.isAcceptingMessages()&&server.getPlayerList().getPlayer(actor.getUUID())==actor&&scope()&&entryValid();
         }catch(RuntimeException|LinkageError refused){retire();return false;}
     }
     private Optional<Current> current(ServerPlayer actor, ServerGamePacketListenerImpl listener) {
@@ -180,7 +222,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         Snapshot snapshot=owner.snapshot();
         if(!sameOwner(snapshot.fence()))return Optional.empty();
         var access=authority.currentBoard(actor,level,snapshot.fence());
-        if(!scope()||access==null||access.isEmpty())return Optional.empty();
+        if(!scope()||!entryValid()||access==null||access.isEmpty())return Optional.empty();
         long tick=level.getGameTime();
         CrewPresenceObservation observation=access.get().presence();
         // Today presentForModel() is ALWAYS null, including GEOMETRY_ONLY.
@@ -250,7 +292,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     /** Explicit real dock interaction only. No current owner roster is shown,
      * no token or claim, no physical authority derived from a dock reading. */
     public boolean presentDockBrief(ServerPlayer actor,ServerGamePacketListenerImpl listener){
-        if(!scope())return false;
+        if(!beginEntry(actor,listener))return false;
         try{
             if(!live(actor,listener))return false;
             Fence f=owner.snapshot().fence();
@@ -259,8 +301,9 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             MutableComponent text=Component.literal("Préparer l'expédition — quatre fonctions complémentaires");
             for(Role role:Role.values())text.append(Component.literal("\n"+label(role)+" : "+brief(role)));
             text.append(Component.literal("\nLecture à quai seulement. Aucun poste attribué, aucune machine commandée."));
+            if(!live(actor,listener)||!f.equals(owner.snapshot().fence()))return false;
             actor.sendSystemMessage(text);return true;
-        }catch(RuntimeException|LinkageError invalid){retire();return false;}
+        }catch(RuntimeException|LinkageError invalid){retire();return false;}finally{endEntry();}
     }
 
     private boolean manualQuota(UUID actor,long tick){
@@ -288,7 +331,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
      * this is neither a registered command nor a remote reading route. */
     public boolean presentDockManual(ServerPlayer actor,ServerGamePacketListenerImpl listener,
             Optional<Role> chosen){
-        if(!scope())return false;
+        if(!beginEntry(actor,listener))return false;
         try{
             if(chosen==null||!live(actor,listener))return false;
             long tick=level.getGameTime();Fence f=owner.snapshot().fence();
@@ -310,7 +353,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             text.append(Component.literal("\n\nLecture privée à quai : aucun livre distribué, aucune fonction attribuée, aucune autorisation de partir."));
             if(!dockManualScope(actor,listener,f,tick))return false;
             actor.sendSystemMessage(text);return true;
-        }catch(RuntimeException|LinkageError refused){retire();return false;}
+        }catch(RuntimeException|LinkageError refused){retire();return false;}finally{endEntry();}
     }
 
     private boolean repairActorScope(ServerPlayer actor,ServerGamePacketListenerImpl listener,
@@ -385,7 +428,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
      * barrel. It does NOT issue, reserve, inspect books, configure a link,
      * recognize installed components, or certify vehicle readiness. */
     public boolean presentDockRepairStock(ServerPlayer actor,ServerGamePacketListenerImpl listener){
-        if(!scope())return false;
+        if(!beginEntry(actor,listener))return false;
         try{
             if(!live(actor,listener))return false;
             long tick=level.getGameTime();Fence f=owner.snapshot().fence();
@@ -410,12 +453,78 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 +" Ni configuration, consommables, autres supports, réserve installée, réparation ni départ validés. Rien n'est réservé ou déplacé."));
             if(!repairActorScope(actor,listener,f,tick)||repairLoaded(first)==null)return false;
             actor.sendSystemMessage(text);return true;
-        }catch(RuntimeException|LinkageError refused){retire();return false;}
+        }catch(RuntimeException|LinkageError refused){retire();return false;}finally{endEntry();}
+    }
+
+    /** Local voluntary consultation only, independently identified by the
+     * future host. Two distinct owner samples with an unchanged authorization
+     * gesture, same exact pair owner, actual fixed dock/loaded chunk, same
+     * actor/listener/fence/tick. No route, native provider call or authority to
+     * move/board. Unknown cannot be rendered as undocked. */
+    public boolean presentDockConstraintObservation(ServerPlayer actor,ServerGamePacketListenerImpl listener){
+        if(!beginEntry(actor,listener))return false;
+        try{
+            if(!live(actor,listener))return false;
+            long tick=level.getGameTime();Fence f=owner.snapshot().fence();
+            if(!manualQuota(actor.getUUID(),tick))return false;
+            var a=dockConstraintAccess(actor,listener,f,tick);
+            if(a==null)return false;
+            var firstLoaded=dockLoaded(a.dock());
+            if(firstLoaded==null||!dockConstraintScope(actor,listener,f,tick))return false;
+            String result=switch(a.reading()){
+                case NATIVE_FIXED_HANDLE_OBSERVED->"Témoin ponctuel : référence de contrainte fixe native réciproque observée.";
+                case UNKNOWN->"Témoin non confirmé. Cela ne signifie pas que le navire est désamarré.";
+            };
+            var card=Component.literal("QUAI — Lecture volontaire du témoin de connecteur\n"+result
+                +"\nCe résultat n'atteste ni l'amarrage sûr, ni le support, l'immobilisation, le dégagement, l'absence de liaison ou un passage utilisable."
+                +" Il ne permet ni d'embarquer, ni de partir, ni d'attribuer un poste. Si aucun passage sûr n'est ouvert, reportez l'embarquement.");
+            var b=dockConstraintAccess(actor,listener,f,tick);
+            if(!sameDockObservation(a,b)||!sameDockLoaded(firstLoaded,dockLoaded(a.dock()))
+                ||!dockConstraintScope(actor,listener,f,tick))return false;
+            actor.sendSystemMessage(card);return true;
+        }catch(RuntimeException|LinkageError refused){retire();return false;}finally{endEntry();}
+    }
+    private boolean dockConstraintScope(ServerPlayer actor,ServerGamePacketListenerImpl listener,Fence fence,long tick){
+        return tick>=0&&repairActorScope(actor,listener,fence,tick);
+    }
+    private DockConstraintAccess dockConstraintAccess(ServerPlayer actor,ServerGamePacketListenerImpl listener,Fence f,long tick){
+        if(!dockConstraintScope(actor,listener,f,tick))return null;
+        boolean briefAllowed=authority.dockBriefAllowed(actor,level,f);
+        if(!briefAllowed||!dockConstraintScope(actor,listener,f,tick))return null;
+        var found=authority.currentDockConstraintObservation(actor,listener,level,owner,f,tick);
+        if(found==null||found.isEmpty()||!dockConstraintScope(actor,listener,f,tick))return null;
+        var access=found.get();
+        return access.actor()==actor&&access.listener()==listener&&access.level()==level&&access.owner()==owner
+            &&f.equals(access.fence())&&access.tick()==tick&&access.dock().getY()>=level.getMinBuildHeight()
+            &&access.dock().getY()<level.getMaxBuildHeight()&&actor.distanceToSqr(Vec3.atCenterOf(access.dock()))<=36.0
+            ?access:null;
+    }
+    private record DockLoaded(ChunkHolder holder,LevelChunk chunk){
+        @Override public String toString(){return "DockLoaded[redacted]";}
+    }
+    private DockLoaded dockLoaded(BlockPos site){
+        var pos=new ChunkPos(site);
+        // No cache population, promotion/ticket/future creation, no block read.
+        // The real host must independently prove a static dock; this confirms
+        // only that its exact selected coordinates have a visible ticking chunk.
+        var holder=level.getChunkSource().chunkMap.getVisibleChunkIfPresent(pos.toLong());
+        if(holder==null)return null;
+        var chunk=holder.getTickingChunk();
+        return chunk!=null&&chunk.getLevel()==level&&chunk.getPos().equals(pos)?new DockLoaded(holder,chunk):null;
+    }
+    private static boolean sameDockLoaded(DockLoaded a,DockLoaded b){
+        return a!=null&&b!=null&&a.holder()==b.holder()&&a.chunk()==b.chunk();
+    }
+    private static boolean sameDockObservation(DockConstraintAccess a,DockConstraintAccess b){
+        return b!=null&&a!=b&&a.actor()==b.actor()&&a.listener()==b.listener()&&a.level()==b.level()
+            &&a.owner()==b.owner()&&a.fence().equals(b.fence())&&a.dock().equals(b.dock())&&a.tick()==b.tick()
+            &&a.gesture()==b.gesture()&&a.pairOwner()==b.pairOwner()&&a.epoch()==b.epoch()
+            &&a.sampleIdentity()!=b.sampleIdentity()&&a.reading()==b.reading();
     }
 
     /** Explicit real body-panel interaction, never a periodic broadcast. */
     public boolean presentBoard(ServerPlayer actor,ServerGamePacketListenerImpl listener){
-        if(!scope())return false;
+        if(!beginEntry(actor,listener))return false;
         try{
             if(!live(actor,listener))return false;
             UUID id=actor.getUUID();prompts.remove(id);
@@ -440,6 +549,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             if(refreshed.isEmpty()||!refreshed.get().equals(c)||!currentDispatcher())return unavailable(actor,listener);
             long now=level.getGameTime();
             prompts.entrySet().removeIf(e->expired(e.getValue(),s.fence(),now));
+            Prompt created=null;
             if(!actions.isEmpty()){
                 if(prompts.size()>=MAX_ABOARD)return unavailable(actor,listener);
                 UUID nonce=UUID.randomUUID();
@@ -458,10 +568,17 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                         .withStyle(style->style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,command))));
                 }
                 text.append(Component.literal("\nChoix valable pour cette lecture ; toute modification d'autorité impose de relire."));
-                prompts.put(id,new Prompt(actor,listener,s.fence(),nonce,now,actions));
+                if(!currentDispatcher()||!live(actor,listener)||level.getGameTime()!=now
+                    ||!s.equals(owner.snapshot()))return false;
+                created=new Prompt(actor,listener,s.fence(),nonce,now,actions);
+                prompts.put(id,created);
+            }
+            if(!currentDispatcher()||!live(actor,listener)||level.getGameTime()!=now||!s.equals(owner.snapshot())){
+                if(created!=null)prompts.remove(id,created);
+                return false;
             }
             actor.sendSystemMessage(text);return true;
-        }catch(RuntimeException|LinkageError invalid){retire();return false;}
+        }catch(RuntimeException|LinkageError invalid){retire();return false;}finally{endEntry();}
     }
     /** Affirmative signed own history read, not a second board/ledger. The
      * historical categories must still belong to this exact actor and fence,
@@ -502,6 +619,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     /** Owner only, exact dispatcher, explicitly activated. No global route. */
     public void register(CommandDispatcher<CommandSourceStack> dispatcher){
         requireThread();
+        if(!beginEntry(null,null))throw new IllegalStateException("crew panel command unavailable");
         try{
             if(!scope()||registered||dispatcher==null||dispatcher!=server.getCommands().getDispatcher()
                 ||dispatcher.getRoot().getChild(COMMAND)!=null)
@@ -512,15 +630,17 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             if(!currentDispatcher())throw new IllegalStateException("crew panel command unavailable");
         }catch(RuntimeException|LinkageError failure){
             retire();throw new IllegalStateException("crew panel command unavailable");
-        }
+        }finally{endEntry();}
     }
     private int run(CommandContext<CommandSourceStack> context){
-        if(!currentDispatcher())return 0;
+        if(!beginEntry(null,null))return 0;
         ServerPlayer actor=null;ServerGamePacketListenerImpl listener=null;boolean applied=false;
         try{
+            if(!currentDispatcher())return 0;
             var source=context.getSource();
             actor=source.getPlayer();
             listener=actor==null?null:actor.connection;
+            activeActor=actor;activeListener=listener;
             if(!currentDispatcher()||source.getServer()!=server||source.getLevel()!=level
                 ||source.getEntity()!=actor||!live(actor,listener))return 0;
             var signed=source.getSigningContext().getArgument(ARG);
@@ -559,7 +679,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             applied=true;
             if(live(actor,listener))actor.sendSystemMessage(Component.literal("Choix pris en compte. Relisez le tableau. Aucun déplacement ni crédit de voyage."));
             return 1;
-        }catch(RuntimeException|LinkageError invalid){retire();return applied?1:0;}
+        }catch(RuntimeException|LinkageError invalid){retire();return applied?1:0;}finally{endEntry();}
     }
     private int refused(ServerPlayer actor,ServerGamePacketListenerImpl listener){
         unavailable(actor,listener);return 0;
@@ -580,7 +700,14 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         if(actor==null||listener==null)return;
         try{
             var p=prompts.get(actor.getUUID());
-            if(p!=null&&p.actor()==actor&&p.listener()==listener)prompts.remove(actor.getUUID(),p);
+            boolean exactPrompt=p!=null&&p.actor()==actor&&p.listener()==listener;
+            // A trusted owner can deliver departure before native connection
+            // and list changes. Once observed, no current entry may publish,
+            // create a prompt or mutate, even if a callback continues to report
+            // the prior scope. Conservatively abort even another actor's entry.
+            if(entryInFlight&&((activeActor==actor&&activeListener==listener)
+                ||listener.player==actor||actor.connection==listener||exactPrompt))entryDeparture=true;
+            if(exactPrompt)prompts.remove(actor.getUUID(),p);
         }catch(RuntimeException|LinkageError refused){retire();}
     }
     @Override public void close(){requireThread();retire();}
