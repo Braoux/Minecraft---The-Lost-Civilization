@@ -1,0 +1,186 @@
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.util.zip.ZipFile
+import java.security.MessageDigest
+import java.util.HexFormat
+import org.gradle.util.GradleVersion
+
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+// This is an inactive Java library candidate, NOT a NeoForge mod.
+// No mod declaration, source-set injection into the QA harness, run or publishing task.
+group = 'fr.tlc.expedition'
+version = '0.1.0-candidate'
+if (GradleVersion.current().version != '9.2.1')
+    throw new GradleException('Use the reviewed Gradle 9.2.1 distribution')
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'
+}
+
+def inventory = file('inactive-sources.txt').readLines('UTF-8')
+def allowedPath = ~/src\/(main|minecraft)\/java\/fr\/tlc\/expedition\/core\/[A-Za-z][A-Za-z0-9]*\.java/
+if (inventory.isEmpty() || inventory != inventory.sort(false)
+    || inventory.toSet().size() != inventory.size()
+    || !inventory.every { it ==~ allowedPath })
+    throw new GradleException('Invalid inactive source inventory')
+
+def root = projectDir.canonicalFile.toPath()
+def sourceFilesAllowed = inventory.collect { path ->
+    def declared = projectDir.toPath().resolve(path)
+    def resolved = declared.toFile().canonicalFile.toPath()
+    if (!Files.isRegularFile(declared, LinkOption.NOFOLLOW_LINKS)
+        || resolved != root.resolve(path))
+        throw new GradleException("Missing, alias or escaped source: ${path}")
+    resolved.toFile()
+}
+def includePaths = inventory.collect { it.substring(it.indexOf('/java/') + 6) }
+if (includePaths.toSet().size() != inventory.size())
+    throw new GradleException('Ambiguous class across source roots')
+
+sourceSets {
+    main {
+        java {
+            setSrcDirs(['src/main/java', 'src/minecraft/java'])
+            setIncludes(includePaths.toSet())
+        }
+        resources.setSrcDirs([])
+    }
+    test {
+        java.setSrcDirs([])
+        resources.setSrcDirs([])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // No compile-time annotation hooks or generated fallback sources.
+    options.compilerArgs.add('-proc:none')
+    options.incremental = false
+}
+// If ModDev schedules ABI preparation, do not allow clean to erase its
+// generated inputs between preparation and compilation.
+tasks.configureEach {
+    if (name != 'clean') mustRunAfter 'clean'
+}
+
+// A future archive candidate must be compiled from empty outputs, never
+// accepted from the Gradle task cache or a previous build directory.
+tasks.named('compileJava', JavaCompile) {
+    dependsOn tasks.named('clean')
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('inactive candidate requires fresh class output') { true }
+    inputs.file('inactive-sources.txt')
+    doFirst {
+        def destination = destinationDirectory.get().asFile
+        if (destination.exists() && (!destination.isDirectory() || destination.listFiles() == null
+            || destination.listFiles().length != 0))
+            throw new GradleException('Fresh empty class destination required')
+        def actualPaths = source.files.collect { projectDir.toPath().relativize(it.toPath()).toString().replace(File.separatorChar, '/' as char) }
+        if (actualPaths.size() != inventory.size() || actualPaths.toSet() != inventory.toSet()
+            || source.files.collect { it.canonicalFile }.toSet() != sourceFilesAllowed.toSet())
+            throw new GradleException('Compiled source set differs from reviewed inventory')
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn tasks.named('clean')
+}
+
+def classStems = includePaths.collect { it.substring(0, it.length() - 5) }
+def allowedDirs = ['META-INF/', 'fr/', 'fr/tlc/', 'fr/tlc/expedition/', 'fr/tlc/expedition/core/'].toSet()
+
+// Structural check only. Nested suffixes cannot be declared reviewed merely
+// by this pattern; independent exact class-roster verification is below.
+def verifyStructure = { File artifact ->
+    def seen = new HashSet<String>()
+    new ZipFile(artifact).withCloseable { zip ->
+        zip.entries().each { entry ->
+            def name = entry.name
+            def permitted = entry.isDirectory() ? allowedDirs.contains(name) :
+                (name == 'META-INF/MANIFEST.MF' ||
+                classStems.any { stem -> name == stem + '.class' ||
+                    (name.startsWith(stem + '$') && name.endsWith('.class') &&
+                    !name.substring(stem.length() + 1).contains('/')) })
+            if (!permitted || !seen.add(name))
+                throw new GradleException("Unreviewed or duplicate archive entry: ${name}")
+        }
+    }
+    if (!seen.contains('META-INF/MANIFEST.MF') ||
+        !classStems.every { seen.contains(it + '.class') })
+        throw new GradleException('Missing expected class or manifest')
+    seen.findAll { it.endsWith('.class') }.toSet()
+}
+
+tasks.named('jar', Jar) {
+    dependsOn tasks.named('clean')
+    archiveBaseName = 'tlc-expedition-core-inactive'
+    inputs.file('inactive-sources.txt')
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('inactive candidate requires fresh archive output') { true }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    manifest {
+        attributes('TLC-Artifact-Role': 'inactive-library-not-a-mod',
+            'TLC-Core-Minecraft': '1.21.1', 'TLC-Core-NeoForge': '21.1.268')
+    }
+    // Fail on structural leakage and on mismatches to this fresh compiler
+    // output, but do not claim independent nested-class or bytecode review.
+    doLast {
+        def artifact = archiveFile.get().asFile
+        try {
+            def compiled = new HashSet<String>()
+            sourceSets.main.output.classesDirs.files.each { dir ->
+                if (dir.isDirectory()) fileTree(dir).matching { include '**/*.class' }.files.each { cls ->
+                    def name = dir.toPath().relativize(cls.toPath()).toString().replace(File.separatorChar, '/' as char)
+                    if (!compiled.add(name)) throw new GradleException('Duplicate class in compilation outputs')
+                }
+            }
+            if (verifyStructure(artifact) != compiled)
+                throw new GradleException('Archive does not match fresh compile outputs')
+        } catch (Exception failure) {
+            Files.deleteIfExists(artifact.toPath())
+            throw failure
+        }
+    }
+}
+
+// Mandatory before ANY use of this non-installable library candidate.
+// A separate reviewer must provide the exact full class-entry roster after
+// independent source/bytecode review, not copy it from the candidate itself.
+def candidateJar = tasks.named('jar', Jar)
+tasks.register('verifyInactiveArchive') {
+    dependsOn candidateJar
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('independent roster verification always runs') { true }
+    doLast {
+        def artifact = candidateJar.get().archiveFile.get().asFile
+        try {
+            def rosterPath = providers.gradleProperty('tlcReviewedClassRoster').orNull
+            def rosterSha = providers.gradleProperty('tlcReviewedClassRosterSha256').orNull
+            if (rosterPath == null || rosterSha == null || !(rosterSha ==~ /[0-9a-f]{64}/))
+                throw new GradleException('Independent reviewed class roster and SHA-256 required')
+            def rosterFile = file(rosterPath)
+            if (!Files.isRegularFile(rosterFile.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || rosterFile.length() <= 0 || rosterFile.length() > 65536)
+                throw new GradleException('Invalid reviewed class roster file')
+            byte[] bytes = Files.readAllBytes(rosterFile.toPath())
+            if (HexFormat.of().formatHex(MessageDigest.getInstance('SHA-256').digest(bytes)) != rosterSha)
+                throw new GradleException('Reviewed class roster SHA-256 mismatch')
+            def expected = new String(bytes, 'UTF-8').readLines()
+            if (expected.isEmpty() || expected != expected.sort(false)
+                || expected.toSet().size() != expected.size()
+                || !expected.every { it ==~ /fr\/tlc\/expedition\/core\/[A-Za-z][A-Za-z0-9_\$]*\.class/ }
+                || verifyStructure(artifact) != expected.toSet())
+                throw new GradleException('Archive does not match exact independently reviewed class roster')
+        } catch (Exception failure) {
+            Files.deleteIfExists(artifact.toPath())
+            throw failure
+        }
+    }
+}

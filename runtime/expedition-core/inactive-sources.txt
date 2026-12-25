@@ -1,0 +1,10 @@
+src/main/java/fr/tlc/expedition/core/CrewPresenceObservation.java
+src/main/java/fr/tlc/expedition/core/CrewVoyageRoles.java
+src/minecraft/java/fr/tlc/expedition/core/CampPreparationGuide.java
+src/minecraft/java/fr/tlc/expedition/core/CrewAirshipBriefing.java
+src/minecraft/java/fr/tlc/expedition/core/CrewAirshipBriefingStock.java
+src/minecraft/java/fr/tlc/expedition/core/CrewVoyageRolePanel.java
+src/minecraft/java/fr/tlc/expedition/core/ExpeditionGuideOwner.java
+src/minecraft/java/fr/tlc/expedition/core/ExpeditionSafetyGuide.java
+src/minecraft/java/fr/tlc/expedition/core/HeldMapComparisonGuide.java
+src/minecraft/java/fr/tlc/expedition/core/SignedCampGuide.java
