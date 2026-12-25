@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h40 Paris)
+## Non publié — 25 décembre 2026 (état à 18h50 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -67,7 +67,11 @@
 
 - [Pastille sonore](docs/design/hearth-audio-pair.md) : paire data/resource fabriquée, musique originale 32 s mono, recette et écoute volontaires ; aucune activation. R&D : 34 concepts, ambiance à la demande non adoptée.
 
+- [Retrait annulable du carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK-INTEGRATION.md) dans source candidate durable : une note retirée avec confirmation, possibilité d’annuler une fois sous même révision/session ; suppression définitive distincte. Transcription automatique vers livre tenu HOLD (lease/custody manquantes).
+
 ### Maintenabilité et sauvegardes
+- [Enveloppe facultative](docs/design/optional-author-staging.md) fabriquée et relue sans installation, trois archives intactes et deux options indépendantes. [Maintien de référence audio](docs/design/hearth-audio-pair.md) sans recette, archive distincte à deux membres, aucune migration ou invocation de registre. Autre lot d’auteur privé v2 refabriqué avec sémantique et NBT exacts, ancienne version préservée.
+
 - [Correctif v2 des carnets](docs/design/notebook-flat-codec-v2.md) : encodage texte FLAT_CODEC corrigé après revue ABI ; 6 NBT identiques, recette sémantiquement inchangée, nouveau regroupement d’auteur. Recettes v1 affectées HOLD, versions historiques intactes.
 
 - [Préparation reproductible](docs/design/optional-expedition-materials-bundle.md) du composite facultatif : six sources publiques et trois compilateurs épinglés, prévol exact puis compositeur ; code relu, non invoqué, aucun déploiement.

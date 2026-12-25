@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h50 Paris — retrait réversible et paquet de préparation
+
+#835/#836 fusionnées (a094847/6426ed0). [Carnet](../runtime/expedition-core/EXPEDITION-NOTEBOOK-INTEGRATION.md) retrait confirmé + annulation unique privée 600 ticks, stockage exact et même attachement; CI ordinaires vertes, 66 classes, pas d’activation. [Transcription](design/cartography-practice-vanilla.md) bloquée par lease/identité native; ne pas affaiblir. [Options génériques](design/optional-author-staging.md) enveloppe non installable, matériaux v2 + audio séparés, retrait futur de recette conserve la référence. Autre pack auteur privé v2 27 cellules intactes et anciennes sources préservées. 48 issues (13 P0/27 P1/8 P2), aucune clôture sans preuve. Aucun test Minecraft ou monde modifié.
+
 ## 25 décembre 18h40 Paris — correction critique des carnets et matériaux d’auteur
 
 #832/#833 fusionnées (999a445/592dfdd), [audio facultatif](design/hearth-audio-pair.md) et [compilateurs v2](design/notebook-flat-codec-v2.md) : ne pas installer les recettes v1 affectées par FLAT_CODEC. Nouveau regroupement générique v2 6 005 octets, 6 structures identiques, v1 témoin préservé. Autres lots privés affectés à traiter seulement avec sources authentiques. [Dossier d’auteur](design/campaign-continuity-composition-author-v01.md) cinq moments, deux modèles fabriqués et troisième support réutilisé ; [morphologie relative](design/atlas-logical-author-contract.md) distincte, interface UNKNOWN, aucune eau ou route réelle. R&D 34 concepts non adoptés. Alpha, pause essais et protections intactes.
