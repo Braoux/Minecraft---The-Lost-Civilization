@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h04 Paris — préparer plusieurs chantiers sans interférence déclarée
+
+#796 fusionnée (cc11f69). [Montage auteur](design/campaign-continuity-composition-author-v01.md) d'une scène détaillée, cinq gestes, deux supports réemployés, revue GO conservation. [Aperçu de groupe de travaux](design/atlas-work-group-preview.md) source candidate : recompile les plans exacts, refuse les interférences écriture/lecture et états déclarés contradictoires, somme bornée de maçonnerie, aucun financement, droit ou plan exécutable. Revue source et AST seulement, jamais invoqué. Prochain : capacités produit et continuité de campagne indépendantes de la pause ; garder alpha et critères réels intacts.
+
 ## 25 décembre 15h50 Paris — arc ultérieur et documentation active
 
 #795 fusionnée (9d18abe), CI préflight verte. [Arc ultérieur auteur](design/campaign-continuity-composition-author-v01.md) cinq scènes/2 hypothèses/3 préparations-réinterprétations ; revue indépendante GO conservation, aucune qualification ou site. Laisser première session et sept options intactes, conserver les instruments, preuves réelles, accès/retour, équipage et mise en œuvre comme portes séparées. Pas de nouvelle pose, test ou spoiler pendant la pause.
