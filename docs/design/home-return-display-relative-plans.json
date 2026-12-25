@@ -1,0 +1,413 @@
+{
+  "schema": 1,
+  "namespace": "tlc_home_return_display",
+  "structures": [
+    {
+      "key": "open_return_wall",
+      "size": [
+        5,
+        3,
+        2
+      ],
+      "cells": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            0,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            3,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            3,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            3,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            4,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            4,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            4,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "return_side_nook",
+      "size": [
+        4,
+        3,
+        3
+      ],
+      "cells": [
+        {
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            0,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            1,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            1,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            2,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            3,
+            0,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            3,
+            1,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            3,
+            2,
+            0
+          ],
+          "state": {
+            "name": "minecraft:spruce_log",
+            "properties": {
+              "axis": "y"
+            }
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            2,
+            1
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            1,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        },
+        {
+          "pos": [
+            0,
+            2,
+            2
+          ],
+          "state": {
+            "name": "minecraft:spruce_planks",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ]
+}
