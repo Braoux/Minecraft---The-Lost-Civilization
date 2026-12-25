@@ -1135,6 +1135,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception courte, durée/conditions de trajet et expérience de la cabine inconnues."
+    },
+    {
+      "id": "repere-a-seconde-lecture",
+      "version": 1,
+      "title": "Le repère familier prend un second sens",
+      "family": "narration",
+      "tags": [
+        "decouverte",
+        "memoire",
+        "exploration",
+        "cooperation",
+        "retour"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Le joueur doit pouvoir reconnaître longtemps après un détail ancien et comprendre pourquoi il l'avait interprété autrement, sans devoir collectionner tous les objets ni subir un rappel révélateur. Un simple symbole répété n'est pas une révélation et une mémoire parfaite ne doit pas être un prérequis.",
+      "intention": "Faire apparaître d'abord un détail matériel lisible dans un usage quotidien autonome. Une observation indépendante ultérieure fait émerger une seconde hypothèse, que les joueurs peuvent vérifier librement. Le premier usage demeure vrai et utile, pas un leurre artificiel.",
+      "context": "Exercice public fictif, non canonique : un appui asymétrique sur un établi de village peut servir à ranger un outil ; une seconde pièce de démonstration montre un effet matériel différent lorsque deux appuis ont telle orientation. Aucun objet, lieu, symbole, événement ni solution de campagne ; il ne s'agit pas de déduire une histoire réelle de la silhouette.",
+      "loop": "Apercevoir ou utiliser facultativement un repère banal sans fanfare, consigner s'il le souhaite. Plus tard, accéder à une observation indépendante par exploration ou expérience volontaire. Comparer les deux fonctions possibles, expliquer ce que le nouveau modèle prévoit, puis vérifier par un geste matériel réversible. L'ancien usage n'est pas invalidé; revenir à la première situation est possible, mais un joueur absent peut obtenir une observation neutre équivalente et reconstruire la démarche sans connaissance préalable. La découverte d'un motif ne crédite rien seule.",
+      "risk": "Un indice obligatoire dissimulé dans une activité banale transforme la survie en chasse aux détails. Un effet nouveau sans preuve, une narration qui explique trop tôt ou une répétition de forme seule force le retournement. Ne pas confondre souvenir, hypothèse, fait historique et observation actuelle; proscrire le tracking automatique des regards ou le rappel forcé.",
+      "variants": "A : exposition antérieure facultative à l'usage ordinaire, puis expérience indépendante. B : même seconde expérience sans exposition antérieure, avec alternative neutre accessible. C : notice explicative préalable (témoin comparatif, jamais canon). Contre-exemple honnête : deux formes semblables sans même fonction, la première interprétation doit pouvoir rester suffisante jusqu'à une vraie preuve.",
+      "tech": "Réutiliser matériaux Vanilla, observation volontaire, carnet existant et comparaison #514/#521/#56 ; source d'auteur et garde de géographie séparées. Aucun nouveau moteur, marqueur, journal automatique, événement ou crédit. Un futur oracle indépendant doit constater l'effet réellement observable, jamais inférer une découverte des clics ou d'une note.",
+      "effort": "faible",
+      "fallback": "Si le repère n'est pas rencontré, rester libre de jouer ; fournir l'observation indépendante équivalente, facultative, sans divulguer ni exiger un retour ancien. Si le rapprochement est trop obscur ou arbitraire, conserver uniquement la fonction quotidienne et retirer le lien narratif.",
+      "hypothesis": "Dans un premier petit essai, la majorité des participants ayant aperçu le premier usage distinguent spontanément les deux interprétations avant toute explication du rapprochement, et les absents peuvent expliquer une prédiction vérifiable avec les éléments plus tardifs. Un seul succès mémorisé ne prouve pas une révélation; la cible est exploratoire, non une validation statistique. Si le groupe ne peut justifier sa nouvelle lecture par une observation accessible, la conception échoue.",
+      "test": "Après reprise des essais seulement, comparer A/B/C avec la même expérience, sans nommer le rapprochement ni attribuer artificiellement l'ordre des visites. Noter explication avant solution, prédiction, possibilité de refaire le geste, contre-exemple, abstention et rattrapage. Répartir les conditions si possible, distinguer exposition réellement choisie et groupe assigné ; ne pas prétendre causale une comparaison auto-sélectionnée. Pas de mesure de durée, effet ou compréhension exécutée aujourd'hui.",
+      "failure": "Rapprochement arbitraire, mémorisation obligatoire, preuve unique inaccessible, interprétation donnée par texte ou retour forcé : retirer ou retravailler le dispositif. Ne pas changer le fait pour faire passer l'essai.",
+      "source": {
+        "name": "GDC Vault — Kelsey Beachum, Sparking Curiosity-Driven Exploration Through Narrative in Outer Wilds",
+        "url": "https://www.gdcvault.com/play/1027008",
+        "observation": "Le résumé de la conférence expose une démarche de progression motivée par la curiosité, sans assignation de missions explicites, et examine le rôle de la narration et des choix de conception dans cette exploration. Il ne valide pas le dispositif temporel proposé ici.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Hypothèse originale TLC : relecture différée par une preuve matérielle, avec absence et oubli acceptés. Aucun emprunt à une intrigue, un monde, un mécanisme distinctif ou une scène de l'œuvre de référence.",
+      "evidence": [],
+      "related": [
+        "preuves-concurrentes",
+        "contre-epreuve-choisie",
+        "recap-choisi",
+        "trace-avant-travaux"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Maquette de conception bornée; durée jouée et perception inconnues."
     }
   ]
 }

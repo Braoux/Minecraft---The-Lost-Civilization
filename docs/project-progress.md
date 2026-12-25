@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 14h04 Paris — moteur de faits et R&D (#56 / #514)
+
+[#768](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/768) fusionnée (9da419aa), quatre CI ordinaires 51788393869/51788393861/51788393802/51788393763 vertes. Initialisation propriétaire source v0.2, P1 de garde monotone corrigée puis revue indépendante GO ; preuve externe durable unique et non réutilisable non implémentée, aucun dépôt ouvert ni effet, aucun test Minecraft. Deux documents originaux privés matérialisés exactement et revus, aucun usage/adoption. R&D `repere-a-seconde-lecture` (28e fiche, documentaire non adoptée), transmission par observation et contre-épreuve, accès initial facultatif et rattrapage choisi, source GDC officielle, aucun test humain. Alpha intacte, 48 tickets ouverts.
+
 ## 25 décembre 13h54 Paris — continuité d’auteur, préparation du démarrage propriétaire (#56/#75/#354/#120)
 
 [#767](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/767) fusionnée (be7933b), 12 documents, corrections indépendantes du statut #764 et des niveaux de provenance ; aucun workflow applicable. Deux documents originaux de transition conservés en modèles privés distincts, texte littéral exact, non adoptés ni installés ; compilation hors monde, réemploi des matériaux déjà fabriqués. Recherche ciblée #354 : source du manifeste de première tranche non retrouvée, preuves historiques gardées, aucune reconstruction ou migration. Incrément source [initialisation propriétaire](../runtime/expedition-core/CAMPAIGN-INITIALIZATION-OWNER.md) : preuve externe de provisionnement distincte et CAS vide, aucune progression/effet autorisé, fournisseur natif et reprise réelle HOLD. Alpha intacte ; aucun nouveau test Minecraft. 48 tickets restent ouverts.

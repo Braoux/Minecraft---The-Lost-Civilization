@@ -24,6 +24,7 @@
 | relance-absent | Reprise au point sûr | absence | documentée | #120 | equipage, absence |
 | releve-observee | Relève par démonstration observable | cooperation | documentée | #305 | absence, cooperation, accessibilite, equipage |
 | relief-oriente | Relief lisible sans flèche | voyage | documentée | #123 | monde, voyage |
+| repere-a-seconde-lecture | Le repère familier prend un second sens | narration | documentée | #56 | decouverte, memoire, exploration, cooperation, retour |
 | repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | repli-maintenance | Choisir la capacité de réparation avant le départ | cooperation | documentée | #120 | equipage, ingenierie, voyage, ressources, reprise |
 | souvenir-expose-choisi | Un retour raconté par un souvenir choisi | absence | documentée | #505 | foyer, cooperation, absence, campagne, cartographie |
