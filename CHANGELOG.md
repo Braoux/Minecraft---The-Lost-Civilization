@@ -1,5 +1,26 @@
 # Changelog
 
+## Non publié — 25 décembre 2026 (état à 15h45 Paris)
+
+**Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
+
+### Campagne et territoire
+- Progression et choix facultatifs d'auteur retravaillés en privé, archives existantes réutilisées et matériaux originaux inertes préparés ; [composition v0.1.3](docs/design/campaign-continuity-composition-author-v01.md) : sept options indépendantes, aucune localisation, pose, crédit, nouvel événement ou canon publié.
+- [Montage de première session](docs/design/first-session-continuity-author-v01.md) recentré sur une survie libre et une seule activité facultative au plus ; ouverture historique préservée, raccords encore HOLD. Le temps 60–90 minutes est une intention, pas une durée de jeu mesurée.
+- [Bibliothèque R&D](docs/design/rd/README.md) portée à 31 concepts documentés, non adoptés automatiquement ; alternatives d'ingénierie, contraste des lieux, préparation, coopération et vie de foyer.
+
+### Fonctionnalités candidates
+- Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate, activation verrouillée. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
+- Guide de bivouac, compagnon et outil tenu, préparation personnelle de repères et matériel ; aucune mutation d'inventaire, pose, propriété ou sécurité automatique. [Guide signé](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) · [outil tenu](runtime/expedition-core/CAMP-HELD-TOOL-PREPARATION.md).
+- Coopération à quatre postes, livrets à quai et lecture personnelle d'historique disponibles en source candidate ; présence, locomotion relative et actions réellement causales restent à prouver. [Pupitre](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md).
+- Contrats de réservation et d’intention d’ouvrage à persistance candidate, protections anti-rejeu et comparateur d'observations matérielles en source ; aucun fournisseur indépendant, transfert réel, prêt ou restitution qualifiés. [Réservation](runtime/expedition-core/FUNDING-ONE-SHOT-RESERVATION-AUTHORITY.md) · [observation](runtime/expedition-core/MATERIAL-TRANSPORT-OBSERVATION.md).
+- [Bibliothèques sources](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) : core 27, carnet 13 sources séparées. Aucun nouveau JAR compilé en archive de release, installé ou activé.
+
+### Maintenabilité et sauvegardes
+- [Comparer les références client](docs/alpha-client-update-plan.md) avant une évolution de l'instance et [rapprocher les révisions d'archives](server/compare-alpha-base-revision.md) avant une promotion de copie. Outils candidats, pas de preuve de fraîcheur du monde en cours, d'autorité de promotion ou de compatibilité joueur.
+- [README](README.md) lisible par les nouveaux visiteurs, détail des preuves gardé dans le journal ; [ancienne chronologie conservée](https://github.com/Braoux/Minecraft---The-Lost-Civilization/blob/4174f082ee5a1eaa02874bdf320fb4e9e77d6e1e/README.md).
+- Dernier incrément code de ce lot : [#794](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/794), CI préflight hors jeu [51801394039](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51801394039) verte. Les preuves exactes de chaque PR et les critères ouverts sont reliés dans le [journal](docs/project-progress.md).
+
 ## 24 décembre 22h25 Paris — interface d’équipage et suite produit (#120)
 
 [Pupitre des rôles](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md). Le pupitre d’équipage privé #715 est intégré en source verrouillée : briefing à quai, quatre postes, candidature/libération, proposition, acceptation ou annulation d’échange signée. Identité/connexion et fence serveur exacts, aucune publication des identités tierces ; présence native actuelle ne donne aucun droit de rôle, donc aucun jeton ni attribution physique. Aucun mouvement, commande véhicule ni récompense. Compilation Java21 ciblée huit classes et CI ordinaires vertes, revue statique GO ; pas d’essai dédié ou d’activation. [Séquence d’intégration produit](docs/product-integration-2026-12-24.md).
