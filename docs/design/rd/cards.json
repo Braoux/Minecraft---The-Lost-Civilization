@@ -1270,6 +1270,49 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Maquette de conception bornée; efficacité, effort réel et plaisir non mesurés."
+    },
+    {
+      "id": "repas-sans-obligation",
+      "version": 1,
+      "title": "La préparation du repas comme temps de rencontre",
+      "family": "cooperation",
+      "tags": [
+        "foyer",
+        "survie",
+        "cooperation",
+        "accessibilite"
+      ],
+      "ticket": 520,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Les retours de voyage deviennent une suite de coffres à vider. Une activité conviviale imposée, récompensée ou temporisée peut devenir une nouvelle corvée.",
+      "intention": "Faire exister un bref temps social utile, en préparant de la nourriture Vanilla déjà nécessaire à la survie. Conserver la liberté de passer, d'aider ou de repartir, sans jauge sociale, rôle imposé ni récompense additionnelle.",
+      "context": "Exercice public fictif et non canonique : les joueurs reviennent à leur propre base, ont du poisson ou de la viande à cuire et disposent de leur équipement habituel. Aucun lieu prédéfini ou déclenchement de récit.",
+      "loop": "Choisir ensemble ou seul un foyer de cuisson ordinaire. Apporter volontairement sa propre nourriture, lancer la cuisson de manière native, poursuivre une discussion ou une activité de préparation à proximité si souhaité. Récupérer réellement la nourriture cuite, sans attribution logicielle. Préparer un départ ou retourner à la vie libre; rien ne dépend de la présence simultanée.",
+      "risk": "Les objets cuits peuvent être pris par un autre joueur, le feu peut blesser, l'interruption peut laisser du matériel sur place, les habitudes d'un groupe peuvent mettre une pression sociale sur les absents. Prévoir un foyer à l'air libre sur support non combustible et l'alternative individuelle. Ne pas promettre un stock réservé, une récupération, un bonus ou une protection.",
+      "variants": "A : cuisson individuelle ordinaire dans des fours. B : foyer choisi et plusieurs aliments visibles en cuisson, discussion facultative. Même stock initial et temps libre; une personne peut préférer un four ou un autre lieu. C : aucune activité choisie, retour libre.",
+      "tech": "Réemploi exclusivement des gestes Vanilla disponibles et des plans d'abri facultatifs #519, sans nouvelle commande, recette, bloc, registre ou permission. La publication d'un souvenir et le carnet restent indépendants et consentis; rien n'est synchronisé par le repas.",
+      "effort": "faible",
+      "fallback": "Retirer la proposition si personne n'en a spontanément envie. Chacun prépare et conserve ses ressources à sa manière; pas d'obligation de donner ou de consommer ensemble.",
+      "hypothesis": "Dans un premier petit essai 1/2/4, au moins une équipe choisit spontanément de se retrouver à proximité du foyer sans consigne de débrief, et aucune personne ne doit attendre pour poursuivre son autre projet. Si la cuisson ajoute uniquement de l'attente ou la pression de rejoindre, garder la cuisine ordinaire. Pas de généralisation statistique.",
+      "test": "Après reprise des essais seulement, comparer deux retours de même durée libre, contenus et besoins alimentaires similaires, ordre alterné A/B. Observer temps d'attente imposé, nourriture effectivement récupérée ou perdue, initiative de rencontre et abstentions; demander si la rencontre était souhaitée. Aucune capture de conversation. Aucun essai exécuté.",
+      "failure": "Retirer si un avantage artificiel attire l'équipe, si les absents perdent des droits, si l'activité oblige à attendre, si la restitution est supposée ou si le foyer est pris pour une protection éprouvée.",
+      "source": {
+        "name": "Mojang — Taking Inventory: Campfire",
+        "url": "https://www.minecraft.net/en-us/article/taking-inventory--campfire",
+        "observation": "L'article décrit la cuisson simultanée de quatre aliments bruts maximum, leur récupération après cuisson et l'utilisation du feu comme élément de camp. Il ne prouve ni convivialité multijoueur ni comportement exact de notre profil moddé.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Adaptation TLC originale de l'activité quotidienne existante comme rencontre facultative, sans copier de contenu narratif, ajouter de bonus ou ritualiser un temps minimum.",
+      "evidence": [],
+      "related": [
+        "haltes-utiles",
+        "souvenir-expose-choisi",
+        "cabine-halte-mobile"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Aucun développement de mod nécessaire pour proposer le geste; expérience, exactitude runtime et sécurité du site non vérifiées."
     }
   ]
 }
