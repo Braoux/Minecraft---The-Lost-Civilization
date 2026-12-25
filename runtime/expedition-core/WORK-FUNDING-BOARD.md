@@ -19,3 +19,7 @@ Le présentateur impose thread serveur, serveur dédié/authentifié et secure p
 Ce lot ne valide ni transfert réel, ni consentement en jeu, ni client, ni campagne, ni réalisation de route/rail. C'est l'interface réutilisable des données comptables déjà existantes. À raccorder à l'autorité de chantier seulement après résolution du stockage et de la transaction physique ; aucun changement alpha.
 
 Vérification limitée : compilation Java 21.0.13.1 des deux classes avec WorkFundingLedger et WorldFundingRegistry exacts du commit c0bd5046 et APIs Minecraft/NeoForge Core épinglées ; réussie (avertissement hasChunkAt obsolète, lecture non chargeante conservée). Les quatre dépendances comptables relues ont leurs blobs Git exacts sur ce commit. Aucun test de comportement, serveur Minecraft, acteur ou QA supplémentaire lancé.
+
+## Préparer une contribution personnelle (candidat source)
+
+[Préparation volontaire de contribution](WORK-CONTRIBUTION-PREPARATION.md) : au même site réel autorisé et sur un geste distinct dont le témoin propriétaire dédié est refusé par défaut, le futur présentateur rapproche les manques comptabilisés avec les seuls types concernés du propre inventaire principal de l'acteur, sans lire les stocks d'autrui, effectuer un dépôt, sélectionner un lot, étendre un consentement ou promettre la disponibilité réelle. Le choix reste facultatif. Relecture de portée/autorité et inventaire, source inactive ; aucune interaction réelle qualifiée.

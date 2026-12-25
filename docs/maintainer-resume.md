@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h08 Paris — préparation de contribution volontaire
+
+#797 fusionnée (5272fb8), comparaison de lots d'auteur source inactive. [Geste de préparation personnelle](../runtime/expedition-core/WORK-CONTRIBUTION-PREPARATION.md) candidat sur tableau : autorité dédiée du geste, consentements collectifs, manque comptabilisé et ressources propres, aucune mutation ni dépôt. Revue indépendante v1.2 GO, compile minimale Java21. Fournisseur exact du geste, audience et événements réels non qualifiés ; aucun accès réel, activation ou test. Poursuivre les autres capacités sous pause, ne pas déduire une preuve native.
+
 ## 25 décembre 16h04 Paris — préparer plusieurs chantiers sans interférence déclarée
 
 #796 fusionnée (cc11f69). [Montage auteur](design/campaign-continuity-composition-author-v01.md) d'une scène détaillée, cinq gestes, deux supports réemployés, revue GO conservation. [Aperçu de groupe de travaux](design/atlas-work-group-preview.md) source candidate : recompile les plans exacts, refuse les interférences écriture/lecture et états déclarés contradictoires, somme bornée de maçonnerie, aucun financement, droit ou plan exécutable. Revue source et AST seulement, jamais invoqué. Prochain : capacités produit et continuité de campagne indépendantes de la pause ; garder alpha et critères réels intacts.
