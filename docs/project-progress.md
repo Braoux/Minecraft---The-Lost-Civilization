@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 14h07 Paris — continuité du carnet personnel (#521 / #56)
+
+[#769](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/769) fusionnée (e06ddf7), catalogue R&D 28 fiches, CI 51789635149 verte. Nouveau candidat source [rapprochement d’une phase choisie](../runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md) dans l’overlay carnet existant : commande signée volontaire, comparaison des catégories gardées avec la seule ligne autorisée de l’audience courante, revalidation exacte autour de la lecture durable/éphémère, sans partage ni données de tiers, avertissement sur déduction possible. Pas de chronologie, causalité, fait ou progression déduit. Compilation Java 21 ciblée 13 sources/61 classes, revue indépendante statique favorable. Reste raccord hôte et preuve réelle, carte annotée/photo distinctes. Essais de jeu en pause, alpha intacte, 48 tickets restent ouverts.
+
 ## 25 décembre 14h04 Paris — moteur de faits et R&D (#56 / #514)
 
 [#768](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/768) fusionnée (9da419aa), quatre CI ordinaires 51788393869/51788393861/51788393802/51788393763 vertes. Initialisation propriétaire source v0.2, P1 de garde monotone corrigée puis revue indépendante GO ; preuve externe durable unique et non réutilisable non implémentée, aucun dépôt ouvert ni effet, aucun test Minecraft. Deux documents originaux privés matérialisés exactement et revus, aucun usage/adoption. R&D `repere-a-seconde-lecture` (28e fiche, documentaire non adoptée), transmission par observation et contre-épreuve, accès initial facultatif et rattrapage choisi, source GDC officielle, aucun test humain. Alpha intacte, 48 tickets ouverts.

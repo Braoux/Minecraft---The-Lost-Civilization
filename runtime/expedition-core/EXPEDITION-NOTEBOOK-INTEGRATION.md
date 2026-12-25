@@ -43,3 +43,7 @@ Ce n'est pas une nouvelle observation, publication ou message. Un
 retrait natif peut invalider la clé même si le prompt de l'interface
 existe toujours. Le nouveau chemin Owner exige cette garde ; aucune
 variante de garde privée sans fence n'est conservée.
+
+## Rapprochement volontaire d’une phase partagée (#521)
+
+[Incrément source optionnel](NOTEBOOK-SELECTED-PHASE-COMPARISON.md) dans l’overlay carnet uniquement : l’acteur choisit explicitement une phase dans la projection actuelle, et le propriétaire privé confirme ses catégories retenues sous la même signature et une revalidation de la ligne exacte avant/après lecture. Aucun affichage de valeur, mais des déductions possibles sont annoncées ; aucun partage automatique, donnée de tiers, effet ou chronologie. Révocation/refus est distinct de carnet vide. Raccord réel, stockage et expérience joueur non qualifiés ; aucun nouvel essai.

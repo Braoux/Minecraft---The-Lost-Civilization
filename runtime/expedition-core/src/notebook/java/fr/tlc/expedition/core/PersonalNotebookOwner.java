@@ -112,13 +112,30 @@ public final class PersonalNotebookOwner {
     /** Authenticated private read only. The caller displays bits solely on
      * CONFIRMED; no implicit empty notebook on authority errors. */
     public Read read(CommandSourceStack src){
+        return readBound(src,"carnet perso",()->true);
+    }
+    /** Optional existing command host only: one specifically chosen local
+     * phase; exact signed intent and the host's live current-audience fence.
+     * The notebook itself remains phase-free. The fence is synchronous,
+     * nonmutating (except existing attachment retirement on refusal),
+     * nonreentrant and checks the exact authorized projected row. */
+    Read readForSelectedPhase(CommandSourceStack src,long phase,BooleanSupplier stillCurrent){
+        if(phase<0||stillCurrent==null)return new Read(Status.REFUSED,0);
+        return readBound(src,"carnet rapprocher "+phase,stillCurrent);
+    }
+    private Read readBound(CommandSourceStack src,String exactAction,BooleanSupplier fence){
         if(!server.isSameThread())return new Read(Status.REFUSED,0);
         if(busy||blocked)return new Read(blocked?Status.UNCERTAIN:Status.REFUSED,0);
         busy=true;
         try{
-            Bound b=bound(src,"carnet perso");if(b==null)return new Read(Status.REFUSED,0);
+            Bound b=bound(src,exactAction);
+            if(b==null||!fence.getAsBoolean()||!baseLive(b))return new Read(Status.REFUSED,0);
             var data=current();OptionalInt value=data.personal(b.player().getUUID());
-            return live(b)?new Read(Status.CONFIRMED,value.orElse(0)):new Read(Status.REFUSED,0);
+            // Current private committed witness was independently reread by
+            // current(); check the selected shared row after this I/O and
+            // trusted eligibility callback, not just before it.
+            return live(b)&&fence.getAsBoolean()&&baseLive(b)
+                ?new Read(Status.CONFIRMED,value.orElse(0)):new Read(Status.REFUSED,0);
         }catch(IOException|RuntimeException|LinkageError refused){
             blocked=true;return new Read(Status.UNCERTAIN,0);
         }finally{busy=false;}
