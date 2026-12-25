@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 15h39 Paris — lisibilité du projet et continuité auteur (#56/#346)
+
+[#792](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/792) fusionnée (4174f08), CI catalogue 51800651513 verte. 31 hypothèses R&D non adoptées. La [composition d'auteur](design/campaign-continuity-composition-author-v01.md) privée v0.1.3 conserve les six unités précédentes et ajoute une option matérielle originale de 63 positions (7 états), graphe 12 nœuds/32 transitions ; trois archives pertinentes revues, aucun site, ordre, preuve historique, crédit, pose, adoption ou test. Le README est recentré sur vision, état, accès et preuves ; l'historique exact précédent reste accessible au ref 4174f08. Alpha et sauvegardes intactes ; 48 tickets restent ouverts, aucune clôture sans critères.
+
 ## 25 décembre 15h34 Paris — convivialité facultative et continuité (#520/#519/#346)
 
 [#791](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/791) fusionnée (f736b0b) ; quatre CI ordinaires 51799598390/51799598393/51799598414/51799598428 vertes. Consultation volontaire de l’outil tenu candidate englobée dans le guide signé, aucun usage natif. Incrément de conception [R&D](design/rd/INDEX.md) : 31e concept, préparer les repas autour d'une halte si les joueurs en ont envie, réutiliser exclusivement les activités Vanilla. [Plan de vie libre](design/camp-shelter-patterns.md) sans nouveau système, sans crédit collectif, stock attribué, bonus, obligation, placement ou effet de sécurité ; alternative individuelle intacte. Aucune adoption ni expérience jouée, aucune nouvelle qualification. Inventaire de bibliothèques inactive core27 et notebook13 réconcilié avec #790. Préserver l'alpha et les sauvegardes. 48 tickets restent ouverts en attente de critères distincts.
