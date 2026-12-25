@@ -8,7 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Opt-in native lifecycle for the two signed personal expedition guides.
+ * Opt-in native lifecycle for the signed personal expedition guides.
  * No event hook, automatic registration, configuration file, world write,
  * player scan or command exposed to configure the selection.
  *
@@ -17,17 +17,18 @@ import net.minecraft.server.level.ServerLevel;
  * A retired dispatcher retains inert command nodes until replacement.
  */
 public final class ExpeditionGuideOwner implements AutoCloseable {
-    public enum Guide { SAFETY, HELD_MAPS }
+    public enum Guide { SAFETY, HELD_MAPS, CAMP }
 
-    // Exact roots of the two pinned native guide implementations. Preflight both
+    // Exact roots of the native guide implementations. Preflight all
     // selected roots before registration; never merge with an existing literal.
-    private static final String SAFETY_ROOT="tlc-secours", MAPS_ROOT="tlc-cartes";
+    private static final String SAFETY_ROOT="tlc-secours", MAPS_ROOT="tlc-cartes", CAMP_ROOT="tlc-camp";
     private final ServerLevel level;
     private final MinecraftServer server;
     private final CommandDispatcher<CommandSourceStack> dispatcher;
     private final Set<Guide> selected;
     private ExpeditionSafetyGuide safety;
     private HeldMapComparisonGuide maps;
+    private SignedCampGuide camp;
     private boolean closed;
 
     private ExpeditionGuideOwner(ServerLevel level,
@@ -49,7 +50,8 @@ public final class ExpeditionGuideOwner implements AutoCloseable {
         if(owner.selected.isEmpty()||!owner.current())
             throw new IllegalStateException("expedition guide scope refused");
         if((owner.selected.contains(Guide.SAFETY)&&dispatcher.getRoot().getChild(SAFETY_ROOT)!=null)
-            ||(owner.selected.contains(Guide.HELD_MAPS)&&dispatcher.getRoot().getChild(MAPS_ROOT)!=null))
+            ||(owner.selected.contains(Guide.HELD_MAPS)&&dispatcher.getRoot().getChild(MAPS_ROOT)!=null)
+            ||(owner.selected.contains(Guide.CAMP)&&dispatcher.getRoot().getChild(CAMP_ROOT)!=null))
             throw new IllegalStateException("expedition guide root occupied");
 
         try{
@@ -57,13 +59,15 @@ public final class ExpeditionGuideOwner implements AutoCloseable {
             // Each child retains its existing signed request and actor guards.
             if(owner.selected.contains(Guide.SAFETY))owner.safety=new ExpeditionSafetyGuide(level);
             if(owner.selected.contains(Guide.HELD_MAPS))owner.maps=new HeldMapComparisonGuide(level);
+            if(owner.selected.contains(Guide.CAMP))owner.camp=new SignedCampGuide(level);
             if(owner.safety!=null)owner.safety.register(dispatcher);
             if(owner.maps!=null)owner.maps.register(dispatcher);
+            if(owner.camp!=null)owner.camp.register(dispatcher);
             if(!owner.current())throw new IllegalStateException("expedition guide scope changed");
             return owner;
         }catch(RuntimeException|LinkageError failure){
             // Brigadier has no public atomic unregistration. If an install only
-            // partly succeeds, close both children, including the one whose
+            // partly succeeds, close all children, including the one whose
             // registration raised. Retained literals must stay inert; recover
             // only with a fresh dispatcher, never by replacing existing nodes.
             try{owner.close();}
@@ -102,9 +106,17 @@ public final class ExpeditionGuideOwner implements AutoCloseable {
         try{
             if(safety!=null)safety.close();
         }finally{
-            if(maps!=null)maps.close();
-            safety=null;
-            maps=null;
+            try{
+                if(maps!=null)maps.close();
+            }finally{
+                try{
+                    if(camp!=null)camp.close();
+                }finally{
+                    safety=null;
+                    maps=null;
+                    camp=null;
+                }
+            }
         }
     }
 }
