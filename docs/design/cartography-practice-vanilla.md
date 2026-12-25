@@ -40,3 +40,7 @@ Une transcription directe vers un livre éditable tenu reste bloquée par deux c
 ## Incrément de produit ultérieur — légende de bannières à fabriquer
 
 La légende suggérée ci-dessus a maintenant trois [recettes de bannières facultatives](expedition-marker-recipes.md) dans une archive d’auteur réellement fabriquée, utilisant les matériaux ordinaires et deux ajouts distinctifs. Les mots et les motifs physiques distinguent les intentions de retour, de seconde observation et d'alternative ; aucune référence à une carte ou à un lieu n'est ajoutée par la recette. Les règles de partage de la même MapId, d'abstention et d'autorité restent inchangées. Aucun pack installé, fabrication ou annotation joueur, affichage de carte, photo ni preuve de compatibilité en jeu.
+
+## Photographie : préparation de l'image, pas de tableau placé
+
+Le [convertisseur auteur privé](private-photo-variant-author.md) produit une texture et une variante de tableau à partir d'une seule image sélectionnée. Une illustration synthétique originale (non un vrai cliché) a été réellement convertie hors jeu, relue et visualisée ; aucun item, tag aléatoire ou recette de tableau. Le choix du tableau natif et la conservation de sa variante au retrait ne sont pas prouvés et restent HOLD. Les pixels restent visibles aux clients disposant du pack : le partage d'une photo exige un choix et une vérification d'audience, pas seulement la suppression des métadonnées. Aucun cliché joueur, capture automatique, affichage réel, monde ou test.
