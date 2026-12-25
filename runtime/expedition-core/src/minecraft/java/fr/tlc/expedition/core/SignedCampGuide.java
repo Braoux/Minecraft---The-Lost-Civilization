@@ -1,6 +1,7 @@
 package fr.tlc.expedition.core;
 
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -53,6 +54,53 @@ public final class SignedCampGuide implements AutoCloseable {
     /** Fixed contemporary reference supply counts only; no shape, location,
      * geometry, function, ownership, construction or progression claim. */
     private record ReferenceMaterial(String id,Item item,String label,int units){}
+    private record ProvisionRequest(String alias,int units){}
+    /** Strict small personal list; the signed text selects only these plain
+     * aliases and canonical quantities. No arbitrary registry ID or formula. */
+    private static List<ProvisionRequest> provisionRequest(String action){
+        final String prefix="ravitailler ";
+        if(action==null||action.length()>96||!action.startsWith(prefix))return null;
+        String[] fields=action.substring(prefix.length()).split(" ",-1);
+        if(fields.length<2||fields.length>8||fields.length%2!=0)return null;
+        var selected=new ArrayList<ProvisionRequest>();var seen=new HashSet<String>();
+        for(int i=0;i<fields.length;i+=2){
+            String alias=fields[i],amount=fields[i+1];
+            if(!Set.of("pain","pomme","patatecuite","moruecuite","torche","charbon").contains(alias)
+                    ||!seen.add(alias)||!amount.matches("[1-9][0-9]?"))return null;
+            int units=Integer.parseInt(amount);if(units>64)return null;
+            selected.add(new ProvisionRequest(alias,units));
+        }
+        return List.copyOf(selected);
+    }
+    private static List<ReferenceMaterial> provisionMaterials(List<ProvisionRequest> request){
+        var selected=new ArrayList<ReferenceMaterial>();
+        for(var row:request){
+            int n=row.units();
+            selected.add(switch(row.alias()){
+                case "pain" -> new ReferenceMaterial("minecraft:bread",Items.BREAD,"Pain",n);
+                case "pomme" -> new ReferenceMaterial("minecraft:apple",Items.APPLE,"Pomme",n);
+                case "patatecuite" -> new ReferenceMaterial("minecraft:baked_potato",Items.BAKED_POTATO,"Pomme de terre cuite",n);
+                case "moruecuite" -> new ReferenceMaterial("minecraft:cooked_cod",Items.COOKED_COD,"Morue cuite",n);
+                case "torche" -> new ReferenceMaterial("minecraft:torch",Items.TORCH,"Torche ordinaire",n);
+                case "charbon" -> new ReferenceMaterial("minecraft:coal",Items.COAL,"Charbon ordinaire",n);
+                default -> throw new IllegalStateException("unknown provision alias");
+            });
+        }
+        return List.copyOf(selected);
+    }
+    /** Exact selected item type only (including non-block items). Does not
+     * loosen the independent exact block/item inverse of the plan references. */
+    private static boolean exactProvisions(List<ReferenceMaterial> materials){
+        if(materials.isEmpty()||materials.size()>4)return false;
+        var seen=new HashSet<ResourceLocation>();
+        for(var row:materials){
+            var id=ResourceLocation.tryParse(row.id());
+            if(id==null||!seen.add(id)||row.units()<1||row.units()>64
+                    ||BuiltInRegistries.ITEM.getOptional(id).orElse(null)!=row.item()
+                    ||!id.equals(BuiltInRegistries.ITEM.getKey(row.item())))return false;
+        }
+        return true;
+    }
     private static List<ReferenceMaterial> reference(boolean a){
         return a?List.of(
             new ReferenceMaterial("minecraft:polished_andesite",Items.POLISHED_ANDESITE,"Andésite polie",4),
@@ -164,12 +212,14 @@ public final class SignedCampGuide implements AutoCloseable {
             var message=src.getSigningContext().getArgument(ARGUMENT);
             if(message==null||!message.hasSignatureFrom(actor.getUUID()))return 0;
             String action=message.signedContent();
-            if(action==null||!ACTIONS.contains(action)||!quota(actor.getUUID()))return 0;
+            if(action==null)return 0;
+            var provisions=provisionRequest(action);
+            if((!ACTIONS.contains(action)&&provisions==null)||!quota(actor.getUUID()))return 0;
             final long acceptedTick=requestTick; // Exact tick admitted by the existing quota.
             final boolean instantRead=action.equals("outil main")||action.equals("outil secondaire")||action.equals("meteo")
-                ||action.equals("abri leger")||action.equals("abri collectif");
+                ||action.equals("abri leger")||action.equals("abri collectif")||provisions!=null;
             if(instantRead&&(acceptedTick<0||level.getGameTime()!=acceptedTick))return 0;
-            String body=switch(action){
+            String body=provisions!=null?provisionPreview(bound,provisions,acceptedTick):switch(action){
                 case "aide" -> "Guide facultatif de campement : choisissez librement.\n"
                     +"/tlc-camp preparer court | preparer bivouac | preparer expose\n"
                     +"/tlc-camp halte | repartir | foyer\n"
@@ -177,6 +227,8 @@ public final class SignedCampGuide implements AutoCloseable {
                     +"/tlc-camp outil main | outil secondaire : lire les valeurs brutes du seul outil tenu dans cette main.\n"
                     +"/tlc-camp meteo : indicateurs actuels du niveau Overworld ; aucune prévision ni garantie locale.\n"
                     +"/tlc-camp abri leger | abri collectif : comparer vos objets aux matériaux des plans facultatifs.\n"
+                    +"/tlc-camp ravitailler pain 8 torche 16 charbon 4 : exemple de liste personnelle, choisissez 1 à 4 types et 1 à 64 unités chacun.\n"
+                    +"Types possibles : pain, pomme, patatecuite, moruecuite, torche, charbon. Aucun montant recommandé.\n"
                     +"Aucun prérequis, récompense ni contrôle de progression.";
                 case "halte" -> "Halte libre : choisissez un endroit accessible et sûr, installez votre abri ou votre feu si vous le souhaitez. Gardez une possibilité de retour. Laissez le camp avec accord ou démontez-le vous-mêmes.";
                 case "repartir" -> "Reprise libre : revérifiez ce que vous emportez, récupérez ce que vous voulez garder et choisissez de continuer ou de rentrer. Ni téléportation ni obligation de dormir.";
@@ -384,6 +436,31 @@ public final class SignedCampGuide implements AutoCloseable {
             .append("Ni recette, ni réserve commune, mobilier, équipement, emplacement, capacité ou pose confirmés. ")
             .append("Un écart nul ne prouve ni disponibilité future, ni protection, ni sûreté. ")
             .append("Vous choisissez librement de construire autrement ou de ne rien construire. Aucun objet déplacé, aucune pose ni progression.").toString();
+    }
+
+    private String provisionPreview(Bound actor,List<ProvisionRequest> request,long tick){
+        final String unavailable="Comparaison de votre liste indisponible. Aucune quantité confirmée.";
+        if(!live(actor)||tick<0||level.getGameTime()!=tick)return unavailable;
+        var materials=provisionMaterials(request);
+        if(!exactProvisions(materials))return unavailable;
+        Inventory inv=actor.player().getInventory();
+        if(inv==null||inv.player!=actor.player())return unavailable;
+        var first=referenceCounts(inv,materials);
+        if(first==null||!live(actor)||level.getGameTime()!=tick||actor.player().getInventory()!=inv||inv.player!=actor.player())
+            return unavailable;
+        var second=referenceCounts(inv,materials);
+        if(second==null||!Arrays.equals(first,second)||!exactProvisions(materials)||!live(actor)
+                ||level.getGameTime()!=tick||actor.player().getInventory()!=inv||inv.player!=actor.player())return unavailable;
+        StringBuilder text=new StringBuilder("RAVITAILLEMENT FACULTATIF — votre liste de types et quantités choisies");
+        for(int i=0;i<materials.size();i++){
+            var row=materials.get(i);
+            text.append("\n").append(row.label()).append(" : votre objectif ").append(row.units())
+                .append(" | objets portés ").append(second[i])
+                .append(" | écart à votre liste ").append(Math.max(0,row.units()-second[i]));
+        }
+        return text.append("\n36 emplacements principaux et main secondaire uniquement ; autres types non comptés, autres réserves non lues. ")
+            .append("Ni ration recommandée, recette, combustible utilisable, disponibilité future, autonomie ni sûreté déduits. ")
+            .append("Vous choisissez vos provisions et pouvez changer de liste ou vous passer de ce guide. Aucune liste conservée, aucun objet déplacé, aucune progression.").toString();
     }
 
     /** Chosen direct hand only. Classify by exact native TOOL and damageable
