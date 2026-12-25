@@ -11,6 +11,7 @@
 | contre-epreuve-choisie | La contre-épreuve choisie par les explorateurs | mystere | documentée | #398 | campagne, mystere, cooperation, experimentation |
 | corridor-inspectable | Infrastructure précalculée, visible avant dépôt | infrastructure | prototype-vérifié | #123 | monde, infrastructure |
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
+| fonction-lisible | La fonction du lieu avant le récit | narration | documentée | #56 | environnement, exploration, architecture, decouverte, vie-quotidienne |
 | haltes-utiles | Haltes qui changent la suite | voyage | documentée | #123 | monde, voyage |
 | incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
 | ingenierie-par-usage | Construire parce que cela sert, pas pour cocher une quête | infrastructure | documentée | #383 | ingenierie, cooperation, survie, accessibilite |
