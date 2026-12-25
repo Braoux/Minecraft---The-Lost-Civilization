@@ -1,5 +1,6 @@
 package fr.tlc.expedition.core;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +47,19 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             return Optional.empty();
         }
 
+        /** Same owner, distinct voluntary local read of the current primary
+         * work. Return only after independently authenticating the exact
+         * current private #760 binding (complete source/provenance/selection
+         * and canonical digest), its plan/devis, the same actual discovered
+         * site, current actor read authorization and the independently anchored
+         * worldPin-to-registry-world identity. Never trust a client or cache.
+         * No real provider is installed; all existing owners deny by default.
+         * Synchronous, read-only and nonreentrant on the server thread. */
+        default Optional<SelectedNetworkWork> currentSelectedNetworkWork(ServerPlayer actor,ServerLevel level,
+                BlockPos installedSite) {
+            return Optional.empty();
+        }
+
     }
 
     /** Internal server input, never a packet, UI DTO, or log record. */
@@ -72,6 +86,36 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             Objects.requireNonNull(comparison);
         }
         @Override public String toString(){return "WorkAlternatives[redacted]";}
+    }
+
+    /** Redacted internal projection after independent verification of the full
+     * #760 binding by the same trusted owner. No segment/geometry/source
+     * document, no UI DTO or client-authorized proof. The digest is not a
+     * signature. WorldPin is private and linked to primary.world by owner. */
+    public record SelectedNetworkWork(Selection primary,int version,String kind,String authority,
+            String worldPin,String dimension,String bindingDigest,String planDigest,
+            Map<String,Integer> bill,int plannedCells,int placements) {
+        private static final Set<String> SURFACE=Set.of("minecraft:stone","minecraft:cobblestone",
+            "minecraft:stone_bricks","minecraft:polished_andesite");
+        public SelectedNetworkWork {
+            Objects.requireNonNull(primary);
+            if(version!=1||!"selected-partial-surface-work".equals(kind)||!"none".equals(authority)
+                ||!pin(worldPin)||!pin(bindingDigest)||!pin(planDigest)||dimension==null
+                ||!dimension.equals(primary.dimension())||!planDigest.equals(primary.exactPlan().exactDigest())
+                ||bill==null||bill.isEmpty()||bill.size()>SURFACE.size()||!bill.equals(primary.exactPlan().bill())
+                ||plannedCells<1||plannedCells>128||placements!=plannedCells)
+                throw new IllegalArgumentException("selected network quote unavailable");
+            bill=Map.copyOf(bill);
+            long units=0;
+            for(var row:bill.entrySet()){
+                if(!SURFACE.contains(row.getKey())||row.getValue()<1||row.getValue()>128)
+                    throw new IllegalArgumentException("selected network quote unavailable");
+                units+=row.getValue();
+            }
+            if(units!=placements)throw new IllegalArgumentException("selected network quote unavailable");
+        }
+        private static boolean pin(String digest){return digest!=null&&digest.matches("[0-9a-f]{64}");}
+        @Override public String toString(){return "SelectedNetworkWork[redacted]";}
     }
 
     private final ServerLevel level;
@@ -166,6 +210,63 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
         }catch(RuntimeException|LinkageError invalid){
             return comparisonUnavailable(actor,listener,at);
         }
+    }
+
+    /** Distinct genuine local read gesture, never a request to choose a
+     * segment or issue a work order. Uses the same existing current owner. */
+    public boolean presentSelectedNetworkWork(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
+        requireThread();
+        BlockPos at=null;
+        try{
+            if(!comparisonLive(actor,listener,site))return false;
+            at=site.immutable();
+            var primary=authority.current(actor,level,at);
+            if(primary==null||primary.isEmpty()||!comparisonLive(actor,listener,at))
+                return networkUnavailable(actor,listener,at);
+            var proposed=authority.currentSelectedNetworkWork(actor,level,at);
+            if(proposed==null||proposed.isEmpty()||!comparisonLive(actor,listener,at))
+                return networkUnavailable(actor,listener,at);
+            var exact=proposed.get();
+            if(!primary.get().equals(exact.primary())
+                ||!exact.dimension().equals(level.dimension().location().toString()))
+                return networkUnavailable(actor,listener,at);
+            var card=renderNetworkWork(exact);
+            if(card.isEmpty())return networkUnavailable(actor,listener,at);
+            // Both the existing board selection and exact attested network
+            // bridge are re-read; no actor/connection or grant survives a change.
+            var lastPrimary=authority.current(actor,level,at);
+            if(!primary.equals(lastPrimary)||!comparisonLive(actor,listener,at))
+                return networkUnavailable(actor,listener,at);
+            var last=authority.currentSelectedNetworkWork(actor,level,at);
+            if(!proposed.equals(last)||!comparisonLive(actor,listener,at))
+                return networkUnavailable(actor,listener,at);
+            actor.sendSystemMessage(card.get());return true;
+        }catch(RuntimeException|LinkageError invalid){return networkUnavailable(actor,listener,at);}
+    }
+
+    private static Optional<Component> renderNetworkWork(SelectedNetworkWork quote){
+        var s=quote.primary();
+        if(!s.world().equals(s.registry().worldId()))return Optional.empty();
+        var entry=s.registry().works().get(s.exactPlan().workId());
+        if(entry==null||!entry.dimension().equals(s.dimension())||!entry.ledger().plan().equals(s.exactPlan()))
+            return Optional.empty();
+        // No receipt, phase, stock, other work, segment, pin or identity is
+        // read into the player-facing text. The usual board remains separate.
+        var text=Component.literal("CHANTIER — Proposition partielle de revêtement local");
+        text.append(Component.literal("\nCe devis est lié à une proposition de réseau examinée par le propriétaire. "
+            +quote.placements()+" poses envisagées, "+quote.bill().size()+" types de matériaux."));
+        text.append(Component.literal("\nIl ne décrit pas un tronçon terminé, une voie praticable, un financement acquis"
+            +" ou une mesure de coût/temps de voyage. Consultez le devis détaillé au tableau si vous le souhaitez."));
+        text.append(Component.literal("\nVous pouvez reporter, contourner ou poursuivre votre propre projet. Aucun transfert, travail ou choix déclenché."));
+        return Optional.of(text);
+    }
+
+    private boolean networkUnavailable(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos at){
+        try{
+            if(comparisonLive(actor,listener,at))
+                actor.sendSystemMessage(Component.literal("Aperçu de chantier indisponible. Aucun transfert demandé."));
+        }catch(RuntimeException|LinkageError invalid){ /* fixed response only */ }
+        return false;
     }
 
     private boolean comparisonLive(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
