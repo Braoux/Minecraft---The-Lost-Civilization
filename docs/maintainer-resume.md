@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h37 Paris — présentation d'un témoin privé et fenêtres d'observation
+
+#802 fusionnée (b0382fe), trois CI vertes ; #803 fusionnée (2c49249), CI atlas hors jeu verte. [Fenêtres d'observation](design/atlas-surface-observation-windows.md) source auteur, pas un plan ou emplacement réel. [Présentation d'amarrage](../runtime/expedition-core/CREW-DOCK-CONSTRAINT-PRESENTATION.md) source candidate au pupitre de quai, défaut refus, deux observations exactes distinctes, départ observé latch toute entrée active, aucun droit/sûreté et aucun appel Sable. Revue double GO v1.1/compile minimale. Garder source non activée et toutes preuves natives indépendantes ; ne pas relancer les essais.
+
 ## 25 décembre 16h28 Paris — observation native d'amarrage candidate
 
 #801 fusionnée (723637d), CI catalogue verte. [Adaptateur d'amarrage](../runtime/expedition-core/CREW-SABLE-DOCKING-OBSERVATION.md) source inactive src/sable, lecture exacte des deux connecteurs chargés/handle non virtuel, retrait terminal sur perte d'identité observée ; états physiques négatifs UNKNOWN, aucun fence ni droit de mouvement. Revue indépendante double GO v1.1 et compile minimale. Réalité du corps amarré, appuis, dégagement, liaison, mouvement et acteur à qualifier distinctement, ne rien activer.
