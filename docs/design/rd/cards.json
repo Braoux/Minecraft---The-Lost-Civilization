@@ -1180,6 +1180,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Maquette de conception bornée; durée jouée et perception inconnues."
+    },
+    {
+      "id": "fonction-lisible",
+      "version": 1,
+      "title": "La fonction du lieu avant le récit",
+      "family": "narration",
+      "tags": [
+        "environnement",
+        "exploration",
+        "architecture",
+        "decouverte",
+        "vie-quotidienne"
+      ],
+      "ticket": 56,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Une belle ruine sans fonction reconnaissable ressemble à un décor arbitraire ou un indice à collectionner. L'excès de texte explique la civilisation au lieu de laisser les joueurs la rencontrer; une forme ambiguë ne doit cependant pas devenir une preuve historique.",
+      "intention": "Concevoir un endroit à partir de besoins de ses occupants imaginaires, de la circulation des personnes et objets et d’une activité plausible, avant de déterminer sa patine ou son état de conservation. Le joueur peut comprendre un usage, formuler une autre interprétation et continuer même s'il ne rencontre aucun document.",
+      "context": "Atelier de conception fictif non canonique : un dépôt agricole ordinaire, choisi pour comparer rangement, accès et espace de travail. Aucun bâtiment, objet, lieu, symbole, événement ni condition de la campagne n'est décrit; le dépôt est un simple exemple hors du récit.",
+      "loop": "Choisir une activité quotidienne et deux contraintes légitimes qu'elle produit dans l'espace. Organiser une circulation, un usage central et un repli praticable avant les effets esthétiques. Rendre un détail observable sans texte obligatoire. Le joueur peut percevoir la fonction, la comparer à une autre explication plausible et repartir; une information documentaire facultative peut plus tard préciser sans convertir la géométrie seule en histoire attestée. Si une zone est occupée ou dangereuse, ne rien installer.",
+      "risk": "Ajouter du mobilier arbitraire, des pièces mortes ou un dommage spectaculaire pour faire mystérieux. Déduire une identité, une date ou une catastrophe d'un décor ou en faire un verrou. Les formes non interprétées, l'absence de lecture et les variantes naturelles sont légitimes; sécurité et accès ne sont jamais présumés d'un plan.",
+      "variants": "A : espace d'usage conçu avec accès et éléments fonctionnels plausibles, patine limitée. B : décor visuellement comparable mais fonction peu lisible (témoin). C : même espace avec une très courte légende facultative, sans réponse obligatoire. Ne pas faire croire à un événement historique ni une mécanique native de mobilier par le seul aspect.",
+      "tech": "Réutiliser structures relatives Vanilla et compilateur d'auteur existant; source privée, aucune écriture d'air imposée ni pose automatique, garde de sol/volume/accès/retour et emprise avant toute intégration réelle. Réutiliser carnet volontaire si le joueur souhaite noter une hypothèse; jamais récompense de lecture ou fait canonique dérivé du décor.",
+      "effort": "moyen",
+      "fallback": "Si un usage n'est pas lisible ou si l'endroit ne peut être intégré sans risque, garder l'exploration libre, supprimer le besoin d'interaction et retoucher ou omettre la structure. Aucun texte obligatoire venant sauver un mauvais plan.",
+      "hypothesis": "Dans un premier petit essai, la majorité des participants à A peuvent proposer et justifier un usage plausible à partir de deux observations sans consulter un texte; les divergences argumentées ne sont pas un échec si elles demeurent plausibles. B permet de distinguer la lisibilité fonctionnelle de la seule beauté. La cible exploratoire n'est pas une validation statistique ou une preuve de l'histoire.",
+      "test": "Après reprise des essais seulement, comparer dans des contextes équivalents, ordre contrebalancé lorsque possible, avec accès et sécurité préalablement qualifiés. Relever ce que le joueur observe, l'usage proposé, les éléments d'appui, autre interprétation, passage/retour, lecture facultative et abstention. Ne pas demander quelle catastrophe ou identité le joueur imagine; séparer avis, observation, hypothèse et attribution. Aucun essai ni expérience observée aujourd'hui.",
+      "failure": "L'usage reste arbitraire, le joueur se perd ou doit lire une réponse imposée, les détails induisent un fait non prouvé, ou une construction menace terrain/joueurs : reconsidérer, simplifier ou retirer. Ne pas modifier les critères pour faire passer l'actif.",
+      "source": {
+        "name": "GDC Vault — Kate Craig et Steve Gaynor (Fullbright), Level Design in a Day: The Level Design of Gone Home",
+        "url": "https://www.gdcvault.com/play/1022112/Level-Design-in-a-Day",
+        "observation": "Le résumé officiel présente une démarche de conception et de recherche de lieux crédibles, et le rôle de leur disposition et décoration dans l'émotion des joueurs. Il n'atteste aucune des variantes expérimentales ni des structures TLC.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Méthode originale TLC : partir d'un usage social crédible, éprouver sa lisibilité avant d'introduire un indice, et séparer observation spatiale de fait historique. Aucun emprunt de bâtiment, intrigue, personnage, élément caractéristique ou dispositif de l'œuvre de référence.",
+      "evidence": [],
+      "related": [
+        "ouvrage-geographie",
+        "trace-avant-travaux",
+        "repere-a-seconde-lecture",
+        "ingenierie-par-usage"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Maquette auteur bornée; intérêt, qualité et temps joués inconnus."
     }
   ]
 }

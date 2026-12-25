@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-28 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+29 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -69,3 +69,7 @@ La fiche `cabine-halte-mobile` distingue les périodes de travail causal des qua
 ## Incrément 25/12 — un repère à seconde lecture (#56 / #514)
 
 La fiche `repere-a-seconde-lecture` transpose une hypothèse de narration motivée par la curiosité, présentée dans [la conférence de Kelsey Beachum au GDC](https://www.gdcvault.com/play/1027008), en dispositif original : un usage ordinaire vrai, une seconde observation indépendante, une prédiction vérifiable. L’exposition initiale est facultative ; un absent peut reconstruire la démarche sans révélation imposée. L’essai témoin distingue ressemblance, preuve matérielle et explication trop tôt. Aucun contenu de campagne, nouveau registre, adoption ni essai.
+
+## Incrément 25/12 — fonction lisible avant le récit (#56)
+
+La fiche `fonction-lisible` distingue une architecture construite à partir d'usages crédibles d'un décor mystérieux mais arbitraire. Inspiration générale : [Kate Craig et Steve Gaynor, GDC](https://www.gdcvault.com/play/1022112/Level-Design-in-a-Day), recherche et construction de lieux plausibles et rôle de l’environnement dans l’émotion. L’adaptation TLC est une hypothèse originale, sans emprunt d’intrigue, de lieux ou d’objets distinctifs. Le témoin futur oppose lisibilité fonctionnelle et esthétique seule ; l’interprétation du joueur n’est pas une preuve historique. Aucun contenu de campagne, adoption ni essai.

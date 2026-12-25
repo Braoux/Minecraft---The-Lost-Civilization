@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h39 Paris — évolution client et environnement d’auteur
+
+#778 fusionnée (12a6322), [préparation des mises à jour client](alpha-client-update-plan.md) strictement source et format limité ; aucune archive réelle comparée ni qualification de Prism, ne pas demander d’essai pendant la pause. [Nouveau lieu auteur privé](design/campaign-environmental-place-author-v01.md) : 100 positions, relecture exacte, aucune implantation, site, fonction canonique ou usage réel validé. R&D 29 concepts non adoptés. Préparer les prochains lots cohérents et le P0 reconstruction/continuité sans toucher à l’alpha Core0.3.5 ; ne pas relancer les recherches d'archives #75/#354/#390 sans nouvelle piste.
+
 ## 25 décembre 14h27 Paris — reprise des trois lots d’auteur et bibliothèque inactive
 
 #774 fusionnée (11a0b37) quatre CI vertes, guide CAMP préparation matière source ; #775 fusionnée (927e06e), fragment original privé non adopté, défaut omission ; #776 fusionnée (cd8e8de), core24 + notebook13 disjoints, deux CI ordinaires vertes, ancien roster à ne pas réutiliser, vrai build d’archive/JAR HOLD. [Composition privée agrégée](design/campaign-continuity-composition-author-v01.md) revue uniquement au stade auteur : trois branches facultatives sans ordre ni co-placement, aucun nouveau canon/lieu/credit. Les trois sources historiques manquantes #75/#354/#390 demeurent distinctes, aucun nouveau scan sans piste réelle. Prochaine priorité : capacités P0 réellement utiles, contenu privé cohérent, préserver l’alpha Core0.3.5 et la pause des essais. Aucune activation ni demande joueur.
