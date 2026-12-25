@@ -1,0 +1,186 @@
+{
+  "actual_capacity": null,
+  "actual_stock": null,
+  "bill_source_sha256": "64d7db83f4ab4c8a2eee01263b7e600f191d5bbb785d81e4944ee85d53a6dc2f",
+  "duration": null,
+  "observed_network": false,
+  "return_policy": "ONE_UNLOADED_OF_THESE_LOTS_RETURN_PER_LOADED_LEG_ASSUMPTION",
+  "scenarios": [
+    {
+      "finished_bill": {
+        "minecraft:polished_andesite": 72,
+        "minecraft:polished_andesite_slab": 12,
+        "minecraft:stone": 48,
+        "minecraft:stone_brick_slab": 40,
+        "minecraft:stone_bricks": 78
+      },
+      "hypothesis": {
+        "first_capacity_lots": 6,
+        "lot_units_max": 16,
+        "relay_buffer_lots": 10,
+        "second_capacity_lots": 4
+      },
+      "independent_loaded_count_lower_bound": 8,
+      "lot_count": 17,
+      "lot_count_by_material": {
+        "minecraft:polished_andesite": 5,
+        "minecraft:polished_andesite_slab": 1,
+        "minecraft:stone": 3,
+        "minecraft:stone_brick_slab": 3,
+        "minecraft:stone_bricks": 5
+      },
+      "site_or_transfer_authority": false,
+      "status": "HYPOTHETICAL_WAVE_PLAN_ONLY",
+      "wave_plan": {
+        "all_leg_count_by_assumption": 18,
+        "first_loaded_legs": 4,
+        "first_required_return_legs_by_assumption": 4,
+        "loaded_leg_count": 9,
+        "peak_buffer_lots_under_policy": 10,
+        "return_leg_count_by_assumption": 9,
+        "second_loaded_legs": 5,
+        "second_required_return_legs_by_assumption": 5,
+        "waves": [
+          {
+            "finished_units_by_material": {
+              "minecraft:polished_andesite": 72,
+              "minecraft:polished_andesite_slab": 12,
+              "minecraft:stone": 48,
+              "minecraft:stone_brick_slab": 16
+            },
+            "first_loaded_legs": 2,
+            "lots": 10,
+            "second_loaded_legs": 3
+          },
+          {
+            "finished_units_by_material": {
+              "minecraft:stone_brick_slab": 24,
+              "minecraft:stone_bricks": 78
+            },
+            "first_loaded_legs": 2,
+            "lots": 7,
+            "second_loaded_legs": 2
+          }
+        ]
+      },
+      "whole_batch_model_admissible": false
+    },
+    {
+      "finished_bill": {
+        "minecraft:polished_andesite": 72,
+        "minecraft:polished_andesite_slab": 12,
+        "minecraft:stone": 48,
+        "minecraft:stone_brick_slab": 40,
+        "minecraft:stone_bricks": 78
+      },
+      "hypothesis": {
+        "first_capacity_lots": 6,
+        "lot_units_max": 16,
+        "relay_buffer_lots": 12,
+        "second_capacity_lots": 4
+      },
+      "independent_loaded_count_lower_bound": 8,
+      "lot_count": 17,
+      "lot_count_by_material": {
+        "minecraft:polished_andesite": 5,
+        "minecraft:polished_andesite_slab": 1,
+        "minecraft:stone": 3,
+        "minecraft:stone_brick_slab": 3,
+        "minecraft:stone_bricks": 5
+      },
+      "site_or_transfer_authority": false,
+      "status": "HYPOTHETICAL_WAVE_PLAN_ONLY",
+      "wave_plan": {
+        "all_leg_count_by_assumption": 16,
+        "first_loaded_legs": 3,
+        "first_required_return_legs_by_assumption": 3,
+        "loaded_leg_count": 8,
+        "peak_buffer_lots_under_policy": 12,
+        "return_leg_count_by_assumption": 8,
+        "second_loaded_legs": 5,
+        "second_required_return_legs_by_assumption": 5,
+        "waves": [
+          {
+            "finished_units_by_material": {
+              "minecraft:polished_andesite": 72,
+              "minecraft:polished_andesite_slab": 12,
+              "minecraft:stone": 48,
+              "minecraft:stone_brick_slab": 40
+            },
+            "first_loaded_legs": 2,
+            "lots": 12,
+            "second_loaded_legs": 3
+          },
+          {
+            "finished_units_by_material": {
+              "minecraft:stone_bricks": 78
+            },
+            "first_loaded_legs": 1,
+            "lots": 5,
+            "second_loaded_legs": 2
+          }
+        ]
+      },
+      "whole_batch_model_admissible": false
+    },
+    {
+      "finished_bill": {
+        "minecraft:polished_andesite": 72,
+        "minecraft:polished_andesite_slab": 12,
+        "minecraft:stone": 48,
+        "minecraft:stone_brick_slab": 40,
+        "minecraft:stone_bricks": 78
+      },
+      "hypothesis": {
+        "first_capacity_lots": 6,
+        "lot_units_max": 16,
+        "relay_buffer_lots": 0,
+        "second_capacity_lots": 4
+      },
+      "independent_loaded_count_lower_bound": null,
+      "lot_count": 17,
+      "lot_count_by_material": {
+        "minecraft:polished_andesite": 5,
+        "minecraft:polished_andesite_slab": 1,
+        "minecraft:stone": 3,
+        "minecraft:stone_brick_slab": 3,
+        "minecraft:stone_bricks": 5
+      },
+      "site_or_transfer_authority": false,
+      "status": "NO_WAVE_FEASIBLE_UNDER_DECLARED_POLICY",
+      "wave_plan": null,
+      "whole_batch_model_admissible": false
+    },
+    {
+      "finished_bill": {
+        "minecraft:polished_andesite": 72,
+        "minecraft:polished_andesite_slab": 12,
+        "minecraft:stone": 48,
+        "minecraft:stone_brick_slab": 40,
+        "minecraft:stone_bricks": 78
+      },
+      "hypothesis": {
+        "first_capacity_lots": null,
+        "lot_units_max": 16,
+        "relay_buffer_lots": 12,
+        "second_capacity_lots": 4
+      },
+      "independent_loaded_count_lower_bound": null,
+      "lot_count": 17,
+      "lot_count_by_material": {
+        "minecraft:polished_andesite": 5,
+        "minecraft:polished_andesite_slab": 1,
+        "minecraft:stone": 3,
+        "minecraft:stone_brick_slab": 3,
+        "minecraft:stone_bricks": 5
+      },
+      "site_or_transfer_authority": false,
+      "status": "HOLD_UNKNOWN_DECLARED_CAPACITY",
+      "wave_plan": null,
+      "whole_batch_model_admissible": null
+    }
+  ],
+  "schema": "tlc-author-relay-waves-result-v1",
+  "scope": "HYPOTHETICAL_SEQUENTIAL_RELAY_COUNTS_ONLY",
+  "site_or_transfer_authority": false
+}

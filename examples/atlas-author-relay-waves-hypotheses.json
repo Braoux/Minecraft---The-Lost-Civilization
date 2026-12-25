@@ -1,0 +1,30 @@
+{
+  "schema": "tlc-author-relay-waves-hypothesis-v1",
+  "evidence": "HYPOTHETICAL_NOT_OBSERVED",
+  "scenarios": [
+    {
+      "lot_units_max": 16,
+      "first_capacity_lots": 6,
+      "second_capacity_lots": 4,
+      "relay_buffer_lots": 10
+    },
+    {
+      "lot_units_max": 16,
+      "first_capacity_lots": 6,
+      "second_capacity_lots": 4,
+      "relay_buffer_lots": 12
+    },
+    {
+      "lot_units_max": 16,
+      "first_capacity_lots": 6,
+      "second_capacity_lots": 4,
+      "relay_buffer_lots": 0
+    },
+    {
+      "lot_units_max": 16,
+      "first_capacity_lots": null,
+      "second_capacity_lots": 4,
+      "relay_buffer_lots": 12
+    }
+  ]
+}
