@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h28 Paris — observation native d'amarrage candidate
+
+#801 fusionnée (723637d), CI catalogue verte. [Adaptateur d'amarrage](../runtime/expedition-core/CREW-SABLE-DOCKING-OBSERVATION.md) source inactive src/sable, lecture exacte des deux connecteurs chargés/handle non virtuel, retrait terminal sur perte d'identité observée ; états physiques négatifs UNKNOWN, aucun fence ni droit de mouvement. Revue indépendante double GO v1.1 et compile minimale. Réalité du corps amarré, appuis, dégagement, liaison, mouvement et acteur à qualifier distinctement, ne rien activer.
+
 ## 25 décembre 16h23 Paris — fragments humains et accessibilité d'équipage
 
 #800 fusionnée (2a3ae4a). [Fragments auteur](design/campaign-continuity-composition-author-v01.md) quatre propositions originales, un modèle documentaire privé exactement fabriqué, revue GO conservation et omission défaut, pas de canon, site ou lecture réelle. R&D 32e hypothèse non adoptée : complexité des quatre responsabilités, pas de précision artificielle ni saut obligatoire ; accès et sécurité à prouver. Conserver les portes alpha et pause d'essais.
