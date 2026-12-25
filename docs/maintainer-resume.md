@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h15 Paris — regroupement facultatif et instruments
+
+#825/#827/#826 fusionnées (8092332/d1168f6/416f3b6), CI ordinaires #826 vertes. [Matériaux d’expédition](design/optional-expedition-materials-bundle.md) 6 structures/781 cellules/1 recette, archive privée effectivement fabriquée et relue sans monde ; aucune activation/installation. [Option de bord](design/atlas-logical-author-contract.md) 36 valeurs intérieures distinctes, 63/65 normales, compromis contrastes/périmètre ; garder originaux, pas de site ni adoption. [Instrument tenu](../runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md) source inactive, données déclarées uniquement ; [pictogrammes](design/crew-role-symbols.md) non intégrés. Alpha Core0.3.5, pause essais et critères physiques inchangés.
+
 ## 25 décembre 18h08 Paris — ambiance et environnement auteur
 
 #823/#824 fusionnées (4020b52/627cb9b) ; [ambiance musicale](design/home-ambient-loop.md) originale en deux stems + mix 32 s, formats relus, écoute/mix non qualifiés. [Composant environnemental](design/campaign-continuity-composition-author-v01.md) privé 202 cellules inertes, gardes disjointes, archive exacte, proposition non canonique. [Dossier terrain](design/atlas-logical-author-contract.md) couches relatives réellement fabriquées : 8 450 classes et masques, 38/65 variations normales diffèrent malgré le bord égal ; aucun lissage natif, eau, lieu ou liaison Core/R1. GO auteur, toutes preuves en jeu HOLD. Aucun test ou changement d’alpha.

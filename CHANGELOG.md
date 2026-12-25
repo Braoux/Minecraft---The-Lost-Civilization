@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 18h08 Paris)
+## Non publié — 25 décembre 2026 (état à 18h15 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
@@ -27,6 +27,8 @@
 - Deux nouveaux modèles documentaires matérialisés en privé à partir de textes d’auteur exacts, une page chacun ; aucune nouvelle attribution, adoption, lecture native ou diffusion.
 
 - Composant d’environnement d’auteur original (202 cellules inertes) examiné graphiquement, révisé et fabriqué en privé ; aucun lieu ou canon. Nouvelles couches préparatoires du relief (contraste du modèle et masques d’auteur, pas pentes ou écoulement réels), différences normales de bord conservées sans lissage. [Terrain auteur](docs/design/atlas-logical-author-contract.md).
+
+- [Option de raccord relatif](docs/design/atlas-logical-author-contract.md) distincte, 36 changements intérieurs et 63/65 normales égales, contrastes max augmentés ; originaux conservés, aucune adoption ou couture réelle.
 
 ### Fonctionnalités candidates
 - Carnet et cartographie volontaires, rapprochement personnel de phases, comparaison des observations, reprise après absence ; contrôle de l'audience et persistance candidate du carnet logiciel, activation verrouillée. Une fiche libre avant/après dans un livre Vanilla ou de mémoire ne crée aucun stockage TLC ni nouveau moteur. [Carnet](runtime/expedition-core/EXPEDITION-NOTEBOOK.md) et [propriétaire](runtime/expedition-core/EXPEDITION-NOTEBOOK-OWNER.md).
@@ -56,6 +58,8 @@
 - [Relevés candidat cargo](runtime/expedition-core/CREW-SABLE-CARGO-READOUT.md), [pilotage](runtime/expedition-core/CREW-SABLE-PILOT-READOUT.md), [météo signée](runtime/expedition-core/SIGNED-CAMP-GUIDE.md) et [composition des quatre postes](docs/design/crew-instrumentation-integration.md). Aucun affichage ou contrôle actif, total de stockage, météo locale, circulation libre ou autorité prouvé ; [obstacle exact Sable](docs/design/crew-free-player-support-seam.md). Fiche R&D 33 non adoptée.
 
 - [Ambiance musicale originale](docs/design/home-ambient-loop.md) : deux stems 32 s et mix d’audition WAV/Vorbis fabriqués en privé, formats/niveaux relus, aucun jugement auditif, routage ou activation.
+
+- [Pictogrammes originaux](docs/design/crew-role-symbols.md) et [examen volontaire d’instrument tenu](runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md), aucun état, rôle, cap ni position affirmé. [Paquet facultatif de matériaux](docs/design/optional-expedition-materials-bundle.md) fabriqué et relu, six structures/781 cellules et une recette, non installé.
 
 ### Maintenabilité et sauvegardes
 - [Aperçu de compatibilité additive des catalogues](docs/design/campaign-catalog-extension-preview.md), source inactive revue ; ne migre pas de snapshot et ne confère aucune autorité.
