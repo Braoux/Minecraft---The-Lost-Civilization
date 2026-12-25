@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h04 Paris — outil auteur de garde relative
+
+#784 fusionnée (3002b0d) ; [préparateur générique source](design/author-relative-guard-builder.md) reprend les validateurs exacts du prévisualiseur et du compilateur historique. Enveloppe indépendante épinglée, géométrie V1 plate, quatre ensembles disjoints, parcours relatifs déclarés, fichier privé ; ne pas le traiter comme un site, une autorité de poser, un contrôle de mobilité ou de terrain. Outil non invoqué, garde v0.2 historique préparée séparément. Poursuivre les capacités P0 et les structures/contrats auteur privés, aucune activation ni test pendant la pause.
+
 ## 25 décembre 14h58 Paris — gardes relatives et cohérence auteur
 
 #782 fusionnée (7e58d40), quatre CI ordinaires vertes, consultation personnelle volontaire source et retrait terminal du pupitre, présence native HOLD. #783 fusionnée (8204726), graphe de quatre unités indépendantes, deux variantes d'un seul modèle logiquement exclusives ou omission. [Gardes relatives privées](design/campaign-environmental-place-author-v01.md) préparées et revues à partir de v0.2 exacte (95 écritures, appuis/dégagement distincts), aucun terrain, route, registre, lieu ou droit réel. Ne pas traiter la géométrie comme preuve de sécurité, pas de pose/test/activation, préserver alpha et archives historiques. Poursuivre les incréments P0 réellement exécutables sous pause.

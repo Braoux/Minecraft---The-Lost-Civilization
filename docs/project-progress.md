@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 25 décembre 15h04 Paris — préparation auteur réutilisable (#123/#56)
+
+#784 fusionnée (3002b0d), spécification relative privée exacte et revue. Nouveau [préparateur générique de gardes relatives](design/author-relative-guard-builder.md) source : réemploie le validateur historique épinglé, enveloppe et source exactes, schéma plat V1 strict, quatre ensembles de positions disjoints, chemins locaux déclarés et retour inverse. Refuse les chevauchements, formats/positions hors bornes et géométrie non prise en charge ; les droits/site/terrain/registre/occupation/accès/sécurité/restauration réellement observés restent extérieurs. Sortie privée, pas d’écriture d’air, de pose, d’autorité ou de qualification. Revue indépendante statique favorable, AST seulement, outil non invoqué et aucune garde générée par cette source. Alpha intacte, aucun nouvel essai Minecraft, 48 tickets restent ouverts.
+
 ## 25 décembre 14h58 Paris — continuité et gardes spatiales relatives (#120/#56/#123)
 
 [#782](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/782) fusionnée (7e58d40), quatre CI 51795318532/51795318539/51795318594/51795318576 vertes ; historique personnel signé, rôle/présence/progression non qualifiés. [#783](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/783) fusionnée (8204726), delta graphe 9 nœuds/21 arêtes, quatre unités indépendantes, variantes environnementales exclusives ou omission, fiction toujours séparée. [Gardes auteur relatives v0.2](design/campaign-environmental-place-author-v01.md) : 95 écritures, 51 appuis de base, 186 cellules de dégagement sur 62 colonnes, 62 appuis de circulation, deux parcours prévus continus sur plan ; ensembles disjoints, aucune écriture d’air. Relecture indépendante exacte favorable conservation seulement ; site, terrain, droit, accès/retour, restauration et qualification réelle HOLD. Alpha intacte, aucun nouvel essai du jeu, 48 tickets restent ouverts.
