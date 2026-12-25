@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**25/12 14h07 — retour des joueurs absents :** [rapprochement volontaire du carnet avec une phase choisie](runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md), candidat source #521 réutilisant propriétaire et audience, sans partage automatique, valeurs publiées ni chronologie déduite. #769 R&D 28 fiches fusionnée, CI ordinaire verte ; aucun nouvel essai du jeu.
+
 **25/12 14h04 — moteur de campagne et R&D :** [#768](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/768) fusionnée, quatre CI ordinaires vertes ; initialisation propriétaire à tentative unique, aucun fournisseur réel activé. [Bibliothèque R&D : 28 concepts](docs/design/rd/README.md), nouvelle hypothèse originale sur une seconde lecture d’un repère, sans spoiler ni adoption. Aucun nouvel essai du jeu.
 
 **25/12 13h54 — progression et continuité :** [#767](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/767) fusionnée ; deux documents originaux de campagne matérialisés en modèles privés et non installables. [Démarrage explicitement autorisé du moteur de faits](runtime/expedition-core/CAMPAIGN-INITIALIZATION-OWNER.md) : candidat source uniquement, pas de réinitialisation implicite, fournisseur réel et preuve de persistance HOLD. Alpha intacte, aucun nouvel essai du jeu.

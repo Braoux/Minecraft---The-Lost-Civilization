@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h07 Paris — retour après absence, carnet
+
+#769 fusionnée (e06ddf7), 28 concepts R&D non adoptés. [Rapprochement personnel d’une phase](../runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md), extension source de l’overlay carnet optionnel uniquement, pas du noyau historique. Réutilise l’audience actuelle autorisée, la signature exacte et le propriétaire ; refus sur projection changée, mode durable sans repli. Aucun nouveau registre, activation, partage ou validation joueur; conserver séparation des groupes de compilation et mettre à jour le futur roster indépendant. Ne pas traiter les catégories comme faits ni révéler les secrets. Alpha et sauvegardes préservées, essais en pause.
+
 ## 25 décembre 14h04 Paris — moteur de faits et prochaine continuité
 
 #768 fusionnée (9da419aa), 4 CI ordinaires vertes, contrat d’initialisation propriétaire à tentative CAS vide unique. Réservation externe durable et preuve native restent à fournir, aucune activation. R&D 28 concepts dont relecture différée par preuve indépendante (non adoptée). Prochaine priorité : contenu privé cohérent et capacités P0 de continuité joueur / géographie; ne pas relancer les recherches d’octets historiques #75/#354/#390 sans nouvelle piste, ni les essais natifs ou les opérations sur alpha.

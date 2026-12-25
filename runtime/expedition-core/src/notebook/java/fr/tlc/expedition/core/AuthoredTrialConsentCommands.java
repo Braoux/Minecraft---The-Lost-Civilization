@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -40,6 +41,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final Pattern VIEW = Pattern.compile("^view(?: ([1-9][0-9]{0,2}))?$");
     private static final Pattern RECAP = Pattern.compile("^reprise sommaire(?: ([1-9][0-9]{0,2}))?$");
     private static final Pattern COMPARE = Pattern.compile("^comparer (0|[1-9][0-9]{0,18}) (0|[1-9][0-9]{0,18})$");
+    private static final Pattern LOCAL_COMPARE = Pattern.compile("^carnet rapprocher (0|[1-9][0-9]{0,18})$");
     private static final int PAGE_SIZE = 8;
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
@@ -437,6 +439,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" carnet perso : relire vos lectures personnelles, sans ordre chronologique.\n"
                 + PREFIX+" reprise sommaire : consulter les états des comparaisons volontairement partagées avec le public actuel, sans leurs valeurs.\n"
                 + PREFIX+" view : lire le détail partagé (valeurs et phases).\n"
+                + PREFIX+" carnet rapprocher <phase> : croiser vos notes avec une phase choisie ; ce rapprochement peut permettre de déduire certaines lectures.\n"
                 + "Vous pouvez aussi repartir sans rien lire. Un nouveau public n'hérite pas automatiquement des partages précédents."));
             return true;
         }
@@ -454,6 +457,16 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             }catch(NumberFormatException invalid){respond(actor,Change.REFUSED);}
             return true;
         }
+        var localMatch=LOCAL_COMPARE.matcher(line);
+        if(localMatch.matches()){
+            if(!notebookQuota(actor)){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
+            try{
+                showSelectedNotebookComparison(source,actor,session,Long.parseLong(localMatch.group(1)));
+            }catch(RuntimeException|LinkageError refused){
+                if(attached(actor,session))respond(actor,Change.REFUSED);
+            }
+            return true;
+        }
         // A neutral entrance never reads the journal, counts notes, shows
         // private values or announces the presence of other people's shares.
         if(line.equals("carnet")){
@@ -463,6 +476,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" reprise : reprendre à votre rythme, sans révélation imposée.\n"
                 + PREFIX+" view : consulter les notes volontairement partagées avec le public actuel.\n"
                 + PREFIX+" comparer <phase 1> <phase 2> : comparer deux phases choisies dans view.\n"
+                + PREFIX+" carnet rapprocher <phase> : croiser vos lectures gardées avec une seule phase choisie dans view ; ce rapprochement peut permettre de déduire certaines lectures.\n"
                 + PREFIX+" carnet effacer 1 a : retirer votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b).\n"
                 + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
                 + "Une lecture n'est ni une conclusion ni une progression. "
@@ -606,6 +620,90 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if(!attached(actor,session))return;
         if(!before.equals(current(actor))){respond(actor,Change.REFUSED);return;}
         actor.sendSystemMessage(Component.literal(result));
+    }
+
+    /** Reuse the current authorized phase list; never request an arbitrary
+     * historical phase or any private row of another actor. The exact row
+     * and stamp must still be current after every private-store/read callback.
+     * A same-tick withdrawal of a shared value invalidates the selected row
+     * even if the audience itself did not change. */
+    private Optional<SharedPhaseNotes.View> selectedSharedPhase(ServerPlayer actor,
+            AuthoredPhaseTrialHost.Session session,AudienceStamp stamp,long phase,long tick){
+        if(phase<0||tick<0||level.getGameTime()!=tick||!attached(actor,session)
+            ||current(actor).filter(stamp::equals).isEmpty())return Optional.empty();
+        var projected=host.sharedForCurrentAudience(actor,session);
+        if(!attached(actor,session)||level.getGameTime()!=tick
+            ||current(actor).filter(stamp::equals).isEmpty()||projected.isEmpty()
+            ||projected.get().size()>SharedPhaseNotes.MAX_SHARED_KEYS)return Optional.empty();
+        SharedPhaseNotes.View found=null;
+        long previous=-1;
+        for(var row:projected.get()){
+            if(row==null||row.phase()<=previous)return Optional.empty();
+            previous=row.phase();
+            if(row.phase()==phase)found=row;
+        }
+        return Optional.ofNullable(found);
+    }
+
+    /** Voluntary signed personal comparison, not a reconstruction of past
+     * participation: the existing private notebook has no phase or time.
+     * No additional value is displayed, no broadcast or storage mutation. */
+    private void showSelectedNotebookComparison(CommandSourceStack source,ServerPlayer actor,
+            AuthoredPhaseTrialHost.Session session,long phase){
+        if(!attached(actor,session))return;
+        var before=current(actor);
+        long now=level.getGameTime();
+        if(before.isEmpty()||phase<0||now<0){respond(actor,Change.REFUSED);return;}
+        var stamp=before.get();
+        var first=selectedSharedPhase(actor,session,stamp,phase,now);
+        if(first.isEmpty()){if(attached(actor,session))respond(actor,Change.REFUSED);return;}
+        var row=first.get();
+        java.util.function.BooleanSupplier stillSelected=()->
+            selectedSharedPhase(actor,session,stamp,phase,now).filter(row::equals).isPresent();
+        final int mask;
+        if(durableNotebook!=null){
+            var own=durableNotebook.readForSelectedPhase(source,phase,stillSelected);
+            if(!attached(actor,session))return;
+            if(own.status()!=PersonalNotebookOwner.Status.CONFIRMED){
+                respond(actor,Change.REFUSED);return;
+            }
+            mask=own.bits();
+        }else{
+            // Same exact ephemeral journal and own entry, revalidated after
+            // the trusted current-audience read. No fallback from durable.
+            var journal=notebook;
+            if(journal==null){respond(actor,Change.REFUSED);return;}
+            mask=journal.read(actor.getUUID()).map(ObservationJournalState.Entry::personal).orElse(0);
+            if(!stillSelected.getAsBoolean()||!attached(actor,session)||notebook!=journal
+                ||mask!=journal.read(actor.getUUID()).map(ObservationJournalState.Entry::personal).orElse(0)){
+                if(attached(actor,session))respond(actor,Change.REFUSED);return;
+            }
+        }
+        String result="RAPPROCHEMENT PERSONNEL — phase locale choisie "+phase
+            +"\nPoste 1 : "+localOverlap(mask,ObservationJournalState.Observation.FIRST_A,
+                ObservationJournalState.Observation.FIRST_B,row.first())
+            +"\nPoste 2 : "+localOverlap(mask,ObservationJournalState.Observation.SECOND_A,
+                ObservationJournalState.Observation.SECOND_B,row.second())
+            +"\nVotre carnet ne date pas vos lectures ; un rapprochement ne prouve ni présence dans cette phase, ni même mesure, ni cause. "
+            +"Une lecture non gardée ne signifie pas que vous ne l'avez jamais observée. "
+            +"Vous pouvez poursuivre vos propres observations ou demander volontairement le détail partagé via "+PREFIX+" view. Aucun partage ni changement de note.";
+        // No callback between the pure rendering and final exact attachment/
+        // audience/tick check. The durable owner checked the row after its last
+        // storage read; both owner callbacks must be serialized on this lane.
+        if(!attached(actor,session)||level.getGameTime()!=now||!before.equals(current(actor)))return;
+        actor.sendSystemMessage(Component.literal(result));
+    }
+
+    private static String localOverlap(int mask,ObservationJournalState.Observation a,
+            ObservationJournalState.Observation b,Set<TrialClock.Value> shared){
+        if(shared.isEmpty())return "aucune lecture volontairement partagée pour ce poste ; inconnu, non absent";
+        boolean savedA=(mask&a.bit)!=0,savedB=(mask&b.bit)!=0;
+        if(!savedA&&!savedB)return "aucune lecture gardée dans votre carnet pour ce poste";
+        int matching=(savedA&&shared.contains(TrialClock.Value.A)?1:0)
+            +(savedB&&shared.contains(TrialClock.Value.B)?1:0);
+        return matching==0?"aucune catégorie partagée ne figure dans vos lectures gardées":
+            matching==shared.size()?"toutes les catégories partagées figurent dans vos lectures gardées":
+            "une partie des catégories partagées figure dans vos lectures gardées";
     }
 
     /** Cross-phase material comparison for two player-chosen local phases.
