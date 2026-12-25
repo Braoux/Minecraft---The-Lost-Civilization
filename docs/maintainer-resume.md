@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 16h57 Paris — train, composants et siège candidat
+
+#807/#809/#808 fusionnées ; 4 CI ordinaires #808 vertes, preuves dans le [journal](project-progress.md). Conserver le train Create ; [ADR locomotion](design/train-locomotion-native.md) source uniquement, pas de cause joueur établie. [Témoin siège exact](../runtime/expedition-core/CREW-SEAT-MOUNT-OBSERVATION.md) individuel source v1.1, authentification/rapport réciproque natif, pas de roster ni de marche libre, ne jamais confondre tracking client et présence. [Codec composants](../runtime/expedition-core/NATIVE-PLAIN-MASONRY-COMPONENTS.md) non exécuté, pas de transfert. Actif auteur privé distinct (36 cellules) GO conservation uniquement, prérequis réels HOLD. Pause des essais et alpha inchangées.
+
 ## 25 décembre 16h49 Paris — extensions et deuxième arc
 
 #804/#805/#806 fusionnées, preuves reliées dans le [journal](project-progress.md). Cartographie Vanilla volontaire, deux barils natifs source inactive, observations privées au quai ; aucun transfert, commande ou sûreté. Deuxième arc complet au stade auteur, préservé en privé (5 scènes, 3 approches, 2 hypothèses), GO éditorial/HOLD opérationnel. [Aperçu additif](design/campaign-catalog-extension-preview.md) doit conserver règles, témoins et clés d’effet, ne confère aucune autorité de migration ; source seulement, aucun appel. Préserver Core0.3.5, laboratoire, pause essais et protections ; ne publier ni activer de contenu sensible.
