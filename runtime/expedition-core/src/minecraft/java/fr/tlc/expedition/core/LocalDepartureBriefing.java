@@ -3,11 +3,13 @@ package fr.tlc.expedition.core;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -65,8 +67,9 @@ public final class LocalDepartureBriefing implements AutoCloseable {
     private final Authority authority;
     private final Fence initial;
     private final Thread ownerThread;
-    // UI notes only, not membership/role/progression. One manual note per exact recipient.
-    private final Map<UUID,Note> notes=new HashMap<>();
+    // UI notes only, not membership/role/progression. At most the five
+    // declared topics per exact recipient, each chosen/retracted personally.
+    private final Map<UUID,Set<Note>> notes=new HashMap<>();
     private final Map<UUID,Prompt> prompts=new HashMap<>();
     private final Map<UUID,Long> lastShown=new HashMap<>();
     private Scope active;
@@ -153,17 +156,26 @@ public final class LocalDepartureBriefing implements AutoCloseable {
             Scope scope=before.get();if(!reconcile(scope))return false;UUID id=actor.getUUID();long now=level.getGameTime();long shownEpoch=epoch;
             if(Long.valueOf(now).equals(lastShown.get(id)))return false;
             var counts=new EnumMap<Note,Integer>(Note.class);
-            for(var n:notes.values())counts.merge(n,1,Integer::sum);
+            for(var chosen:notes.values())for(var n:chosen)counts.merge(n,1,Integer::sum);
             MutableComponent text=Component.literal("Briefing local — propositions déclarées, pas état actuel du véhicule.");
             text.append(Component.literal("\nPublic de cette table : "+scope.recipients().stream().map(Member::profileName).collect(Collectors.joining(", "))));
             text.append(Component.literal("\nLes seules personnes de ce public autorisées au pupitre pourront relire votre choix. Une petite équipe peut reconnaître une proposition, même sans nom affiché."));
             if(counts.isEmpty())text.append(Component.literal("\nAucune proposition volontaire dans ce briefing."));
             for(Note n:Note.values())if(counts.containsKey(n))text.append(Component.literal("\n"+n.label+" : "+counts.get(n)+" proposition(s)"));
-            if(notes.containsKey(id))text.append(Component.literal("\nVotre dernière proposition : "+notes.get(id).label));
-            text.append(Component.literal("\nPublier remplace votre dernière proposition pour ce public et cette session. Rien n'est obligatoire : discuter de vive voix, partir ou revenir selon votre choix."));
+            text.append(Component.literal("\nUne personne peut proposer plusieurs sujets, une seule fois chacun. Le total de plusieurs sujets n'est pas le nombre de personnes, ni un vote ou un état prêt."));
+            var own=notes.getOrDefault(id,Set.of());
+            if(!own.isEmpty()){
+                text.append(Component.literal("\nVos propositions dans ce public :"));
+                for(Note n:Note.values())if(own.contains(n))text.append(Component.literal("\n• "+n.label));
+            }
+            text.append(Component.literal("\nAjoutez ou retirez personnellement un sujet sans modifier les autres. Rien n'est obligatoire : discuter de vive voix, partir ou revenir selon votre choix."));
             UUID nonce=UUID.randomUUID();
-            for(Note n:Note.values())text.append(option("Partager : "+n.label,n.code,nonce));
-            if(notes.containsKey(id))text.append(option("Retirer ma proposition","retirer",nonce));
+            for(Note n:Note.values()){
+                if(own.isEmpty())text.append(option("Partager : "+n.label,n.code,nonce));
+                else if(own.contains(n))text.append(option("Retirer seulement : "+n.label,"retirer"+n.code,nonce));
+                else text.append(option("Ajouter : "+n.label,"ajouter"+n.code,nonce));
+            }
+            if(!own.isEmpty())text.append(option("Retirer toutes mes propositions","retirer",nonce));
             var after=current(actor,listener);if(!before.equals(after)||epoch!=shownEpoch||!scope.equals(active)||level.getGameTime()!=now)return false;
             // No stale UI challenge after an authority change; one per exact current recipient.
             if(!advanceEpoch())return false;
@@ -215,17 +227,32 @@ public final class LocalDepartureBriefing implements AutoCloseable {
             var request=REPLY.matcher(signed.signedContent());if(!request.matches())return 0;
             UUID id=p.getUUID();Prompt prompt=prompts.get(id);long now=level.getGameTime();long requestEpoch=epoch;
             if(prompt==null||prompt.actor()!=p||prompt.listener()!=listener||!prompt.nonce().toString().equals(request.group(2))||now<=prompt.at())return 0;
-            String code=request.group(1);Note note=Note.from(code);boolean withdrawal=code.equals("retirer");
+            String code=request.group(1);boolean withdrawal=code.equals("retirer");
+            boolean adding=code.startsWith("ajouter"),removing=!withdrawal&&code.startsWith("retirer");
+            Note note=Note.from(adding?code.substring("ajouter".length()):removing?code.substring("retirer".length()):code);
             if(note==null&&!withdrawal)return 0;
             var before=current(p,listener);if(before.isEmpty()||epoch!=requestEpoch||prompts.get(id)!=prompt||expired(prompt,before.get(),now)||!before.get().equals(active))return 0;
-            if(withdrawal&&!notes.containsKey(id))return 0;
-            if(!withdrawal&&!notes.containsKey(id)&&notes.size()>=ExpeditionAudienceRoster.MAX_DISPLAYED)return 0;
-            var after=current(p,listener);if(!before.equals(after)||epoch!=requestEpoch||!before.get().equals(active)||prompts.get(id)!=prompt||level.getGameTime()!=now)return 0;
+            Set<Note> retained=notes.get(id);
+            Set<Note> own=retained==null?Set.of():retained;
+            if((withdrawal&&own.isEmpty())||(adding&&own.contains(note))||(removing&&!own.contains(note)))return 0;
+            var next=EnumSet.noneOf(Note.class);
+            if(!withdrawal){
+                // Old exact codes still replace all of this actor's proposals.
+                // New explicit add/remove retains only this actor's other topics.
+                if(adding||removing)next.addAll(own);
+                if(removing)next.remove(note);else next.add(note);
+            }
+            if(retained==null&&!next.isEmpty()&&notes.size()>=ExpeditionAudienceRoster.MAX_DISPLAYED)return 0;
+            var after=current(p,listener);if(!before.equals(after)||epoch!=requestEpoch||!before.get().equals(active)
+                ||prompts.get(id)!=prompt||notes.get(id)!=retained||level.getGameTime()!=now)return 0;
             if(!advanceEpoch()||!prompts.remove(id,prompt))return 0;
-            if(withdrawal)notes.remove(id);else notes.put(id,note);
+            if(next.isEmpty())notes.remove(id);else notes.put(id,Set.copyOf(next));
             applied=true;
             if(live(p,listener))p.sendSystemMessage(Component.literal(withdrawal?
-                "Votre proposition a été retirée. Aucun autre état modifié.":"Proposition enregistrée pour la lecture locale de ce public. Ce n'est pas une validation du départ."));
+                "Vos propositions ont été retirées. Aucun autre état modifié.":removing?
+                "Cette seule proposition a été retirée. Vos autres propositions éventuelles sont conservées.":
+                adding?"Proposition ajoutée pour la lecture locale de ce public. Ce n'est pas une validation du départ.":
+                "Proposition enregistrée pour la lecture locale de ce public. Ce n'est pas une validation du départ."));
             return 1;
         }catch(RuntimeException|LinkageError invalid){return applied?1:0;}
     }
