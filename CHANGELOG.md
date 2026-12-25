@@ -1,10 +1,13 @@
 # Changelog
 
-## Non publié — 25 décembre 2026 (état à 19h50 Paris)
+## Non publié — 25 décembre 2026 (état à 20h20 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
 
 ### Campagne et territoire
+- #857 : une séquence d’auteur originale et un modèle documentaire exact de deux pages (une seule source), conservés privés après revue ; aucune implantation, lecture ou provenance en jeu.
+- #855 et #856 : [aire latérale de préparation](docs/design/lateral-preparation-bay-pattern.md) de 115 placements réellement fabriquée hors jeu ; [raccord composé](docs/design/rise-bay-relative-composition.md) de 250 placements, interfaces nominales, aucun appui ni passage réel prouvé.
+- #854 : [36e fiche R&D et planche de signaux](docs/design/signal-equivalence-cards.md), forme et texte indépendants de la couleur, pas de certification d'accessibilité ni d'interface activée.
 - #847 : nouvelle scène environnementale d’auteur fabriquée hors jeu, critique croisée et règle de densité d’aide facultative ; aucune implantation, canon ou révélation publiée. 35 fiches au [catalogue R&D](docs/design/rd/INDEX.md).
 - #844 et #848 : deux nomenclatures détaillées (135 et 185 cellules), puis [contrat des chantiers asynchrones](docs/design/atlas-asynchronous-infrastructure.md). Le libre choix et l’utilité quotidienne sont documentés et revus ; aucun trajet, débit de stock ni chantier réel validé.
 - Progression et choix facultatifs d'auteur retravaillés en privé, archives existantes réutilisées et matériaux originaux inertes préparés ; [composition v0.1.3](docs/design/campaign-continuity-composition-author-v01.md) : sept options indépendantes, aucune localisation, pose, crédit, nouvel événement ou canon publié.
@@ -39,6 +42,11 @@
 - [Atlas directeur intégré](docs/design/atlas-logical-author-contract.md) v0.2 (huit rôles/dix relations, 7 dossiers/35 membres), [contrat d’exploration libre](docs/design/atlas-free-exploration-contract.md) revu, [catalogue de six familles](docs/design/crew-family-catalogue.md) et application d’auteur au premier collectif aérien. Conception seulement ; territoire, capacités et trajet réels HOLD.
 
 ### Fonctionnalités candidates
+- #852 : changement atomique vers un poste vacant en préparation/suspension, sans perdre le rôle par le seul refus de cette action ; pupitre signé inactif.
+- #853 et #859 : fabrique de carnet d'intervention à sept pages et recette Vanilla facultative aux mêmes pages exactes, lot d'auteur fabriqué ; aucune distribution, consommation, réparation, preuve ou objet chargé en jeu.
+- #860 : [trousse générique de cinq recettes](docs/design/expedition-recipe-kit.md) réellement fabriquée depuis quatre sources publiques épinglées ; cinq ressources historiques byte-identiques, aucune installation. Ne pas empiler avec les packs précédents.
+- #858 : sélection locale émetteur des sons de contact admis, anti-rejeu, option muette par défaut et retrait silencieux ; aucune vraie transmission ni lecture audio.
+- #851 : inventaire de six frontières du profil narratif, grille générique, micro-lot d'auteur facultatif privé. Conception complète HOLD sur l'ouverture retenue.
 - #843 : refus volontaire d’une proposition du Director, source intégrée sans effet réel. #846 : réarmement borné d'un effet vérifié avec autorité distincte et CAS, aucun effet exécuté.
 - #845 : [filtre radio PCM](runtime/radio-audio/README.md) compilé, grésillement borné facultatif et deux sons de contact originaux fabriqués ; aucun flux, écoute en jeu ou réseau activé.
 - #849 : checkpoint de préférences personnel minimal, reprise à usage unique, retrait prioritaire, revue indépendante GO et quatre CI ordinaires vertes ; aucun stockage ni profil de joueur réel.
