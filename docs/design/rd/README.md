@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-31 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+32 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -81,3 +81,7 @@ La fiche `solution-equivalente` transpose une liberté d'agencement décrite par
 ## Incrément 25/12 — cuisiner pour se retrouver, pas pour valider (#520/#519)
 
 La fiche `repas-sans-obligation` propose de mettre à profit la cuisson simultanée décrite par [Mojang](https://www.minecraft.net/en-us/article/taking-inventory--campfire) pour laisser émerger une courte rencontre entre joueurs. Pas de buff collectif, récompense, horaire, attribution, protection ou obligation ; chacun continue librement. L’activité est une hypothèse sociale à confronter à la cuisson individuelle habituelle, pas une nouvelle mécanique ni une preuve humaine. Réutiliser la halte et la base construites librement.
+
+## Incrément 25/12 — complexité causale sans précision artificielle (#120/#407)
+
+La fiche `coordination-sans-chronometre` extrapole une recommandation archivée du [guide d’accessibilité Microsoft sur les limites de temps hors mécaniques essentielles](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/116). Les quatre postes réellement actifs restent exigés pour le premier voyage collectif : on ne remplace ni geste causal ni équipier par une déclaration. En revanche, préparer et franchir un accès réellement qualifié ne devrait pas nécessiter un saut précis ou quatre clics à la même seconde. Attente/repli libre, redépart seulement sous observations et autorité adaptées. Voir [quai candidat](../airship-no-jump-quay-candidate.md), aucun accès ni readiness effectivement prouvé. Aucune adoption, conformité d’accessibilité ou essai revendiqué.

@@ -9,6 +9,7 @@
 | carte-revisable | La carte comme hypothèse révisable | exploration | documentée | #201 | monde, cartographie, cooperation, accessibilite |
 | chantier-suspendu | Chantier suspendu : reprendre sans deviner | infrastructure | documentée | #123 | monde, infrastructure, reprise |
 | contre-epreuve-choisie | La contre-épreuve choisie par les explorateurs | mystere | documentée | #398 | campagne, mystere, cooperation, experimentation |
+| coordination-sans-chronometre | La difficulté vient des décisions, pas d'un geste simultané | cooperation | documentée | #120 | equipage, accessibilite, voyage, cooperation |
 | corridor-inspectable | Infrastructure précalculée, visible avant dépôt | infrastructure | prototype-vérifié | #123 | monde, infrastructure |
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
 | fonction-lisible | La fonction du lieu avant le récit | narration | documentée | #56 | environnement, exploration, architecture, decouverte, vie-quotidienne |
