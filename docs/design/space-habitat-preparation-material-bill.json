@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "version": "0.1.0",
+  "tickets": [558, 339, 120],
+  "kind": "fixed-habitat-reference-material-and-supply-bill",
+  "status": "source-only-preparation-hold-installation",
+  "source_ref": "749ad4f",
+  "source_pins": {
+    "experiments/habitable-spacecraft/adastra-native/AdAstraHabitatProof.java": "a00ef3b4e0295ba209ab7bf81aafe3db5640a6cb3e111f47f35ae975bd620bf7",
+    "experiments/habitable-spacecraft/adastra-native/README.md": "92125f2fc46ff5a22e8bb47f40cc9a6c4e872cc9783f139cc159cce47d32e4df",
+    "lab/playable/candidates/adastra-stock/ad-astra-stock-profile.json": "38f4e7ab22c3d62c733a8507a5bb154e668dd5e6b387ea595cf3ec0d6c626980",
+    "experiments/habitable-spacecraft/aeronauten-native/README.md": "292fb51ee79bfbd0babd8432f88be66d92834b7ac4d641e700e97e2e15676e99",
+    "experiments/habitable-spacecraft/aeronauten-native/ShipTransferProof.java": "2b27a0b8da9437a18026247a097db760b3e457382ac7489aa94ab6886499aa85",
+    "experiments/habitable-spacecraft/ASTRONAUTICS-HOLD.md": "cc9fa5f3e0eea482586ef3e162f0c403a617f0eef7248c06f3bde1a8745c2b32",
+    "runtime/expedition-core/CREW-VOYAGE-ROLES.md": "ac7049b950f36d61749e0a0931f8dffeae4e7a8dc814b93f56236e1baeb286a8",
+    "docs/project-progress.md": "b46e3756fef92744b634d93646f4955263f9aa32bb2f593e3679f1bdf9d41bcb"
+  },
+  "profile": {
+    "scope": "Ad Astra stock indépendant, habitat fixe factice, non intégré au Core ni mélangé à Aeronauten",
+    "minecraft": "1.21.1",
+    "neoforge": "21.1.268",
+    "ad_astra": "1.16.26"
+  },
+  "activation": false,
+  "qa_executed": false,
+  "installed": false,
+  "supplies_delivered": false,
+  "station_selected": false,
+  "geometry_reference": {
+    "bounding_dimensions_cells": [13, 6, 7],
+    "compartments": 2,
+    "interior_dimensions_cells_per_compartment": [5, 4, 5],
+    "bounding_cells": 546,
+    "interior_cells_before_machines": 200,
+    "shell_cells_before_doors": 346,
+    "door_cells": 4,
+    "interior_machine_cells": 4,
+    "placed_cells": 350,
+    "note": "Décompte relatif du banc synthétique, pas de position ou d'ordre de pose. Les cellules intérieures comprennent celles occupées par les machines. Aucune étanchéité d'un nouveau placement ni sûreté déduite."
+  },
+  "structural_reference": [
+    {
+      "native_block_id": "minecraft:stone",
+      "placed_cells": 342,
+      "block_units": 342,
+      "scope": "Enveloppe et cloison, hors quatre cellules de porte"
+    },
+    {
+      "native_block_id": "ad_astra:steel_door",
+      "placed_cells": 4,
+      "door_assemblies": 2,
+      "scope": "Deux portes à deux blocs chacune; unités d'objets/recettes non vérifiées"
+    },
+    {
+      "native_block_id": "ad_astra:oxygen_distributor",
+      "placed_cells": 2,
+      "block_units": 2,
+      "scope": "Un par compartiment fixe"
+    },
+    {
+      "native_block_id": "ad_astra:coal_generator",
+      "placed_cells": 2,
+      "block_units": 2,
+      "scope": "Un par compartiment fixe"
+    }
+  ],
+  "inventory_item_forms_and_availability_verified_now": false,
+  "reference_supply": {
+    "minecraft_coal_items_per_generator": 32,
+    "minecraft_coal_items_total": 64,
+    "source_constant_stock_per_distributor": 3000,
+    "source_native_fluid_conversion": "FluidAmounts.toPlatformAmount(STOCK)",
+    "water_each_distributor_reference_mB": 3000,
+    "water_total_reference_mB": 6000,
+    "stored_oxygen_each_distributor_reference_mB": 3000,
+    "stored_oxygen_total_reference_mB": 6000,
+    "initial_energy_FE_each_machine": 0,
+    "historical_stock_scope": "Injections directes dans les conteneurs natifs du seed historique; eau et oxygène stockés séparément. Ni acquisition/jauge joueur, ni démarrage depuis un stockage d'oxygène vide, ni autonomie, débit ou recharge garantis. Aucun stockage alimenté dans ce lot."
+  },
+  "historical_evidence": {
+    "fixed_habitat_run": "51600505668",
+    "fixed_scope": "Serveur réel isolé: deux compartiments fixes, oxygène booléen natif, dépense d'eau et charbon, énergie, sas avec coupure locale et réoxygénation, reprise à froid sur fournitures natives restantes; zéro joueur",
+    "mobile_transfer_run": "51603164373",
+    "mobile_orbit_run": "51606939050",
+    "mobile_scope": "Même coque et cargaison transférées aller-retour à froid dans un banc distinct; autre banc d'ascension/transfert natif indépendant, sans pilote ni retour à froid du même véhicule. Aucun habitat mobile, oxygène cabine ou présence de joueur établi."
+  },
+  "preparation_roles": [
+    {"role": "DRIVER", "title_fr": "Pilotage / retour", "before": "Convenir d'un retour et d'une interruption; ne pas autoriser de trajet ou sortie sans accès et récupération prouvés."},
+    {"role": "ENGINEER", "title_fr": "Machines", "before": "Vérifier séparément eau, oxygène stocké, combustible et énergie réels lorsque les interfaces auront été qualifiées; annoncer ce qui reste inconnu."},
+    {"role": "NAVIGATION", "title_fr": "Navigation / sécurité", "before": "Distinguer compartiments réellement respirables, extérieur et chemin de repli d'après une preuve native actuelle; ne pas inférer l'air d'une porte fermée."},
+    {"role": "OPERATIONS", "title_fr": "Opérations / réserves", "before": "Préparer le lot structurel, les fournitures et le matériel personnel séparément; vérifier les moyens de recompléter les stocks sans en présumer la disponibilité."}
+  ],
+  "hold_before_any_player_use": [
+    "Sélection indépendante du profil, nouvelle station isolée, disponibilité et formes d'objet natives exactes, recettes et ravitaillement joueur réellement établis.",
+    "Accès, sas et retour authentifiés; protection personnelle et retrait du casque uniquement après preuve réelle d'un lieu sûr.",
+    "Oxygène ambiant/personnel, transfert de ressources, consommation/alerte et restauration définis par les natives vérifiées; aucune jauge maison.",
+    "Pour tout habitat mobile, véritable preuve du volume respirable dans le corps en déplacement/dimensions, énergie et stocks persistants, maintien des acteurs à bord et retour sûr, sans fusion de profils.",
+    "Réutiliser exclusivement les quatre fonctions et autorités de #120; aucune attribution automatique, lecture ou inventaire ne vaut contribution."
+  ]
+}

@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-26 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+27 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -61,3 +61,7 @@ La fiche `repli-maintenance` distingue prévention installée, réparation avec 
 ## Incrément 25/12 — souvenir choisi au foyer (#505 / #521)
 
 La fiche `souvenir-expose-choisi` explore un retour volontaire à la base et la décoration par un souvenir non narratif choisi par son propriétaire. [Nintendo](https://www.nintendo.com/jp/ichikara/acbaa/02_en.html) décrit un musée qui expose les contributions dans Animal Crossing: New Horizons; le transfert à TLC reste une hypothèse sans collecte exhaustive, récompense ni musée obligatoire. Un objet placé en jeu est visible à qui accède physiquement au lieu et son retrait ne révoque pas une lecture passée : ne jamais en faire un canal de secrets ou de partage logiciel. Support matériel facultatif, carnet/rattrapage consentis distincts, aucun essai ou adoption.
+
+## Incrément 25/12 — cabine habitable comme halte mobile (#558 / #120 / #339)
+
+La fiche `cabine-halte-mobile` distingue les périodes de travail causal des quatre fonctions et les intervalles réels propices à la préparation ou au repos. L'ancien [billet du studio Unknown Worlds](https://unknownworlds.com/en/news/cyclops-submarine-released) présente le véhicule comme espace de fabrication/réparation éloigné du foyer; ce transfert à TLC reste une hypothèse, sans reprendre le modèle historique d'oxygène ou le véhicule de cette œuvre. Une cabine décorée ne prouve aucune pression, circulation, sécurité, présence ou pilotage. Comparer à une halte au quai uniquement après les qualifications réelles; les activités sont optionnelles et jamais un crédit de poste. Aucun essai ou adoption.
