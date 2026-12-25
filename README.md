@@ -17,7 +17,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 ## À quel stade est le projet ?
 
-**En développement actif — état au 25 décembre 2026, 15h37 Paris. Pas de version publique jouable de campagne.** Une alpha privée Core 0.3.5 et son pack client séparé ont été remis au commanditaire. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
+**En développement actif — état au 25 décembre 2026, 17h18 Paris. Pas de version publique jouable de campagne.** Une alpha privée Core 0.3.5 et son pack client séparé ont été remis au commanditaire. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
 
 | Axe | Ce qui existe / ce qui reste à faire |
 | --- | --- |
@@ -31,7 +31,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 **Priorité actuelle :** développer le contenu et les fonctionnalités utiles à la campagne, préparer des évolutions additives et préserver l'alpha privée. Les qualifications techniques et essais joueurs sont suspendus sur décision du 24 décembre à 22h01. Les CI ordinaires de compilation et contrôle documentaire restent distinctes de la qualification de jeu. Aucun nouveau test Minecraft ni changement de sauvegarde n'est revendiqué depuis cette directive.
 
-Dernières évolutions : [#791](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/791) consultation personnelle d'outil tenu, source inactive ; [#792](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/792) vie libre et bibliothèque de [31 concepts de R&D non adoptés](docs/design/rd/README.md). Les critères incomplets restent ouverts, même si les sources sont fusionnées.
+Dernières évolutions : [#811](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/811) atelier facultatif (327 blocs inertes fabriqués hors jeu) et progression de la campagne privée ; [#812](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/812) correctif candidat du bail de pilotage après reconnexion, non activé ; [#813](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/813) [illustration de l’atelier](docs/design/expedition-hall-schematic.svg) et réconciliation des [profils graphiques](docs/graphics-profiles.md). La campagne, le foyer, la géographie et les systèmes collectifs avancent au stade auteur/source, sans prétendre qu'ils sont jouables sur l'alpha actuelle. Bibliothèque de [32 concepts R&D non adoptés](docs/design/rd/README.md). Les critères incomplets restent ouverts, même si les sources sont fusionnées.
 
 ## Jouer
 

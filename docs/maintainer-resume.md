@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 17h18 Paris — continuité et références graphiques
+
+#811/#812/#813 fusionnées ; CI hors jeu #812 verte et preuves historico-source dans le [journal](project-progress.md). [Bail voiture](design/ground-steering-lineage-operator.md) v1.2 diff isolé non appliqué (ne jamais repinner preuve historique), vrai pilote et contrôle toujours HOLD. Core sans shader, Sodium ancien incompatible unifié, 0.8.12 candidat titre DEV seulement. [Continuité d’auteur](design/campaign-continuity-composition-author-v01.md) et finale historique assemblées, quatre joueurs actifs exigés pour le premier voyage ; aucun canon nouveau. [Aval géographique](design/atlas-logical-author-contract.md) bord relatif / interpolation d’auteur non exécutée, aucune couture native. Préserver pause essais, source et lignée alpha ; aucun emplacement ou exposition sensible.
+
 ## 25 décembre 17h07 Paris — étoffer le terrain, la campagne et le foyer
 
 #810 fusionnée (18ed1e5), trois CI ordinaires vertes. [Atelier ouvert](design/expedition-hall-pattern.md) générique facultatif, 327 cellules réellement fabriquées et relues hors monde. [Géomorphologie auteur](design/atlas-logical-author-contract.md) hypothèse distincte de Core/R1, 2 intentions d’écoulement, 3 voies de fabrication, pas de site. [Troisième arc](design/campaign-continuity-composition-author-v01.md) six scènes/3 approches/7 portes auteur, GO conservation, aucune donnée sensible publique. Ne pas installer ni reprendre les essais ; chaque preuve physique/acteur reste HOLD.
