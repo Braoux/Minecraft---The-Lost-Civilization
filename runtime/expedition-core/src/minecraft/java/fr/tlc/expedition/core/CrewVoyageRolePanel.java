@@ -141,7 +141,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private record Current(Snapshot snapshot, Offer offer, Set<UUID> present, boolean driverSafe) {
         @Override public String toString(){return "Current[redacted]";}
     }
-    private enum Kind { CLAIM, RELEASE, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY }
+    private enum Kind { CLAIM, RELEASE, MOVE_TO_VACANT, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY }
     private record Action(Kind kind, Role from, Role to){}
     private record Prompt(ServerPlayer actor, ServerGamePacketListenerImpl listener,
                           Fence fence, UUID nonce, long tick, Map<String,Action> actions) {
@@ -279,6 +279,10 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             // the vehicle, release a role, or establish safe state.
             if(s.phase()==Phase.ACTIVE)a.put("pause",new Action(Kind.PAUSE_CREDIT,own,null));
             if(safe(c,own,own))a.put("release",new Action(Kind.RELEASE,own,null));
+            if(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED){
+                for(Role to:Role.values())if(to!=own&&!s.owners().containsKey(to)&&safe(c,own,to))
+                    a.put("move."+code(to),new Action(Kind.MOVE_TO_VACANT,own,to));
+            }
             if(c.offer()==null){
                 for(Role to:Role.values())if(to!=own&&s.owners().containsKey(to)&&safe(c,own,to))
                     a.put("exchange."+code(to),new Action(Kind.OFFER,own,to));
@@ -570,6 +574,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                     String caption=switch(a.kind()){
                         case CLAIM->"Prendre "+label(a.from());
                         case RELEASE->"Libérer mon poste";
+                        case MOVE_TO_VACANT->"Passer au poste vacant "+label(a.to())+" (changement en un geste)";
                         case OFFER->"Proposer l'échange avec "+label(a.to());
                         case ACCEPT->"Accepter cette proposition";
                         case CANCEL->"Annuler cette proposition";
@@ -683,6 +688,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             Result result=switch(action.kind()){
                 case CLAIM->owner.claim(f,id,action.from());
                 case RELEASE->owner.release(f,id,action.from());
+                case MOVE_TO_VACANT->owner.moveToVacant(f,id,action.from(),action.to());
                 case OFFER->owner.offerExchange(f,id,action.from(),action.to());
                 case ACCEPT->owner.acceptExchange(f,id);
                 case CANCEL->owner.cancelExchange(f,id);

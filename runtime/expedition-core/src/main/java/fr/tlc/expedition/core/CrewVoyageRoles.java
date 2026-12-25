@@ -122,6 +122,15 @@ public final class CrewVoyageRoles {
         owners.remove(role);if(phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
         changed();return Result.APPLIED;
     }
+    /** Voluntary atomic move to an empty role while preparing/reorganizing.
+     * Never surrender the original role if the target has ceased to be vacant.
+     * The same driver handoff guard applies to both the old and new role. */
+    public synchronized Result moveToVacant(Fence expected,UUID actor,Role from,Role to){
+        if(!current(expected)||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED)
+                ||to==null||from==to||!owns(actor,from)||owners.containsKey(to)||!driverSafe(from,to))
+            return Result.REFUSED;
+        owners.remove(from);owners.put(to,actor);changed();return Result.APPLIED;
+    }
     /** Only the actual holder can offer exchange. One offer at a time; no ownership changes yet. */
     public synchronized Result offerExchange(Fence expected,UUID actor,Role from,Role to){
         UUID peer=to==null?null:owners.get(to);
