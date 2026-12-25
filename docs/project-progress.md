@@ -1,5 +1,10 @@
 # Journal de reprise
 
+## 25 décembre 13h09 Paris — priorité livraison, publication et atlas (#346/#56/#123)
+
+[#756](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/756) fusionnée (`08ce0e4`), CI ordinaires 51781510051/51781509957 vertes. [Point de vie libre](design/alpha-free-survival-stop-plan.md) prévu en 4 temps sur la même lignée, sources exactes, correction provenance v0.1.1 de l'archive nominale (octets non revérifiés ici), indépendant GO de conception au critère #346 prévu, aucune sûreté physique, accès/retour, joueur ou persistance réelle prouvés. [Fiche joueurs](alpha-player-card-fr.md) prête, seulement après ouverture réellement confirmée, aucun message externe. [Contrat de publication](narrative-publication.md) renforcé par contrôle de destination/audience, séparation contenu distribué/visible et faits/journal, revue GO documentaire, distribution réelle/récapitulatif natif restent HOLD : critère #56 non coché. [Comparatif pipelines](design/atlas-pipeline-evidence.md) avec références et mesures historiques vérifiées, direction A/C conservée, import brut historique refusé, pic RAM réel/comparaison homogène/temps complets inconnus, critère #123 non coché. #757 coins de souvenirs et R&D 26 en intégration ; 48 tickets restent ouverts sur critères réels. Alpha intacte, aucun nouvel essai du jeu, test humain, donnée monde ou activation.
+
+
 ## 25 décembre 12h57 Paris — vie au foyer (#520/#505)
 
 [#755](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/755) fusionnée (`76bd866`), [plan de potager facultatif](design/home-garden-pattern.md) revu indépendamment, couronne/croix 44 blocs et quatre parcelles laissées libres. Fabrication du matériau relatif via compilateur exact : ZIP privé inactif 621 octets, deux membres, relecture NBT indépendante GO, 44 blocs, aucune entité ou fonction. Pas de placement, pas de culture/irrigation/récolte qualifiée. Dix PR fusionnées sur la reprise 12h30, deux critères documentaires déjà cochés, 48 tickets restent ouverts. Alpha et sauvegardes préservées, aucun essai de jeu.

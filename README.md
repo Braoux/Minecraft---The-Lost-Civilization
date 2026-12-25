@@ -1,5 +1,8 @@
 # Minecraft — The Lost Civilization
 
+**25/12 13h09 — préparation de l'alpha et continuité :** [point de vie libre](docs/design/alpha-free-survival-stop-plan.md) prévu au périmètre auteur, [fiche joueurs](docs/alpha-player-card-fr.md) à transmettre uniquement à l'ouverture réellement confirmée, [comparatif des pipelines de territoire](docs/design/atlas-pipeline-evidence.md) fondé sur les preuves historiques et limites restantes, [contrat de publication sans spoilers](docs/narrative-publication.md) clarifié. #756 audit compagnon fusionnée, potager fabriqué hors monde ; #757 coins de souvenirs en revue/CI. Aucune nouvelle activation ni preuve de démarrage réel, alpha intacte.
+
+
 **25/12 12h52 — géographie, campagne et assemblage produit :** [inventaire de lignée](docs/design/common-map-lineage-inventory.md) et plan de migration réversible documentés, ancre Core 0.3.5 préservée; [nouvelle tranche d'expédition distincte](docs/design/campaign-resupply-return-author-v01.md) archivée/revue en privé, aucun nouveau canon. [Préparation cartographique](runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md) et [stock de rechange à quai](runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) fusionnés #751/#752, [bibliothèque inactive 22 unités](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) #753 fusionnée (descripteur seulement). Le premier critère auteur #373 a été coché et tous les critères de terrain/jeu restent ouverts. Aucun essai Minecraft, aucune activation, alpha intacte.
 
 

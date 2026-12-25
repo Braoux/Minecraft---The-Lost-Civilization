@@ -22,6 +22,10 @@
 
 - [#685](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/685) : [contrôle de sauvegarde en un clic](../server/alpha-backup-check.md) remis séparément, [CI Windows/Linux 51626115349](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51626115349) verte et archive native privée historique relue. Contrôle strict du couple le plus récent, aucune restauration/promotion. Premier TAR réel de l'hôte toujours absent.
 
+## Préparation de la première session et point de vie libre
+
+[Fiche neutre des joueurs](alpha-player-card-fr.md) à transmettre uniquement une fois l'ouverture réellement confirmée ; seul le pack client exact est remis aux joueurs, aucune installation Playit/VPN chez les invités. Aucune adresse publique, clé, compte ou test demandé par ce document. [Point de vie libre et reprise](design/alpha-free-survival-stop-plan.md) prévu au périmètre auteur : base choisie/reconnue sûre par les joueurs sur le même monde, arrêt et retour volontaire, activités Vanilla+ libres même lorsque l'extension suivante n'est pas disponible, absence sans révélation ni reset. Aucun lieu ou retour physique n'est déclaré sûr, aucune progression future n'est simulée. La source et la sauvegarde restent intactes, l'identité de lignée ne se réduit pas à une seed; les critères des portes A–E restent indépendants.
+
 ## Portes d'acceptation restantes (ordre)
 
 | Porte | Critère positif | Refus / suite |
