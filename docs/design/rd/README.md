@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-36 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+37 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -101,3 +101,7 @@ La fiche `densite-de-supports-choisie` transpose le principe d'évocation prése
 ## Incrément 25/12 — un état, plusieurs voies de perception (#515/#56/#120)
 
 La fiche `signal-sans-modalite-unique` adapte la [recommandation Microsoft XAG 103](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103) au contexte de TLC : distinguer une ambiance facultative d'une information indispensable, préserver la même portée et ne jamais confondre deux présentations avec deux preuves. [Planche vectorielle d’auteur et limites](../signal-equivalence-cards.md) : quatre états neutres, forme et texte indépendants des couleurs, sans affirmation de sécurité ou de réception. Aucun canal non visuel ni comportement en jeu qualifié. Aucun concept adopté automatiquement.
+
+## Incrément 25/12 — ravitaillement fractionné et chemin libéré (#123/#120)
+
+La fiche `relais-sans-engorgement` s'appuie sur le [retour de conception de Wube, Factorio FFF #361](https://www.factorio.com/blog/post/fff-361) : limiter l'afflux en fonction de la capacité disponible évite un blocage du réseau. TLC adapte cette idée aux décisions de groupe, sans recopier l'automatisation. [Calcul auteur des vagues #863](../atlas-author-relay-waves.md) sur 250 pièces, 17 lots hypothétiques et deux politiques de tampon, sans capacité, route, stock, retour ou durée réelle établie. Ne pas imposer des rotations si une solution directe est plus plaisante et autorisée. Non adopté, aucun nouvel essai.
