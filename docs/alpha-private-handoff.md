@@ -50,3 +50,7 @@ Les protections d'archive génériques (#345) et le prototype d'identité de cop
 
 
 #386 : la chaîne successive sur copie de développement isolée a conservé deux anciens contrôleurs installés et chargé un troisième ZIP fictif désarmé ; restauration ultérieure strictement vérifiée, pas de données joueurs ni promotion. Ces preuves ne dispensent pas de vérifier la sauvegarde du PC, la révision, le catalogue des packs existants et l'état de la copie avant toute vraie mise à jour.
+
+## Préparer une évolution de l'instance client (25 décembre)
+
+[Comparateur de références et plan de mise à jour client](alpha-client-update-plan.md), candidat source en lecture seule : deux .mrpack autonomes exacts, par empreintes indépendantes et format volontairement borné, permettent de distinguer modification de références/runtime et simple métadonnée, sans télécharger, extraire, inspecter Prism ou toucher aux données d'un joueur. Un changement client exige une instance candidate distincte après qualification ; une référence client identique ne garantit pas la compatibilité serveur. Les refus ne sont pas des instructions de contournement. Aucune invocation, nouvelle installation, sauvegarde ou qualification joueur pendant la pause.
