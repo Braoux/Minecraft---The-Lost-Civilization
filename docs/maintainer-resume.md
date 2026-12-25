@@ -1,5 +1,10 @@
 # Reprendre le développement
 
+## 25 décembre 13h19 Paris — continuité source et portes toujours ouvertes
+
+#346 a 3 critères sur 5 cochés (point de vie libre prévu, pas un lieu ou parcours réel confirmé). #56 et le comparatif complet de pipelines #123 restent ouverts. Les archives privées de campagne existantes sont inventoriées et [composition auteur](design/campaign-continuity-composition-author-v01.md) revue uniquement au stade documentaire : ne pas fusionner réellement les branches ou créditer deux fois le record partagé, aucune géographie présumée. #759 ajoute au [descripteur inactif](../runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) une alternative carnet à 13 sources, aucun JAR ni stockage qualifiés ; ne pas combiner les implémentations historiques. #757 coins de souvenirs et R&D 26, fabrication privée uniquement. Voir [journal](project-progress.md) et [roadmap](../ROADMAP.md). La directive de pause s'applique à tous les essais ; aucun nouveau test, déploiement, demande utilisateur ou modification alpha.
+
+
 ## 25 décembre 13h09 Paris — conditions de livraison et d'extension
 
 Ne pas relancer essais ni qualification. [Point de vie libre](design/alpha-free-survival-stop-plan.md) est une prévision auteur, pas un lieu validé; [fiche joueurs](alpha-player-card-fr.md) à transmettre après ouverture réellement confirmée, aucune installation Playit chez les invités. [Contrat de publication](narrative-publication.md) clarifie les canaux, audit des membres/recipient scope, faits distincts du partage; réel serveur/journal/rattrapage encore non activés. [Pipelines atlas](design/atlas-pipeline-evidence.md) suivent les preuves historiques et les inconnus (RAM de pointe, coûts complets et comparaison homogène), aucune nouvelle génération ou migration. Lire les tickets avant tout travail; préserver alpha Core 0.3.5, 48 tickets ouverts.
