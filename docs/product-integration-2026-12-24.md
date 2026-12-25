@@ -29,6 +29,10 @@ Objectif : passer des nouveaux incréments source à une expérience de survie e
 
 Ces incréments sont fusionnés et CI ordinaires vertes à leur périmètre, pas installés. Ne pas assembler un JAR de production en recopiant le JAR GameTest. Le premier démarrage de l'alpha figée reste indépendant de ces nouveautés ; une version additive doit pouvoir choisir les modules explicitement, rejeter l'écriture ou le partage sans garde et revenir au candidat connu sans effacer le monde. Aucun nouveau test technique n'a été lancé.
 
+## Actualisation auteur et produit — 25 décembre 13h43
+
+Les [sources originales de campagne](design/campaign-source-recovery-status.md) auparavant indisponibles sont maintenant retrouvées et vérifiées, sans modifier la règle de confidentialité ni les preuves d'intégration. Revue privée de continuité favorable au stade auteur; [transition spatiale](design/campaign-spatial-transition-author-v01.md) fondée sur relations qualitatives falsifiables, quatre fonctions et repli, besoin/route/retour réel non établi. [Repère d'observation](design/observation-reference-pattern.md) #765 et [préparation habitat fixe](design/space-habitat-preparation-fr.md) #766 sont des candidats de produit, non activés ni installés; ne pas confondre habitat fixe et mobile. R&D 27 non adoptée. #764 raccord de devis réseau fusionnée (e9d47e8), quatre CI ordinaires vertes ; fournisseur réel HOLD. [Continuité de première session](design/first-session-continuity-author-v01.md) préparée hors monde.
+
 ## Ordre de travail pendant la pause
 
 1. Contenu d’auteur et fabrication relative, rencontres et objectifs utiles à la première expédition et aux extensions futures ; le secret du scénario reste intact. Pas de nouveaux lieux présumés.
