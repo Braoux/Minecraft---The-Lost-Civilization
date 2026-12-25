@@ -45,6 +45,8 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final int PAGE_SIZE = 8;
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
+    private static final Pattern REMOVE_UNDO = Pattern.compile("^carnet retirer ([12]) ([ab])$");
+    private static final Pattern UNDO_OWN = Pattern.compile("^carnet annuler ([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$");
     private record Live(ExpeditionAudienceRoster.Member member, ServerPlayer player,
                         ServerGamePacketListenerImpl listener) {}
     private record Attachment(ServerPlayer player, ServerGamePacketListenerImpl listener, AuthoredPhaseTrialHost.Session session) {}
@@ -198,6 +200,9 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             if(old!=null&&old.player()==actor&&old.listener()==c)departed(actor,c);
             return Optional.empty();
         }
+        var old=attachments.get(id);
+        if(durableNotebook!=null&&old!=null&&(old.player()!=actor||old.listener()!=c||old.session()!=session.get()))
+            durableNotebook.revokeUndo(old.player(),old.listener(),old.session());
         attachments.put(id,new Attachment(actor,c,session.get()));
         return session;
     }
@@ -212,6 +217,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         var binding=attachments.get(id);
         if(binding!=null&&binding.player()==actor&&binding.listener()==listener){
             attachments.remove(id,binding);
+            if(durableNotebook!=null)durableNotebook.revokeUndo(actor,listener,binding.session());
             host.detach(actor,listener,binding.session());
             prompts.remove(id);
             notebookRequestTicks.remove(id);
@@ -239,6 +245,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if (closed) return false;
         for(var a:List.copyOf(attachments.values()))if(!live(a.player(),a.listener()))departed(a.player(),a.listener());
         if (!allLive()) revoke();
+        if(durableNotebook!=null)durableNotebook.expireUndo();
         long tick = level.getGameTime();
         prompts.entrySet().removeIf(e -> tick < e.getValue().displayedAt() ||
             tick-e.getValue().displayedAt() > SharedPhaseNotes.OFFER_TTL);
@@ -315,13 +322,19 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         var source = context.getSource();
         var actor = source.getPlayer();
         if (source.getServer() != server || source.getLevel() != level || actor == null
-            || !live(actor, actor.connection)) return 0;
+            || source.getEntity()!=actor || !live(actor, actor.connection)) return 0;
         // The vanilla dispatcher already validated the signed MessageArgument.
         // Match its actual sender to the actor: console, functions, unsigned requests
         // and operator /execute as a different player do not become that actor.
         var signed = source.getSigningContext().getArgument(ACTION);
         if (signed == null || !signed.hasSignatureFrom(actor.getUUID())) return 0;
         String line = signed.signedContent();
+        if(line==null)return 0;
+        // A genuine signed own permanent or new edit revokes any old receipt
+        // even before attachment/quota/host acceptance; never later restore it.
+        if(durableNotebook!=null&&(line.equals("forget")||ERASE_OWN.matcher(line).matches()
+            ||REMOVE_UNDO.matcher(line).matches()||KEEP.matcher(line).matches()))
+            durableNotebook.revokeOwnEdit(source,line);
         var session = attachBound(actor);
         if (session.isEmpty()) return 0;
         if (notebookEnabled() && notebookCommand(source,actor,session.get(),line)) return 1;
@@ -409,6 +422,14 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         return binding!=null&&binding.player()==actor&&binding.session()==session&&live(actor,binding.listener())
             &&binding.listener().player==actor&&actor.getGameProfile()!=null&&actor.getUUID().equals(actor.getGameProfile().getId());
     }
+    /** The receipt belongs to the exact listener/session captured before
+     * the private owner callback, not a later attachment with the same UUID. */
+    private boolean sameUndoAttachment(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,
+            ServerGamePacketListenerImpl listener,long tick){
+        var binding=attachments.get(actor.getUUID());
+        return binding!=null&&binding.player()==actor&&binding.listener()==listener&&binding.session()==session
+            &&level.getGameTime()==tick&&attached(actor,session)&&level.getGameTime()==tick;
+    }
     private boolean notebookQuota(ServerPlayer actor){
         long now=level.getGameTime();UUID id=actor.getUUID();Long prior=notebookRequestTicks.get(id);
         if(now<0||(prior!=null&&now<=prior)||(prior==null&&notebookRequestTicks.size()>=AuthoredPhaseTrialHost.MAX_ACTORS))return false;
@@ -477,7 +498,9 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" view : consulter les notes volontairement partagées avec le public actuel.\n"
                 + PREFIX+" comparer <phase 1> <phase 2> : comparer deux phases choisies dans view.\n"
                 + PREFIX+" carnet rapprocher <phase> : croiser vos lectures gardées avec une seule phase choisie dans view ; ce rapprochement peut permettre de déduire certaines lectures.\n"
-                + PREFIX+" carnet effacer 1 a : retirer votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b).\n"
+                + PREFIX+" carnet effacer 1 a : supprimer définitivement votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b), sans annulation.\n"
+                + (durableNotebook==null?"":PREFIX+" carnet retirer 1 a : retirer cette note, avec possibilité d'annuler temporairement le dernier retrait confirmé (ou 1 b, 2 a, 2 b).\n"
+                    + PREFIX+" carnet annuler <jeton> : restituer seulement cette note antérieure si le carnet et votre session n'ont pas changé ; jeton utilisable une fois, 600 ticks natifs maximum.\n")
                 + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
                 + "Une lecture n'est ni une conclusion ni une progression. "
                 + (durableNotebook==null?"Le carnet de cet essai n'est pas conservé au redémarrage.":
@@ -500,6 +523,52 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             for(var item:ObservationJournalState.Observation.values())if((mask&item.bit)!=0){body.append("\n").append(label(item));count++;}
             if(count==0)body.append("\nAucune note gardée.");
             actor.sendSystemMessage(Component.literal(body.toString()));return true;
+        }
+        var removal=REMOVE_UNDO.matcher(line);
+        if(removal.matches()){
+            if(!notebookQuota(actor)){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
+            if(durableNotebook==null){
+                if(attached(actor,session))actor.sendSystemMessage(Component.literal("Retrait avec annulation indisponible dans ce mode. Aucune note modifiée. Le choix effacer reste définitif."));
+                return true;
+            }
+            var item=reading(removal.group(1).equals("1")?Post.FIRST:Post.SECOND,
+                removal.group(2).equals("a")?TrialClock.Value.A:TrialClock.Value.B);
+            long tick=level.getGameTime();var listener=actor.connection;
+            if(!sameUndoAttachment(actor,session,listener,tick))return true;
+            var removed=durableNotebook.removeWithUndo(source,item,session,()->sameUndoAttachment(actor,session,listener,tick));
+            if(!sameUndoAttachment(actor,session,listener,tick)){
+                durableNotebook.revokeUndo(actor,listener,session);return true;
+            }
+            if(removed.result().status()==PersonalNotebookOwner.Status.CONFIRMED
+                &&removed.result().change()==ObservationJournalState.Change.CHANGED){
+                String body="Note personnelle retirée ; les éventuels partages restent distincts.";
+                if(removed.offer().isPresent()&&durableNotebook.offerStillCurrent(removed.offer().get(),actor,listener,session,tick))
+                    body+="\nAnnulation temporaire de ce seul retrait : "+PREFIX+" carnet annuler "+removed.offer().get().token()
+                        +". Jeton utilisable une seule fois, 600 ticks natifs maximum, seulement si le carnet et votre session n'ont pas changé. Aucun retour automatique.";
+                else body+="\nAucune annulation temporaire confirmée.";
+                if(!sameUndoAttachment(actor,session,listener,tick)){durableNotebook.revokeUndo(actor,listener,session);return true;}
+                try{actor.sendSystemMessage(Component.literal(body));}
+                catch(RuntimeException|LinkageError refused){durableNotebook.revokeUndo(actor,listener,session);}
+            }else respondDurable(actor,removed.result(),false);
+            return true;
+        }
+        var undo=UNDO_OWN.matcher(line);
+        if(undo.matches()){
+            if(!notebookQuota(actor)){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
+            if(durableNotebook==null){
+                if(attached(actor,session))actor.sendSystemMessage(Component.literal("Annulation temporaire indisponible dans ce mode. Aucune note modifiée."));
+                return true;
+            }
+            long tick=level.getGameTime();var listener=actor.connection;
+            if(!sameUndoAttachment(actor,session,listener,tick))return true;
+            var result=durableNotebook.undo(source,UUID.fromString(undo.group(1)),session,
+                ()->sameUndoAttachment(actor,session,listener,tick));
+            if(!sameUndoAttachment(actor,session,listener,tick))return true;
+            actor.sendSystemMessage(Component.literal(result.status()==PersonalNotebookOwner.Status.CONFIRMED
+                &&result.change()==ObservationJournalState.Change.CHANGED
+                ?"Votre note personnelle antérieure a été restaurée. Ce n'est pas une nouvelle observation ni un partage."
+                :"Annulation non confirmée. Aucun rétablissement annoncé ; le jeton peut être expiré, utilisé ou invalidé."));
+            return true;
         }
         var erase=ERASE_OWN.matcher(line);
         if(erase.matches()){
@@ -791,6 +860,8 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if (closed) return;
         revoke();
         closed = true;
+        if(durableNotebook!=null)for(var binding:attachments.values())
+            durableNotebook.revokeUndo(binding.player(),binding.listener(),binding.session());
         attachments.clear();
         notebookRequestTicks.clear();
         notebook=null; // ephemeral historical journal, no persistence claim
