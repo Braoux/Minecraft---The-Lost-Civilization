@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h51 Paris — retrait irréversible du pupitre et reprise
+
+#780 fusionnée (52f9011), quatre CI vertes après une seule relance ciblée de deux erreurs HTTP 502 externes ; aucun transfert, owner/escrow réel HOLD. #781 fusionnée (005c4f5), nouvel aperçu auteur source non invoqué, schémas privés de travail et v0.2 artistique 95 positions distincte et non installée. [Historique volontaire d’équipage source](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) sous même nonce, acteur et scope, retrait terminal lors d’invalidation observée du dispatcher, revalidation avant mutation. Native presence et rôles réels non qualifiés. Poursuivre produit/campagne privée, pas d'essais natifs ni de changement alpha.
+
 ## 25 décembre 14h41 Paris — store préparatoire source et lieu d'auteur
 
 #779 fusionnée (0e2148a), R&D 29 concepts et lieu privé 100 positions revu, hors monde. [Store d’intention préparée](../runtime/expedition-core/FUNDING-PREPARED-INTENT-STORE.md) candidat source uniquement, réservation extérieure durable préalable, verrou/inode exact, CREATE_NEW, sceau et relecture, refus/exception en quarantaine ; pas de transfert ni ouverture réelle de store. Ne pas traiter la lecture comme preuve physique ou capacité active, propriétaire durable externe et vraie qualification POSIX/escrow/anti-rollback toujours nécessaires. Poursuivre les incréments fonctionnels et auteur; préserver alpha et pause des essais.

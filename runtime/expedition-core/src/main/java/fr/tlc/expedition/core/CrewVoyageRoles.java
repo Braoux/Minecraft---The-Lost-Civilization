@@ -79,6 +79,21 @@ public final class CrewVoyageRoles {
     }
     public synchronized Optional<Offer> pendingExchange(){return Optional.ofNullable(offer);}
 
+    /** Package-private, personal read for the existing voluntary board only.
+     * Categories come from the already recorded contributions, never from
+     * the actor's current role. This is historical model data (including safe
+     * checkpoints), not current participation, readiness or native evidence.
+     * The caller still owes independent exact actor/presence authorization;
+     * aboard in this model is not that proof. Terminal model reads are allowed
+     * as before; no revision, offer, ledger or ownership is changed. */
+    synchronized Optional<Set<Role>> recordedRolesForPresentActor(Fence expected,UUID actor){
+        if(expected==null||actor==null||!fence().equals(expected)||!aboard.contains(actor))
+            return Optional.empty();
+        Set<Role> own=new HashSet<>();
+        for(Role role:Role.values())if(contributions.get(role).contains(actor))own.add(role);
+        return Optional.of(Set.copyOf(own));
+    }
+
     /** Adapter submits an authoritative complete aboard set plus current safe-handoff observation.
      * A stale callback cannot restore a revoked role. Disconnect immediately revokes only absent owners.
      * Invalid current input withdraws authority (no stale live roster); stale input cannot change state.
