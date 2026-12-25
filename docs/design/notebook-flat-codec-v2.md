@@ -1,0 +1,40 @@
+# #346 / #521 / #56 — correction des composants texte de carnet pour Minecraft 1.21.1
+
+**Décision : HOLD des recettes v1 contenant un nom personnalisé ou du lore.** Leur fabrication hors jeu, les CRC et la fidélité aux sources sont des faits historiques valides. Une relecture ABI indépendante a toutefois détecté une incompatibilité statique probable au chargement ; les archives v1 ne sont pas des livrables jouables. Aucun chargement de recette, test ou monde n'a été exécuté pour constater cette erreur. On ne remplace ni les anciens fichiers de source, ni leurs compilateurs épinglés, ni leurs archives ou empreintes. L'alpha actuelle n'a subi aucun changement.
+
+## Cause précise et périmètre minimal
+
+Référence `540d4be934ed5d1f4c788cb96c77c84373ba634f`. Bytecode statique du serveur exact Minecraft 1.21.1 SRG (`server-1.21.1-20240808.144430-srg.jar`, SHA-256 `26ca9c40d7e1681190b428583c38816852218e78df3f8bdb60a59a78503aec71`), et de son overlay NeoForge `21.1.268-server.jar` (`1e2d1236b58e4a975382a365fc6b91e2f2583a18fb3c4119700e17724b5f6331`) qui contient une version patchée de `ComponentSerialization$1`. Les chemins de classes natifs ont uniquement été lus avec `javap`, sans invoquer de codec.
+
+- `DataComponents.CUSTOM_NAME` utilise `ComponentSerialization.FLAT_CODEC` pour la persistance. `DataComponents.LORE` utilise `ItemLore.CODEC`, une liste bornée de composants eux-mêmes en `FLAT_CODEC`. Dans `ComponentSerialization$1.decode`, le premier décodeur est `Codec.string`, suivi de `JsonParser.parseString`, puis `ComponentSerialization.CODEC` sur le JSON interne. La méthode patchée NeoForge conserve cette séquence. Le générateur v1 produisait des objets directs, alors que le codec externe demande **des chaînes JSON contenant ces objets**. Un objet inline n'a pas le type requis par ce codec; le résultat de recette est traité par `ItemStack.STRICT_CODEC` dans `ShapelessRecipe.Serializer`. Un nom absent ou une liste de lore vide n'émet pas le champ et n'est pas affecté par cette erreur particulière. Ne pas changer le format de tous les composants par analogie.
+- `DataComponents.WRITABLE_BOOK_CONTENT` utilise `WritableBookContent.CODEC`, dont `pages` passe par `Filterable.codec(Codec.string(0,1024))` et liste de 100 au maximum. `Filterable.codec` admet la forme structurée `raw` (et `filtered` facultatif) ainsi que la forme compacte. Les pages existantes `{"raw":"..."}` sont bien de ce type ; elles restent strictement inchangées (le compilateur limite déjà à 8 pages courtes, texte et nouvelles lignes seulement).
+- Le v2 transforme uniquement les labels/lore déjà soumis aux mêmes validations de texte simple. Par exemple, une valeur interne de nom `{"text":"Carnet","italic":false}` devient dans le JSON de recette `"minecraft:custom_name":"{\"italic\":false,\"text\":\"Carnet\"}"`. Le lore est une liste de ces chaînes ; aucun clic, événement, traduction indirecte, sélecteur ou balise ajouté. Le nombre de recettes, ingrédients, item résultat, namespaces, pages, bornes de taille, clés, règles d'abstention et absence d'autorité sont préservés.
+
+## Chaîne versionnée, aucune réécriture silencieuse
+
+| Étape v1 historique (préserver) | Étape candidate v2 |
+|---|---|
+| `tools/build-expedition-notebook-pack.py` (`2c9b5ae9fa5929c1f1b43bd961dc88a5ad3b3a8c46093f0e8fef45ec9928242d`) | `tools/build-expedition-notebook-pack-v2.py` (`887929fa0c22ff909b68430831a53735b8521e6bc87ead5c7af0f43f5ddcee18`) |
+| `tools/compose-author-material-pack.py` (`84a961f710fbdbd2edadc3235e66fbf76964c5b6db5d5c92fb4229ac4735ca1f`) | `tools/compose-author-material-pack-v2.py` (`94225302e4edd0d951952d5d1adde52496daa0bc662e9c5e9103517c743c8c2d`), pin du carnet v2 exact |
+| `tools/build-author-structure-pack.py` | Inchangé, pin `00f5e009838110ea39b99973e4a68790a39881f602edf4c87ddf0f69012f541e` |
+
+Le nouveau compositeur conserve les contrôles historiques et l'entrée schema 1. Les métadonnées et le dossier de fabrication portent maintenant v2 pour identifier des octets de sortie distincts. Aucune correction en place d'un ZIP v1, aucun remplacement de clé dans un monde ou migration de livre de joueur. Les structures des composites v1 ne sont pas concernées par le défaut de composants de carnet, mais les composites contenant au moins une recette affectée restent HOLD dans leur intégralité, non à réinstaller au-dessus d'un ancien pack. La duplication limitée des outils protège la reproduction des anciennes preuves ; les refs/pins historiques ne doivent pas être mis à jour vers v2.
+
+**Cas public générique #828/#830.** Le manifeste, les six sources publiques et les 84 801 octets d'entrée du composite restent identiques. Depuis un checkout Linux/WSL Bash de confiance contrôlé exclusivement, retrouver ces octets par le préparateur historique (il continue volontairement à vérifier ses propres anciens pins), puis les transmettre **au seul compositeur v2 revu**. Celui-ci vérifie son propre pin de compilateur v2 et celui du compilateur de structures, en plus du digest d'entrée. Commande documentée de reproduction future autorisée ; la fabrication v2 unique ci-dessous a utilisé les mêmes octets d’entrée historiques épinglés directement depuis le dossier auteur exact :
+
+```bash
+set -o pipefail
+input=$(python3 -I tools/prepare-optional-expedition-materials.py) &&
+  printf '%s\n' "$input" | python3 -I tools/compose-author-material-pack-v2.py \
+      --source-sha256 55fca2c06d83a9650c67436db78e3a6ca1ff402c07195fcbec59e4d79dba2fe0
+```
+
+Une fabrication éventuelle doit produire un **nouvel** artefact privé dans le dossier `/tmp/tlc-author-composite-v2-*` créé exclusivement, sans ouvrir de monde. Comparer statiquement les ressources et 781 cellules à l'ancien lot : six NBT identiques à l'octet, mêmes huit membres, même recette sémantique (ingrédients, pages raw/texte/labels), différence attendue dans l'encodage externe des composants de texte et métadonnées pack. Conserver l'ancien 5 978 octets exact comme témoin, jamais comme pack activable.
+
+**Production réellement effectuée du lot générique v2 :** 6 005 octets, huit membres, CRC exacts, six NBT byte-identiques aux anciens, une recette sémantiquement inchangée lorsque les noms et lore désormais chaînes JSON sont décodés. Les pages, ingrédients, item résultat et clés sont inchangés ; seules les métadonnées v2 et la forme externe des trois composants texte diffèrent. Archive privée indépendante relue et conservée, aucun contenu de monde, aucun test natif. Aucun des autres lots privés historiques n'a été refabriqué.
+
+**Autres lots privés historiques** (#56/#373/#390 notamment). Les sources et le contenu d'auteur restent privés. Si un lot contient un nom/lore v1, conserver le ZIP historique tel quel et sa fiche HOLD. À partir de ses sources indépendamment approuvées, une éventuelle fabrication v2 utilise le nouveau compilateur (recette seule) ou compositeur (mêmes entrées exactes) par stdin et empreinte attendue, vers une destination fraîche privée. Ne pas lire, publier ou réinventer de textes d'auteur pour cette correction ; le contenu et l'activation restent soumis à leur propre mandat. Aucun passage du statut de fabrication au statut d'usage.
+
+## Qualification encore nécessaire
+
+Le correctif source et la fabrication v2 du seul regroupement générique ci-dessus ont reçu une revue indépendante statique favorable. Aucune exécution de recette, chargement de registre, lancement de serveur/client, qualification de pages éditées, donnée de joueur, sauvegarde ou intégration n'a été effectuée. Après levée explicite de la pause essais, la qualification indépendante doit vérifier le véritable chargement NeoForge exact et la recette/édition réelle sur une copie isolée (et inventorier les conflicts de recettes/namespace). L'adoption ultérieure exige toujours l'autorité du propriétaire de la sauvegarde, une sauvegarde fermée vérifiée, une stratégie additive et de retour, et la protection des livres de joueurs. Les deux versions ne sont pas à empiler, même namespace. Aucun changement de monde, aucun test demandé. #346/#521/#56 restent ouverts.

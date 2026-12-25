@@ -1,5 +1,7 @@
 # #354 / #373 / #56 — composition de matériel d’auteur additif, candidat privé
 
+> **Correction de compatibilité 1.21.1 (25/12) — HOLD.** Les recettes historiques produites par le compilateur v1 contenant `custom_name` ou `lore` ont une incompatibilité statique de type codec : les composants textuels étaient encodés en objets JSON directs au lieu de chaînes JSON. Les archives, sources et empreintes antérieures restent des preuves de fabrication intactes, pas des candidats installables. Ne pas installer ni relancer leur chaîne pour une livraison. Voir [le correctif v2, les limites et la nouvelle reproduction](notebook-flat-codec-v2.md). Aucune migration ou activation autorisée.
+
 Le [compilateur de structures](author-structure-pack.md) et le [générateur de carnets physiques](expedition-notebook-pack.md) produisent déjà des ressources réelles, séparées et non activées. La nouvelle brique `tools/compose-author-material-pack.py` rassemble uniquement leurs sorties exactes dans un paquet de données candidat. **Elle ne remplace ni le préflight de sauvegarde, ni les gardes de placement, ni l'approbation d'un site, ni l'installateur de l'alpha.** Les modèles de livres d’auteur sensibles, événements et structures interactives non admises restent dans le dossier privé séparé.
 
 ## Contrat
