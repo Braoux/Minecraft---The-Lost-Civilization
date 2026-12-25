@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h21 Paris — préparation pratique et intention de transfert
+
+#772 fusionnée (095be90), 4 CI ordinaires vertes, [codec borné](../runtime/expedition-core/FUNDING-TRANSFER-INTENT-CODEC.md), aucun transfert et aucun ajout à l’inventaire de bibliothèque inactive, le propriétaire durable réel reste indispensable. #773 fusionnée (0de9e90), analogie privée fabriquée relue. [Préparer un repère contemporain](../runtime/expedition-core/CAMP-WAYMARK-MATERIAL-PREPARATION.md) candidate dans le même guide signé CAMP, choix opt-in et comptage direct acteur seulement, pas de géométrie, autorisation, pose ou sécurité. Garder les essais natifs en pause et ne pas modifier alpha; actualiser les lotissements privés sans spoiler.
+
 ## 25 décembre 14h16 Paris — exploration, continuité et analogie scientifique
 
 #770 fusionnée (ae833554), trois CI ordinaires vertes ; #771 fusionnée (cc6a758), deux modèles contemporains privés de retour. [Analogie scientifique auteur](design/campaign-scientific-analogy-author-v01.md) nouvel actif inerte revu, aucune preuve physique/nécessité du phénomène ou accès/sûreté. #772 candidat d’intention de transfert en CI ; pas d’écriture, d’autorité ou source durable réellement raccordée. Réutiliser les acquis à la reprise, préserver les archives #75/#354/#390 et l'alpha, poursuivre produit et auteur confidentiel, sans essais natifs ou activation.

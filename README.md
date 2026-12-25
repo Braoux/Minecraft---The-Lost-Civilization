@@ -1,5 +1,7 @@
 # Minecraft — The Lost Civilization
 
+**25/12 14h21 — préparation et reconstruction :** [#772](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/772) codec d’intention de transfert fusionné, quatre CI ordinaires vertes, pas de transfert ou stockage actif. [Préparation personnelle d’un repère contemporain](runtime/expedition-core/CAMP-WAYMARK-MATERIAL-PREPARATION.md), nouveau candidat source volontaire, aucune pose ni garantie de trajet. #773 lot d’analogie scientifique privé fusionné au stade documentaire. Aucun nouvel essai du jeu.
+
 **25/12 14h16 — exploration et reprise :** [#770](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/770) rapprochement volontaire du carnet fusionné, trois CI ordinaires vertes. [#771 repères de retour facultatifs](docs/design/player-waymarks-return-author-v01.md) et [analogie scientifique matérielle](docs/design/campaign-scientific-analogy-author-v01.md) fabriquées hors monde ; aucun élément canonique ni activation. Alpha intacte, aucun nouvel essai du jeu.
 
 **25/12 14h07 — retour des joueurs absents :** [rapprochement volontaire du carnet avec une phase choisie](runtime/expedition-core/NOTEBOOK-SELECTED-PHASE-COMPARISON.md), candidat source #521 réutilisant propriétaire et audience, sans partage automatique, valeurs publiées ni chronologie déduite. #769 R&D 28 fiches fusionnée, CI ordinaire verte ; aucun nouvel essai du jeu.
