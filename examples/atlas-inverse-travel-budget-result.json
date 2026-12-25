@@ -1,0 +1,137 @@
+{
+  "actual_route": null,
+  "actual_site": null,
+  "actual_speed": null,
+  "authority": "none",
+  "distance_cap_blocks": 100000,
+  "kind": "inverse_travel_budget_author_hypotheses_only",
+  "rows": [
+    {
+      "destination_dwell_s": [
+        120,
+        240
+      ],
+      "horizon_s": 1680,
+      "id": "walk-budget-shape",
+      "possible_assumption_overlap": {
+        "both_projection_upper_joint_feasible": false,
+        "both_projection_upper_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 1740
+        },
+        "coupling": "independent intervals are NOT a joint rectangle; choose both and re-evaluate sum",
+        "independent_outbound_distance_blocks": [
+          450,
+          2310
+        ],
+        "independent_return_distance_blocks": [
+          432,
+          2352
+        ],
+        "joint_projection_outbound_blocks": [
+          450,
+          2310
+        ],
+        "joint_projection_return_blocks": [
+          432,
+          2352
+        ],
+        "minimum_distance_pair_blocks": [
+          450,
+          432
+        ],
+        "minimum_pair_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 900
+        },
+        "state": "CONDITIONAL_PAIR_EXISTS"
+      },
+      "robust_entire_assumption_box": {
+        "both_projection_upper_joint_feasible": false,
+        "both_projection_upper_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 1780
+        },
+        "coupling": "independent intervals are NOT a joint rectangle; choose both and re-evaluate sum",
+        "independent_outbound_distance_blocks": [
+          1050,
+          1350
+        ],
+        "independent_return_distance_blocks": [
+          1008,
+          1296
+        ],
+        "joint_projection_outbound_blocks": [
+          1050,
+          1300
+        ],
+        "joint_projection_return_blocks": [
+          1008,
+          1188
+        ],
+        "minimum_distance_pair_blocks": [
+          1050,
+          1008
+        ],
+        "minimum_pair_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 1580
+        },
+        "state": "CONDITIONAL_PAIR_EXISTS"
+      }
+    },
+    {
+      "destination_dwell_s": [
+        120,
+        240
+      ],
+      "horizon_s": 1440,
+      "id": "medium-uncertain-shape",
+      "possible_assumption_overlap": {
+        "both_projection_upper_joint_feasible": true,
+        "both_projection_upper_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 1380
+        },
+        "coupling": "independent intervals are NOT a joint rectangle; choose both and re-evaluate sum",
+        "independent_outbound_distance_blocks": [
+          480,
+          3570
+        ],
+        "independent_return_distance_blocks": [
+          300,
+          2850
+        ],
+        "joint_projection_outbound_blocks": [
+          480,
+          3570
+        ],
+        "joint_projection_return_blocks": [
+          300,
+          2850
+        ],
+        "minimum_distance_pair_blocks": [
+          480,
+          300
+        ],
+        "minimum_pair_relevant_total_seconds": {
+          "denominator": 1,
+          "numerator_s": 900
+        },
+        "state": "CONDITIONAL_PAIR_EXISTS"
+      },
+      "robust_entire_assumption_box": {
+        "both_projection_upper_joint_feasible": null,
+        "coupling": "independent intervals are NOT a joint rectangle; choose both and re-evaluate sum",
+        "independent_outbound_distance_blocks": null,
+        "independent_return_distance_blocks": null,
+        "joint_projection_outbound_blocks": null,
+        "joint_projection_return_blocks": null,
+        "minimum_distance_pair_blocks": null,
+        "minimum_pair_relevant_total_seconds": null,
+        "state": "EMPTY_LEG_INTERVAL"
+      }
+    }
+  ],
+  "schema": 1
+}
