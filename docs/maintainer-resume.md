@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 15h50 Paris — arc ultérieur et documentation active
+
+#795 fusionnée (9d18abe), CI préflight verte. [Arc ultérieur auteur](design/campaign-continuity-composition-author-v01.md) cinq scènes/2 hypothèses/3 préparations-réinterprétations ; revue indépendante GO conservation, aucune qualification ou site. Laisser première session et sept options intactes, conserver les instruments, preuves réelles, accès/retour, équipage et mise en œuvre comme portes séparées. Pas de nouvelle pose, test ou spoiler pendant la pause.
+
 ## 25 décembre 15h45 Paris — première session et remise privée
 
 #794 fusionnée (5d4fbd7), CI préflight hors jeu verte. #385 historique reste inchangé : la préparation ne doit jamais appeler la garde de révision sur son propre TAR comme preuve fraîche. Contrat de remise indépendante à prévoir. [Montage éditorial](design/first-session-continuity-author-v01.md) minimal sur 60–90 min indicatives, ouverture historique HOLD sans substitution, zéro ou une activité utile facultative de vie libre, autres options différées. Changelog actualisé comme non publié et roadmap active explicite ; anciennes priorités conservées dans Git, sans réarmement. Aucun changement de sauvegarde ni essai ; continuer l'écriture et les travaux produit indépendants de la pause.
