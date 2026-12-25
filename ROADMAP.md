@@ -1,6 +1,6 @@
 # Roadmap — The Lost Civilization
 
-**Ordre de travail actif au 25 décembre 2026, 17h18 Paris.** La décision du 24/12 à 22h01 prévaut : **pause des essais techniques, développement de la campagne et des fonctionnalités produit.** Ne lancer aucune nouvelle qualification de mod, essai de serveur ou client, banc QA, enquête exclusivement destinée aux tests, demande de session joueur ou première connexion/réseau avant nouvelle instruction du commanditaire. Les CI ordinaires hors jeu applicables aux sources/documents modifiés restent distinctes. Ne jamais fermer un critère d'expérience sur une preuve de compilation.
+**Ordre de travail actif au 25 décembre 2026, 17h24 Paris.** La décision du 24/12 à 22h01 prévaut : **pause des essais techniques, développement de la campagne et des fonctionnalités produit.** Ne lancer aucune nouvelle qualification de mod, essai de serveur ou client, banc QA, enquête exclusivement destinée aux tests, demande de session joueur ou première connexion/réseau avant nouvelle instruction du commanditaire. Les CI ordinaires hors jeu applicables aux sources/documents modifiés restent distinctes. Ne jamais fermer un critère d'expérience sur une preuve de compilation.
 
 ## Notre objectif de livraison
 
@@ -12,7 +12,7 @@ Cible : première partie privée durable le **lundi 28 décembre 2026**. C'est u
 | [#75 — ouverture](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) | Candidat figé ; preuve première interaction #74 côté serveur distinct. Source d'auteur exacte encore non associée au bundle accessible. | Parcours réel facultatif, interaction/retour, essai humain à l'aveugle. Ne jamais reconstruire la source absente. |
 | [#351 — accès coopératif](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/351) | Sara locale, amis distants ; un tunnel Playit Minecraft Java gratuit approuvé, aucun tunnel ni accès distant constatés. | Démarrage local et auth/whitelist, garde port unique et authentification externe. [Contrat](docs/alpha-playit-access.md), [#356](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/356) repli local. |
 
-Pour le détail, [portes A–E de livraison](docs/alpha-private-handoff.md) ; [fiche joueurs](docs/alpha-player-card-fr.md) uniquement après ouverture confirmée.
+[Plan de reprise de la campagne entière](docs/design/campaign-integration-roadmap.md) : 9 lots privés priorisés et 9 jalons d’expérience, non exécutés. Pour le détail, [portes A–E de livraison](docs/alpha-private-handoff.md) ; [fiche joueurs](docs/alpha-player-card-fr.md) uniquement après ouverture confirmée.
 
 ## Chantiers par priorité réellement exécutable pendant la pause
 
