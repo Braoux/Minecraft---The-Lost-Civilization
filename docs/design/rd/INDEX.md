@@ -2,6 +2,7 @@
 
 | ID | Concept | Famille | État | Ticket | Tags |
 |---|---|---|---|---|---|
+| ambiance-a-la-demande | Le silence reste le choix par défaut : musique à la demande | foyer | documentée | #515 | foyer, audio, cooperation, accessibilite |
 | anti-trajet-vide | Jalon narratif sans remplissage | anti-pattern | documentée | #123 | monde, anti-pattern |
 | boussole-qui-efface | Apprendre une méthode de route, puis s’en passer | exploration | documentée | #123 | monde, orientation, accessibilite, expedition |
 | cabine-halte-mobile | La cabine comme halte mobile, pas comme salle d'attente | cooperation | documentée | #558 | equipage, voyage, espace, foyer, survie |

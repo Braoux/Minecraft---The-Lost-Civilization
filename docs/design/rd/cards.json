@@ -1401,6 +1401,48 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Concept et futur essai humain à deux cas distincts ; temps de lecture, accessibilité et charge mentale non mesurés."
+    },
+    {
+      "id": "ambiance-a-la-demande",
+      "version": 1,
+      "title": "Le silence reste le choix par défaut : musique à la demande",
+      "family": "foyer",
+      "tags": [
+        "foyer",
+        "audio",
+        "cooperation",
+        "accessibilite"
+      ],
+      "ticket": 515,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-25",
+      "problem": "Une musique contextuelle automatique peut masquer les voix et transformer un moment calme en signal de progression.",
+      "intention": "Faire d'une ambiance choisie une activité matérielle de la maison, sans attribuer au joueur une émotion ou un statut de campagne.",
+      "context": "Retour libre au foyer construit par les joueurs; présence de plusieurs personnes non exigée; aucune connaissance sensible.",
+      "loop": "Choisir silence ou une musique disponible; demander aux personnes présentes avant lecture partagée, insérer et retirer volontairement l'objet au jukebox; continuer construction, repas ou conversation.",
+      "risk": "Une musique répétée, trop forte, entendue hors du lieu, une recette accidentelle ou un sous-titre interprété comme un indice peuvent nuire aux autres joueurs. Accord social ne vaut pas contrôle technique du consentement; un son de jukebox peut affecter d'autres mécaniques.",
+      "variants": "Témoin silence/musique Vanilla ordinaire; variante volontaire par jukebox; variante adaptative automatique différée, uniquement si elle apporte un bénéfice distinct démontré.",
+      "tech": "Java 1.21.1 : registre chanson par datapack et composant jukebox_playable; client resource pack séparé, extrait original non installé; pas de nouveau moteur, voix ou override.",
+      "effort": "faible",
+      "fallback": "Ne pas fabriquer ou insérer l'objet, retirer la pastille, utiliser les réglages audio existants; aucune conséquence de progression; retrait de pack seulement avec protections de sauvegarde et de compatibilité.",
+      "hypothesis": "Sur quatre groupes futurs, au moins trois peuvent choisir indépendamment une ambiance courte ou le silence, interrompre sans aide et expliquer pourquoi; aucune personne n'est contrainte de suivre l'activité ou privée d'une information essentielle. Sinon retirer la variante plutôt que la rendre obligatoire.",
+      "test": "Après reprise des essais, comparer un retour de durée libre avec silence et avec lecture volontaire. Noter choix, retrait, temps de conversation, gêne d'écoute et compréhension de la commande naturelle; mesurer réellement propagation et coexistence audio, sans assimiler volume d'auteur à confort.",
+      "failure": "Si le son perturbe les échanges, une mécanique Vanilla, la liberté d'abstention, la sauvegarde ou révèle une prétendue progression, conserver le silence/Vanilla et retirer la pastille; ne pas augmenter automatiquement la fréquence.",
+      "source": {
+        "name": "Mojang — Java Edition 1.21 (Tricky Trials)",
+        "url": "https://feedback.minecraft.net/hc/en-us/articles/27547857163917-Minecraft-Java-Edition-1-21-Tricky-Trials",
+        "observation": "La version introduit les chansons de jukebox en données et un composant d'item permettant l'insertion. L'utilisation sociale et le choix d'un morceau bref sont propres à TLC, non des qualités d'expérience établies par la documentation.",
+        "date": "2026-12-25"
+      },
+      "transfer": "Rendre une activité de foyer choisie et réversible avec le mécanisme de lecture Vanilla; pas d'emprunt de musique, règlement, intrigue ou interface distinctive d'une autre œuvre.",
+      "evidence": [],
+      "related": [
+        "repas-sans-obligation",
+        "souvenir-expose-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Séquence d'observation sociale ultérieure courte; durée de jeu et préférence humaine inconnues."
     }
   ]
 }
