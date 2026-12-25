@@ -64,6 +64,7 @@ public final class LocalDepartureBriefing implements AutoCloseable {
     private final ExpeditionAudienceRoster audience;
     private final Authority authority;
     private final Fence initial;
+    private final Thread ownerThread;
     // UI notes only, not membership/role/progression. One manual note per exact recipient.
     private final Map<UUID,Note> notes=new HashMap<>();
     private final Map<UUID,Prompt> prompts=new HashMap<>();
@@ -71,27 +72,53 @@ public final class LocalDepartureBriefing implements AutoCloseable {
     private Scope active;
     private long epoch;
     private boolean closed,registered;
+    private CommandDispatcher<CommandSourceStack> registeredDispatcher;
 
     LocalDepartureBriefing(ServerLevel level,BlockPos installedSite,CrewVoyageRoles exactOwner,
             ExpeditionAudienceRoster exactAudience,Authority authority){
         this.level=Objects.requireNonNull(level);server=level.getServer();
         site=Objects.requireNonNull(installedSite).immutable();owner=Objects.requireNonNull(exactOwner);
         audience=Objects.requireNonNull(exactAudience);this.authority=Objects.requireNonNull(authority);
-        requireThread();
+        if(!server.isSameThread())throw new IllegalStateException("server thread required");
         if(!ACTIVATION||!server.isDedicatedServer()||!server.usesAuthentication()||!server.enforceSecureProfile())
             throw new IllegalStateException("local briefing locked");
+        ownerThread=Thread.currentThread();
         initial=owner.snapshot().fence();
     }
-    private void requireThread(){if(!server.isSameThread())throw new IllegalStateException("server thread required");}
+    /** Post-construction lane guard never calls native scope APIs before
+     * registeredScope can retire on a failed native check. */
+    private void requireThread(){
+        if(Thread.currentThread()!=ownerThread)throw new IllegalStateException("local briefing owner thread required");
+    }
     /** Monotone local authority fence. Exhaustion closes and clears, never wraps. */
     private boolean advanceEpoch(){
         if(epoch==Long.MAX_VALUE){closed=true;notes.clear();prompts.clear();lastShown.clear();active=null;return false;}
         epoch++;return true;
     }
     private boolean sameOwner(Fence f){return f!=null&&initial.session().equals(f.session())&&initial.vehicle().equals(f.vehicle())&&initial.incarnation().equals(f.incarnation());}
+    private boolean hostScope(){
+        return !closed&&server.isSameThread()&&server.isDedicatedServer()&&server.usesAuthentication()
+            &&server.enforceSecureProfile()&&server.getLevel(level.dimension())==level;
+    }
+    /** A replaced dispatcher never regains authority for this instance. This
+     * is a local UI retirement only; it erases prompts/notes, not world state. */
+    private boolean registeredScope(){
+        if(Thread.currentThread()!=ownerThread||closed||!registered)return false;
+        try{
+            if(hostScope()&&registeredDispatcher!=null
+                &&registeredDispatcher==server.getCommands().getDispatcher())return true;
+        }catch(RuntimeException|LinkageError failure){
+            // A failed native scope inspection is not evidence that the old
+            // dispatcher remains authorized. Latch retirement before the
+            // outer read/reply path can convert the exception to refusal.
+            retireAfterFailure(failure);
+            throw failure;
+        }
+        retireLocal();
+        return false;
+    }
     private boolean live(ServerPlayer p,ServerGamePacketListenerImpl listener){
-        return !closed&&server.isDedicatedServer()&&server.usesAuthentication()&&server.enforceSecureProfile()
-            &&server.getLevel(level.dimension())==level&&p!=null&&listener!=null&&!(p instanceof FakePlayer)
+        return registeredScope()&&p!=null&&listener!=null&&!(p instanceof FakePlayer)
             &&!p.isRemoved()&&p.isAlive()&&!p.isSpectator()&&p.serverLevel()==level&&p.connection==listener
             &&listener.player==p&&p.getGameProfile()!=null&&p.getUUID().equals(p.getGameProfile().getId())
             &&listener.isAcceptingMessages()&&server.getPlayerList().getPlayer(p.getUUID())==p
@@ -150,12 +177,37 @@ public final class LocalDepartureBriefing implements AutoCloseable {
     /** Owner only, no automatic listener or command registration. */
     public void register(CommandDispatcher<CommandSourceStack> dispatcher){
         requireThread();Objects.requireNonNull(dispatcher);
-        if(closed||registered||dispatcher.getRoot().getChild(COMMAND)!=null)throw new IllegalStateException("local briefing command unavailable");
-        dispatcher.register(Commands.literal(COMMAND).then(Commands.argument(ARG,MessageArgument.message()).executes(this::run)));
-        registered=true;
+        if(registered){
+            registeredScope(); // If already stale, retire rather than bypass scope inspection.
+            throw new IllegalStateException("local briefing command unavailable");
+        }
+        if(!hostScope()||dispatcher!=server.getCommands().getDispatcher()
+            ||dispatcher.getRoot().getChild(COMMAND)!=null)
+            throw new IllegalStateException("local briefing command unavailable");
+        try{
+            dispatcher.register(Commands.literal(COMMAND).then(Commands.argument(ARG,MessageArgument.message()).executes(this::run)));
+            registeredDispatcher=dispatcher;registered=true;
+            if(!registeredScope())throw new IllegalStateException("local briefing scope changed");
+        }catch(RuntimeException|LinkageError failure){
+            // A partial Brigadier literal cannot safely be removed. Close this
+            // object permanently, so its retained command is inert.
+            retireAfterFailure(failure);throw failure;
+        }
+    }
+    /** Exact captured owner lane only. No native callback while retiring:
+     * even if its thread/scope API failed, closure becomes irreversible. */
+    private void retireLocal(){
+        if(Thread.currentThread()!=ownerThread)throw new IllegalStateException("local briefing owner thread required");
+        closed=true;registered=false;registeredDispatcher=null;
+        advanceEpoch();notes.clear();prompts.clear();lastShown.clear();active=null;
+    }
+    private void retireAfterFailure(Throwable failure){
+        try{retireLocal();}
+        catch(RuntimeException|LinkageError cleanup){if(cleanup!=failure)failure.addSuppressed(cleanup);}
     }
     private int run(CommandContext<CommandSourceStack> context){
         requireThread();boolean applied=false;try{
+            if(!registeredScope())return 0;
             var source=context.getSource();var p=source.getPlayer();var listener=p==null?null:p.connection;
             if(source.getServer()!=server||source.getLevel()!=level||!live(p,listener))return 0;
             var signed=source.getSigningContext().getArgument(ARG);
@@ -184,5 +236,5 @@ public final class LocalDepartureBriefing implements AutoCloseable {
     }
     /** Existing owner invokes on audience/fence invalidation; no automatic observation. */
     public void invalidate(){requireThread();advanceEpoch();notes.clear();prompts.clear();lastShown.clear();active=null;}
-    @Override public void close(){requireThread();closed=true;invalidate();}
+    @Override public void close(){retireLocal();}
 }
