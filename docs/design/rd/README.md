@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-27 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+28 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -65,3 +65,7 @@ La fiche `souvenir-expose-choisi` explore un retour volontaire à la base et la 
 ## Incrément 25/12 — cabine habitable comme halte mobile (#558 / #120 / #339)
 
 La fiche `cabine-halte-mobile` distingue les périodes de travail causal des quatre fonctions et les intervalles réels propices à la préparation ou au repos. L'ancien [billet du studio Unknown Worlds](https://unknownworlds.com/en/news/cyclops-submarine-released) présente le véhicule comme espace de fabrication/réparation éloigné du foyer; ce transfert à TLC reste une hypothèse, sans reprendre le modèle historique d'oxygène ou le véhicule de cette œuvre. Une cabine décorée ne prouve aucune pression, circulation, sécurité, présence ou pilotage. Comparer à une halte au quai uniquement après les qualifications réelles; les activités sont optionnelles et jamais un crédit de poste. Aucun essai ou adoption.
+
+## Incrément 25/12 — un repère à seconde lecture (#56 / #514)
+
+La fiche `repere-a-seconde-lecture` transpose une hypothèse de narration motivée par la curiosité, présentée dans [la conférence de Kelsey Beachum au GDC](https://www.gdcvault.com/play/1027008), en dispositif original : un usage ordinaire vrai, une seconde observation indépendante, une prédiction vérifiable. L’exposition initiale est facultative ; un absent peut reconstruire la démarche sans révélation imposée. L’essai témoin distingue ressemblance, preuve matérielle et explication trop tôt. Aucun contenu de campagne, nouveau registre, adoption ni essai.

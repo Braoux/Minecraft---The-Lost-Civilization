@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 14h04 Paris — moteur de faits et prochaine continuité
+
+#768 fusionnée (9da419aa), 4 CI ordinaires vertes, contrat d’initialisation propriétaire à tentative CAS vide unique. Réservation externe durable et preuve native restent à fournir, aucune activation. R&D 28 concepts dont relecture différée par preuve indépendante (non adoptée). Prochaine priorité : contenu privé cohérent et capacités P0 de continuité joueur / géographie; ne pas relancer les recherches d’octets historiques #75/#354/#390 sans nouvelle piste, ni les essais natifs ou les opérations sur alpha.
+
 ## 25 décembre 13h54 Paris — continuité et initialisation propriétaire
 
 #767 fusionnée (be7933b), les originaux retrouvés permettent une reprise sur canon. Deux modèles documentaires privés fabriqués, non adoptés/posés; les sources exactes #75, #354 (manifeste initial) et lot matériel physique #390 demeurent distinctement HOLD, preuves historiques préservées. [Initialisation propriétaire source](../runtime/expedition-core/CAMPAIGN-INITIALIZATION-OWNER.md) exige autorité et témoin externe distincts, CAS vide et même latch d’incertitude que faits/intentions ; ne pas assimiler absence de fichier à un nouveau monde. Fournisseurs et preuves réelles restent à établir. Poursuivre les incréments fonctionnels et préserver alpha; essais toujours en pause.
