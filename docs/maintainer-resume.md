@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 25 décembre 18h08 Paris — ambiance et environnement auteur
+
+#823/#824 fusionnées (4020b52/627cb9b) ; [ambiance musicale](design/home-ambient-loop.md) originale en deux stems + mix 32 s, formats relus, écoute/mix non qualifiés. [Composant environnemental](design/campaign-continuity-composition-author-v01.md) privé 202 cellules inertes, gardes disjointes, archive exacte, proposition non canonique. [Dossier terrain](design/atlas-logical-author-contract.md) couches relatives réellement fabriquées : 8 450 classes et masques, 38/65 variations normales diffèrent malgré le bord égal ; aucun lissage natif, eau, lieu ou liaison Core/R1. GO auteur, toutes preuves en jeu HOLD. Aucun test ou changement d’alpha.
+
 ## 25 décembre 17h55 Paris — quatre instruments candidats
 
 #819/#821/#822 fusionnées, CI ordinaires vertes et détails dans le [journal](project-progress.md). Météo volontaire globale, navigateur natif relatif, occupation cargo exact et R&D33. [Lecture pilote](../runtime/expedition-core/CREW-SABLE-PILOT-READOUT.md) source inactive des états POWERED de quatre blocs, aucun câblage ni commande déduit. [Composition des postes](design/crew-instrumentation-integration.md), responsabilité et lecture d’état distinctes. [Obstacle serveur Sable](design/crew-free-player-support-seam.md) exact : chemin ServerPlayer évite solveur de contact et propage suivi client, aucun oracle libre. Ne pas forcer le solveur ou utiliser le siège comme roster ; garder owner/ordre réel, causalité et retour HOLD. Pause essais/alpha intactes.
