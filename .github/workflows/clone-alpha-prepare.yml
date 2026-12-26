@@ -1,0 +1,30 @@
+name: Clone alpha preparation (offline)
+on:
+  pull_request:
+    paths:
+      - 'launch/**'
+      - 'delivery/**'
+      - '.gitattributes'
+      - 'Jouer-TLC.cmd'
+      - 'Arreter-TLC.cmd'
+      - 'Sauvegarder-TLC.cmd'
+      - '.github/workflows/clone-alpha-prepare.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: python -B -m unittest discover -s launch -v
+      - name: Verify the exact public world bundle without launching Minecraft
+        run: python -B launch/play.py prepare
+      - name: Verify prepared files are reusable
+        run: python -B launch/play.py prepare

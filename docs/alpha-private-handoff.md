@@ -2,6 +2,8 @@
 
 État actualisé le 24 décembre 2026, objectif première partie le lundi 28 décembre. Parent : [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346). Le candidat Core 0.3.5 est distinct du laboratoire et du candidat d'essai #75 (préservé). Cette note ne contient ni le paquet privé, ni donnée du monde, ni contenu de campagne.
 
+> **26/12 — extension de la diffusion :** le commanditaire a autorisé la publication du candidat initial exact Core 0.3.5, sans sauvegarde personnelle ni scénario privé. Il est désormais distribué dans le clone via les lanceurs de la racine ; les références historiques « privé » restent datées du 24/12. Voir [distribution de la carte](../delivery/README.md) et [#873](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/873). Les portes A–E, la lignée, les restrictions de sauvegarde/migration et la pause de qualification du jeu restent inchangées.
+
 ## Ce qui a été réellement livré
 
 - Paquet de développement privé de départ, avec manifeste de client, lanceurs démarrage/arrêt/sauvegarde, archive de monde et manifeste de contrôle. Minecraft 1.21.1 / NeoForge 21.1.268, Create 6.0.10, Sable 2.0.6 et Aeronautics Bundled 1.3.3. Aucun JAR tiers redistribué.
