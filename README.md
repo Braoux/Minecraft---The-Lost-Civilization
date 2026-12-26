@@ -47,6 +47,18 @@ Dans Prism Launcher :
 4. Vérifier Java 21 et laisser Prism installer les dépendances. Ne pas modifier les versions des mods.
 5. Lancer l'instance, ouvrir **Multijoueur → Ajouter un serveur** et saisir `127.0.0.1:25578` depuis le PC hôte.
 
+### Option graphismes (nouveaux profils clients uniquement)
+
+Le profil Core ci-dessus reste la référence et le seul pack serveur. Pour essayer le rendu amélioré, double-cliquer sur `Graphismes-TLC.cmd` à la racine (ou exécuter `python -B pack/build_graphics.py`). Importer dans **une nouvelle instance** Prism l'un des trois fichiers générés dans `dist/` :
+
+| Profil | Fichier à importer | Usage conseillé à tester |
+| --- | --- | --- |
+| Fluide | `tlc-alpha-0.3.5-graphics-fluide.mrpack` | Sodium 0.8.12 ; repli visuel optimisé |
+| Immersion | `tlc-alpha-0.3.5-graphics-immersion.mrpack` | Nature vivante, effets d'eau, animations des animaux ; premier candidat GTX 1660 Ti |
+| Horizon | `tlc-alpha-0.3.5-graphics-horizon.mrpack` | Immersion + nuages enrichis ; premier candidat RTX 4060 |
+
+Les ajouts sont uniquement clients et téléchargés auprès de leurs auteurs par Prism ; la carte, le pack serveur et ses trois mods sont inchangés. Ne pas importer ces fichiers côté Docker, écraser l'instance Core ou copier des mods à la main. Aucun shader n'est imposé. Voir [le guide graphique et les limites](docs/graphics-profiles.md#profils-graphiques-candidats-r1--26-décembre). Ce sont des candidats installables, pas des profils déjà qualifiés en jeu ; effectuer les vérifications de rendu sur une session contrôlée avant d'en faire le profil quotidien.
+
 **4. Arrêter, sauvegarder et reprendre**
 
 | Action | Fichier à lancer |
@@ -95,7 +107,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 | **Laboratoire et véhicules** | Une version a déjà été essayée par le commanditaire ; les retours sur direction, vitesse, navigation et locomotion sont consignés. Le candidat unifié plus récent de onze stations possède des preuves serveur fermé ; un client graphique de développement a séparément atteint le menu sans authentification. Ce ne sont pas des preuves d'une nouvelle release joueur validée. Conduite, marche à bord, plongée, vol, équipe de quatre et reset en vraie session restent des critères séparés. [#546](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/546) · [catalogue](lab/playable/CATALOG.md) · [socle unifié](lab/playable/unified/README.md) |
 | **Campagne et territoire** | Première interaction vérifiée côté serveur sur une copie de développement ; version de départ préservée. Des modèles, structures et contrats d'auteur privés ont été fabriqués et revus ; aucun contenu nouveau n'a été activé dans la sauvegarde livrée. [#75](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) · [#56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) · [#123](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/123) |
 | **Fonctionnalités et progression** | Bibliothèques inactives séparées : core 27 sources, carnet 13 sources alternatives. Contrats de progression, préparation, partage volontaire et aide de terrain en développement ; source compilée ne signifie pas mod installé ou usage réel. [Inventaire](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) · [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120) · [#521](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/521) |
-| **Espace et rendu** | Candidats techniques étudiés et preuves natives ponctuelles sur serveurs isolés. Le voyage piloté à quatre, l'habitat mobile et les performances réelles des profils graphiques restent à démontrer. [#339](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/339) · [#558](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/558) · [#361](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/361) |
+| **Espace et rendu** | Trois profils clients graphiques candidats générés (Fluide, Immersion, Horizon), avec versions et empreintes exactes ; sans changement serveur ni shader. Le voyage piloté à quatre, l'habitat mobile et les performances réelles restent à démontrer. [#339](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/339) · [#558](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/558) · [#361](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/361) |
 
 **Priorité actuelle :** développer le contenu et les fonctionnalités utiles à la campagne, préparer des évolutions additives et préserver les sauvegardes de l'alpha. Les qualifications techniques et essais joueurs sont suspendus sur décision du 24 décembre à 22h01. Les CI ordinaires de compilation et contrôle documentaire restent distinctes de la qualification de jeu. Aucun nouveau test Minecraft ni changement de sauvegarde n'est revendiqué depuis cette directive.
 

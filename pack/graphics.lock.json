@@ -1,0 +1,160 @@
+{
+  "sodium": {
+    "project_id": "AANobbMI",
+    "version_id": "S3DUMfBo",
+    "version": "mc1.21.1-0.8.12-neoforge",
+    "license": "LicenseRef-Polyform-Shield-1.0.0",
+    "required_projects": [],
+    "file": {
+      "path": "mods/sodium-neoforge-0.8.12+mc1.21.1.jar",
+      "hashes": {
+        "sha1": "762251ab3d6825d5accfd89c3f02f1145376105e",
+        "sha512": "2a689e1b1e16acc790c011b42ec21958956207c3b49cb99cb5c006e639786adf1cc36559f9840e2c1d27485c00da9712d34020fa4279eb6810eaa54bf20b19b0"
+      },
+      "fileSize": 1291418,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/AANobbMI/versions/S3DUMfBo/sodium-neoforge-0.8.12%2Bmc1.21.1.jar"
+      ]
+    }
+  },
+  "particular": {
+    "project_id": "pYFUU6cq",
+    "version_id": "uxteaTuj",
+    "version": "1.6.3",
+    "license": "LGPL-3.0-only",
+    "required_projects": [],
+    "file": {
+      "path": "mods/particular-1.21.1-NeoForge-1.6.3.jar",
+      "hashes": {
+        "sha512": "60b112536c1805fc489ccbe26cc8b7fe9f760149cbb013dd4168f61c185c2c28feef8e1dec6b4d2c3740a3906fe0c49e9bf7cc7cc00f33ad0b2f262953c24f25",
+        "sha1": "969f211007ccf9474a3e148aefb6b1df4f178e8b"
+      },
+      "fileSize": 408066,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/pYFUU6cq/versions/uxteaTuj/particular-1.21.1-NeoForge-1.6.3.jar"
+      ]
+    }
+  },
+  "etf": {
+    "project_id": "BVzZfTc1",
+    "version_id": "B3V6gc0V",
+    "version": "7.2.11-neoforge-1.21",
+    "license": "LGPL-3.0-only",
+    "required_projects": [],
+    "file": {
+      "path": "mods/entity_texture_features-7.2.11-1.21-neoforge.jar",
+      "hashes": {
+        "sha1": "15d53d4f525d06661f62f1070c7b7d9d0b14b63c",
+        "sha512": "f9a1ca6d8116d3d201cfcb756f261ee844e57daab4306db6913b64be88c12bb0b0ed52b087caf0d47f04733351244d859627ee91f9cf1d225b41e03fe92b635c"
+      },
+      "fileSize": 837144,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/BVzZfTc1/versions/B3V6gc0V/entity_texture_features-7.2.11-1.21-neoforge.jar"
+      ]
+    }
+  },
+  "emf": {
+    "project_id": "4I1XuqiY",
+    "version_id": "u8G9bycc",
+    "version": "3.3.17-neoforge-1.21",
+    "license": "LGPL-3.0-only",
+    "required_projects": [
+      "BVzZfTc1"
+    ],
+    "file": {
+      "path": "mods/entity_model_features-3.3.17-1.21-neoforge.jar",
+      "hashes": {
+        "sha512": "e6a368ef15e409980f8636505908d9c86f80bb0ebc851a1e1e3c7d3cbd8cce966aa03e1dc13881074a8c6ce89c1d33a68ee3192f61212a39e42642779de5e611",
+        "sha1": "bbca9976182ba16331d49017c81d98465b229c41"
+      },
+      "fileSize": 678933,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/4I1XuqiY/versions/u8G9bycc/entity_model_features-3.3.17-1.21-neoforge.jar"
+      ]
+    }
+  },
+  "fresh-animations": {
+    "project_id": "50dA9Sha",
+    "version_id": "Mhvuk1Hn",
+    "version": "1.11.3",
+    "license": "FreshLX terms (official pack inclusion permitted; no redistribution)",
+    "required_projects": [],
+    "file": {
+      "path": "resourcepacks/FreshAnimations_v1.11.3_1.20+.zip",
+      "hashes": {
+        "sha1": "93b351858ff374e187f9e87dce88fbd2ea69e865",
+        "sha512": "caf0f158dca509c5182156e2dfa8e959e302548062942982e1a4ba8b0f4813c3553c91ffcc8eda4dd2169db67ddc053a04237aeb1c4265de3fe0a3ca0d5fa23a"
+      },
+      "fileSize": 743111,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/50dA9Sha/versions/Mhvuk1Hn/FreshAnimations_v1.11.3_1.20%2B.zip"
+      ]
+    }
+  },
+  "yacl": {
+    "project_id": "1eAoo2KR",
+    "version_id": "7TVdVtxF",
+    "version": "3.8.2+1.21.1-neoforge",
+    "license": "LGPL-3.0-or-later",
+    "required_projects": [],
+    "file": {
+      "path": "mods/yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar",
+      "hashes": {
+        "sha1": "fe270c9f6e0a8142cf316944087f5109cef08bbb",
+        "sha512": "583de19b927ce8050c2b7d5e60b75accc69e325e5aac85c27994c82a9dec2e4e078343fa1d4c3a10d4bd7e0e524e0b3b246a18cf03db01e363a1e6f865adcf48"
+      },
+      "fileSize": 1118651,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/1eAoo2KR/versions/7TVdVtxF/yet_another_config_lib_v3-3.8.2%2B1.21.1-neoforge.jar"
+      ]
+    }
+  },
+  "better-clouds": {
+    "project_id": "5srFLIaK",
+    "version_id": "UvRCtZxT",
+    "version": "1.13.11+1.21.1-neoforge-release",
+    "license": "MPL-2.0",
+    "required_projects": [
+      "1eAoo2KR"
+    ],
+    "file": {
+      "path": "mods/better-clouds-1.13.11+1.21.1-neoforge.jar",
+      "hashes": {
+        "sha512": "b8d6946e99965a4037fd5c83a8aa8dc53b6b3360aa73be0e9a579088a8dd923d06ffadcda61e737ca63d6db5afe64a5b5ca7f2bbe399216da65ac46ae2e8cf7b",
+        "sha1": "949fa76046ac2303c05f9fdcda782eb22e4d3683"
+      },
+      "fileSize": 817079,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/5srFLIaK/versions/UvRCtZxT/better-clouds-1.13.11%2B1.21.1-neoforge.jar"
+      ]
+    }
+  }
+}
