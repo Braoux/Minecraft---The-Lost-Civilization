@@ -35,13 +35,148 @@ Dernières évolutions (25 décembre, 20h55 Paris) : [préparation des matériau
 
 **Suivi de l’ouverture :** [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) conserve 3 critères cochés sur 5 (ce n’est pas un pourcentage d’achèvement du jeu) ; 48 issues sont ouvertes au dernier relevé (13 P0, 27 P1, 8 P2 selon les titres). Les deux critères restants exigent installation, démarrage, sauvegarde/relecture, preuve de parcours réel et release candidate protégée avant distribution ; aucun nouveau contenu facultatif ne les remplace. L’ensemble de la campagne, les véhicules avancés et les shaders ne sont pas des prérequis à la première partie privée.
 
-## Jouer
+## Installation et premier lancement
 
-La version complète ne peut pas encore être téléchargée publiquement. Les joueurs invités recevront le pack client exact de l'hôte lorsque la partie sera réellement ouverte. Le paquet de campagne est distinct du laboratoire ; ne pas utiliser une ancienne archive de lab comme monde officiel, mélanger les profils ou remplacer une sauvegarde existante.
+**Deux façons de découvrir TLC :** le dépôt permet de reconstruire le socle technique Core dans un monde de développement neuf, sans spoilers. Pour jouer à la véritable campagne, il faut recevoir la livraison privée de l'hôte. Cloner le dépôt ne fournit ni la sauvegarde de campagne, ni les mods installés, ni une release publique prête à jouer.
 
-- [Fiche des joueurs](docs/alpha-player-card-fr.md) : à transmettre uniquement à l'ouverture confirmée.
-- [Préparation et évolution du client](docs/alpha-client-update-plan.md) : une nouvelle version ne doit pas écraser l'instance actuelle.
-- [Guide du laboratoire](lab/playable/README.md) : références de développement et anciennes étapes de remise ; pas une invitation à relancer des essais pendant la pause.
+Les instructions ci-dessous documentent la mise en route pour une nouvelle machine. Les essais de jeu et la qualification de l'alpha étant actuellement suspendus, attendre leur autorisation avant de lancer un serveur ou de tester la partie. Les étapes de récupération et de vérification hors jeu sont indépendantes.
+
+### 1. Prérequis
+
+Sur le PC qui héberge le socle de développement (Windows ou Linux) :
+
+- [Git](https://git-scm.com/downloads), ou téléchargement du dépôt via **Code → Download ZIP** sur GitHub.
+- Python 3 (3.11 ou plus récent recommandé) pour générer les packs.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) sous Windows, ou Docker Engine sous Linux (moteur **28.0.0 minimum**, Compose v2). Démarrer Docker avant de poursuivre ; utiliser le moteur local et les conteneurs Linux.
+- [Prism Launcher](https://prismlauncher.org/download/), Java 21 (64 bits) et un compte Microsoft disposant de Minecraft **Java Edition** pour le PC joueur. Bedrock Edition ne convient pas.
+- Une connexion Internet au premier lancement pour récupérer les dépendances, ainsi que suffisamment d'espace disque et de RAM pour Minecraft et le serveur. Le serveur Core utilise 4 Go de RAM par défaut ; le poste de référence visé dispose de 16 Go de RAM au total (objectif matériel, pas minimum validé).
+
+Un joueur invité qui ne souhaite que rejoindre un serveur n'a besoin ni de Git, ni de Python, ni de Docker : voir la section « Rejoindre la campagne privée ».
+
+### 2. Récupérer le projet
+
+Ouvrir PowerShell sous Windows ou un terminal sous Linux :
+
+```sh
+git clone https://github.com/Braoux/Minecraft---The-Lost-Civilization.git
+cd Minecraft---The-Lost-Civilization
+```
+
+Sans Git, télécharger le ZIP du dépôt, l'extraire entièrement dans un dossier local et ouvrir un terminal à sa racine (celle qui contient ce README, `pack/` et `server/`). Si GitHub demande un accès, celui-ci doit être accordé au compte personnel du lecteur.
+
+Vérifier les outils sur le PC hôte :
+
+```sh
+git --version
+python --version
+docker version --format '{{.Server.Version}}'
+docker compose version
+```
+
+Sous Linux, remplacer `python` par `python3` si nécessaire ; sous Windows, `py -3` est également possible. La commande Git est inutile si le projet a été récupéré par ZIP. Vérifier la version Java 21 dans Prism (une autre version de Java installée sur le système ne suffit pas à configurer le profil).
+
+### 3. Préparer le profil Core (client et serveur)
+
+À la racine du dépôt :
+
+```sh
+python pack/build.py --check
+python pack/build.py
+```
+
+Le script fabrique deux manifestes Modrinth sans embarquer de JAR. Pour ce parcours, utiliser uniquement `dist/tlc-lab-core.mrpack` (et non `tlc-lab-create.mrpack`). Le profil épingle Minecraft 1.21.1, NeoForge 21.1.268, Create 6.0.10, Sable 2.0.6 et Aeronautics Bundled 1.3.3.
+
+Dans Prism Launcher :
+
+1. Ajouter son propre compte Microsoft/Minecraft.
+2. Choisir **Ajouter une instance → Importer** et sélectionner `dist/tlc-lab-core.mrpack`.
+3. Laisser Prism récupérer les dépendances, vérifier Java 21 dans les paramètres de l'instance et conserver le profil sans shaders. Ne pas installer les mods dans une ancienne instance et ne pas les mettre à jour individuellement.
+
+À cette étape, le manifeste est préparé ; la présence des fichiers ne prouve pas que le jeu est qualifié. Une fois les essais autorisés, on peut lancer l'instance et créer un monde solo neuf pour découvrir les mods sans serveur Docker. On obtient le socle moddé, pas le contenu scénarisé ni les véhicules préassemblés du laboratoire.
+
+### 4. Héberger le socle Core en local (une fois les essais autorisés)
+
+Depuis la racine du dépôt, copier l'archive client exacte et le fichier de configuration :
+
+**Windows (PowerShell)**
+
+```powershell
+Copy-Item dist/tlc-lab-core.mrpack server/lab-pack.mrpack
+Copy-Item server/.env.example server/.env
+.\pack\check-parity.ps1 -Profile Core -ClientArchive 'dist/tlc-lab-core.mrpack'
+cd server
+```
+
+**Linux**
+
+```sh
+cp dist/tlc-lab-core.mrpack server/lab-pack.mrpack
+cp server/.env.example server/.env
+sha256sum dist/tlc-lab-core.mrpack server/lab-pack.mrpack
+cd server
+```
+
+Ne pas continuer si le contrôle affiche un refus ou si les deux empreintes SHA-256 diffèrent. Sous Windows, suivre le [guide de parité](pack/parity.md) si PowerShell bloque le contrôle. Ces copies sont destinées à une installation neuve : ne pas écraser un `.env` ou un pack déjà utilisé.
+
+Ouvrir `server/.env` dans un éditeur et remplacer les valeurs d'exemple :
+
+```dotenv
+EULA=FALSE
+MEMORY=4G
+WHITELIST=VotrePseudoMinecraft
+```
+
+Utiliser le ou les pseudos Minecraft Java exacts, séparés par des virgules. Ne pas commiter ce fichier. Dans un terminal sans variables `EULA`, `WHITELIST` ou `MEMORY` héritées, vérifier la configuration sans démarrer le serveur :
+
+```sh
+docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml config --quiet
+```
+
+Lire et accepter personnellement les [conditions Minecraft](https://www.minecraft.net/eula) avant de passer `EULA` à `TRUE` dans `.env`. En cas de refus, ne pas démarrer. Une fois prêt :
+
+```sh
+docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml up -d
+docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml logs -f minecraft
+```
+
+Le premier démarrage télécharge les dépendances et crée un monde de développement neuf. Attendre la ligne `Done` et vérifier que les trois mods Core sont bien chargés. `Ctrl+C` quitte le suivi des journaux, sans arrêter le conteneur lancé en arrière-plan.
+
+### 5. Se connecter, arrêter et reprendre
+
+Sur **le même PC que le serveur**, lancer l'instance Core dans Prism, ouvrir **Multijoueur → Ajouter un serveur**, renseigner `127.0.0.1:25565` et rejoindre avec le compte figurant dans la whitelist. Cette adresse est locale au PC hôte ; elle ne fonctionne pas depuis un autre ordinateur.
+
+Le Core de développement ne doit pas être exposé à Internet ou au réseau local : conserver le port loopback, l'authentification Minecraft et la liste blanche. Le projet Compose est limité à quatre joueurs et utilise un volume Docker persistant distinct des paquets privés.
+
+Pour arrêter proprement et conserver le monde, depuis `server/` :
+
+```sh
+docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml stop
+```
+
+Pour reprendre, garder le même dossier, le même nom de projet et relancer la commande `up -d` de l'étape 4. Ne jamais utiliser `down -v`, supprimer le volume ou réinstaller le pack par-dessus un monde existant pour corriger une erreur. Faire une sauvegarde indépendante avant toute évolution ; voir le [guide de sauvegarde](server/world-backup.md).
+
+### Rejoindre la campagne privée (joueurs invités)
+
+La première campagne Core 0.3.5 est distribuée séparément ; aucune version publique jouable de campagne n'est disponible aujourd'hui.
+
+1. Attendre que le propriétaire confirme l'ouverture et fournisse **le pack client privé exact**. Un joueur n'a besoin que de ce pack, pas du paquet hôte ni de la sauvegarde.
+2. Installer Prism Launcher, configurer son compte Minecraft Java et Java 21, puis importer le fichier `.mrpack` remis par l'hôte dans une instance dédiée.
+3. Communiquer son pseudo Java exact à l'hôte pour la whitelist (jamais ses identifiants). Lancer l'instance et rejoindre l'adresse que l'hôte communique via le menu Multijoueur.
+4. Si l'on héberge l'alpha, obtenir le ZIP hôte privé exact, suivre la notice incluse et utiliser ses lanceurs dédiés, dont `Lancer-alpha.cmd` sous Windows. **Ne pas utiliser les commandes du Core de développement pour la campagne**. Le serveur de l'alpha utilise son propre volume et le port local 25578. Les accès extérieurs éventuels sont gérés par l'hôte seul via la procédure Playit validée, après qualification locale ; les invités n'installent ni Playit ni VPN. Ne pas utiliser une ancienne archive de laboratoire comme monde officiel.
+
+Voir la [fiche joueurs](docs/alpha-player-card-fr.md), le [contrat de remise hôte](docs/alpha-private-handoff.md), la [vérification de sauvegarde](server/alpha-backup-check.md), l'[accès local/distant](docs/alpha-playit-access.md) et le [plan des mises à jour client](docs/alpha-client-update-plan.md).
+
+### Dépannage
+
+| Problème | À vérifier |
+| --- | --- |
+| Docker inaccessible | Moteur local démarré, Docker 28+ et Compose v2 ; ne pas continuer si le contrôle échoue. |
+| Le pack ne se génère pas | Se placer à la racine du dépôt, vérifier Python 3 et les messages de `pack/build.py --check`. |
+| « Incompatibilité NeoForge » ou mods différents | Même archive Core côté client et serveur, Java 21, versions verrouillées ; voir le [guide de parité et dépannage](pack/README.md#dépannage--incompatibilité-neoforge-avec-un-client-core). |
+| Serveur inaccessible ou pseudo refusé | Attendre `Done`, vérifier le bon port, l'adresse locale et le pseudo Java exact dans la whitelist, sans désactiver les protections. |
+| Mise à jour ou lancement raté | Conserver le monde, les logs et l'ancienne instance ; masquer les informations personnelles avant de partager un diagnostic. |
+
+Le [guide du serveur](server/README.md) et le [guide des packs](pack/README.md) documentent le socle. Le [laboratoire jouable historique](lab/playable/README.md) est une autre installation, avec ses propres versions et lanceurs ; sa documentation n'est pas une invitation à relancer les essais pendant la pause. Aucun de ces parcours ne promet un accès à la campagne ni une qualification de la version actuelle.
 
 ## Contribuer et suivre l'avancement
 
