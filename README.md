@@ -59,6 +59,10 @@ Le profil Core ci-dessus reste la référence et le seul pack serveur. Pour essa
 
 Les ajouts sont uniquement clients et téléchargés auprès de leurs auteurs par Prism ; la carte, le pack serveur et ses trois mods sont inchangés. Ne pas importer ces fichiers côté Docker, écraser l'instance Core ou copier des mods à la main. Aucun shader n'est imposé. Voir [le guide graphique et les limites](docs/graphics-profiles.md#profils-graphiques-candidats-r1--26-décembre). Ce sont des candidats installables, pas des profils déjà qualifiés en jeu ; effectuer les vérifications de rendu sur une session contrôlée avant d'en faire le profil quotidien.
 
+### Option avions (candidat, copie de la carte)
+
+Pour faire apparaître un biplan ou un dirigeable, TLC dispose d'un candidat **Aircraft R1** : Core 0.3.5 + Immersive Aircraft 1.7.0, installé côté client **et** serveur. La campagne et son volume originaux restent inchangés. Après sauvegarde fermée, depuis le clone, `python -B server/prepare_aircraft.py --whitelist VotrePseudo` prépare une copie privée et son pack Prism ; aucun serveur n'est démarré automatiquement. [Mode d'emploi, commandes d'apparition et limites](docs/alpha-aircraft.md). Ce n'est pas une promotion qualifiée du serveur officiel.
+
 **4. Arrêter, sauvegarder et reprendre**
 
 | Action | Fichier à lancer |
