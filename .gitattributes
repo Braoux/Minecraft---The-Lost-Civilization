@@ -26,3 +26,9 @@
 /lab/playable/unified/player/*.bat text eol=lf
 /lab/playable/unified/native/player/transport/Transport.ps1 text eol=lf
 /tests/unified-windows-launcher/Verify.ps1 text eol=lf
+
+# Immutable binary distribution chunks: preserve exact bytes on every checkout.
+/delivery/alpha-0.3.5/*.part -text -diff -merge
+/Jouer-TLC.cmd text eol=crlf
+/Arreter-TLC.cmd text eol=crlf
+/Sauvegarder-TLC.cmd text eol=crlf

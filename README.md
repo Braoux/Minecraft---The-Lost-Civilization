@@ -17,11 +17,11 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 ## À quel stade est le projet ?
 
-**En développement actif — état au 25 décembre 2026, 19h23 Paris. Pas de version publique jouable de campagne.** Une alpha privée Core 0.3.5 et son pack client séparé ont été remis au commanditaire. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
+**En développement actif — mise à disposition du 26 décembre 2026. Candidat alpha de départ Core 0.3.5 téléchargeable, pas encore qualifié en partie réelle.** La carte de départ et son lanceur sont maintenant inclus dans le dépôt ; la bible narrative et les sauvegardes personnelles restent privées. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
 
 | Axe | Ce qui existe / ce qui reste à faire |
 | --- | --- |
-| **Première alpha privée** | Le paquet de départ de la lignée Core 0.3.5 est préparé et remis. Identité de lignée, sauvegarde et restauration sur copies isolées vérifiées ; le lancement réel sur le poste, la connexion authentifiée, la sauvegarde de la partie et la boucle de jeu sont encore à qualifier. [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) · [contrat et portes d'acceptation](docs/alpha-private-handoff.md) |
+| **Première alpha / carte de départ** | Le paquet de départ exact Core 0.3.5, auparavant privé, est maintenant intégré au clone. Identité de lignée, sauvegarde et restauration sur copies isolées vérifiées ; le lancement réel sur le poste, la connexion authentifiée, la sauvegarde de la partie et la boucle de jeu sont encore à qualifier. [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) · [contrat et portes d'acceptation](docs/alpha-private-handoff.md) |
 | **Coopération** | Accès local et distant prévu avec compte Minecraft Java individuel, liste blanche et un seul tunnel de jeu gratuit, installé par l'hôte seulement. Aucun tunnel actif ni accès distant réel confirmé. [#351](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/351) · [sécurité d'accès](docs/alpha-playit-access.md) |
 | **Socle technique** | Minecraft 1.21.1 / Java 21 / NeoForge 21.1.268. Create 6.0.10, Sable 2.0.6 et Aeronautics Bundled 1.3.3 épinglés dans le Core ; démarrage et connexion locale démontrés en laboratoire, mécanisme Create utilisé en jeu. [Manifeste](pack/core.index.json) |
 | **Laboratoire et véhicules** | Une version a déjà été essayée par le commanditaire ; les retours sur direction, vitesse, navigation et locomotion sont consignés. Le candidat unifié plus récent de onze stations possède des preuves serveur fermé ; un client graphique de développement a séparément atteint le menu sans authentification. Ce ne sont pas des preuves d'une nouvelle release joueur validée. Conduite, marche à bord, plongée, vol, équipe de quatre et reset en vraie session restent des critères séparés. [#546](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/546) · [catalogue](lab/playable/CATALOG.md) · [socle unifié](lab/playable/unified/README.md) |
@@ -35,9 +35,30 @@ Dernières évolutions (25 décembre, 20h55 Paris) : [préparation des matériau
 
 **Suivi de l’ouverture :** [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) conserve 3 critères cochés sur 5 (ce n’est pas un pourcentage d’achèvement du jeu) ; 48 issues sont ouvertes au dernier relevé (13 P0, 27 P1, 8 P2 selon les titres). Les deux critères restants exigent installation, démarrage, sauvegarde/relecture, preuve de parcours réel et release candidate protégée avant distribution ; aucun nouveau contenu facultatif ne les remplace. L’ensemble de la campagne, les véhicules avancés et les shaders ne sont pas des prérequis à la première partie privée.
 
-## Installation et premier lancement
+## Jouer sur la carte prédéfinie de TLC (Windows)
 
-**Deux façons de découvrir TLC :** le dépôt permet de reconstruire le socle technique Core dans un monde de développement neuf, sans spoilers. Pour jouer à la véritable campagne, il faut recevoir la livraison privée de l'hôte. Cloner le dépôt ne fournit ni la sauvegarde de campagne, ni les mods installés, ni une release publique prête à jouer.
+**À partir d'un clone neuf, aucun ZIP supplémentaire n'est nécessaire.** La version de départ Core 0.3.5 est incluse, avec la carte originale du projet, et non une seed à régénérer ou un monde de laboratoire. C'est un candidat de développement : son premier lancement complet Docker/Windows, la connexion joueur et la partie durable restent à qualifier. Les essais de jeu restent soumis à la reprise de qualification.
+
+1. Installer [Git](https://git-scm.com/downloads), Python **3.11+**, [Docker Desktop](https://www.docker.com/products/docker-desktop/) (moteur Docker local 28+, conteneurs Linux), [Prism Launcher](https://prismlauncher.org/download/) et Java 21 (64 bits). Avoir un compte Minecraft **Java Edition** valide. Démarrer Docker Desktop.
+2. Cloner le dépôt :
+
+```sh
+git clone https://github.com/Braoux/Minecraft---The-Lost-Civilization.git
+cd Minecraft---The-Lost-Civilization
+```
+
+   Autre possibilité : **Code → Download ZIP** sur GitHub puis extraire complètement.
+3. Double-cliquer sur `Jouer-TLC.cmd` à la racine. Le lanceur reconstitue et vérifie l'archive de référence incluse dans `delivery/alpha-0.3.5/`, vérifie individuellement les huit fichiers de livraison, et demande d'accepter personnellement l'EULA Minecraft puis les pseudos Java autorisés (1 à 4). Il délègue au lanceur alpha d'origine : démarrage Docker fermé, contrôle puis ouverture locale uniquement si les protections passent. Un refus ne génère jamais de monde aléatoire et ne supprime pas la sauvegarde.
+4. Dans Prism, ajouter son compte Microsoft, **Ajouter une instance → Importer**, sélectionner `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans le clone. Utiliser Java 21 et ne pas changer les mods individuellement. Démarrer cette instance et, après le message « Alpha développement disponible », ajouter `127.0.0.1:25578` dans **Multijoueur** depuis le PC hôte. Les dépendances sont téléchargées automatiquement au premier démarrage, aucun JAR tiers n'est livré.
+5. En fin de partie, quitter Minecraft et double-cliquer sur `Arreter-TLC.cmd`. Pour une sauvegarde explicite, utiliser `Sauvegarder-TLC.cmd` (arrêt puis export local dans `%LOCALAPPDATA%\\TLC-Campaign-Alpha\\backups`). Les prochains lancements réutilisent le même volume Docker, pas l'archive de départ. Le lanceur existant gère une seule lignée alpha par PC ; un nouveau clone sur la même machine ne crée pas une deuxième campagne.
+
+**Préparer sans lancer Minecraft**, sous Windows ou Linux : depuis la racine, `python -B launch/play.py prepare` (ou `python3` selon le système). Cela rend le pack Prism et les fichiers de livraison disponibles et vérifie leurs empreintes ; ne démarre pas Docker. L'hébergement de cette carte via le lanceur exact est actuellement **Windows uniquement**. Le Core de développement reste utilisable séparément sous Linux selon le guide ci-dessous.
+
+Le dépôt public contient uniquement la carte de départ et les fichiers du candidat approuvé, pas les sauvegardes d'une vraie partie, les identifiants, la bible narrative ou les fonctionnalités auteur encore non intégrées. Les 58 fichiers du monde de départ ont été vérifiés à l'identique ; les données personnelles de joueurs sont absentes. Une mise à jour de la carte de référence n'est jamais une autorisation d'écraser un monde existant. Voir [distribution et installation](delivery/README.md), [#873](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/873) et [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346).
+
+## Installation du socle de développement (sans carte prédéfinie)
+
+Le parcours suivant est un mode **distinct** pour développer ou tester les mods Core dans un monde neuf, sans spoilers. Si votre objectif est de jouer sur la carte de TLC, utilisez le lanceur précédent, pas ces commandes Docker Compose.
 
 Les instructions ci-dessous documentent la mise en route pour une nouvelle machine. Les essais de jeu et la qualification de l'alpha étant actuellement suspendus, attendre leur autorisation avant de lancer un serveur ou de tester la partie. Les étapes de récupération et de vérification hors jeu sont indépendantes.
 
@@ -51,7 +72,7 @@ Sur le PC qui héberge le socle de développement (Windows ou Linux) :
 - [Prism Launcher](https://prismlauncher.org/download/), Java 21 (64 bits) et un compte Microsoft disposant de Minecraft **Java Edition** pour le PC joueur. Bedrock Edition ne convient pas.
 - Une connexion Internet au premier lancement pour récupérer les dépendances, ainsi que suffisamment d'espace disque et de RAM pour Minecraft et le serveur. Le serveur Core utilise 4 Go de RAM par défaut ; le poste de référence visé dispose de 16 Go de RAM au total (objectif matériel, pas minimum validé).
 
-Un joueur invité qui ne souhaite que rejoindre un serveur n'a besoin ni de Git, ni de Python, ni de Docker : voir la section « Rejoindre la campagne privée ».
+Un joueur invité qui ne souhaite que rejoindre un serveur n'a besoin ni de Git, ni de Python, ni de Docker : voir la section « Rejoindre la partie d'un autre hôte ».
 
 ### 2. Récupérer le projet
 
@@ -155,14 +176,14 @@ docker compose -p tlc-core -f compose.yaml -f compose.pack.yaml stop
 
 Pour reprendre, garder le même dossier, le même nom de projet et relancer la commande `up -d` de l'étape 4. Ne jamais utiliser `down -v`, supprimer le volume ou réinstaller le pack par-dessus un monde existant pour corriger une erreur. Faire une sauvegarde indépendante avant toute évolution ; voir le [guide de sauvegarde](server/world-backup.md).
 
-### Rejoindre la campagne privée (joueurs invités)
+### Rejoindre la partie d'un autre hôte (joueurs invités)
 
-La première campagne Core 0.3.5 est distribuée séparément ; aucune version publique jouable de campagne n'est disponible aujourd'hui.
+Un invité n'a pas à héberger son propre serveur. Il peut recevoir le pack client exact de l'hôte ; le candidat public de départ peut également être préparé hors jeu depuis le clone. La partie et l'accès distant doivent être confirmés par l'hôte.
 
-1. Attendre que le propriétaire confirme l'ouverture et fournisse **le pack client privé exact**. Un joueur n'a besoin que de ce pack, pas du paquet hôte ni de la sauvegarde.
+1. Attendre que le propriétaire confirme l'ouverture et fournisse **le pack client exact**. Un joueur n'a besoin que de ce pack, pas du paquet hôte ni de la sauvegarde.
 2. Installer Prism Launcher, configurer son compte Minecraft Java et Java 21, puis importer le fichier `.mrpack` remis par l'hôte dans une instance dédiée.
 3. Communiquer son pseudo Java exact à l'hôte pour la whitelist (jamais ses identifiants). Lancer l'instance et rejoindre l'adresse que l'hôte communique via le menu Multijoueur.
-4. Si l'on héberge l'alpha, obtenir le ZIP hôte privé exact, suivre la notice incluse et utiliser ses lanceurs dédiés, dont `Lancer-alpha.cmd` sous Windows. **Ne pas utiliser les commandes du Core de développement pour la campagne**. Le serveur de l'alpha utilise son propre volume et le port local 25578. Les accès extérieurs éventuels sont gérés par l'hôte seul via la procédure Playit validée, après qualification locale ; les invités n'installent ni Playit ni VPN. Ne pas utiliser une ancienne archive de laboratoire comme monde officiel.
+4. Si l'on héberge soi-même l'alpha, utiliser `Jouer-TLC.cmd` à la racine du clone, ou l'ancien ZIP hôte exact en possession du propriétaire. **Ne pas utiliser les commandes du Core de développement pour la campagne**. Le serveur de l'alpha utilise son propre volume et le port local 25578. Les accès extérieurs éventuels sont gérés par l'hôte seul via la procédure Playit validée, après qualification locale ; les invités n'installent ni Playit ni VPN. Ne pas utiliser une ancienne archive de laboratoire comme monde officiel.
 
 Voir la [fiche joueurs](docs/alpha-player-card-fr.md), le [contrat de remise hôte](docs/alpha-private-handoff.md), la [vérification de sauvegarde](server/alpha-backup-check.md), l'[accès local/distant](docs/alpha-playit-access.md) et le [plan des mises à jour client](docs/alpha-client-update-plan.md).
 
@@ -188,6 +209,6 @@ GitHub est la source de vérité publique du projet. Les tickets portent les cri
 - [Architecture](docs/architecture.md) · [Assurance qualité](docs/qa-automation.md) · [Rapports techniques](tests/reports) · [R&D Game Design](docs/design/rd/README.md)
 - [Profil spatial expérimental séparé](pack/space.index.json) · [Contrat de publication sans spoilers](docs/narrative-publication.md)
 
-Les mods et ressources tiers ne sont pas redistribués dans ce dépôt. Les versions, licences et compatibilités sont examinées avant distribution. Ne jamais déposer de monde, carte, identifiants, secrets ou matériel narratif privé dans un ticket, une PR, un log ou un artefact public.
+Les mods et ressources tiers ne sont pas redistribués dans ce dépôt. Les versions, licences et compatibilités sont examinées avant distribution. Seule l'archive initiale de référence Core 0.3.5 a été approuvée pour la diffusion publique le 26 décembre. Ne jamais déposer une sauvegarde réelle, des données de joueurs, identifiants, secrets ou matériel narratif privé dans un ticket, une PR, un log ou un artefact public.
 
 **Confidentialité narrative :** ce dépôt ne contient pas la bible narrative privée. Les exemples et fixtures publics sont synthétiques. Le but est que les joueurs découvrent l'histoire en jouant.

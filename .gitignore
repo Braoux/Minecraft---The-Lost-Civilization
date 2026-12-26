@@ -9,3 +9,7 @@ backups/
 *.mrpack
 /dist/
 /server/compose.override.yaml
+
+# Local preparation and Python cache (never share the live world or local identity)
+/.tlc/
+/launch/__pycache__/
