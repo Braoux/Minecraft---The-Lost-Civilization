@@ -1,0 +1,36 @@
+name: Aircraft candidate offline
+on:
+  pull_request:
+    paths:
+      - pack/build_aircraft.py
+      - pack/core.index.json
+      - tests/civilair-player-release/modrinth.index.json
+      - lab/playable/civilair/CIVILAIR-INPUTS.json
+      - server/prepare_aircraft.py
+      - server/test_aircraft.py
+      - server/alpha_tar_restore.py
+      - server/alpha_backup_check.py
+      - server/world_backup.py
+      - .github/workflows/aircraft-candidate.yml
+  push:
+    branches: [main]
+    paths:
+      - pack/build_aircraft.py
+      - server/prepare_aircraft.py
+      - server/test_aircraft.py
+      - .github/workflows/aircraft-candidate.yml
+permissions:
+  contents: read
+jobs:
+  offline:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B pack/build_aircraft.py --check
+      - run: python -B -m unittest discover -s server -p test_aircraft.py -v
