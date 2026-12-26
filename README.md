@@ -49,15 +49,16 @@ Dans Prism Launcher :
 
 ### Option graphismes (nouveaux profils clients uniquement)
 
-Le profil Core ci-dessus reste la référence et le seul pack serveur. Pour essayer le rendu amélioré, double-cliquer sur `Graphismes-TLC.cmd` à la racine (ou exécuter `python -B pack/build_graphics.py`). Importer dans **une nouvelle instance** Prism l'un des trois fichiers générés dans `dist/` :
+Le profil Core ci-dessus reste la référence et le seul pack serveur. Pour essayer les graphismes R2, double-cliquer sur `Graphismes-TLC.cmd` à la racine (Python 3.11+ ; ou `python -B pack/build_graphics_r2.py`). Importer dans **une nouvelle instance** Prism l'un des quatre fichiers générés dans `dist/` :
 
 | Profil | Fichier à importer | Usage conseillé à tester |
 | --- | --- | --- |
-| Fluide | `tlc-alpha-0.3.5-graphics-fluide.mrpack` | Sodium 0.8.12 ; repli visuel optimisé |
-| Immersion | `tlc-alpha-0.3.5-graphics-immersion.mrpack` | Nature vivante, effets d'eau, animations des animaux ; premier candidat GTX 1660 Ti |
-| Horizon | `tlc-alpha-0.3.5-graphics-horizon.mrpack` | Immersion + nuages enrichis ; premier candidat RTX 4060 |
+| Fluide | `tlc-alpha-0.3.5-graphics-r2-fluide.mrpack` | Sodium + FerriteCore, repli optimisé |
+| Immersion | `tlc-alpha-0.3.5-graphics-r2-immersion.mrpack` | Nature, animaux, pluie, lumières portatives ; premier candidat GTX 1660 Ti |
+| Qualité | `tlc-alpha-0.3.5-graphics-r2-qualite.mrpack` | Immersion + nuages enrichis et lumière mobile détaillée ; premier candidat RTX 4060 |
+| Panorama | `tlc-alpha-0.3.5-graphics-r2-panorama.mrpack` | Qualité + relief lointain en cache ; expérimental |
 
-Les ajouts sont uniquement clients et téléchargés auprès de leurs auteurs par Prism ; la carte, le pack serveur et ses trois mods sont inchangés. Ne pas importer ces fichiers côté Docker, écraser l'instance Core ou copier des mods à la main. Aucun shader n'est imposé. Voir [le guide graphique et les limites](docs/graphics-profiles.md#profils-graphiques-candidats-r1--26-décembre). Ce sont des candidats installables, pas des profils déjà qualifiés en jeu ; effectuer les vérifications de rendu sur une session contrôlée avant d'en faire le profil quotidien.
+Tous les ajouts sont uniquement clients et téléchargés auprès de leurs auteurs par Prism ; carte, pack serveur et ses trois mods sont inchangés. Aucun shader n'est imposé. Ne jamais importer côté Docker ni écraser Core. Ce sont des candidats installables ; effectuer une session de validation contrôlée avant adoption. Le laboratoire unifié (sous-marin/espace inclus) dispose d'un candidat séparé, uniquement avec `--include-unified-lab`, **incompatible avec le serveur alpha seul**. Voir [le guide R2 et le protocole de qualification](docs/graphics-r2.md). R1 reste reproductible via `python -B pack/build_graphics.py`.
 
 **4. Arrêter, sauvegarder et reprendre**
 

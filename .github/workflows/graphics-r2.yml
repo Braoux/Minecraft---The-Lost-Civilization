@@ -1,0 +1,37 @@
+name: Graphics R2 packs (offline)
+on:
+  push:
+    paths:
+      - 'pack/**'
+      - 'Graphismes-TLC.cmd'
+      - '.github/workflows/graphics-r2.yml'
+  pull_request:
+    paths:
+      - 'pack/**'
+      - 'Graphismes-TLC.cmd'
+      - '.github/workflows/graphics-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -B -m unittest discover -s pack -p 'test_graphics*.py' -v
+      - run: python -B pack/build_graphics_r2.py --include-unified-lab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tlc-alpha-graphics-r2-candidates
+          path: dist/tlc-alpha-0.3.5-graphics-r2-*.mrpack
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tlc-unified-graphics-r2-lab-NOT-PLAYER
+          path: dist/graphics-lab/tlc-unified-graphics-r2-lab.mrpack
+          if-no-files-found: error

@@ -1,0 +1,86 @@
+{
+  "ferritecore": {
+    "project_id": "uXXizFIs",
+    "version_id": "x7kQWVju",
+    "version": "7.0.3-neoforge",
+    "license": "MIT",
+    "file": {
+      "path": "mods/ferritecore-7.0.3-neoforge.jar",
+      "hashes": {
+        "sha512": "19af89a2075bb10a63884fa853ebf84b02c79dc3242430ecdad056fd764fdcde367a7303276b329df01b0736e2ef264c5d80c7dc92c6aebd244f556a230bb417",
+        "sha1": "9563692efb708b6b568df27a01ec52f6311928ef"
+      },
+      "fileSize": 121559,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/uXXizFIs/versions/x7kQWVju/ferritecore-7.0.3-neoforge.jar"
+      ]
+    }
+  },
+  "dynamiclights": {
+    "project_id": "yBW8D80W",
+    "version_id": "bOIG2u1l",
+    "version": "4.8.12+1.21.1",
+    "license": "Lambda License",
+    "file": {
+      "path": "mods/lambdynamiclights-4.8.12+1.21.1.jar",
+      "hashes": {
+        "sha1": "cd1eb6e8f291c73a8ab8c694634348a99b6678f3",
+        "sha512": "53015918a84822896fb86bcd43e0d15c4e8550c157299463f2069b031a04ae41412028f5b57ec42814fd18c694a1735fc1f6ccc9647a00fdcb15033f9e7a0948"
+      },
+      "fileSize": 2023379,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/yBW8D80W/versions/bOIG2u1l/lambdynamiclights-4.8.12%2B1.21.1.jar"
+      ]
+    }
+  },
+  "weather": {
+    "project_id": "nrikgvxm",
+    "version_id": "fUkofi3G",
+    "version": "v4.0.5+1.21.1-neoforge",
+    "license": "MIT",
+    "file": {
+      "path": "mods/particlerain-4.0.5+1.21.1-neoforge.jar",
+      "hashes": {
+        "sha1": "4d2063c6128353f4b4d21cf6bfe2e46808a0f781",
+        "sha512": "46ed00ab13c5db66ed02105fa3a63bde67dcf12be5ff6810fd0c16915224f1c0db8b10992743ef64ee41782db88686c059934382f5cfaa674afaf479b44e9dfc"
+      },
+      "fileSize": 626924,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/nrikgvxm/versions/fUkofi3G/particlerain-4.0.5%2B1.21.1-neoforge.jar"
+      ]
+    }
+  },
+  "lod": {
+    "project_id": "uCdwusMi",
+    "version_id": "Ez3cx7Yd",
+    "version": "3.3.2-1.21.1",
+    "license": "LGPL-3.0-only",
+    "file": {
+      "path": "mods/DistantHorizons-3.3.2-1.21.1-fabric-neoforge.jar",
+      "hashes": {
+        "sha1": "d18b0829416ec6948102524b6e913e5bc73ae402",
+        "sha512": "758d9591bb63a7851d368b6439135ec35ceb3b22e35723fca26433c4069be87c4098a23e8fc590be61903ac92e6ae1e3e1adf5beb744e6226c1fe70dd1933011"
+      },
+      "fileSize": 28224156,
+      "env": {
+        "client": "required",
+        "server": "unsupported"
+      },
+      "downloads": [
+        "https://cdn.modrinth.com/data/uCdwusMi/versions/Ez3cx7Yd/DistantHorizons-3.3.2-1.21.1-fabric-neoforge.jar"
+      ]
+    }
+  }
+}
