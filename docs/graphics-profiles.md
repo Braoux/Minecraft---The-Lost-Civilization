@@ -1,3 +1,5 @@
+> **R2 :** voir [les profils actuels](graphics-r2.md). Les profils et observations R1 ci-dessous sont historiques ; `Graphismes-TLC.cmd` génère désormais R2. Pour régénérer R1 : `python -B pack/build_graphics.py`.
+
 # Profils graphiques : qualification et limites
 
 ## Profils graphiques candidats R1 — 26 décembre

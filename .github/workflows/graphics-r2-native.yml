@@ -1,0 +1,40 @@
+name: Graphics R2 isolated software GL menu
+on:
+  push:
+    branches: [feat/graphics-r2-native]
+    paths:
+      - 'pack/**'
+      - '.github/workflows/graphics-r2-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'Braoux/Minecraft---The-Lost-Civilization' && github.actor == 'Braoux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [fluide, immersion, qualite, panorama, unified-lab]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Software GL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+      - name: Owned disposable dev client
+        env:
+          TLC_GRAPHICS_R2_ARMED: 'yes'
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          lab=$(mktemp -d "$RUNNER_TEMP/tlc-graphics-r2.XXXXXX")
+          python3 -B pack/graphics_r2_native.py "$lab" "$PROFILE"
