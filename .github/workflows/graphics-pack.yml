@@ -1,0 +1,30 @@
+name: Graphics client packs (offline)
+on:
+  push:
+    paths:
+      - 'pack/**'
+      - 'Graphismes-TLC.cmd'
+      - '.github/workflows/graphics-pack.yml'
+  pull_request:
+    paths:
+      - 'pack/**'
+      - 'Graphismes-TLC.cmd'
+      - '.github/workflows/graphics-pack.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -B -m unittest discover -s pack -p test_graphics.py -v
+      - run: python -B pack/build_graphics.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tlc-alpha-0.3.5-graphics-candidates
+          path: dist/tlc-alpha-0.3.5-graphics-*.mrpack
+          if-no-files-found: error

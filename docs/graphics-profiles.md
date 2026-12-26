@@ -1,5 +1,76 @@
 # Profils graphiques : qualification et limites
 
+## Profils graphiques candidats R1 — 26 décembre
+
+**Intégration demandée le 26/12 :** trois nouveaux profils Prism clients sont générés par
+`python -B pack/build_graphics.py` (Windows : `Graphismes-TLC.cmd`). Ils dérivent du Core 0.3.5 :
+Minecraft 1.21.1 / NeoForge 21.1.268 / Create 6.0.10 / Sable 2.0.6 / Aeronautics 1.3.3.
+Le profil de production et le serveur ne changent pas. Le manifeste Core a été comparé au
+manifeste du véritable ZIP alpha public : archive réassemblée et pack vérifiés aux SHA-256 d'origine,
+versions et trois entrées identiques octet pour octet au sens des objets JSON. Il s’agit d'une intégration de candidats
+installables, pas d'une qualification GPU ou d'un remplacement du pack alpha.
+
+| Ajout (version exacte) | Fluide | Immersion | Horizon | Fonction |
+| --- | --- | --- | --- | --- |
+| [Sodium 0.8.12](https://modrinth.com/version/S3DUMfBo) | Oui | Oui | Oui | Rendu, fluidité, transparences complexes |
+| [Particular Reforged 1.6.3](https://modrinth.com/version/uxteaTuj) | — | Oui | Oui | Feuilles, lucioles, embruns, cascades, particules, respiration visible |
+| [Entity Texture Features 7.2.11](https://modrinth.com/version/B3V6gc0V) | — | Oui | Oui | Support des textures d'entités |
+| [Entity Model Features 3.3.17](https://modrinth.com/version/u8G9bycc) | — | Oui | Oui | Modèles/animations d'entités |
+| [Fresh Animations 1.11.3](https://modrinth.com/version/Mhvuk1Hn) | — | Oui | Oui | Animations des créatures vanilla, ressource FreshLX |
+| [YACL 3.8.2](https://modrinth.com/version/7TVdVtxF) | — | — | Oui | Interface de réglage requise par Better Clouds |
+| [Better Clouds 1.13.11](https://modrinth.com/version/UvRCtZxT) | — | — | Oui | Nuages enrichis sans shader externe |
+
+Toutes les références sont `client: required / server: unsupported` dans le candidat, y compris
+YACL (bibliothèque distribuable côté client ou serveur mais utilisée ici uniquement côté client).
+Les 10 fichiers du profil Horizon (3 Core + 6 mods clients + 1 pack de ressources) ont été téléchargés
+temporairement depuis les URLs officielles puis comparés aux tailles, SHA-1 et SHA-512 Modrinth.
+Pas de JAR ni ZIP tiers copié dans Git ; Fresh Animations est référencé, non redistribué ni modifié,
+conformément à ses [conditions](https://modrinth.com/resourcepack/fresh-animations).
+Les métadonnées internes du couple EMF/ETF imposent ETF >=7.2.0 ; Better Clouds exige YACL [3.5,4.0).
+Le JAR Particular contient explicitement des mixins et classes de compatibilité Sable ; ce n’est
+pas la preuve que ses embruns ou particules fonctionnent sur toutes les contraptions TLC.
+Sodium 0.8.12 satisfait la borne Veil 4.3.2/Sable 2.0.6. Les plages déclarées examinées sont cohérentes avec les versions retenues ; une résolution complète par NeoForge
+et les mixins pendant l’exécution restent à vérifier.
+Aucune qualification de lancement de la pile complète n’est revendiquée.
+
+## Installer et revenir en arrière
+
+1. Garder l'instance TLC Core actuelle et la sauvegarde ; générer les archives via le script.
+2. Dans Prism : **Ajouter une instance > Importer** le `dist/tlc-alpha-0.3.5-graphics-<profil>.mrpack`
+   correspondant. Vérifier Java 21 et laisser télécharger les fichiers. Ne pas installer par-dessus Core.
+3. Vérifier le menu puis, dans Immersion/Horizon, **Options > Packs de ressources**, que
+   Fresh Animations est actif ; le candidat fournit déjà le réglage `resourcePacks` dans
+   `client-overrides/options.txt` (si l'importateur ne l'applique pas, activer le pack dans ce menu).
+4. Commencer à 1080p, 8 chunks et plafond 60 FPS (valeurs dans les archives). Le rendu/les FPS
+   sont à confirmer pour les deux GPU. Ne pas augmenter la simulation du serveur ni ses distances
+   pour compenser les graphismes. 1660 Ti : Fluide puis Immersion ; RTX 4060 : Immersion puis Horizon.
+5. Pour rejoindre la même partie : utiliser l'adresse du serveur Core actuel **après** validation
+   d’une connexion contrôlée ; les joueurs peuvent conserver des profils clients distincts.
+   En cas de crash, écran invisible ou défaut de cockpit : fermer, revenir au profil précédent ou à
+   Core, sans toucher ni au serveur ni à sa sauvegarde. Aucun ajout de contenu gameplay n'est prévu.
+6. Mesurer sur le parcours visuel de référence du laboratoire : marche/forêt, nuit/pluie, véhicule
+   tournant, train, vol basse/haute altitude, eau/habitacle sec. Vérifier la réapparition des pièces et
+   des animaux en mouvement à la reconnexion. Comparer FPS moyens, 1 % bas et temps de trame
+   sur les mêmes scènes ; l'espace et Deep Seas requerront leur propre qualification sur leurs packs.
+
+**Non intégré R1 :** Iris/Complementary (borne Minecraft de l'artefact KduFYu4t relue et
+toujours excluante), Distant Horizons (LOD / génération de zones non découvertes / interactions
+véhicules non démontrées), autres moteurs de rendu ou lumières dynamiques non qualifiés.
+Pas d’activation de shaders ni contournement des vérifications NeoForge. L'objectif est 60 FPS
+à 1080p, non un résultat mesuré. Les captures comparatives, le premier démarrage client,
+la connexion au serveur, la visibilité en vol/mer/espace et les performances restent ouverts.
+
+`python -B -m unittest discover -s pack -p test_graphics.py -v` contrôle les profils, la parité
+serveur, les dépendances, le contenu ZIP, les refus et déterminisme. 
+`python -B pack/build_graphics.py --check --verify-artifacts <dossier-des-fichiers-officiels>`
+contrôle aussi la taille et les deux empreintes des fichiers réellement téléchargés.
+Le workflow Graphics client packs produit les trois archives de références, sans exécuter Minecraft.
+
+---
+
+## Historique des qualifications antérieures
+
+
 Tous les profils sont des réglages locaux, sans capacités exclusives, sans dépendance de jeu côté serveur. **Mise à jour de lecture 25/12 :** la référence de la première alpha reste Core 0.3.5 sans shader, sans changement de son manifest. Les versions historiques de rendu décrites plus bas ne sont pas un conseil d’installation sur les profils unifiés. Aucun résultat de performance n’est attribué à la GTX 1660 Ti.
 
 | Profil envisagé | Situation |
