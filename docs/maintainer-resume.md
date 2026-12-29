@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 21h50, interverrou opérationnel et contrat de télémétrie
+
+#901 fusionnée, main `d80112c1` : défauts observés suspendent le suivi TEAM ; résolution complète indépendante, contrôles frais même tick/fence avant début/reprise, chaque crédit et clôture, plus confirmations volontaires distinctes. 2 715 assertions pures, quatre CI ordinaires vertes, sept fichiers exacts après fusion ; pas de fournisseur natif, mouvement, panne physique, réparation, sauvegarde ou activation. #505 1/5 critères de l'épopée après revue documentaire. #517 [contrat de conception](design/remote-telemetry-contract.md) précise repli et état distant, pas d'antenne/transport ni mesure en jeu. Lot d'auteur privé v0.1.1 revu, 16 sources exactes, deux observations indépendantes, 6 moments et 6 cas, aucun actif/pose. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter de refaire interverrou, micro-guides ou audits déjà validés.
+
 ## 29 décembre — 21h10, contribution personnelle et coopération causale
 
 #899 fusionnée, main `1b98fc7a` : choix personnel exact et restitution d'un reçu propre encore dû, réemploi des factories/registre/codec d'intention V1, aucun mouvement, réservation réelle ni mutation de base ; 75 assertions, quatre CI ordinaires vertes, trois fichiers exacts après fusion. #244 critère 3 documentaire GO (1/3), protocole à deux futurs clients non exécuté, opt-in inactif par défaut. #121 conception toujours HOLD faute de source #75 associée. Séquence d'auteur privée à quatre fonctions causales, 19 sources exactes, revue GO conservation uniquement, aucun lieu ou actif nouveau. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter les répétitions de préparation ou micro-guides.
