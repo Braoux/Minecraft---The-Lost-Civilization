@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 18h40, export client et coopération
+
+#888 / #887 / #886 fusionnées, dernier main observé `b91e9989`. Export du pack client seul exact avec `python -B launch/play.py export-client --output-dir` vers un dossier existant hors clone ; aucune préparation hôte ni serveur. Vingt tests locaux, CI Windows/Linux verte ; support auteur privé facultatif (alternative condensée uniquement), et bilan collectif volontaire en source inactif (quatre CI ordinaires vertes). Pas de nouveaux faits canon, d'installation ou d'effet joueur. Voir [journal](project-progress.md). 49 tickets ouverts ; #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. La pause du 24/12 reste active, pas de demande joueur ni test natif. Préserver la lignée publique Core0.3.5 et les sauvegardes. Ne pas répéter ces lots ; prochaine priorité : fonctionnalité P0 indépendante ou contenu auteur fondé sur sources exactes disponibles.
+
 ## 29 décembre — 18h, carnet, relèves et coût d’ouvrage hypothétique
 
 Main `2f8a1d1` observé après #879/#880/#882/#881 fusionnées. Clone de départ public inchangé ; diagnostic de référence et préparation en lecture seule #879 (17/17 tests hors jeu par OS). #880 : sommaire de reprise filtré, candidat notebook 14, 62 vérifications modèle ; #881 : quatre répétitions verbales facultatives, pupitre inactif et protections préservées, quatre CI ordinaires vertes ; #882 : calcul auteur no-work/ouvrage et extension de la fiche existante, six tests dédiés et deux CI catalogue/atlas vertes. Aucune évaluation en jeu, route réelle, attribution, progression, vrai coût ou nouveau JAR activé.
