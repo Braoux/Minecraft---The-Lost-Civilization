@@ -46,6 +46,15 @@ public final class ObservationJournalState {
    names.add(switch(o){case FIRST_A->"1 a";case FIRST_B->"1 b";case SECOND_A->"2 a";case SECOND_B->"2 b";});
   return Optional.of(String.join(" ",names));
  }
+ /** Plain editable book page for an explicitly selected subset of confirmed
+  * private categories. No identity, phase, shared value or ordering inference. */
+ public static Optional<String> privateBookPage(int available,int selected){
+  if(available<0||available>15||selected<1||selected>15||(available&selected)!=selected)return Optional.empty();
+  var text=new StringBuilder("Mes lectures gardées\nSans chronologie ni conclusion.\n");
+  for(var o:Observation.values())if((selected&o.bit)!=0)
+   text.append(switch(o){case FIRST_A->"Poste 1 : lecture A";case FIRST_B->"Poste 1 : lecture B";case SECOND_A->"Poste 2 : lecture A";case SECOND_B->"Poste 2 : lecture B";}).append('\n');
+  return Optional.of(text.append("Copie personnelle éditable.").toString());
+ }
  /** Atomic selection: any absent or currently marked shared selected category
   * refuses the entire multi-edit. Historical single selection semantics stay. */
  public Change erasePrivateSelection(UUID actor,int mask){

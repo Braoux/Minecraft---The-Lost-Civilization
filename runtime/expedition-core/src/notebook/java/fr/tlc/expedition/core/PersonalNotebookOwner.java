@@ -2,6 +2,7 @@ package fr.tlc.expedition.core;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -12,6 +13,17 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import fr.tlc.expedition.core.ObservationJournalState.Change;
 import fr.tlc.expedition.core.ObservationJournalState.Observation;
@@ -22,6 +34,7 @@ import fr.tlc.expedition.core.PersonalNotebookSavedData.Scope;
  * implementation, or new journal. A trusted host supplies the exact world and
  * the independent durable authority. No uncommitted candidate is displayed. */
 public final class PersonalNotebookOwner {
+    private static final boolean PRIVATE_BOOK_ACTIVE=false;
     private static final String ARGUMENT="tlc_consent_action";
     private static final Pattern KEEP=Pattern.compile("garder [a-f0-9-]{36}");
     private static final Pattern PRIVATE_EDIT=Pattern.compile("carnet (?:effacer [12] [ab]|retirer [12] [ab](?: [12] [ab]){0,3})");
@@ -95,7 +108,7 @@ public final class PersonalNotebookOwner {
     private Undo undo;
     // Monotonic transient invalidation fence, including during callbacks before an offer exists.
     private long undoEpoch;
-    private boolean blocked,busy;
+    private boolean blocked,busy,bookUncertain;
 
     /** Trusted owner chooses a stable scoped catalogue/trial and exact live
      * ServerLevel. No auto-provisioning or selection by a client. */
@@ -191,6 +204,126 @@ public final class PersonalNotebookOwner {
                 ?new Read(Status.CONFIRMED,value.orElse(0)):new Read(Status.REFUSED,0);
         }catch(IOException|RuntimeException|LinkageError refused){
             blocked=true;undo=null;return new Read(Status.UNCERTAIN,0);
+        }finally{busy=false;}
+    }
+
+    enum BookResult { COPIED, REFUSED, UNCERTAIN, PRESENTATION_UNCERTAIN }
+    boolean bookCopyOffered(){return PRIVATE_BOOK_ACTIVE&&Thread.currentThread()==lane&&!blocked&&!bookUncertain
+        &&authority instanceof PosixNotebookAuthority;}
+    /** Attachment check before/after eligibility. The exact host callback
+     * must not change eligibility; the host holds both current facts on the
+     * same owner lane through the native effect and response. */
+    private boolean bookCurrent(Bound actor,BooleanSupplier stillCurrent){
+        return baseLive(actor)&&stillCurrent.getAsBoolean()&&live(actor)
+            &&stillCurrent.getAsBoolean()&&baseLive(actor);
+    }
+    private record BookSlot(Inventory inventory,int index,ItemStack original){
+        @Override public String toString(){return "BookSlot[redacted]";}
+    }
+    private static boolean stockBookType(ItemStack stack){
+        if(stack==null||stack.getClass()!=ItemStack.class||stack.isEmpty()||stack.getCount()!=1
+            ||stack.getItem()!=Items.WRITABLE_BOOK||stack.getItem().getClass()!=WritableBookItem.class)return false;
+        var key=ResourceLocation.withDefaultNamespace("writable_book");
+        return key.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))
+            &&BuiltInRegistries.ITEM.get(key)==stack.getItem()&&stack.getEntityRepresentation()==null&&stack.getPopTime()==0;
+    }
+    /** Only the exact native, single, unmodified empty stock book. Refuse
+     * even an empty edited/customized item, not an attempt to sanitize it. */
+    private static boolean emptyStockBook(ItemStack stack){
+        return stockBookType(stack)&&stack.isComponentsPatchEmpty()
+            &&stack.get(DataComponents.WRITABLE_BOOK_CONTENT)==WritableBookContent.EMPTY;
+    }
+    private static boolean bookInventoryLive(ServerPlayer p,Inventory inventory,int index){
+        return inventory!=null&&inventory.getClass()==Inventory.class&&inventory.player==p&&p.getInventory()==inventory
+            &&index>=0&&index<9&&inventory.selected==index&&inventory.getContainerSize()==41
+            &&p.containerMenu==p.inventoryMenu&&p.inventoryMenu.getClass()==InventoryMenu.class
+            &&p.inventoryMenu.getCarried().isEmpty();
+    }
+    private static BookSlot bookSlot(ServerPlayer p){
+        var inventory=p.getInventory();int index=inventory.selected;
+        if(!bookInventoryLive(p,inventory,index))return null;
+        var item=inventory.getItem(index);
+        return emptyStockBook(item)&&p.getMainHandItem()==item?new BookSlot(inventory,index,item):null;
+    }
+    private static boolean heldBook(ServerPlayer p,BookSlot slot,ItemStack exact){
+        return bookInventoryLive(p,slot.inventory(),slot.index())
+            &&slot.inventory().getItem(slot.index())==exact&&p.getMainHandItem()==exact;
+    }
+    private static boolean writtenStockBook(ItemStack item,WritableBookContent exact){
+        return stockBookType(item)&&item.getComponentsPatch().size()==1&&item.get(DataComponents.WRITABLE_BOOK_CONTENT)==exact;
+    }
+    /** Only a fully locked current private revision may be copied into an
+     * explicitly selected player's own empty book. Copy-on-write by slot
+     * replacement: NEVER edit the original ItemStack (aliases stay unchanged).
+     * Program remains disabled even on the optional durable command overlay.
+     * No write to the notebook or share table, no item granting/recovery.
+     * Future host's eligibility and attachment callbacks must be synchronous,
+     * read-only except retirement on refusal, nonreentrant, and may not open
+     * storage/locks or schedule work while this lease is held. The attachment
+     * callback must not change eligibility, which must stay independently
+     * current through native slot replacement and response; enabling requires
+     * real host proof of this contract. The successful response is emitted
+     * while busy is still held; any observed presentation loss is sticky. */
+    BookResult copySelectedToBook(CommandSourceStack src,int selected,BooleanSupplier stillCurrent){
+        if(!PRIVATE_BOOK_ACTIVE||Thread.currentThread()!=lane||busy||bookUncertain
+            ||!globalLive()||stillCurrent==null||!(authority instanceof PosixNotebookAuthority posix))return BookResult.REFUSED;
+        var text=ObservationJournalState.privateSelectionText(selected);
+        if(text.isEmpty())return BookResult.REFUSED;
+        busy=true;
+        final boolean[] attempted={false};
+        boolean presentation=false;
+        final ItemStack[] written={null};
+        final WritableBookContent[] writtenContent={null};
+        try{
+            var actor=bound(src,"carnet copier-livre main "+text.get());
+            if(actor==null||!bookCurrent(actor,stillCurrent))return BookResult.REFUSED;
+            var slot=bookSlot(actor.player());
+            if(slot==null)return BookResult.REFUSED;
+            boolean copied=posix.withSettledPersonal(scope,actor.player().getUUID(),(witness,bits)->{
+                if(witness==null||!scope.equals(witness.scope())||(seen!=null&&(witness.revision()<seen.revision()
+                    ||(witness.revision()==seen.revision()&&!witness.equals(seen)))))throw new IOException("notebook authority refused");
+                if(undo!=null&&!undo.after().equals(witness))undo=null;
+                seen=witness;
+                var page=ObservationJournalState.privateBookPage(bits,selected);
+                if(page.isEmpty()||!bookCurrent(actor,stillCurrent)
+                    ||!heldBook(actor.player(),slot,slot.original())||!emptyStockBook(slot.original()))return false;
+                var replacement=new ItemStack(Items.WRITABLE_BOOK);
+                if(!emptyStockBook(replacement)||replacement==slot.original())return false;
+                var content=new WritableBookContent(List.of(Filterable.passThrough(page.get())));
+                replacement.set(DataComponents.WRITABLE_BOOK_CONTENT,content);
+                if(!writtenStockBook(replacement,content))return false;
+                // Last callback before the effect. All remaining operations
+                // are bounded native lane/slot checks and one slot replacement.
+                if(!bookCurrent(actor,stillCurrent)
+                    ||!heldBook(actor.player(),slot,slot.original())||!emptyStockBook(slot.original())||!baseLive(actor))return false;
+                written[0]=replacement;writtenContent[0]=content;
+                attempted[0]=true;
+                slot.inventory().setItem(slot.index(),replacement);
+                slot.inventory().setChanged();
+                if(!baseLive(actor)||!heldBook(actor.player(),slot,replacement)||!writtenStockBook(replacement,content))
+                    throw new IOException("book copy uncertain");
+                return true;
+            });
+            if(!copied){if(attempted[0]){bookUncertain=true;return BookResult.UNCERTAIN;}return BookResult.REFUSED;}
+            // No second native mutation or retry when current display authority
+            // or exact written slot is lost after the write; effect may already be visible.
+            presentation=true;
+            if(!attempted[0]||written[0]==null||writtenContent[0]==null||!bookCurrent(actor,stillCurrent)
+                ||!heldBook(actor.player(),slot,written[0])||!writtenStockBook(written[0],writtenContent[0])||!baseLive(actor)){
+                bookUncertain=true;return BookResult.PRESENTATION_UNCERTAIN;
+            }
+            // No later overlay callback on success; reentry during final
+            // checks or send cannot start another copy while busy is held.
+            actor.player().sendSystemMessage(Component.literal("Sélection copiée dans votre livre éditable. Toute personne à qui vous le montrez pourra la lire ; oublis et retraits du carnet ne rappelleront pas cette copie."));
+            if(!bookCurrent(actor,stillCurrent)||!heldBook(actor.player(),slot,written[0])
+                ||!writtenStockBook(written[0],writtenContent[0])||!baseLive(actor)){
+                bookUncertain=true;return BookResult.PRESENTATION_UNCERTAIN;
+            }
+            return BookResult.COPIED;
+        }catch(IOException|RuntimeException|LinkageError refused){
+            if(attempted[0])bookUncertain=true;
+            blocked=true;undo=null;
+            return presentation?BookResult.PRESENTATION_UNCERTAIN:BookResult.UNCERTAIN;
         }finally{busy=false;}
     }
 

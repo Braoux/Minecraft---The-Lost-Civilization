@@ -25,6 +25,10 @@ public final class PosixNotebookAuthority implements PersonalNotebookOwner.Autho
     private static final Set<PosixFilePermission> FILE_MODE=PosixFilePermissions.fromString("rw-------");
     private static final int MAX_NBT=8192,MAX_WITNESS=384;
     private static final Object[] STRIPES=new Object[64];
+    // POSIX may release a process-held lock when ANY descriptor on the same
+    // inode closes, even if a nested tryLock failed. Refuse all same-thread
+    // nested lock operations before opening a descriptor (one classloader).
+    private static final ThreadLocal<Boolean> LOCKED=new ThreadLocal<>();
     static{Arrays.setAll(STRIPES,i->new Object());}
     private final Path dataRoot,witnessRoot,dataFile,witnessFile,lockFile;
     private final UserPrincipal owner;
@@ -136,14 +140,20 @@ public final class PosixNotebookAuthority implements PersonalNotebookOwner.Autho
     }
     @FunctionalInterface private interface Operation<T>{T run()throws IOException;}
     private <T> T locked(Operation<T> op)throws IOException{
+        if(Boolean.TRUE.equals(LOCKED.get()))throw denied();
         synchronized(STRIPES[Math.floorMod(lockKey.hashCode(),STRIPES.length)]){
-            roots();
-            try(var channel=FileChannel.open(lockFile,StandardOpenOption.WRITE,NOFOLLOW);
-                var held=channel.tryLock()){
-                if(held==null||!held.isValid())throw denied();
+            LOCKED.set(Boolean.TRUE);
+            try{
                 roots();
-                return op.run();
-            }catch(OverlappingFileLockException busy){throw denied();}
+                try(var channel=FileChannel.open(lockFile,StandardOpenOption.WRITE,NOFOLLOW);
+                    var held=channel.tryLock()){
+                    if(held==null||!held.isValid())throw denied();
+                    roots();
+                    T result=op.run();
+                    if(!held.isValid())throw denied();
+                    return result;
+                }catch(OverlappingFileLockException busy){throw denied();}
+            }finally{LOCKED.remove();}
         }
     }
     private void forceFile(Path file)throws IOException{
@@ -171,6 +181,24 @@ public final class PosixNotebookAuthority implements PersonalNotebookOwner.Autho
         if(requested==null||!scope.equals(requested.scope()))throw denied();
         return locked(()->{
             var data=settledData();if(!requested.equals(data.expected()))throw denied();return data;
+        });
+    }
+    @FunctionalInterface interface PrivateReadLease {
+        boolean use(Expected exact,int ownBits)throws IOException;
+    }
+    /** Internal same-lane operation only; hold the existing independent
+     * exclusive revision authority through one bounded operation. No snapshot
+     * or other actor's bits escape. The operation must not reenter, schedule,
+     * open lock files, perform persistence or call a mutable authority.
+     * An exception after a native effect is uncertainty, never rollback. */
+    boolean withSettledPersonal(Scope requested,UUID actor,PrivateReadLease operation)throws IOException{
+        if(!scope.equals(requested)||actor==null||operation==null)throw denied();
+        return locked(()->{
+            var data=settledData();var exact=data.expected();
+            boolean result=operation.use(exact,data.personal(actor).orElse(0));
+            var after=current();
+            if(!exact.equals(after.expected()))throw denied();
+            return result;
         });
     }
     private Path temporary(Path root,byte[] raw)throws IOException{
