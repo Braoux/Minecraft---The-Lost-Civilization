@@ -1,5 +1,11 @@
 # Reprendre le développement
 
+## 29 décembre — 18h, carnet, relèves et coût d’ouvrage hypothétique
+
+Main `2f8a1d1` observé après #879/#880/#882/#881 fusionnées. Clone de départ public inchangé ; diagnostic de référence et préparation en lecture seule #879 (17/17 tests hors jeu par OS). #880 : sommaire de reprise filtré, candidat notebook 14, 62 vérifications modèle ; #881 : quatre répétitions verbales facultatives, pupitre inactif et protections préservées, quatre CI ordinaires vertes ; #882 : calcul auteur no-work/ouvrage et extension de la fiche existante, six tests dédiés et deux CI catalogue/atlas vertes. Aucune évaluation en jeu, route réelle, attribution, progression, vrai coût ou nouveau JAR activé.
+
+49 tickets ouverts (14 P0, 27 P1, 8 P2) ; #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. Pause des essais natifs du 24/12 maintenue, ni nouvelle qualification mod/client, lancement, réseau ou sauvegarde manipulée. Priorité P0 produit : une unité de cartographie/coopération/réseaux qui réemploie les primitives et ne dépend pas d’une qualification indisponible ; ne pas relancer #881/#882 à l’identique. Détails et CI dans le journal courant.
+
 ## 29 décembre — mise à jour du clone et portes d'ouverture
 
 Le dernier main observé inclut #874 (`f16ffc1`, carte initiale Core 0.3.5 publique depuis le 26/12) et #878 (`a53c1f9`, quatre profils R2 clients + candidat LAB séparé, sans changement serveur). #873 et #346 ont 3 critères sur 5, 49 tickets ouverts au relevé (14 P0/27 P1/8 P2). Le jalon du 28/12 est passé sans ouverture qualifiée constatée. La pause de tests du 24/12 reste active ; ne pas relancer Minecraft, Docker, client, réseau, session ou demande joueur.
