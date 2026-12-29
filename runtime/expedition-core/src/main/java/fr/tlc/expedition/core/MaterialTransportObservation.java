@@ -91,6 +91,39 @@ public final class MaterialTransportObservation {
         @Override public String toString() { return "MaterialObservationSpec[redacted]"; }
     }
 
+    /** Narrow, component-attested inventory portion of a future observation.
+     * Exactly two complete 27-slot dedicated barrels in source/destination
+     * order. The owner proves actual provenance/selection; this record
+     * validates shape and never invents an outside-boundary digest, operation,
+     * Frame, Physical, authority or movement. */
+    public record DedicatedBarrelPair(Scope scope,long tick,long ordinal,UUID witness,
+            UUID sourceId,int sourceIndex,UUID destinationId,int destinationIndex,List<Slot> slots){
+        private static final int CAP=27;
+        private static final Set<String> PLAIN=Set.of("minecraft:stone","minecraft:cobblestone",
+            "minecraft:stone_bricks","minecraft:polished_andesite");
+        public DedicatedBarrelPair {
+            need(scope!=null&&tick>=0&&ordinal>=0&&id(witness)&&id(sourceId)&&id(destinationId)
+                &&!sourceId.equals(destinationId)&&sourceIndex>=0&&sourceIndex<CAP&&destinationIndex>=0
+                &&destinationIndex<CAP&&slots!=null&&slots.size()==CAP*2&&slots.stream().allMatch(Objects::nonNull));
+            slots=List.copyOf(slots);
+            for(int i=0;i<slots.size();i++){
+                Slot slot=slots.get(i);
+                UUID container=i<CAP?sourceId:destinationId;
+                need(container.equals(slot.containerId())&&slot.index()==i%CAP&&slot.capacity()==64
+                    &&(slot.count()==0||(PLAIN.contains(slot.item())&&!slot.componentsDigest().equals("0".repeat(64)))));
+            }
+        }
+        public Slot selectedSource(){return slots.get(sourceIndex);}
+        public Slot selectedDestination(){return slots.get(CAP+destinationIndex);}
+        /** The rest of the two barrels, not the protected world boundary. */
+        public List<Slot> unselectedSlots(){
+            var result=new java.util.ArrayList<Slot>(CAP*2-2);
+            for(int i=0;i<slots.size();i++)if(i!=sourceIndex&&i!=CAP+destinationIndex)result.add(slots.get(i));
+            return List.copyOf(result);
+        }
+        @Override public String toString(){return "DedicatedBarrelPair[redacted]";}
+    }
+
     public enum Sample { COMPLETE, UNKNOWN }
     /** A complete frame enumerates all selected slots exactly. outsideDigest
      * describes the independently observed protected boundary excluding the

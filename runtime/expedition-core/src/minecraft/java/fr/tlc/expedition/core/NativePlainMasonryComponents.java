@@ -140,6 +140,13 @@ final class NativePlainMasonryComponents implements AutoCloseable {
         Fingerprint { if(!DOMAIN.equals(domain)||!pin(digest))throw new IllegalArgumentException("fingerprint"); }
         @Override public String toString(){return "ComponentFingerprint[redacted]";}
     }
+    /** Narrow composition guard: same actual server/lane and independent
+     * owner epoch. It cannot grant an observation or authenticate the pins. */
+    boolean matchesScope(MinecraftServer expectedServer,long expectedOwnerEpoch){
+        return ACTIVATION&&Thread.currentThread()==lane&&!sampling&&server==expectedServer
+            &&ownerEpoch==expectedOwnerEpoch&&live();
+    }
+
     /** Synchronously consumed transient observed stack from the future exact
      * owner, never from a client or retained after return. Runtime/registry
      * provenance remains independently gated; no stock or operation claim. */
