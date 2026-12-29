@@ -90,10 +90,23 @@ public final class PersonalNotebookSavedData extends SavedData {
             case 2 -> j.forget(actor);
             default -> throw new IllegalArgumentException("unknown private mutation");
         };
+        return candidate(j,change);
+    }
+    private Mutation candidate(ObservationJournalState j,ObservationJournalState.Change change){
         if(change!=ObservationJournalState.Change.CHANGED)return new Mutation(change,null);
         long revision=expected.revision()+1;var entries=j.snapshot();
         return new Mutation(change,new PersonalNotebookSavedData(
             new Expected(expected.scope(),revision,digest(expected.scope(),revision,encode(entries))),entries,true));
+    }
+    /** One candidate/revision for a whole explicitly selected private edit.
+     * Owner is the sole authority for applying or reversing that selection. */
+    Mutation eraseSelection(UUID actor,int mask){return changeSelection(actor,mask,false);}
+    Mutation restoreSelection(UUID actor,int mask){return changeSelection(actor,mask,true);}
+    private Mutation changeSelection(UUID actor,int mask,boolean restore){
+        need(actor!=null);
+        if(isDirty()||expected.revision()==Long.MAX_VALUE)return new Mutation(ObservationJournalState.Change.REFUSED,null);
+        var journal=new ObservationJournalState(privateEntries);
+        return candidate(journal,restore?journal.restorePrivateSelection(actor,mask):journal.erasePrivateSelection(actor,mask));
     }
     public Mutation keep(UUID actor,ObservationJournalState.Observation observation){return changed(actor,observation,0);}
     public Mutation erase(UUID actor,ObservationJournalState.Observation observation){return changed(actor,observation,1);}

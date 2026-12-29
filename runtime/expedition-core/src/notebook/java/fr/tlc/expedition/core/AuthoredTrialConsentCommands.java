@@ -47,7 +47,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final int PAGE_SIZE = RecapSummaryProjection.PAGE_SIZE;
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
-    private static final Pattern REMOVE_UNDO = Pattern.compile("^carnet retirer ([12]) ([ab])$");
+    private static final Pattern REMOVE_UNDO = Pattern.compile("^carnet retirer ([12] [ab](?: [12] [ab]){0,3})$");
     private static final Pattern UNDO_OWN = Pattern.compile("^carnet annuler ([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$");
     private record Live(ExpeditionAudienceRoster.Member member, ServerPlayer player,
                         ServerGamePacketListenerImpl listener) {}
@@ -507,8 +507,8 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" comparer <phase 1> <phase 2> : comparer deux phases choisies dans view.\n"
                 + PREFIX+" carnet rapprocher <phase> : croiser vos lectures gardées avec une seule phase choisie dans view ; ce rapprochement peut permettre de déduire certaines lectures.\n"
                 + PREFIX+" carnet effacer 1 a : supprimer définitivement votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b), sans annulation.\n"
-                + (durableNotebook==null?"":PREFIX+" carnet retirer 1 a : retirer cette note, avec possibilité d'annuler temporairement le dernier retrait confirmé (ou 1 b, 2 a, 2 b).\n"
-                    + PREFIX+" carnet annuler <jeton> : restituer seulement cette note antérieure si le carnet et votre session n'ont pas changé ; jeton utilisable une fois, 600 ticks natifs maximum.\n")
+                + (durableNotebook==null?"":PREFIX+" carnet retirer 1 a 2 b : retirer ensemble les catégories indiquées, dans l’ordre 1 a, 1 b, 2 a, 2 b, sans doublon. Une catégorie absente refuse toute sélection multiple. Le retrait d’une seule note reste possible ; annulation temporaire du dernier retrait confirmé seulement.\n"
+                    + PREFIX+" carnet annuler <jeton> : restituer seulement cette sélection antérieure si le carnet et votre session n'ont pas changé ; jeton utilisable une fois, 600 ticks natifs maximum.\n")
                 + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
                 + "Une lecture n'est ni une conclusion ni une progression. "
                 + (durableNotebook==null?"Le carnet de cet essai n'est pas conservé au redémarrage.":
@@ -539,17 +539,18 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 if(attached(actor,session))actor.sendSystemMessage(Component.literal("Retrait avec annulation indisponible dans ce mode. Aucune note modifiée. Le choix effacer reste définitif."));
                 return true;
             }
-            var item=reading(removal.group(1).equals("1")?Post.FIRST:Post.SECOND,
-                removal.group(2).equals("a")?TrialClock.Value.A:TrialClock.Value.B);
+            var selected=ObservationJournalState.privateSelection(removal.group(1));
+            if(selected.isEmpty()){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
             long tick=level.getGameTime();var listener=actor.connection;
             if(!sameUndoAttachment(actor,session,listener,tick))return true;
-            var removed=durableNotebook.removeWithUndo(source,item,session,()->sameUndoAttachment(actor,session,listener,tick));
+            var removed=durableNotebook.removeWithUndo(source,selected.getAsInt(),session,()->sameUndoAttachment(actor,session,listener,tick));
             if(!sameUndoAttachment(actor,session,listener,tick)){
                 durableNotebook.revokeUndo(actor,listener,session);return true;
             }
             if(removed.result().status()==PersonalNotebookOwner.Status.CONFIRMED
                 &&removed.result().change()==ObservationJournalState.Change.CHANGED){
-                String body="Note personnelle retirée ; les éventuels partages restent distincts.";
+                String body=Integer.bitCount(selected.getAsInt())==1?"Note personnelle retirée ; les éventuels partages restent distincts."
+                    :"Sélection personnelle retirée en une seule modification ; les éventuels partages restent distincts.";
                 if(removed.offer().isPresent()&&durableNotebook.offerStillCurrent(removed.offer().get(),actor,listener,session,tick))
                     body+="\nAnnulation temporaire de ce seul retrait : "+PREFIX+" carnet annuler "+removed.offer().get().token()
                         +". Jeton utilisable une seule fois, 600 ticks natifs maximum, seulement si le carnet et votre session n'ont pas changé. Aucun retour automatique.";
@@ -574,7 +575,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             if(!sameUndoAttachment(actor,session,listener,tick))return true;
             actor.sendSystemMessage(Component.literal(result.status()==PersonalNotebookOwner.Status.CONFIRMED
                 &&result.change()==ObservationJournalState.Change.CHANGED
-                ?"Votre note personnelle antérieure a été restaurée. Ce n'est pas une nouvelle observation ni un partage."
+                ?"Votre sélection personnelle antérieure a été restaurée. Ce n'est pas une nouvelle observation ni un partage."
                 :"Annulation non confirmée. Aucun rétablissement annoncé ; le jeton peut être expiré, utilisé ou invalidé."));
             return true;
         }

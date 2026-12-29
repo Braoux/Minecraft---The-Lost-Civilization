@@ -16,6 +16,23 @@ public class ObservationJournalTest{
   check(edit.read(b).orElseThrow().personal()==2,"other actor unchanged");
   check(edit.withdraw(a)==Change.CHANGED&&edit.erasePrivate(a,Observation.FIRST_A)==Change.CHANGED&&edit.read(a).isEmpty(),"explicit withdrawal then erase final");
   check(edit.erasePrivate(a,Observation.FIRST_A)==Change.NOT_OPEN&&edit.erasePrivate(a,null)==Change.REFUSED&&edit.erasePrivate(null,Observation.FIRST_A)==Change.REFUSED,"missing or malformed");
-  var full=new ObservationJournalState();for(int i=0;i<MAX_ACTORS;i++)full.record(new UUID(0,i),Observation.FIRST_A);check(full.record(new UUID(1,0),Observation.FIRST_A)==Change.REFUSED,"capacity");check(full.record(new UUID(0,0),Observation.SECOND_B)==Change.CHANGED,"existing actor permitted");System.out.println("PASS "+n+" Java assertions");
+  for(int mask=1;mask<=15;mask++)check(ObservationJournalState.privateSelection(ObservationJournalState.privateSelectionText(mask).orElseThrow()).orElseThrow()==mask,"canonical roundtrip "+mask);
+  for(String invalid:List.of("","1 a 1 a","2 b 1 a","1 a  2 a","*","1 a 2 c","1 a 1 b 2 a 2 b 2 b","1 a "))
+   check(ObservationJournalState.privateSelection(invalid).isEmpty(),"selection refused "+invalid);
+  check(ObservationJournalState.privateSelection(null).isEmpty()&&ObservationJournalState.privateSelectionText(0).isEmpty()&&ObservationJournalState.privateSelectionText(16).isEmpty(),"invalid masks");
+  var batch=new ObservationJournalState();batch.record(a,Observation.FIRST_A);batch.record(a,Observation.SECOND_B);batch.record(b,Observation.FIRST_B);
+  var original=batch.snapshot();
+  check(batch.erasePrivateSelection(a,3)==Change.REFUSED&&batch.snapshot().equals(original),"missing category refuses entire batch");
+  check(batch.erasePrivateSelection(a,0)==Change.REFUSED&&batch.snapshot().equals(original),"zero mask refuses");
+  check(batch.erasePrivateSelection(a,9)==Change.CHANGED&&batch.read(a).isEmpty()&&batch.read(b).orElseThrow().personal()==2,"remove exactly selected categories");
+  check(batch.restorePrivateSelection(a,9)==Change.CHANGED&&batch.snapshot().equals(original),"restore same exact selection");
+  check(batch.restorePrivateSelection(a,3)==Change.REFUSED&&batch.snapshot().equals(original),"overlap refuses entire restore");
+  batch.publish(a,true);batch.record(a,Observation.SECOND_A);var shared=batch.snapshot();
+  check(batch.erasePrivateSelection(a,5)==Change.REFUSED&&batch.snapshot().equals(shared),"shared category refuses whole edit");
+  check(batch.erasePrivateSelection(a,4)==Change.CHANGED&&batch.commons()==9,"single historical behavior");
+  check(batch.erasePrivateSelection(a,4)==Change.UNCHANGED,"single missing remains unchanged");
+  check(batch.restorePrivateSelection(a,4)==Change.CHANGED&&batch.snapshot().equals(shared),"restore only private category");
+  check(batch.erasePrivateSelection(null,5)==Change.REFUSED&&batch.restorePrivateSelection(null,5)==Change.REFUSED&&batch.snapshot().equals(shared),"invalid actor no mutation");
+  var full=new ObservationJournalState();for(int i=0;i<MAX_ACTORS;i++)full.record(new UUID(0,i),Observation.FIRST_A);check(full.record(new UUID(1,0),Observation.FIRST_A)==Change.REFUSED,"capacity");check(full.restorePrivateSelection(new UUID(1,0),3)==Change.REFUSED,"batch restore capacity");check(full.record(new UUID(0,0),Observation.SECOND_B)==Change.CHANGED,"existing actor permitted");System.out.println("PASS "+n+" Java assertions");
  }
 }
