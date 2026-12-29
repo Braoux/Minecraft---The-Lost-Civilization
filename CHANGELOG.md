@@ -21,6 +21,9 @@
 - #895 : quatre confirmations individuelles avant début/reprise du suivi collectif TEAM, invalidables, sans mouvement ni effet de campagne. 2 481 assertions pures, quatre CI ordinaires vertes et revue indépendante ; source inactive.
 - Séquence d’auteur privée v0.1.1 conservée et relue : six moments de conception et deux approches volontaires, pas de nouvel actif, récit publié ou pose.
 
+- #897 : retrait groupé privé, atomicité et annulation du seul lot exact, protections existantes préservées ; 72 assertions et quatre CI ordinaires, inactif en jeu.
+- #383 critère 4 et #373 critère 4 documentaires vérifiés, respectivement 3/4 et 2/4 ; portes physiques conservées, aucune clôture. Nouvelle brique d'auteur inerte privée de 71 placements, aucune pose, adoption ou effet.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
