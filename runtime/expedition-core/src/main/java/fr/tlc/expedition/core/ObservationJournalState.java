@@ -25,6 +25,49 @@ public final class ObservationJournalState {
   if(next==0)entries.remove(actor);else entries.put(actor,new Entry(next,e.shared));
   return Change.CHANGED;
  }
+ /** Canonical explicit selection; no range, wildcard, duplicate or reordered
+  * category can be interpreted as another edit. No observation is created. */
+ public static OptionalInt privateSelection(String text){
+  if(text==null||text.length()<3||text.length()>15)return OptionalInt.empty();
+  String[] words=text.split(" ",-1);if(words.length<2||words.length>8||words.length%2!=0)return OptionalInt.empty();
+  int mask=0,previous=0;
+  for(int i=0;i<words.length;i+=2){
+   String pair=words[i]+" "+words[i+1];
+   int bit=switch(pair){case "1 a"->1;case "1 b"->2;case "2 a"->4;case "2 b"->8;default->0;};
+   if(bit<=previous)return OptionalInt.empty();
+   mask|=bit;previous=bit;
+  }
+  return OptionalInt.of(mask);
+ }
+ public static Optional<String> privateSelectionText(int mask){
+  if(mask<1||mask>15)return Optional.empty();
+  var names=new ArrayList<String>(4);
+  for(var o:Observation.values())if((mask&o.bit)!=0)
+   names.add(switch(o){case FIRST_A->"1 a";case FIRST_B->"1 b";case SECOND_A->"2 a";case SECOND_B->"2 b";});
+  return Optional.of(String.join(" ",names));
+ }
+ /** Atomic selection: any absent or previously shared selected category
+  * refuses the entire multi-edit. Historical single selection semantics stay. */
+ public Change erasePrivateSelection(UUID actor,int mask){
+  if(actor==null||mask<1||mask>15)return Change.REFUSED;
+  if(Integer.bitCount(mask)==1)for(var o:Observation.values())if(o.bit==mask)return erasePrivate(actor,o);
+  var e=entries.get(actor);
+  if(e==null||(e.personal&mask)!=mask||(e.shared&mask)!=0)return Change.REFUSED;
+  int next=e.personal&~mask;
+  if(next==0)entries.remove(actor);else entries.put(actor,new Entry(next,e.shared));
+  return Change.CHANGED;
+ }
+ /** Internal model restoration of a previously removed selection. Caller
+  * must prove the exact prior removal/current revision and own authority.
+  * Any overlap or capacity refusal leaves all categories intact. */
+ public Change restorePrivateSelection(UUID actor,int mask){
+  if(actor==null||mask<1||mask>15)return Change.REFUSED;
+  var e=entries.get(actor);
+  if(e==null&&entries.size()>=MAX_ACTORS)return Change.REFUSED;
+  if(e!=null&&(e.personal&mask)!=0)return Change.REFUSED;
+  entries.put(actor,new Entry((e==null?0:e.personal)|mask,e==null?0:e.shared));
+  return Change.CHANGED;
+ }
  public Change withdraw(UUID actor){var e=entries.get(actor);if(e==null)return Change.NOT_OPEN;if(e.shared==0)return Change.UNCHANGED;entries.put(actor,new Entry(e.personal,0));return Change.CHANGED;}
  public Change forget(UUID actor){return entries.remove(actor)==null?Change.NOT_OPEN:Change.CHANGED;}
  public int commons(){int v=0;for(var e:entries.values())v|=e.shared;return v;}

@@ -24,7 +24,7 @@ import fr.tlc.expedition.core.PersonalNotebookSavedData.Scope;
 public final class PersonalNotebookOwner {
     private static final String ARGUMENT="tlc_consent_action";
     private static final Pattern KEEP=Pattern.compile("garder [a-f0-9-]{36}");
-    private static final Pattern PRIVATE_EDIT=Pattern.compile("carnet (?:effacer|retirer) [12] [ab]");
+    private static final Pattern PRIVATE_EDIT=Pattern.compile("carnet (?:effacer [12] [ab]|retirer [12] [ab](?: [12] [ab]){0,3})");
     static final long UNDO_TICKS=600;
     /** One temporary receipt per owner, not persisted or a second journal. */
     record UndoOffer(UUID token){
@@ -41,11 +41,16 @@ public final class PersonalNotebookOwner {
     }
     private static final class UndoRequest {
         final AuthoredPhaseTrialHost.Session session;
+        final int mask;
         UndoOffer offer;
-        UndoRequest(AuthoredPhaseTrialHost.Session session){this.session=Objects.requireNonNull(session);}
+        UndoRequest(AuthoredPhaseTrialHost.Session session,int mask){this.session=Objects.requireNonNull(session);this.mask=mask;}
     }
     private record Undo(Bound actor,AuthoredPhaseTrialHost.Session session,UUID token,
-                        Observation observation,int afterBits,Expected after,long issuedTick){
+                        int removedBits,int afterBits,Expected after,long issuedTick){
+        private Undo{
+            if(removedBits<1||removedBits>15||afterBits<0||afterBits>15||(removedBits&afterBits)!=0)
+                throw new IllegalArgumentException("undo selection");
+        }
         @Override public String toString(){return "Undo[redacted]";}
     }
     private record Committed(Result result,PersonalNotebookSavedData data){
@@ -214,13 +219,14 @@ public final class PersonalNotebookOwner {
     /** Explicit temporary reversibility only. Historical effacer/forget remain
      * permanent and never acquire an undo receipt. Existing host passes exact
      * attachment/session/tick checks on all trusted owner callbacks. */
-    ReversibleRemoval removeWithUndo(CommandSourceStack src,Observation observation,
+    ReversibleRemoval removeWithUndo(CommandSourceStack src,int mask,
             AuthoredPhaseTrialHost.Session session,BooleanSupplier stillCurrent){
-        String action=editAction("retirer",observation);
-        if(action==null||session==null||stillCurrent==null)return new ReversibleRemoval(refused(),Optional.empty());
+        var selected=ObservationJournalState.privateSelectionText(mask);
+        if(selected.isEmpty()||session==null||stillCurrent==null)return new ReversibleRemoval(refused(),Optional.empty());
+        String action="carnet retirer "+selected.get();
         revokeOwnEdit(src,action);
-        var request=new UndoRequest(session);
-        var result=mutate(src,action,observation,1,stillCurrent,request);
+        var request=new UndoRequest(session,mask);
+        var result=mutate(src,action,null,3,stillCurrent,request);
         return new ReversibleRemoval(result,Optional.ofNullable(request.offer));
     }
     /** Private part only. Existing host must ALSO forget its own current and
@@ -280,7 +286,7 @@ public final class PersonalNotebookOwner {
     }
 
     /** One use, full post-erasure revision/digest, same personal bit mask,
-     * exact live bound actor/attachment. Restore ONLY a category proven
+     * exact live bound actor/attachment. Restore ONLY the exact selection proven
      * previously retained and erased by the confirmed mutation. No new native
      * observation, implicit restoration, phase/share or ledger effect. */
     Result undo(CommandSourceStack src,UUID token,AuthoredPhaseTrialHost.Session session,BooleanSupplier stillCurrent){
@@ -309,10 +315,10 @@ public final class PersonalNotebookOwner {
             if(b==null||b.player()!=ticket.actor().player()||b.connection()!=ticket.actor().connection()
                 ||!stillCurrent.getAsBoolean()||!baseLive(b)||level.getGameTime()!=tick||undoEpoch!=consumedEpoch)return refused();
             var old=current();int personal=old.personal(actor.getUUID()).orElse(0);
-            int bit=ticket.observation().bit;
+            int bit=ticket.removedBits();
             if(!old.expected().equals(ticket.after())||personal!=ticket.afterBits()||(personal&bit)!=0)return refused();
             if(!live(b)||!stillCurrent.getAsBoolean()||!baseLive(b)||level.getGameTime()!=tick||undoEpoch!=consumedEpoch)return refused();
-            var proposal=old.keep(actor.getUUID(),ticket.observation());
+            var proposal=old.restoreSelection(actor.getUUID(),bit);
             if(proposal.change()!=Change.CHANGED||proposal.candidate().personal(actor.getUUID()).orElse(0)!=(personal|bit))return refused();
             // Same sole CAS/reconciliation as all other private mutations.
             return commit(b,old,proposal,()->undoEpoch==consumedEpoch&&level.getGameTime()==tick&&stillCurrent.getAsBoolean()&&undoEpoch==consumedEpoch).result();
@@ -340,21 +346,24 @@ public final class PersonalNotebookOwner {
             UUID actor=b.player().getUUID();
             var proposal=switch(kind){
                 case 0 ->old.keep(actor,observation);case 1 ->old.erase(actor,observation);case 2 ->old.forget(actor);
+                case 3 ->old.eraseSelection(actor,Objects.requireNonNull(request).mask);
                 default ->throw new IllegalArgumentException();
             };
             int before=0,after=0;UUID token=null;long issued=-1;
-            if(issueAllowed&&undoEpoch==issueEpoch&&proposal.change()==Change.CHANGED){
-                if(kind!=1||observation==null)return refused();
+            if(request!=null&&proposal.change()==Change.CHANGED){
+                if(kind!=3||request.mask<1||request.mask>15)return refused();
                 before=old.personal(actor).orElse(0);after=proposal.candidate().personal(actor).orElse(0);
-                if((before&observation.bit)==0||(before&~observation.bit)!=after)return uncertain();
-                issued=level.getGameTime();if(issued<0||!fence.getAsBoolean()||!baseLive(b))return refused();
-                token=UUID.randomUUID(); // generated before any CAS, never exposed before confirmation
+                if((before&request.mask)!=request.mask||(before&~request.mask)!=after)return uncertain();
+                if(issueAllowed&&undoEpoch==issueEpoch){
+                    issued=level.getGameTime();if(issued<0||!fence.getAsBoolean()||!baseLive(b))return refused();
+                    token=UUID.randomUUID(); // generated before any CAS, never exposed before confirmation
+                }
             }
             var committed=commit(b,old,proposal,fence);
             if(request!=null&&token!=null&&undoEpoch==issueEpoch&&committed.result().status()==Status.CONFIRMED
                 &&committed.result().change()==Change.CHANGED&&committed.data()!=null&&level.getGameTime()==issued&&undoEpoch==issueEpoch){
                 if(committed.data().personal(actor).orElse(0)!=after)return uncertain();
-                undo=new Undo(b,request.session,token,observation,after,committed.data().expected(),issued);
+                undo=new Undo(b,request.session,token,request.mask,after,committed.data().expected(),issued);
                 request.offer=new UndoOffer(token);
             }
             return committed.result();
