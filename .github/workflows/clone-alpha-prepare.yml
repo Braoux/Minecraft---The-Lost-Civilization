@@ -28,6 +28,9 @@ jobs:
         run: python -B launch/play.py verify
       - name: Verify the exact public world bundle without launching Minecraft
         run: python -B launch/play.py prepare
+      - name: Confirm direct client manifest matches the pinned archive member
+        run: >-
+          python -B -c "from pathlib import Path; import hashlib; direct = Path('delivery/client/0.3.5/tlc-alpha-core.mrpack').read_bytes(); prepared = Path('.tlc/alpha-0.3.5/tlc-alpha-core.mrpack').read_bytes(); assert direct == prepared and len(direct) == 2070 and hashlib.sha256(direct).hexdigest() == 'bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e'"
       - name: Verify prepared files are reusable
         run: python -B launch/play.py prepare
       - name: Verify prepared clone in read-only mode

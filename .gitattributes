@@ -29,6 +29,7 @@
 
 # Immutable binary distribution chunks: preserve exact bytes on every checkout.
 /delivery/alpha-0.3.5/*.part -text -diff -merge
+/delivery/client/0.3.5/*.mrpack -text -diff -merge
 /Jouer-TLC.cmd text eol=crlf
 /Arreter-TLC.cmd text eol=crlf
 /Sauvegarder-TLC.cmd text eol=crlf

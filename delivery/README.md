@@ -6,6 +6,12 @@
 
 Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc-windows). Windows hôte : Docker Desktop local (Engine >=28, conteneurs Linux), Python >=3.11, Prism Launcher, Java 21 et compte Minecraft Java. Lancer `Jouer-TLC.cmd`, puis importer `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans Prism. La vérification seule est possible sans Docker ni compte : `python -B launch/play.py verify`, puis si nécessaire `python -B launch/play.py prepare`. Les étapes de lancement sont à reprendre seulement après autorisation de qualification. L'hôte Linux du socle Core est distinct ; le lanceur alpha d'origine ne permet pas l'hébergement de cette carte sous Linux à ce stade.
 
+## Télécharger directement le pack des invités (hors jeu)
+
+[Pack client Core 0.3.5 (.mrpack)](https://raw.githubusercontent.com/Braoux/Minecraft---The-Lost-Civilization/main/delivery/client/0.3.5/tlc-alpha-core.mrpack) : 2 070 octets, SHA-256 `bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e`. C'est **le membre exact déjà distribué dans l'archive publique 0.3.5**, pas un nouveau pack, pas un profil R2 ou LAB, pas une nouvelle carte. Le fichier contient uniquement le descripteur Modrinth (trois références de mods épinglées ; aucun JAR ni monde, compte, sauvegarde ou contenu narratif). L'invité n'a plus besoin de Git, Python, Docker ni de télécharger le clone. Dans Prism : Ajouter une instance → Importer → choisir ce fichier ; les dépendances proviennent de leurs sources officielles. Aucune connexion ou compatibilité en jeu constatée par cette publication. Ne pas reprendre la qualification pendant la pause.
+
+La CI de distribution vérifie l'égalité octet pour octet avec le membre de l'archive publique préparée et l'empreinte fixe. Les anciens clients restent préservés ; aucune mise à jour automatique.
+
 ## Exporter uniquement le pack des invités (hors jeu)
 
 Un hôte ou un ami peut récupérer le `tlc-alpha-core.mrpack` exact sans préparer le serveur, sans Docker ni compte, en indiquant un **dossier existant hors clone**. Sous PowerShell, par exemple :
