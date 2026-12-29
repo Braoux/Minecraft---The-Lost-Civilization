@@ -41,3 +41,17 @@ joueur, cartes et photos restent distinctes et non implémentées ici.
 Une future session humaine pourra vérifier absence/reconnexion,
 choix sans révélation, lecture sommaire, lecture détaillée séparée et
 changement d'audience, sans divulguer le canon.
+
+
+## Filtrer volontairement sa reprise (#521, candidat source du 29 décembre)
+
+Un absent n'a pas nécessairement envie de parcourir toutes les pages. Le même sommaire peut maintenant ne montrer que les **états** qu'il souhaite retrouver, par exemple les comparaisons à discuter ou celles où il manque une lecture partagée :
+
+- `/tlc-notes reprise sommaire incompletes` : phases locales avec au moins un poste sans lecture partagée ; inconnu, non absent.
+- `/tlc-notes reprise sommaire ambigues` : phases avec lectures partagées divergentes ; conclusion ouverte.
+- `/tlc-notes reprise sommaire documentees` : phases où deux postes sont documentés, sans simultanéité ni causalité prouvée.
+- La commande historique `/tlc-notes reprise sommaire [page]` garde tous les états. Pour chaque filtre, `[page]` peut suivre le mot choisi ; « Suite » conserve exactement ce filtre. Les pages sont calculées **après** filtrage, huit lignes au plus. Une page/filtre vide ne prouve rien sur le monde, ni même sur les autres catégories. Aucun compteur global, valeur, texte, identité, ancienne audience, coordonnée, indice automatique, résultat d'expérience, chronologie de campagne ou verdict n'est produit. Le détail `view` reste distinct et volontaire.
+
+La commande neutre de départ ne consulte toujours aucune donnée. La lecture signée et bornée conserve le host, scope, session, listener, audience et quota de l'overlay historique. Le helper pur `RecapSummaryProjection` reçoit uniquement la projection autorisée `SharedPhaseNotes.View` et copie les couples (phase locale, état), jamais les sets de valeurs. Il vérifie la borne historique 512 et l'ordre strict, refuse une page invalide, et ne crée ni registre ni état durable. Avant d'afficher, l'overlay relit sur la même lane et le même tick l'intégralité de la projection **phase/état** actuelle ; une variation de ces lignes (y compris changement de filtre/page induit par rétractation) refuse la présentation. Une valeur changée laissant exactement les mêmes phases/états n'altère par définition aucun texte du sommaire. L'égalité de deux lectures ne prouve ni atomicité hors lane, ni lecture de valeur, ni absence de transitoires. Aucun nouveau callback de persistance, partage, cache, source d'auteur ou monde.
+
+Source : main exact `798c7c876a3310d40c0577404279c0df6182cbda`. Le fichier historique de même nom dans `src/minecraft` et `SharedPhaseNotes.java` ne sont pas modifiés ; seule la source overlay notebook, un helper pur sélectionné dans cette bibliothèque inactive et le contrat de test hors jeu sont ajoutés/ajustés. Les tests de modèle synthétique vérifient choix, filtrage avant pagination, bornes, ordre, refus, immutabilité et distinction d'une variation d'état/d'une simple variation de valeur. **CI ordinaire hors jeu à constater sur la tête publiée**, aucune qualification de branche native, activation du carnet, ouverture de store, observation, partie, montage du canon ou modification d'alpha. La vraie lisibilité/absence/reconnexion, les cartes annotées, les photos et le partage continuent de relever de #521.
