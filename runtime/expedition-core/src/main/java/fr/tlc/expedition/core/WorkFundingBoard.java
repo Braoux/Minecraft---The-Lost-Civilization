@@ -37,6 +37,31 @@ public final class WorkFundingBoard {
         }
     }
 
+    /** A difference between already read-authorized exact quotes, never
+     * stock, receipts, outstanding amounts, costs or a transfer suggestion.
+     * Zero means absent from that quote alone. */
+    public record QuoteDifference(String material,int first,int second){
+        public int delta(){return second-first;}
+    }
+
+    /** Caller must independently authorize BOTH detailed quote reads and
+     * validate their exact current plans/common purpose. No registry or
+     * ledger read, identities, or grant inference occurs in this helper. */
+    public static Optional<List<QuoteDifference>> differences(WorkFundingLedger.Plan first,
+            WorkFundingLedger.Plan second){
+        if(first==null||second==null||first.workId().equals(second.workId())
+            ||first.exactDigest().equals(second.exactDigest()))return Optional.empty();
+        var materials=new java.util.TreeSet<String>(first.bill().keySet());
+        materials.addAll(second.bill().keySet());
+        if(materials.size()>2*WorkFundingLedger.MAX_MATERIALS)return Optional.empty();
+        var rows=new ArrayList<QuoteDifference>(materials.size());
+        for(String id:materials){
+            int a=first.bill().getOrDefault(id,0),b=second.bill().getOrDefault(id,0);
+            if(a!=b)rows.add(new QuoteDifference(id,a,b));
+        }
+        return Optional.of(List.copyOf(rows));
+    }
+
     /** Authenticated actor and current per-work/public grants are server inputs.
      * Missing or mismatched entry returns empty, never an empty ledger. */
     public static Optional<View> project(WorldFundingRegistry registry,

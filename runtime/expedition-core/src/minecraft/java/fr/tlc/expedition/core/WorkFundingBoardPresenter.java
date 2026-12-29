@@ -47,6 +47,14 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
          * and eligible at this same site, for equivalent purpose. Establish
          * compiler evidence origin, integrity, freshness and exact common scope;
          * both selections use the same anchored, reconciled current registry.
+         * The independently authorized pair must include the detailed quote
+         * read of EACH plan if the actor explicitly chooses the materials
+         * comparison. A summary-only permission is not enough for that choice;
+         * the owner must deny that call rather than infer it from a summary.
+         * Both callbacks must maintain this genuine gesture, the current
+         * selection/pair authorization and installed-site scope through the
+         * private send on the owner lane; synchronous, pure, nonreentrant;
+         * refuse if the owner cannot establish this continuity.
          * No client work ID, cached proof, side effect or authority expansion.
          * Existing owners that cannot establish this return no comparison. */
         default Optional<Alternatives> currentAlternatives(ServerPlayer actor,ServerLevel level,
@@ -408,30 +416,43 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
      * only the existing current authority. No automatic display alongside a
      * normal board read; no caller or path to activation is established here. */
     public boolean presentAlternatives(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site) {
+        return presentAlternatives(actor,listener,site,false);
+    }
+
+    /** Explicit detailed-quote comparison gesture. Same already authorized
+     * pair; host must not dispatch this from a summary-only gesture/grant. */
+    public boolean presentAlternativesMaterials(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site){
+        return presentAlternatives(actor,listener,site,true);
+    }
+
+    private boolean presentAlternatives(ServerPlayer actor,ServerGamePacketListenerImpl listener,BlockPos site,boolean materials){
         if(!beginRead())return false;
         BlockPos at=null;
         try{
             if(!comparisonLive(actor,listener,site))return false;
             at=site.immutable();
+            long tick=level.getGameTime();
             var primary=authority.current(actor,level,at);
-            if(primary==null||primary.isEmpty()||!comparisonLive(actor,listener,at))
+            if(primary==null||primary.isEmpty()||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             var pair=authority.currentAlternatives(actor,level,at);
-            if(pair==null||pair.isEmpty()||!comparisonLive(actor,listener,at))
+            if(pair==null||pair.isEmpty()||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             var exact=pair.get();
             if(!primary.get().equals(exact.primary())
                 ||!exact.primary().dimension().equals(level.dimension().location().toString()))
                 return comparisonUnavailable(actor,listener,at);
-            var card=WorkAlternativesCard.render(exact.primary(),exact.alternative(),exact.comparison());
+            var card=materials
+                ? WorkAlternativesCard.renderMaterials(exact.primary(),exact.alternative(),exact.comparison())
+                : WorkAlternativesCard.render(exact.primary(),exact.alternative(),exact.comparison());
             if(card.isEmpty())return comparisonUnavailable(actor,listener,at);
             // Revalidate the primary authority and BOTH exact selections/proof;
             // both reads are synchronous on the same thread, pure/non-reentrant.
             var lastPrimary=authority.current(actor,level,at);
-            if(!primary.equals(lastPrimary)||!comparisonLive(actor,listener,at))
+            if(!primary.equals(lastPrimary)||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             var lastPair=authority.currentAlternatives(actor,level,at);
-            if(!pair.equals(lastPair)||!comparisonLive(actor,listener,at))
+            if(!pair.equals(lastPair)||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             actor.sendSystemMessage(card.get());
             return true;

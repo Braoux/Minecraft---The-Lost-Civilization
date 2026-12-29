@@ -1,5 +1,6 @@
 import fr.tlc.expedition.core.WorldFundingRegistry;
 import fr.tlc.expedition.core.WorkFundingLedger;
+import fr.tlc.expedition.core.WorkFundingBoard;
 import static fr.tlc.expedition.core.WorldFundingRegistry.*;
 import static fr.tlc.expedition.core.WorkFundingLedger.*;
 import java.util.*;
@@ -16,6 +17,18 @@ public final class WorldFundingRegistryTest {
     private static ReturnReceipt refund(long n,Plan p,Deposit d){return new ReturnReceipt(id(n),p.workId(),p.exactDigest(),d.receiptId(),d.contributor(),d.item(),d.amount());}
 
     public static void main(String[] args) {
+        var quoteA=new Plan(id(201),"a".repeat(64),Map.of(STONE,6,"minecraft:oak_planks",3,"minecraft:dirt",2));
+        var quoteB=new Plan(id(202),"b".repeat(64),Map.of(STONE,4,"minecraft:dirt",2,"minecraft:sand",5));
+        var diff=WorkFundingBoard.differences(quoteA,quoteB).orElseThrow();
+        ok(diff.size()==3);
+        ok(diff.get(0).equals(new WorkFundingBoard.QuoteDifference("minecraft:oak_planks",3,0))&&diff.get(0).delta()==-3);
+        ok(diff.get(1).equals(new WorkFundingBoard.QuoteDifference("minecraft:sand",0,5))&&diff.get(1).delta()==5);
+        ok(diff.get(2).equals(new WorkFundingBoard.QuoteDifference(STONE,6,4))&&diff.get(2).delta()==-2);
+        ok(WorkFundingBoard.differences(quoteA,quoteA).isEmpty());
+        ok(WorkFundingBoard.differences(quoteA,null).isEmpty());
+        ok(WorkFundingBoard.differences(quoteA,new Plan(id(203),"c".repeat(64),quoteA.bill())).orElseThrow().isEmpty());
+        ok(WorkFundingBoard.differences(quoteA,new Plan(id(204),quoteA.exactDigest(),quoteB.bill())).isEmpty());
+        boolean immutable=false;try{diff.clear();}catch(UnsupportedOperationException expected){immutable=true;}ok(immutable);
         var p=plan(1,"a",1);var q=plan(2,"b",1);
         var d=deposit(10,p,1000,1);var e=deposit(11,q,1001,1);
         var start=WorldFundingRegistry.open(WORLD);
