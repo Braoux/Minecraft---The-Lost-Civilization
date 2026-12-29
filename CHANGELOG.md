@@ -41,6 +41,11 @@
 - #909 : contrat candidat Director et trois situations fictives, réemploi des frontières existantes, reprise et effets séparés, sans aucun moteur ajouté ni preuve d'effet.
 - #910 : préflight borné des cinq recettes contre archives explicitement fournies, ZIP32 et collisions/doublons contrôlés, 21 tests synthétiques et CI verte ; couverture externe inconnue, aucune installation. Lot éditorial privé de 40 entrées, toutes HOLD, aucun crédit ni canon nouveau.
 
+- #912 : 39e fiche R&D non adoptée sur l'aide volontaire sans attente ajoutée, issue native et voie solo/absence distinctes ; CI catalogue verte, aucune mécanique de détresse/effet réel.
+- #913 : six sources guides existantes sélectionnables dans une variante inactive indépendante, jamais co-chargée avec core27 (noms communs), notebook14 séparé, deux CI ordinaires et quatre contrôles statiques. Aucun Gradle du groupe ni JAR.
+- #914 : plan ferroviaire fini A/B, 1–4 trajets, 10–60 s déclarées par arrêt, 106 assertions pures, passage ABI compilé hors jeu et CI ordinaires ; objet Schedule natif candidat inactif, aucune création d'item, pose ou marche qualifiée.
+- Support d'auteur privé : 39 placements inertes et 18 composants actifs proposés exclus de l'archive, restitution exacte et revue indépendante, aucun site/canon/effet.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
