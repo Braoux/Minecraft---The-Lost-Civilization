@@ -39,6 +39,22 @@ public final class RecapSummaryProjection {
         public Page{lines=List.copyOf(lines);}
     }
 
+    /** Fixed arguments for navigating the same signed command. Only
+     * synthetic filter tokens and bounded page numbers, never values. */
+    static Optional<String> recapArguments(Filter filter,int page){
+        if(filter==null||page<1||page>MAX_PAGES)return Optional.empty();
+        return Optional.of("reprise sommaire"+filter.suffix()+" "+page);
+    }
+
+    /** The row must already belong to the authorized displayed page.
+     * This is only an editable command suggestion, never a request. */
+    static Optional<String> chosenPhaseArguments(Page selected,Line row){
+        if(selected==null||row==null||row.phase()<0||row.comparison()==null
+            ||selected.lines().size()>PAGE_SIZE||!selected.lines().contains(row))
+            return Optional.empty();
+        return Optional.of("carnet rapprocher "+row.phase());
+    }
+
     /** The caller must supply the already authorized current-audience list,
      * not a historical lookup. This helper is not an authority check. */
     public static Optional<List<Line>> capture(List<SharedPhaseNotes.View> rows){
