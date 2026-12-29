@@ -7,6 +7,10 @@
 - #918 : transcription volontaire d’une sélection privée vers le seul livre éditable vierge tenu, verrou exact et refus sticky en cas d’incertitude jusqu’à présentation ; 654 assertions pures, compilation ABI 14 unités/73 classes, 4 CI ordinaires. Route désactivée, aucune copie native, persistance du livre ni activation.
 - #916 : 40e concept R&D non adopté, jardin observé au passage. Actif d’auteur privé inerte (64 placements) préservé et relu sans équipement installé, site, canon ou effet. 49 tickets ouverts, aucun critère de jeu coché.
 
+- #920 : refus sans créer `.tlc` ni verrou si clone non préparé ; contrôle de dernière sauvegarde TAR/SHA existant rendu visible, distinct du verify du clone ; 23 tests Windows, 23 Linux (1 non applicable), deux CI ordinaires. Aucun backup ou restauration réel.
+- #921 : reçu terminal modèle séparé des checkpoints actifs, quatre contributions, compatibilité v1 octet pour octet ; 2 830 assertions pures, compilation ABI 20 classes et quatre CI ordinaires, terminal natif verrouillé. Aucune preuve d’arrivée, crédit, sauvegarde durable ou autorité indépendante.
+- Lot d’auteur avancé privé 6 moments/2 approches/7 cas et modèle documentaire littéral unique (25 sources), relu, non installable et aucun registre manquant reconstitué. Recherche produit #644 sur fichier officiel NextSpace inchangé, limites Creative vs survie ; aucune adoption ou qualification. 49 tickets, aucun critère de jeu coché.
+
 ## Non publié — 29 décembre 2026
 
 **Pas de nouvelle release joueur ni migration de sauvegarde ; pause de qualification du 24/12 maintenue.**
