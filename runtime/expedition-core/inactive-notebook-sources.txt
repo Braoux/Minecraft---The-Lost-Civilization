@@ -11,3 +11,4 @@ src/notebook/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java
 src/notebook/java/fr/tlc/expedition/core/PersonalNotebookOwner.java
 src/notebook/java/fr/tlc/expedition/core/PersonalNotebookSavedData.java
 src/notebook/java/fr/tlc/expedition/core/PosixNotebookAuthority.java
+src/notebook/java/fr/tlc/expedition/core/RecapSummaryProjection.java

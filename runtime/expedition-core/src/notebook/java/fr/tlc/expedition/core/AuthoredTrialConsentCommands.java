@@ -39,10 +39,10 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final Pattern REPLY = Pattern.compile("^(confirm|decline) ([a-f0-9-]{36})$");
     private static final Pattern WITHDRAW = Pattern.compile("^withdraw ([0-9]{1,19}) (first|second)$");
     private static final Pattern VIEW = Pattern.compile("^view(?: ([1-9][0-9]{0,2}))?$");
-    private static final Pattern RECAP = Pattern.compile("^reprise sommaire(?: ([1-9][0-9]{0,2}))?$");
+    private static final Pattern RECAP = Pattern.compile("^reprise sommaire(?: (incompletes|ambigues|documentees))?(?: ([1-9][0-9]{0,2}))?$");
     private static final Pattern COMPARE = Pattern.compile("^comparer (0|[1-9][0-9]{0,18}) (0|[1-9][0-9]{0,18})$");
     private static final Pattern LOCAL_COMPARE = Pattern.compile("^carnet rapprocher (0|[1-9][0-9]{0,18})$");
-    private static final int PAGE_SIZE = 8;
+    private static final int PAGE_SIZE = RecapSummaryProjection.PAGE_SIZE;
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
     private static final Pattern REMOVE_UNDO = Pattern.compile("^carnet retirer ([12]) ([ab])$");
@@ -459,6 +459,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             actor.sendSystemMessage(Component.literal("Reprise facultative. Rien n'est révélé sans votre choix.\n"
                 + PREFIX+" carnet perso : relire vos lectures personnelles, sans ordre chronologique.\n"
                 + PREFIX+" reprise sommaire : consulter les états des comparaisons volontairement partagées avec le public actuel, sans leurs valeurs.\n"
+                + PREFIX+" reprise sommaire incompletes (ou ambigues, documentees) : choisir un type d’état, sans afficher les valeurs.\n"
                 + PREFIX+" view : lire le détail partagé (valeurs et phases).\n"
                 + PREFIX+" carnet rapprocher <phase> : croiser vos notes avec une phase choisie ; ce rapprochement peut permettre de déduire certaines lectures.\n"
                 + "Vous pouvez aussi repartir sans rien lire. Un nouveau public n'hérite pas automatiquement des partages précédents."));
@@ -467,7 +468,8 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         var recap=RECAP.matcher(line);
         if(recap.matches()){
             if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
-            showRecap(actor,session,recap.group(1)==null?1:Integer.parseInt(recap.group(1)));
+            showRecap(actor,session,RecapSummaryProjection.Filter.fromToken(recap.group(1)),
+                recap.group(2)==null?1:Integer.parseInt(recap.group(2)));
             return true;
         }
         var compare=COMPARE.matcher(line);
@@ -645,36 +647,44 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         actor.sendSystemMessage(Component.literal(message));
     }
 
-    /** Two-stage recap (neutral entrance, then explicitly requested summary).
-     * Same anonymous current-audience projection as /view; no access to the
-     * historical private notebook, prior audiences or global campaign facts. */
-    private void showRecap(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,int page){
-        if(!attached(actor,session))return;
-        if(page<1||page>(SharedPhaseNotes.MAX_SHARED_KEYS+PAGE_SIZE-1)/PAGE_SIZE){
-            actor.sendSystemMessage(Component.literal("Page hors limites."));return;
-        }
-        var before=current(actor);
-        if(before.isEmpty()){respond(actor,Change.REFUSED);return;}
+    /** Status-only projection on the current audience's lane; no private
+     * diary, history, values, names or global facts read by this summary. */
+    private Optional<List<RecapSummaryProjection.Line>> recapSnapshot(ServerPlayer actor,
+            AuthoredPhaseTrialHost.Session session,AudienceStamp stamp,long tick){
+        if(tick<0||level.getGameTime()!=tick||!attached(actor,session)
+            ||current(actor).filter(stamp::equals).isEmpty())return Optional.empty();
         var projected=host.sharedForCurrentAudience(actor,session);
+        if(!attached(actor,session)||level.getGameTime()!=tick
+            ||current(actor).filter(stamp::equals).isEmpty()||projected.isEmpty())return Optional.empty();
+        return RecapSummaryProjection.capture(projected.get());
+    }
+
+    /** Explicit filtered or historical unfiltered local summary. Validate the
+     * entire status projection again after rendering and before presenting. */
+    private void showRecap(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,
+            RecapSummaryProjection.Filter filter,int page){
         if(!attached(actor,session))return;
-        if(projected.isEmpty()||!before.equals(current(actor))){respond(actor,Change.REFUSED);return;}
-        var rows=projected.get();
-        if(rows.size()>SharedPhaseNotes.MAX_SHARED_KEYS){respond(actor,Change.REFUSED);return;}
-        // This is the order of the already shared local phases, not a global
-        // chronology or the order in which the players discovered something.
-        long previous=-1;
-        for(var row:rows){
-            if(row==null||row.phase()<=previous){respond(actor,Change.REFUSED);return;}
-            previous=row.phase();
+        if(filter==null||page<1||page>RecapSummaryProjection.MAX_PAGES){
+            actor.sendSystemMessage(Component.literal("Page ou filtre hors limites."));return;
         }
-        int start=(page-1)*PAGE_SIZE;
+        long tick=level.getGameTime();
+        var before=current(actor);
+        if(tick<0||before.isEmpty()){respond(actor,Change.REFUSED);return;}
+        var first=recapSnapshot(actor,session,before.get(),tick);
+        if(first.isEmpty()){if(attached(actor,session))respond(actor,Change.REFUSED);return;}
+        var chosen=RecapSummaryProjection.page(first.get(),filter,page);
+        if(chosen.isEmpty()){if(attached(actor,session))respond(actor,Change.REFUSED);return;}
+        var selection=chosen.get();
         final String result;
-        if(start>=rows.size()){
-            result=page==1?"Aucune comparaison volontairement partagée avec ce public. Cela ne prouve aucune absence.":"Aucune comparaison sur cette page.";
+        if(selection.lines().isEmpty()){
+            result=(filter==RecapSummaryProjection.Filter.ALL
+                ? (page==1?"Aucune comparaison volontairement partagée avec ce public.":"Aucune comparaison sur cette page.")
+                : "Aucune comparaison correspondant à ce filtre sur cette page du public actuel.")
+                +" Cela ne prouve aucune absence. Vous pouvez changer votre choix ou repartir sans lire.";
         }else{
-            StringBuilder body=new StringBuilder("Sommaire du public actuel : état des lectures partagées, sans leurs valeurs. Ordre des phases locales uniquement.");
-            int end=Math.min(start+PAGE_SIZE,rows.size());
-            for(var row:rows.subList(start,end)){
+            StringBuilder body=new StringBuilder("Sommaire du public actuel : ").append(filter.label())
+                .append(". États des lectures partagées, sans leurs valeurs. Ordre des phases locales uniquement.");
+            for(var row:selection.lines()){
                 String state=switch(row.comparison()){
                     case INCOMPLETE -> "incomplet : au moins un poste sans lecture partagée ; inconnu, non absent";
                     case AMBIGUOUS -> "ambigu : lectures partagées divergentes ; conclusion ouverte";
@@ -682,12 +692,21 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 };
                 body.append("\nPhase ").append(row.phase()).append(" | ").append(state);
             }
-            if(end<rows.size())body.append("\nSuite : ").append(PREFIX).append(" reprise sommaire ").append(page+1);
+            if(selection.hasNext())body.append("\nSuite : ").append(PREFIX).append(" reprise sommaire")
+                .append(filter.suffix()).append(" ").append(page+1);
             body.append("\nFaits : état des lectures effectivement partagées. Une hypothèse, un indice futur ou une solution ne sont pas déduits. Détail facultatif : ").append(PREFIX).append(" view");
             result=body.toString();
         }
-        if(!attached(actor,session))return;
-        if(!before.equals(current(actor))){respond(actor,Change.REFUSED);return;}
+        // A withdrawal/addition may change the summary even at the same
+        // audience revision. Recheck all status lines including page/filter
+        // membership. If only a value changes and phase/status remain identical,
+        // this status-only result is unchanged by construction.
+        var after=recapSnapshot(actor,session,before.get(),tick);
+        if(!attached(actor,session)||level.getGameTime()!=tick)return;
+        if(after.isEmpty()||!first.get().equals(after.get())||!before.equals(current(actor))){
+            if(attached(actor,session))respond(actor,Change.REFUSED);return;
+        }
+        if(!attached(actor,session)||level.getGameTime()!=tick)return;
         actor.sendSystemMessage(Component.literal(result));
     }
 
