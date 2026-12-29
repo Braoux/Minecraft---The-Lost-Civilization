@@ -20,6 +20,15 @@ public class ObservationJournalTest{
   for(String invalid:List.of("","1 a 1 a","2 b 1 a","1 a  2 a","*","1 a 2 c","1 a 1 b 2 a 2 b 2 b","1 a "))
    check(ObservationJournalState.privateSelection(invalid).isEmpty(),"selection refused "+invalid);
   check(ObservationJournalState.privateSelection(null).isEmpty()&&ObservationJournalState.privateSelectionText(0).isEmpty()&&ObservationJournalState.privateSelectionText(16).isEmpty(),"invalid masks");
+  for(int available=0;available<=15;available++)for(int selection=0;selection<=15;selection++){
+   var page=ObservationJournalState.privateBookPage(available,selection);boolean valid=selection>0&&(available&selection)==selection;
+   check(page.isPresent()==valid,"copy exact subset "+available+":"+selection);
+   if(valid){var rendered=page.orElseThrow();check(rendered.length()<200&&rendered.contains("Sans chronologie ni conclusion."),"bounded no conclusion");
+    String[] lines={"Poste 1 : lecture A","Poste 1 : lecture B","Poste 2 : lecture A","Poste 2 : lecture B"};
+    for(int i=0;i<4;i++)check(rendered.contains(lines[i])==((selection&(1<<i))!=0),"only chosen bit");
+   }
+  }
+  check(privateBookPage(-1,1).isEmpty()&&privateBookPage(16,1).isEmpty()&&privateBookPage(15,-1).isEmpty()&&privateBookPage(15,16).isEmpty(),"mask boundaries");
   var batch=new ObservationJournalState();batch.record(a,Observation.FIRST_A);batch.record(a,Observation.SECOND_B);batch.record(b,Observation.FIRST_B);
   var original=batch.snapshot();
   check(batch.erasePrivateSelection(a,3)==Change.REFUSED&&batch.snapshot().equals(original),"missing category refuses entire batch");

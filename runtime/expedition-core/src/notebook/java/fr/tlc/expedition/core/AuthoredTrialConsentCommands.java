@@ -48,6 +48,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
     private static final Pattern KEEP = Pattern.compile("^garder ([a-f0-9-]{36})$");
     private static final Pattern ERASE_OWN = Pattern.compile("^carnet effacer ([12]) ([ab])$");
     private static final Pattern REMOVE_UNDO = Pattern.compile("^carnet retirer ([12] [ab](?: [12] [ab]){0,3})$");
+    private static final Pattern BOOK_OWN = Pattern.compile("^carnet copier-livre main ([12] [ab](?: [12] [ab]){0,3})$");
     private static final Pattern UNDO_OWN = Pattern.compile("^carnet annuler ([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$");
     private record Live(ExpeditionAudienceRoster.Member member, ServerPlayer player,
                         ServerGamePacketListenerImpl listener) {}
@@ -509,6 +510,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
                 + PREFIX+" carnet effacer 1 a : supprimer définitivement votre note du poste 1, lecture A (ou 1 b, 2 a, 2 b), sans annulation.\n"
                 + (durableNotebook==null?"":PREFIX+" carnet retirer 1 a 2 b : retirer ensemble les catégories indiquées, dans l’ordre 1 a, 1 b, 2 a, 2 b, sans doublon. Une catégorie absente refuse toute sélection multiple. Le retrait d’une seule note reste possible ; annulation temporaire du dernier retrait confirmé seulement.\n"
                     + PREFIX+" carnet annuler <jeton> : restituer seulement cette sélection antérieure si le carnet et votre session n'ont pas changé ; jeton utilisable une fois, 600 ticks natifs maximum.\n")
+                + (durableNotebook!=null&&durableNotebook.bookCopyOffered()?PREFIX+" carnet copier-livre main 1 a 2 b : copier uniquement les catégories choisies dans un livre éditable vierge tenu en main. Toute personne qui le lit pourra conserver la copie ; oublis et retraits du carnet ne la rappelleront pas. Aucun partage automatique.\n":"")
                 + PREFIX+" forget : oublier vos notes privées et vos partages.\n"
                 + "Une lecture n'est ni une conclusion ni une progression. "
                 + (durableNotebook==null?"Le carnet de cet essai n'est pas conservé au redémarrage.":
@@ -531,6 +533,25 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             for(var item:ObservationJournalState.Observation.values())if((mask&item.bit)!=0){body.append("\n").append(label(item));count++;}
             if(count==0)body.append("\nAucune note gardée.");
             actor.sendSystemMessage(Component.literal(body.toString()));return true;
+        }
+        var book=BOOK_OWN.matcher(line);
+        if(book.matches()){
+            if(!notebookQuota(actor)){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
+            var selected=ObservationJournalState.privateSelection(book.group(1));
+            long tick=level.getGameTime();var listener=actor.connection;
+            if(!sameUndoAttachment(actor,session,listener,tick))return true;
+            if(durableNotebook==null||selected.isEmpty()){
+                actor.sendSystemMessage(Component.literal("Copie vers un livre indisponible. Aucune copie annoncée."));return true;
+            }
+            var result=durableNotebook.copySelectedToBook(source,selected.getAsInt(),
+                ()->sameUndoAttachment(actor,session,listener,tick));
+            if(!sameUndoAttachment(actor,session,listener,tick))return true;
+            actor.sendSystemMessage(Component.literal(switch(result){
+                case COPIED -> "Sélection copiée dans votre livre éditable. Toute personne à qui vous le montrez pourra la lire ; oublis et retraits du carnet ne rappelleront pas cette copie.";
+                case REFUSED -> "Copie vers un livre refusée ou indisponible. Aucun succès annoncé.";
+                case UNCERTAIN -> "Copie non confirmée. Vérifiez le livre sans retenter ; aucun retour arrière annoncé.";
+            }));
+            return true;
         }
         var removal=REMOVE_UNDO.matcher(line);
         if(removal.matches()){
