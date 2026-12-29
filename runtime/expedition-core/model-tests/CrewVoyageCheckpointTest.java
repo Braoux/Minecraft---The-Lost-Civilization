@@ -7,6 +7,9 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -81,7 +84,9 @@ public final class CrewVoyageCheckpointTest {
     private static void codecTests()throws Exception{
         var v=credited();var cp=v.checkpoint(f(v)).orElseThrow();
         var raw=CrewVoyageCheckpointCodec.encode(SCOPE,cp);
-        check(raw.length<1000&&Arrays.equals(raw,CrewVoyageCheckpointCodec.encode(SCOPE,cp)));
+        check(raw.length==224&&Arrays.equals(raw,CrewVoyageCheckpointCodec.encode(SCOPE,cp)));
+        check(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw))
+            .equals("a8f436a71b3c5231849adda9aa6ad0ba1689682277b389ae38a3a1b37d0b80b3")); // old v1 golden bytes
         check(CrewVoyageCheckpointCodec.decode(SCOPE,raw).equals(cp));
         for(var scope:List.of(new CrewVoyageCheckpointCodec.Scope(E,SESSION,VEHICLE),
                 new CrewVoyageCheckpointCodec.Scope(WORLD,E,VEHICLE),
@@ -143,6 +148,94 @@ public final class CrewVoyageCheckpointTest {
         check(again.observeContribution(f(again),B,ENGINEER,id(99999),100)==REFUSED);
         check(again.modelComplete(f(again),true,100)==REFUSED);
     }
+    private static void completionTests()throws Exception{
+        var v=credited();var prior=v.checkpoint(f(v)).orElseThrow();Fence active=f(v);
+        check(v.completionForSave(active).isEmpty());
+        check(v.observeContribution(f(v),A,DRIVER,id(900),100)==APPLIED);
+        check(v.modelComplete(f(v),false,100)==REFUSED&&v.completionForSave(f(v)).isEmpty());
+        check(v.modelComplete(f(v),true,100)==APPLIED); // model only, synthetic proof
+        var terminal=f(v);var completion=v.completionForSave(terminal).orElseThrow();
+        check(v.checkpoint(terminal).isEmpty()&&v.completionForSave(active).isEmpty());
+        check(v.completionForSave(new Fence(SESSION,VEHICLE,id(999),terminal.revision())).isEmpty());
+        check(v.completionForSave(null).isEmpty()&&v.completionForSave(f(fresh(Mode.PRACTICE))).isEmpty());
+        var practice=fresh(Mode.PRACTICE);check(practice.completionForSave(f(practice)).isEmpty());
+        check(v.completionForSave(new Fence(E,VEHICLE,terminal.incarnation(),terminal.revision())).isEmpty()
+            &&v.completionForSave(new Fence(SESSION,E,terminal.incarnation(),terminal.revision())).isEmpty());
+        check(v.completionForSave(terminal).orElseThrow().equals(completion)&&completion.extendsPrior(prior));
+        check(completion.ledger().size()==5&&completion.matchingEvents().equals(Map.of(DRIVER,id(200),ENGINEER,id(201),NAVIGATION,id(202),OPERATIONS,id(203))));
+        check(!completion.extendsPrior(new Checkpoint(SESSION,E,prior.ledger())));
+        check(!completion.extendsPrior(new Checkpoint(SESSION,VEHICLE,List.of(prior.ledger().getLast()))));
+        check(v.beginOrResume(terminal,100)==REFUSED&&v.modelComplete(terminal,true,100)==REFUSED
+            &&v.observeContribution(terminal,A,DRIVER,id(999),100)==REFUSED&&v.completionForSave(terminal).orElseThrow().equals(completion));
+        try{completion.ledger().clear();throw new AssertionError("mutable terminal ledger");}catch(UnsupportedOperationException ok){checks++;}
+        try{completion.matchingEvents().clear();throw new AssertionError("mutable terminal selection");}catch(UnsupportedOperationException ok){checks++;}
+        var raw=CrewVoyageCheckpointCodec.encodeCompletion(SCOPE,completion);
+        var activeRaw=CrewVoyageCheckpointCodec.encode(SCOPE,prior);
+        check(raw.length==60+5*33+64+32&&Arrays.equals(raw,CrewVoyageCheckpointCodec.encodeCompletion(SCOPE,completion)));
+        check(CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,raw).equals(completion));
+        refused(()->CrewVoyageCheckpointCodec.decode(SCOPE,raw));
+        refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,activeRaw));
+        for(var scope:List.of(new CrewVoyageCheckpointCodec.Scope(E,SESSION,VEHICLE),new CrewVoyageCheckpointCodec.Scope(WORLD,E,VEHICLE),new CrewVoyageCheckpointCodec.Scope(WORLD,SESSION,E))){
+            refused(()->CrewVoyageCheckpointCodec.decodeCompletion(scope,raw));
+        }
+        refused(()->CrewVoyageCheckpointCodec.encodeCompletion(new CrewVoyageCheckpointCodec.Scope(WORLD,E,VEHICLE),completion));
+        refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,null));
+        refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,Arrays.copyOf(raw,raw.length-1)));
+        refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,new byte[CrewVoyageCheckpointCodec.MAX_TERMINAL_BYTES+1]));
+        var badHash=raw.clone();badHash[20]^=1;refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,badHash));
+        var badMagic=raw.clone();badMagic[0]^=1;refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(badMagic)));
+        var badVersion=raw.clone();badVersion[9]=2;refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(badVersion)));
+        var badCount=raw.clone();badCount[58]=127;refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(badCount)));
+        var badRole=raw.clone();badRole[60+32]=9;refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(badRole)));
+        var duplicated=raw.clone();System.arraycopy(duplicated,60,duplicated,60+33,16);refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(duplicated)));
+        int events=60+5*33;
+        var wrongRole=raw.clone();System.arraycopy(wrongRole,events+16,wrongRole,events,16);refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(wrongRole)));
+        var noncanonical=raw.clone();System.arraycopy(noncanonical,60+4*33,noncanonical,events,16);refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(noncanonical)));
+        var missing=raw.clone();Arrays.fill(missing,events,events+16,(byte)0);refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(missing)));
+        refused(()->CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,resign(Arrays.copyOf(raw,raw.length+1))));
+        // A replaced former participant's earlier contribution remains in
+        // the ledger but cannot be selected as one of the final four.
+        var replaced=fresh(Mode.TEAM);
+        check(replaced.observe(f(replaced),Set.of(A,B,C,E),true)==APPLIED);
+        UUID[] firstCrew={A,B,C,E};
+        for(int i=0;i<4;i++)check(replaced.claim(f(replaced),firstCrew[i],Role.values()[i])==APPLIED);
+        confirmAll(replaced);check(replaced.beginOrResume(f(replaced),100)==APPLIED);
+        check(replaced.observeOperationalClearance(f(replaced),Set.of(),100)==DUPLICATE);
+        for(int i=0;i<4;i++)check(replaced.observeContribution(f(replaced),firstCrew[i],Role.values()[i],id(400+i),100)==APPLIED);
+        check(replaced.observe(f(replaced),CREW,true)==APPLIED&&replaced.snapshot().phase()==PAUSED_UNCREDITED);
+        check(replaced.claim(f(replaced),D,OPERATIONS)==APPLIED);
+        confirmAll(replaced);check(replaced.beginOrResume(f(replaced),100)==APPLIED);
+        check(replaced.observeOperationalClearance(f(replaced),Set.of(),100)==DUPLICATE);
+        check(replaced.modelComplete(f(replaced),true,100)==REFUSED);
+        check(replaced.observeContribution(f(replaced),D,OPERATIONS,id(404),100)==APPLIED);
+        check(replaced.modelComplete(f(replaced),true,100)==APPLIED);
+        var changedCrew=replaced.completionForSave(f(replaced)).orElseThrow();
+        check(changedCrew.ledger().size()==5&&changedCrew.matchingEvents().get(OPERATIONS).equals(id(404))
+            &&changedCrew.ledger().stream().anyMatch(x->x.event().equals(id(403))&&x.actor().equals(E)));
+        // Swapping current owners does not rewrite a historical causal role.
+        var swapped=credited();
+        check(swapped.offerExchange(f(swapped),A,DRIVER,ENGINEER)==APPLIED&&swapped.acceptExchange(f(swapped),B)==APPLIED);
+        check(swapped.snapshot().owners().get(DRIVER).equals(B));
+        check(swapped.observeOperationalClearance(f(swapped),Set.of(),100)==DUPLICATE);
+        check(swapped.modelComplete(f(swapped),true,100)==APPLIED);
+        check(swapped.completionForSave(f(swapped)).orElseThrow().matchingEvents().equals(Map.of(DRIVER,id(200),ENGINEER,id(201),NAVIGATION,id(202),OPERATIONS,id(203))));
+        // First driver A would leave no distinct engineer; backtrack to B.
+        List<Contribution> backtrack=List.of(new Contribution(id(10),A,DRIVER),new Contribution(id(11),A,ENGINEER),
+            new Contribution(id(12),B,DRIVER),new Contribution(id(13),C,NAVIGATION),new Contribution(id(14),D,OPERATIONS),new Contribution(id(15),B,DRIVER));
+        var witness=new EnumMap<Role,UUID>(Role.class);witness.put(DRIVER,id(12));witness.put(ENGINEER,id(11));witness.put(NAVIGATION,id(13));witness.put(OPERATIONS,id(14));
+        var selected=new Completion(SESSION,VEHICLE,backtrack,witness);
+        check(CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,CrewVoyageCheckpointCodec.encodeCompletion(SCOPE,selected)).equals(selected));
+        witness.put(DRIVER,id(10));refused(()->new Completion(SESSION,VEHICLE,backtrack,witness)); // actor reused
+        witness.put(DRIVER,id(15));refused(()->new Completion(SESSION,VEHICLE,backtrack,witness)); // alternate later equivalent event
+        witness.put(DRIVER,id(12));witness.remove(OPERATIONS);refused(()->new Completion(SESSION,VEHICLE,backtrack,witness));
+        check(selected.matchingEvents().get(DRIVER).equals(id(12))&&selected.matchingEvents().size()==4);
+        var maxLedger=new ArrayList<>(completion.ledger());
+        for(int i=maxLedger.size();i<MAX_OBSERVATIONS;i++)maxLedger.add(new Contribution(id(10000+i),A,DRIVER));
+        var maximal=new Completion(SESSION,VEHICLE,maxLedger,completion.matchingEvents());
+        var maxRaw=CrewVoyageCheckpointCodec.encodeCompletion(SCOPE,maximal);
+        check(maxRaw.length==CrewVoyageCheckpointCodec.MAX_TERMINAL_BYTES&&CrewVoyageCheckpointCodec.decodeCompletion(SCOPE,maxRaw).equals(maximal));
+        maxLedger.add(new Contribution(id(99999),A,DRIVER));refused(()->new Completion(SESSION,VEHICLE,maxLedger,completion.matchingEvents()));
+    }
     public static void main(String[] args)throws Exception{
         if(args.length==2&&args[0].equals("--write")){
             var bytes=CrewVoyageCheckpointCodec.encode(SCOPE,sampleCheckpoint());
@@ -152,7 +245,7 @@ public final class CrewVoyageCheckpointTest {
             var raw=Files.readAllBytes(Path.of(args[1]));
             checkRecovery(CrewVoyageCheckpointCodec.decode(SCOPE,raw));
             System.out.println("TLC_CREW_CHECKPOINT_READ_SYNTHETIC checks="+checks);
-        }else if(args.length==0){codecTests();lifecycleTests();System.out.println("CrewVoyageCheckpointTest "+checks+" synthetic checks");}
+        }else if(args.length==0){codecTests();lifecycleTests();completionTests();System.out.println("CrewVoyageCheckpointTest "+checks+" synthetic checks");}
         else throw new IllegalArgumentException("invalid test mode");
     }
 }
