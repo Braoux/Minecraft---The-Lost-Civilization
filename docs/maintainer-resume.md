@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 19h10, téléchargement client et navigation du carnet
+
+#891/#890 fusionnées, dernier main observé `6ace5c0f`. Le MRPack Core 0.3.5 exact déjà autorisé est téléchargeable directement (2070 octets, SHA256 dans le guide), vérifié byte à byte avec le membre de l'archive par CI Windows/Linux ; aucune nouvelle carte ni pack. #890 suggestions de commandes de navigation du carnet candidat (inactif, pas d'exécution automatique, droits courants), trois CI ordinaires vertes. Nouveau petit actif d'auteur relatif privé fabriqué et relu, facultatif, sans canon, site, pose ni usage. [Journal](project-progress.md). 49 tickets ouverts ; #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. Pause des essais natifs du 24/12 maintenue ; aucun lancement, activation, intervention joueur, sauvegarde ou contenu privé divulgué. Éviter la répétition de ces lots ; reprendre une unité P0 fonctionnelle indépendante ou auteur exact.
+
 ## 29 décembre — 18h40, export client et coopération
 
 #888 / #887 / #886 fusionnées, dernier main observé `b91e9989`. Export du pack client seul exact avec `python -B launch/play.py export-client --output-dir` vers un dossier existant hors clone ; aucune préparation hôte ni serveur. Vingt tests locaux, CI Windows/Linux verte ; support auteur privé facultatif (alternative condensée uniquement), et bilan collectif volontaire en source inactif (quatre CI ordinaires vertes). Pas de nouveaux faits canon, d'installation ou d'effet joueur. Voir [journal](project-progress.md). 49 tickets ouverts ; #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. La pause du 24/12 reste active, pas de demande joueur ni test natif. Préserver la lignée publique Core0.3.5 et les sauvegardes. Ne pas répéter ces lots ; prochaine priorité : fonctionnalité P0 indépendante ou contenu auteur fondé sur sources exactes disponibles.
