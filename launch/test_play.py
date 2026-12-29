@@ -124,6 +124,46 @@ class PrepareTests(unittest.TestCase):
             self.assertEqual(play.main(["verify", "--archive", str(self.archive)]), 2)
         self.assertFalse((self.root / ".tlc").exists())
 
+    def test_client_export_exact_only_and_idempotent(self):
+        data = self.archive.read_bytes()
+        folder, count = self.make_bundle(data, 100)
+        self.archive.write_bytes(b"ignored local zip")
+        with tempfile.TemporaryDirectory() as external:
+            dest = Path(external)
+            with patch.multiple(play, ROOT=self.root, PART_SIZE=100, PART_COUNT=count), \
+                    patch.object(play, "prepare", side_effect=AssertionError("no prepare")), \
+                    patch.object(play.subprocess, "call", side_effect=AssertionError("no subprocess")), \
+                    patch.object(play, "ensure_eula", side_effect=AssertionError("no EULA access")):
+                args = ["export-client", "--output-dir", str(dest)]
+                self.assertEqual(play.main(args), 0)
+                pack = dest / "tlc-alpha-core.mrpack"
+                self.assertEqual(pack.read_bytes(), self.contents[pack.name])
+                self.assertEqual(list(dest.iterdir()), [pack])
+                timestamp = pack.stat().st_mtime_ns
+                self.assertEqual(play.main(args), 0)
+                self.assertEqual(pack.stat().st_mtime_ns, timestamp)
+                pack.write_bytes(b"retain different bytes")
+                self.assertEqual(play.main(args), 2)
+                self.assertEqual(pack.read_bytes(), b"retain different bytes")
+            self.assertFalse((self.root / ".tlc").exists())
+
+    def test_client_export_refuses_reference_or_destination_errors(self):
+        data = self.archive.read_bytes()
+        folder, count = self.make_bundle(data, 100)
+        with tempfile.TemporaryDirectory() as external, patch.multiple(
+                play, ROOT=self.root, PART_SIZE=100, PART_COUNT=count):
+            dest = Path(external)
+            self.assertEqual(play.main(["export-client"]), 2)
+            self.assertEqual(play.main(["export-client", "--output-dir", str(self.root)]), 2)
+            self.assertEqual(play.main(["prepare", "--output-dir", str(dest)]), 2)
+            self.assertEqual(play.main(["export-client", "--output-dir", str(dest / "absent")]), 2)
+            self.assertEqual(play.main(["export-client", "--output-dir", str(dest),
+                                       "--archive", str(self.archive)]), 2)
+            (folder / "part-00.part").write_bytes(b"!" * 100)
+            self.assertEqual(play.main(["export-client", "--output-dir", str(dest)]), 2)
+            self.assertEqual(list(dest.iterdir()), [])
+            self.assertFalse((self.root / ".tlc").exists())
+
     def test_existing_only_does_not_install_and_ignores_changed_source(self):
         with self.assertRaises(play.Refused):
             play.prepare(self.root, self.archive, existing_only=True)

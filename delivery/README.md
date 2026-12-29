@@ -6,7 +6,7 @@
 
 Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc-windows). Windows hôte : Docker Desktop local (Engine >=28, conteneurs Linux), Python >=3.11, Prism Launcher, Java 21 et compte Minecraft Java. Lancer `Jouer-TLC.cmd`, puis importer `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans Prism. La vérification seule est possible sans Docker ni compte : `python -B launch/play.py verify`, puis si nécessaire `python -B launch/play.py prepare`. Les étapes de lancement sont à reprendre seulement après autorisation de qualification. L'hôte Linux du socle Core est distinct ; le lanceur alpha d'origine ne permet pas l'hébergement de cette carte sous Linux à ce stade.
 
-## Contrat de distribution reproductible
+NaN
 
 - `alpha-0.3.5/part-00.part` à `part-25.part` sont les 26 morceaux binaires contigus et ordonnés du ZIP hôte de départ exact. La taille totale est de 13 548 518 octets. Git les stocke sans conversion de fins de ligne. Ils sont des références immuables, non un monde de jeu modifiable. Aucun téléchargement supplémentaire du monde, aucune seed de substitution, aucun JAR tiers fourni.
 - `launch/play.py` vérifie les tailles de chaque morceau, la taille et le SHA-256 de l'archive réassemblée, la liste des huit membres, leurs empreintes, puis les fichiers extraits. Il ne lance pas un exécutable transmis dans une autre archive. L'original ZIP vérifié reste compatible si un utilisateur le fournit à la racine du clone ou avec `--archive`. Une installation existante non exacte est refusée, et un arrêt ou une sauvegarde ne prépare jamais un nouveau monde.

@@ -90,7 +90,7 @@ Le contrôle `verify` lit uniquement les références publiques et la préparati
 
 ### Et pour jouer avec un ami ?
 
-Un joueur qui rejoint ton serveur n'a besoin que de Prism, Java 21, d'un compte Minecraft Java et du **pack client exact**. Il n'a pas besoin de Docker ni de la carte. Voir [Rejoindre la partie d'un autre hôte](#rejoindre-la-partie-dun-autre-hôte-joueurs-invités). L'adresse `127.0.0.1:25578` n'est utilisable que depuis le PC hôte ; l'accès distant doit être configuré et validé séparément.
+Un joueur qui rejoint ton serveur n'a besoin que de Prism, Java 21, d'un compte Minecraft Java et du **pack client exact**. Il n'a pas besoin de Docker ni de la carte. Pour lui remettre uniquement le `.mrpack`, utiliser `python -B launch/play.py export-client --output-dir "$HOME\\Downloads"` depuis le clone, avec un dossier existant hors clone (voir [export du pack client](delivery/README.md#exporter-uniquement-le-pack-des-invités-hors-jeu)). Aucun monde ni serveur n'est préparé. Voir [Rejoindre la partie d'un autre hôte](#rejoindre-la-partie-dun-autre-hôte-joueurs-invités). L'adresse `127.0.0.1:25578` n'est utilisable que depuis le PC hôte ; l'accès distant doit être configuré et validé séparément.
 
 ### État de cette livraison
 
