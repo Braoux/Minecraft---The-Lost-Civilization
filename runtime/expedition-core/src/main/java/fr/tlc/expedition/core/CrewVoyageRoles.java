@@ -22,6 +22,10 @@ public final class CrewVoyageRoles {
     public enum Mode { PRACTICE, TEAM }
     public enum Phase { PREPARATION, ACTIVE, PAUSED_UNCREDITED, MODEL_COMPLETE }
     public enum Result { APPLIED, REFUSED, DUPLICATE }
+    /** Generic model interlock only. These categories are owner-observed
+     * conditions, never inferred from an RPM, item count or player assertion. */
+    public enum OperationalBlocker { PROPULSION, RESOURCE, NAVIGATION, MISSION_SYSTEM, OTHER }
+    public enum OperationalState { UNVERIFIED, INHIBITED, CLEARED }
     public static final int MAX_ABOARD=8, MAX_OBSERVATIONS=1024;
     public static final long READY_TICKS=2400;
     /** Session stays stable across a checkpoint; incarnation never grants authority across a restart. */
@@ -50,7 +54,7 @@ public final class CrewVoyageRoles {
     public record Offer(UUID proposer, Role from, UUID recipient, Role to, Fence fence) {}
     /** Internal authority snapshot, not an exportable player report. */
     public record Snapshot(Fence fence,Phase phase,boolean safe,Map<Role,UUID> owners,Mode mode,
-                           int aboard, Set<Role> observedRoles, int distinctContributors, boolean pendingExchange) {}
+                           int aboard, Set<Role> observedRoles, int distinctContributors, boolean pendingExchange,OperationalState operationalState) {}
 
     private final UUID session,vehicle,incarnation=UUID.randomUUID();
     private final Mode mode;
@@ -68,7 +72,12 @@ public final class CrewVoyageRoles {
     // Per-incarnation high-water. Never reset by a vote, refusal, phase,
     // ownership change or invalidation. The native owner supplies this tick.
     // No persistence or transfer to a recovered incarnation.
-    private long readinessHighWater=-1;
+    private long ownerTickHighWater=-1;
+    // Not persisted: recovery has unknown operational status and must obtain
+    // fresh, independently verified complete native checks before resuming.
+    private OperationalState operational=OperationalState.UNVERIFIED;
+    private final Set<OperationalBlocker> latchedBlockers=java.util.EnumSet.noneOf(OperationalBlocker.class);
+    private long clearanceTick=-1;
 
     public CrewVoyageRoles(UUID session,UUID vehicle,Mode mode){
         this.session=Objects.requireNonNull(session);this.vehicle=Objects.requireNonNull(vehicle);this.mode=Objects.requireNonNull(mode);
@@ -76,14 +85,14 @@ public final class CrewVoyageRoles {
     }
     private Fence fence(){return new Fence(session,vehicle,incarnation,revision);}
     private boolean current(Fence expected){return fence().equals(expected) && phase!=Phase.MODEL_COMPLETE && revision<Long.MAX_VALUE;}
-    private void changed(){revision++;offer=null;readyTicks.clear();}
+    private void changed(){revision++;offer=null;readyTicks.clear();clearanceTick=-1;}
     private boolean owns(UUID actor,Role role){return actor!=null && role!=null && aboard.contains(actor) && actor.equals(owners.get(role));}
     private boolean full(){return owners.size()==Role.values().length && aboard.containsAll(owners.values()) && new HashSet<>(owners.values()).size()==4;}
     private boolean driverSafe(Role a,Role b){return safe || (a!=Role.DRIVER && b!=Role.DRIVER);}
     public synchronized Snapshot snapshot(){
         Set<Role> roles=new HashSet<>();contributions.forEach((role, actors)->{if(!actors.isEmpty())roles.add(role);});
         Set<UUID> actors=new HashSet<>();contributions.values().forEach(actors::addAll);
-        return new Snapshot(fence(),phase,safe,Map.copyOf(owners),mode,aboard.size(),Set.copyOf(roles),actors.size(),offer!=null);
+        return new Snapshot(fence(),phase,safe,Map.copyOf(owners),mode,aboard.size(),Set.copyOf(roles),actors.size(),offer!=null,operational);
     }
     public synchronized Optional<Offer> pendingExchange(){return Optional.ofNullable(offer);}
 
@@ -164,16 +173,84 @@ public final class CrewVoyageRoles {
         if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!owns(actor,role))return Result.REFUSED;
         phase=Phase.PAUSED_UNCREDITED;changed();return Result.APPLIED;
     }
+    /** An unavailable/discontinuous observation never clears previously
+     * latched blockers or grants authority. A credited active voyage becomes
+     * suspended while all physical activities remain outside this model. */
+    private void loseOperationalEvidence(){
+        operational=OperationalState.UNVERIFIED;clearanceTick=-1;
+        if(phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
+        changed();
+    }
+
     /** The caller already authenticated current model authority. An observed
-     * backwards native tick is a discontinuity: invalidate prompts and
-     * confirmations and preserve the high-water until fresh time catches up.
-     * Even a forward attempt which is later refused advances the watermark. */
-    private boolean acceptReadinessTick(long tick){
-        if(tick<0||tick<readinessHighWater){
-            changed();return false;
+     * backwards native tick is a discontinuity: invalidate prompts,
+     * operational clearance and confirmations, preserve the high-water. */
+    private boolean acceptOwnerTick(long tick){
+        if(tick<0||tick<ownerTickHighWater){
+            loseOperationalEvidence();return false;
         }
-        readinessHighWater=tick;
+        ownerTickHighWater=tick;
         return true;
+    }
+
+    /** Copy one bounded, complete enum set before touching the latch.
+     * Invalid input is unknown, never partial clearing or a clear report. */
+    private static Set<OperationalBlocker> checkedBlockers(Set<OperationalBlocker> supplied){
+        if(supplied==null)return null;
+        try{
+            int cap=OperationalBlocker.values().length,size=supplied.size(),seen=0;
+            if(size<0||size>cap)return null;
+            var result=java.util.EnumSet.noneOf(OperationalBlocker.class);
+            for(Object entry:supplied){
+                if(++seen>cap||!(entry instanceof OperationalBlocker blocker)||!result.add(blocker))return null;
+            }
+            return seen==size?result:null;
+        }catch(RuntimeException invalid){return null;}
+    }
+
+    /** Trusted server owner only: genuine observed blockers on exact body and
+     * fence. Empty, invalid or unavailable report never means cleared. Known
+     * blockers accumulate until an independent complete resolution check.
+     * No contribution, damage, resource consumption or physical stop. */
+    public synchronized Result observeOperationalBlockers(Fence expected,Set<OperationalBlocker> observed,long tick){
+        if(!current(expected)||mode!=Mode.TEAM)return Result.REFUSED;
+        if(!acceptOwnerTick(tick))return Result.REFUSED;
+        var copy=checkedBlockers(observed);
+        if(copy==null||copy.isEmpty()){
+            loseOperationalEvidence();return Result.REFUSED;
+        }
+        boolean added=latchedBlockers.addAll(copy);
+        if(!added&&operational==OperationalState.INHIBITED)return Result.DUPLICATE;
+        operational=OperationalState.INHIBITED;clearanceTick=-1;
+        if(phase==Phase.ACTIVE)phase=Phase.PAUSED_UNCREDITED;
+        changed();return Result.APPLIED;
+    }
+
+    /** Trusted owner explicitly invalidates interrupted/unavailable or
+     * replaced native operational evidence, even when known set is empty. */
+    public synchronized Result invalidateOperationalEvidence(Fence expected,long tick){
+        if(!current(expected)||mode!=Mode.TEAM)return Result.REFUSED;
+        if(!acceptOwnerTick(tick))return Result.REFUSED;
+        loseOperationalEvidence();return Result.APPLIED;
+    }
+
+    /** Trusted owner attests fresh complete operational checks AND the actual
+     * resolution of every latched blocker on the exact current vehicle.
+     * Unavailable checks, mere absence of a report or user assertions cannot
+     * call this. Resolved categories come from independent native evidence;
+     * they must equal the full latched set, never a partial resolution.
+     * A same-state fresh check refreshes tick without forcing new votes.
+     * No auto-resume, no resource or safety/arrival evidence inferred. */
+    public synchronized Result observeOperationalClearance(Fence expected,Set<OperationalBlocker> resolved,long tick){
+        if(!current(expected)||mode!=Mode.TEAM)return Result.REFUSED;
+        if(!acceptOwnerTick(tick))return Result.REFUSED;
+        var copy=checkedBlockers(resolved);
+        if(copy==null||!latchedBlockers.equals(copy)){
+            loseOperationalEvidence();return Result.REFUSED;
+        }
+        if(operational==OperationalState.CLEARED){clearanceTick=tick;return Result.DUPLICATE;}
+        operational=OperationalState.CLEARED;latchedBlockers.clear();
+        changed();clearanceTick=tick;return Result.APPLIED;
     }
 
     /** Four voluntary confirmations, bound to the exact current assignments,
@@ -184,12 +261,12 @@ public final class CrewVoyageRoles {
     public synchronized Result setReadiness(Fence expected,UUID actor,Role role,boolean ready,long tick){
         if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED)
             ||!owns(actor,role))return Result.REFUSED;
-        if(!acceptReadinessTick(tick))return Result.REFUSED;
+        if(!acceptOwnerTick(tick))return Result.REFUSED;
         if(!ready){
             if(readyTicks.remove(role)==null)return Result.DUPLICATE;
             revision++;return Result.APPLIED;
         }
-        if(!safe||!full()||offer!=null)return Result.REFUSED;
+        if(!safe||!full()||offer!=null||operational!=OperationalState.CLEARED)return Result.REFUSED;
         var prior=readyTicks.put(role,tick);
         if(prior!=null&&prior==tick)return Result.DUPLICATE;
         revision++;return Result.APPLIED;
@@ -214,8 +291,8 @@ public final class CrewVoyageRoles {
     public synchronized Result beginOrResume(Fence expected,long tick){
         if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED))
             return Result.REFUSED;
-        if(!acceptReadinessTick(tick))return Result.REFUSED;
-        if(!safe||!full()||offer!=null||readyTicks.size()!=Role.values().length
+        if(!acceptOwnerTick(tick))return Result.REFUSED;
+        if(!safe||!full()||offer!=null||operational!=OperationalState.CLEARED||clearanceTick!=tick||readyTicks.size()!=Role.values().length
             ||readyTicks.values().stream().anyMatch(t->t>tick||tick-t>READY_TICKS))return Result.REFUSED;
         phase=Phase.ACTIVE;changed();return Result.APPLIED;
     }
@@ -224,7 +301,7 @@ public final class CrewVoyageRoles {
      * A generation change revokes old authorization but never rewrites past evidence.
      */
     public synchronized Result observeContribution(Fence expected,UUID actor,Role role,UUID event){
-        if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
+        if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||operational!=OperationalState.CLEARED||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
         if(observations.containsKey(event))return Result.DUPLICATE;
         if(observations.size()>=MAX_OBSERVATIONS)return Result.REFUSED;
         record(new Contribution(event,actor,role));return Result.APPLIED;
@@ -285,7 +362,7 @@ public final class CrewVoyageRoles {
      * Even MODEL_COMPLETE is purely hypothetical and never an unlock.
      */
     public synchronized Result modelComplete(Fence expected,boolean arrivalObserved){
-        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!safe||!arrivalObserved||!full()
+        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||operational!=OperationalState.CLEARED||!safe||!arrivalObserved||!full()
             ||!matching(Role.values(),0,new HashSet<>(),Set.copyOf(owners.values())))return Result.REFUSED;
         phase=Phase.MODEL_COMPLETE;changed();return Result.APPLIED;
     }

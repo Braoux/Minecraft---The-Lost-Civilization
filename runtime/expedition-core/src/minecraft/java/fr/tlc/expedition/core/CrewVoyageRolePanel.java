@@ -296,7 +296,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             if(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED){
                 if(s.mode()==Mode.TEAM){
                     a.put("retrait",new Action(Kind.WITHDRAW_READY,own,null));
-                    if(c.driverSafe()&&s.owners().size()==Role.values().length&&c.offer()==null)
+                    if(c.driverSafe()&&s.operationalState()==OperationalState.CLEARED&&s.owners().size()==Role.values().length&&c.offer()==null)
                         a.put("pret",new Action(Kind.READY,own,null));
                 }
                 for(Role to:Role.values())if(to!=own&&!s.owners().containsKey(to)&&safe(c,own,to))
@@ -597,6 +597,8 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 case MODEL_COMPLETE->"modèle terminé (pas de déblocage de campagne)";
             };
             text.append(Component.literal("\nSuivi de l'équipage : "+credit+"."));
+            if(s.mode()==Mode.TEAM&&s.phase()!=Phase.MODEL_COMPLETE&&s.operationalState()!=OperationalState.CLEARED)
+                text.append(Component.literal("\nLe suivi attend une vérification des systèmes par le propriétaire. L'équipage peut examiner ses instruments et préparer une résolution ; aucun arrêt ni panne physique n'est déduit par ce tableau."));
             if(assigned!=null&&s.mode()==Mode.TEAM&&(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED))
                 text.append(Component.literal("\nLa reprise du suivi exige quatre confirmations volontaires récentes, les preuves réelles du propriétaire et sa décision distincte. Un changement de poste, présence, sûreté ou offre efface les confirmations. Aucun vote d'autrui affiché ; vous pouvez attendre ou retirer le vôtre."));
             if(assigned!=null&&s.phase()==Phase.ACTIVE)

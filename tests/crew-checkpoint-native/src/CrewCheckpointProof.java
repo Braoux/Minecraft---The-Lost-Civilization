@@ -84,6 +84,7 @@ public final class CrewCheckpointProof {
     private static void claim(CrewVoyageRoles v){
         must(v.observe(f(v),CREW,true)==Result.APPLIED);
         for(int i=0;i<4;i++)must(v.claim(f(v),ACTORS[i],Role.values()[i])==Result.APPLIED);
+        must(v.observeOperationalClearance(f(v),Set.of(),100)==Result.APPLIED);
         // Synthetic readiness in this storage fixture, no real player
         // confirmation or native clock/authority assertion.
         for(int i=0;i<4;i++)must(v.setReadiness(f(v),ACTORS[i],Role.values()[i],true,100)==Result.APPLIED);

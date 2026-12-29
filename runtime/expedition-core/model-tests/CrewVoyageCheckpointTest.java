@@ -26,6 +26,8 @@ public final class CrewVoyageCheckpointTest {
     private static final UUID[] ACTORS={A,B,C,D};
     private static Fence f(CrewVoyageRoles v){return v.snapshot().fence();}
     private static void confirmAll(CrewVoyageRoles v){
+        var clear=v.observeOperationalClearance(f(v),Set.of(),100);
+        check(clear==APPLIED||clear==DUPLICATE);
         for(var e:v.snapshot().owners().entrySet())
             check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,100)==APPLIED);
     }
@@ -57,7 +59,8 @@ public final class CrewVoyageCheckpointTest {
     private static void checkRecovery(Checkpoint c){
         var r=CrewVoyageRoles.recover(SESSION,VEHICLE,c);
         check(r.snapshot().phase()==PAUSED_UNCREDITED&&!r.snapshot().safe()
-            &&r.snapshot().owners().isEmpty()&&r.snapshot().aboard()==0&&r.pendingExchange().isEmpty());
+            &&r.snapshot().owners().isEmpty()&&r.snapshot().aboard()==0&&r.pendingExchange().isEmpty()
+            &&r.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
         check(r.snapshot().observedRoles().size()==4&&r.snapshot().distinctContributors()==4);
         check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
         check(r.observe(f(r),Set.of(A,B,C),true)==APPLIED);

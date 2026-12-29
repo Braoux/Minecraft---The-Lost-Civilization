@@ -18,7 +18,12 @@ public final class CrewVoyageRolesTest {
     private static final Set<UUID> CREW=Set.of(A,B,C,D);
     private static CrewVoyageRoles fresh(CrewVoyageRoles.Mode mode){return new CrewVoyageRoles(id(50),id(60),mode);}
     private static void confirmAll(CrewVoyageRoles v){confirmAll(v,100);}
+    private static void clear(CrewVoyageRoles v,long tick){
+        var result=v.observeOperationalClearance(f(v),Set.of(),tick);
+        check(result==APPLIED||result==DUPLICATE);
+    }
     private static void confirmAll(CrewVoyageRoles v,long tick){
+        clear(v,tick);
         for(var e:v.snapshot().owners().entrySet())
             check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,tick)==APPLIED);
     }
@@ -53,6 +58,8 @@ public final class CrewVoyageRolesTest {
         check(v.beginOrResume(pre,100)==REFUSED);
         check(v.setReadiness(pre,E,DRIVER,true,100)==REFUSED);
         check(v.setReadiness(pre,A,ENGINEER,true,100)==REFUSED);
+        check(v.setReadiness(pre,A,DRIVER,true,100)==REFUSED); // no operational clearance
+        clear(v,100);pre=f(v);
         check(v.setReadiness(pre,A,DRIVER,true,100)==APPLIED);
         check(v.setReadiness(pre,B,ENGINEER,true,100)==REFUSED); // old prompt
         check(v.setReadiness(f(v),B,ENGINEER,true,100)==APPLIED);
@@ -97,6 +104,8 @@ public final class CrewVoyageRolesTest {
         check(v.beginOrResume(f(v),now)==REFUSED); // no ABA resurrection
         confirmAll(v,now);
         now+=CrewVoyageRoles.READY_TICKS;
+        check(v.beginOrResume(f(v),now)==REFUSED); // clearance must be same tick
+        clear(v,now);
         check(v.beginOrResume(f(v),now)==APPLIED); // inclusive exact expiry boundary
         check(v.setReadiness(f(v),B,ENGINEER,false,now)==REFUSED);
         check(v.pauseCredited(f(v),B,ENGINEER)==APPLIED);
@@ -110,8 +119,43 @@ public final class CrewVoyageRolesTest {
         confirmAll(v,now);
         check(v.beginOrResume(f(v),now)==APPLIED);
     }
+    private static void operationalInterlock(){
+        var v=team();
+        check(v.observeContribution(f(v),A,DRIVER,id(900))==APPLIED);
+        var active=f(v);
+        check(v.observeOperationalBlockers(active,Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE),101)==APPLIED);
+        check(v.snapshot().phase()==PAUSED_UNCREDITED&&v.snapshot().operationalState()==CrewVoyageRoles.OperationalState.INHIBITED);
+        check(v.snapshot().owners().size()==4&&v.snapshot().observedRoles().equals(Set.of(DRIVER)));
+        check(v.observeContribution(f(v),B,ENGINEER,id(901))==REFUSED);
+        check(v.modelComplete(f(v),true)==REFUSED);
+        check(v.observeOperationalClearance(active,Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE),101)==REFUSED); // stale callback
+        check(v.setReadiness(f(v),A,DRIVER,true,101)==REFUSED);
+        check(v.observeOperationalBlockers(f(v),Set.of(CrewVoyageRoles.OperationalBlocker.PROPULSION),102)==APPLIED);
+        check(v.observeOperationalBlockers(f(v),Set.of(CrewVoyageRoles.OperationalBlocker.PROPULSION),102)==DUPLICATE);
+        check(v.observeOperationalClearance(f(v),Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE),102)==REFUSED); // not all repaired
+        check(v.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
+        check(v.observeOperationalBlockers(f(v),Set.of(),103)==REFUSED); // empty not cleared
+        check(v.observeOperationalClearance(f(v),Set.of(),103)==REFUSED); // unknown retains latched blockers
+        check(v.observeOperationalClearance(f(v),Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE,CrewVoyageRoles.OperationalBlocker.PROPULSION),104)==APPLIED);
+        check(v.snapshot().phase()==PAUSED_UNCREDITED); // no automatic resume
+        check(v.beginOrResume(f(v),104)==REFUSED); // fresh confirmations still needed
+        confirmAll(v,104);
+        check(v.beginOrResume(f(v),105)==REFUSED); // stale clearance not sufficient
+        clear(v,105);check(v.beginOrResume(f(v),105)==APPLIED);
+        check(v.observeContribution(f(v),A,DRIVER,id(900))==DUPLICATE); // historic contribution retained
+        check(v.invalidateOperationalEvidence(f(v),106)==APPLIED);
+        check(v.snapshot().phase()==PAUSED_UNCREDITED&&v.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
+        var checkpoint=v.checkpoint(f(v)).orElseThrow();
+        var recovered=CrewVoyageRoles.recover(v.snapshot().fence().session(),v.snapshot().fence().vehicle(),checkpoint);
+        check(recovered.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
+        check(v.observeOperationalClearance(f(v),Set.of(),105)==REFUSED); // clock rollback
+        check(v.observeOperationalClearance(f(v),Set.of(),106)==APPLIED);
+        confirmAll(v,106);check(v.beginOrResume(f(v),106)==APPLIED);
+        var practice=fresh(PRACTICE);
+        check(practice.observeOperationalClearance(f(practice),Set.of(),100)==REFUSED);
+    }
     public static void main(String[] args) throws Exception {
-        concurrentClaim();readiness();
+        concurrentClaim();readiness();operationalInterlock();
         var v=team();var start=f(v);
         check(v.claim(f(v),A,ENGINEER)==REFUSED);check(v.release(f(v),A,ENGINEER)==REFUSED);
         check(v.claim(f(v),E,ENGINEER)==REFUSED);
