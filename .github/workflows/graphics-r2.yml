@@ -35,3 +35,11 @@ jobs:
           name: tlc-unified-graphics-r2-lab-NOT-PLAYER
           path: dist/graphics-lab/tlc-unified-graphics-r2-lab.mrpack
           if-no-files-found: error
+  publication-windows:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: python -B -m unittest discover -s pack -p test_graphics_publication.py -v

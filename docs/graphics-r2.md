@@ -22,7 +22,7 @@ Les nouveaux artefacts exacts sont verrouillés dans `pack/graphics-r2.lock.json
 - [Particle Rain 4.0.5](https://modrinth.com/version/fUkofi3G) : pluie, neige et poussière ; vérifier les éventuels doublons et surcoûts avec Particular.
 - [Distant Horizons 3.3.2](https://modrinth.com/version/Ez3cx7Yd) : LOD client optionnel, radius 64 chunks, faible charge CPU ; `generatorPlan=DISABLED`, `chunkGeneratorMode=PRE_EXISTING_ONLY`, mises à jour automatiques désactivées. Les zones non reçues du serveur ne sont pas révélées ni générées. Les LOD sont un cache de terrain déjà chargé ; ils n'augmentent ni la distance de simulation, ni la visibilité des véhicules ou des joueurs. Le plafond de 64 chunks ne garantit pas leur disponibilité.
 
-Les tailles, SHA-1 et SHA-512 des 14 fichiers Panorama et des 16 fichiers labo ont été comparés aux téléchargements officiels. Les archives ne contiennent que l'index Modrinth et des réglages clients minimaux. Pas de redistribution de binaires tiers. Toutes les nouvelles références sont côté client exclusivement dans les packs. La génération n'écrit que dans le dossier de sortie.
+Les tailles, SHA-1 et SHA-512 des 14 fichiers Panorama et des 16 fichiers labo ont été comparés aux téléchargements officiels. Les archives ne contiennent que l'index Modrinth et des réglages clients minimaux. Pas de redistribution de binaires tiers. Toutes les nouvelles références sont côté client exclusivement dans les packs. La publication n'écrit que les noms d'archives attendus dans le dossier de sortie, sans lire ni modifier les fichiers d'une instance Prism, d'un serveur ou d'un monde. L'option historique explicite `--verify-artifacts` lit séparément les artefacts du dossier choisi pour en vérifier les tailles et empreintes ; ne pas lui fournir une sauvegarde ou un profil contenant d'autres données.
 
 ## Installation et retour arrière
 
@@ -31,6 +31,19 @@ Les tailles, SHA-1 et SHA-512 des 14 fichiers Panorama et des 16 fichiers labo o
 3. Vérifier Fresh Animations dans le menu des packs de ressources. En cas d'absence, l'activer dans ce menu, sans écraser la configuration d'une ancienne instance.
 4. Si le menu, les matériaux, les véhicules ou la connexion contrôlée échouent, fermer l'instance et revenir à Core / profil précédent. Ne jamais changer le serveur pour un problème purement graphique.
 5. Le labo est exclusivement un candidat expérimental à importer à part (génération `python -B pack/build_graphics_r2.py --include-unified-lab`), pas une livraison serveur ni une carte de campagne.
+
+### Conserver les anciens fichiers de profil
+
+R1 et R2 prévalident l'ensemble des sorties connues de leur lot (le laboratoire séparé uniquement si demandé) **avant toute écriture**. Une archive déjà présente est réutilisée uniquement si elle est ordinaire, non liée et identique octet pour octet ; même taille et nom ne suffisent pas. Une différence, une cible non ordinaire, un lien symbolique/reparse, un alias de dossier ou un parent absent/non ordinaire fait refuser le lot. La portée du dossier est comparée à son chemin canonique seulement après examen lexical des parents. Les préfixes ambigus, les chemins Windows relatifs à un lecteur, UNC/périphériques et composants réservés, flux alternatifs, points/espaces finals ou tildes d'alias sont refusés ; aucune conversion silencieuse vers un autre dossier. Seules les créations exclusives de nouveaux fichiers et, si nécessaire, du dernier dossier de sortie et du sous-dossier fixe `graphics-lab` sont permises. Aucun fichier existant n'est écrasé, renommé ou supprimé. `--check` reste sans création de dossier ni publication.
+
+Si une ancienne archive diverge, **conserver le fichier** : après s'être assuré que `dist/` existe, choisir un dossier neuf au lieu de remplacer l'ancien :
+
+```powershell
+python -B pack/build_graphics_r2.py --out dist/essai-2
+```
+
+Le parent doit déjà exister. Dans le clone, seules les sorties sous `dist/` sont admises ; hors clone, choisir un dossier dédié qui n'est pas un parent du clone, un dossier de monde, de serveur ou d'instance Prism. Le constructeur ne reconnaît pas arbitrairement ces chemins externes comme des sauvegardes. Le dossier et ses parents doivent rester ordinaires, stables et sous le contrôle exclusif de l'opérateur. Les vérifications d'identité de chemins et la création exclusive protègent contre un conflit observé et un fichier existant ; elles ne constituent pas une défense contre le remplacement hostile concurrent d'un parent. Pas de transaction multifiche ou de garantie en cas de panne : si une erreur imprévue survient après une création, **conserver les fichiers éventuellement créés ou partiels**, inspecter ou choisir un autre dossier, ne pas effacer d'office. Les profils, versions de mods, index et octets générés restent inchangés. Aucun accès à Docker, jeu, compte ou état du serveur.
+
 
 ## Barrières et protocole
 
