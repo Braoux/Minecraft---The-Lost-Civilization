@@ -333,6 +333,14 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if (signed == null || !signed.hasSignatureFrom(actor.getUUID())) return 0;
         String line = signed.signedContent();
         if(line==null)return 0;
+        // The disabled book route is neutral from the already authenticated
+        // outer context: no attach, quota, private read or retirement callback.
+        if((line.equals("carnet copier-livre")||line.startsWith("carnet copier-livre "))
+            &&(durableNotebook==null||!durableNotebook.bookCopyOffered())){
+            try{actor.sendSystemMessage(Component.literal("Copie vers un livre indisponible."));}
+            catch(RuntimeException|LinkageError refused){/* No retry. */}
+            return 1;
+        }
         // A genuine signed own permanent or new edit revokes any old receipt
         // even before attachment/quota/host acceptance; never later restore it.
         if(durableNotebook!=null&&(line.equals("forget")||ERASE_OWN.matcher(line).matches()
@@ -536,21 +544,26 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         }
         var book=BOOK_OWN.matcher(line);
         if(book.matches()){
+            if(durableNotebook==null||!durableNotebook.bookCopyOffered())return true;
             if(!notebookQuota(actor)){if(attached(actor,session))respond(actor,Change.REFUSED);return true;}
             var selected=ObservationJournalState.privateSelection(book.group(1));
             long tick=level.getGameTime();var listener=actor.connection;
             if(!sameUndoAttachment(actor,session,listener,tick))return true;
-            if(durableNotebook==null||selected.isEmpty()){
-                actor.sendSystemMessage(Component.literal("Copie vers un livre indisponible. Aucune copie annoncée."));return true;
+            if(selected.isEmpty()){
+                actor.sendSystemMessage(Component.literal("Copie vers un livre refusée. Aucune copie annoncée."));return true;
             }
             var result=durableNotebook.copySelectedToBook(source,selected.getAsInt(),
                 ()->sameUndoAttachment(actor,session,listener,tick));
-            if(!sameUndoAttachment(actor,session,listener,tick))return true;
-            actor.sendSystemMessage(Component.literal(switch(result){
-                case COPIED -> "Sélection copiée dans votre livre éditable. Toute personne à qui vous le montrez pourra la lire ; oublis et retraits du carnet ne rappelleront pas cette copie.";
-                case REFUSED -> "Copie vers un livre refusée ou indisponible. Aucun succès annoncé.";
-                case UNCERTAIN -> "Copie non confirmée. Vérifiez le livre sans retenter ; aucun retour arrière annoncé.";
-            }));
+            // The owner holds busy through success/presentation uncertainty.
+            // No fresh callback can invalidate its response or permit a retry.
+            if(result==PersonalNotebookOwner.BookResult.COPIED
+                ||result==PersonalNotebookOwner.BookResult.PRESENTATION_UNCERTAIN)return true;
+            try{
+                if(!sameUndoAttachment(actor,session,listener,tick))return true;
+                actor.sendSystemMessage(Component.literal(result==PersonalNotebookOwner.BookResult.REFUSED
+                    ?"Copie vers un livre refusée ou indisponible. Aucun succès annoncé."
+                    :"Copie non confirmée. Vérifiez le livre sans retenter ; aucun retour arrière annoncé."));
+            }catch(RuntimeException|LinkageError refused){/* Never retry a response. */}
             return true;
         }
         var removal=REMOVE_UNDO.matcher(line);
