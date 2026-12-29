@@ -24,7 +24,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python -B -m unittest discover -s launch -v
+      - name: Verify clean clone without preparing or launching
+        run: python -B launch/play.py verify
       - name: Verify the exact public world bundle without launching Minecraft
         run: python -B launch/play.py prepare
       - name: Verify prepared files are reusable
         run: python -B launch/play.py prepare
+      - name: Verify prepared clone in read-only mode
+        run: python -B launch/play.py verify

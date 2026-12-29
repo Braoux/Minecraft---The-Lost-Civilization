@@ -4,7 +4,7 @@
 
 ## Mise en route
 
-Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc-windows). Windows hôte : Docker Desktop local (Engine >=28, conteneurs Linux), Python >=3.11, Prism Launcher, Java 21 et compte Minecraft Java. Lancer `Jouer-TLC.cmd`, puis importer `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans Prism. La préparation seule est possible sans Docker ni compte : `python -B launch/play.py prepare`. L'hôte Linux du socle Core est distinct ; le lanceur alpha d'origine ne permet pas l'hébergement de cette carte sous Linux à ce stade.
+Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc-windows). Windows hôte : Docker Desktop local (Engine >=28, conteneurs Linux), Python >=3.11, Prism Launcher, Java 21 et compte Minecraft Java. Lancer `Jouer-TLC.cmd`, puis importer `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans Prism. La vérification seule est possible sans Docker ni compte : `python -B launch/play.py verify`, puis si nécessaire `python -B launch/play.py prepare`. Les étapes de lancement sont à reprendre seulement après autorisation de qualification. L'hôte Linux du socle Core est distinct ; le lanceur alpha d'origine ne permet pas l'hébergement de cette carte sous Linux à ce stade.
 
 ## Contrat de distribution reproductible
 
@@ -12,6 +12,15 @@ Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc
 - `launch/play.py` vérifie les tailles de chaque morceau, la taille et le SHA-256 de l'archive réassemblée, la liste des huit membres, leurs empreintes, puis les fichiers extraits. Il ne lance pas un exécutable transmis dans une autre archive. L'original ZIP vérifié reste compatible si un utilisateur le fournit à la racine du clone ou avec `--archive`. Une installation existante non exacte est refusée, et un arrêt ou une sauvegarde ne prépare jamais un nouveau monde.
 - La préparation crée `.tlc/alpha-0.3.5/` en une seule installation, à part des fichiers versionnés. `.tlc/` et les sauvegardes locales ne doivent jamais être ajoutés à Git. Le lanceur source déjà livré conserve ses limites : projet Docker dédié, volume persistant, contrôle de lignée, whitelist/authentification, loopback 25578, sauvegarde fermée. Il est invoqué à l'identique, pas réécrit. Un clone de plus sur le même PC utilise le même projet alpha Windows, pas un deuxième monde.
 - Pas de migration automatique. Chaque nouvelle carte de référence exige un nouvel identifiant de livraison et une revue d'audience. Les mises à jour d'une partie existante doivent suivre le [contrat additif](../docs/alpha-private-handoff.md), sur copie de sauvegarde vérifiée ; une nouvelle archive n'autorise jamais un remplacement du volume.
+
+## Mettre à jour sans confondre clone, carte et monde joué
+
+Le contrôle `python -B launch/play.py verify` vérifie la référence publique reconstituée et la préparation `.tlc/alpha-0.3.5/` **si elle existe**, sans création de dossier, verrou, EULA, lancement externe, téléchargement ni accès au volume Docker ou aux sauvegardes. Il ignore les ZIP locaux ; un argument `--archive` distinct est refusé pour ce contrôle du clone. Une préparation absente n'est pas une erreur. Une référence incomplète, une préparation divergente, un dossier non ordinaire ou un verrou de préparation observé entraîne un refus, jamais un remplacement. Le diagnostic n'est qu'une observation locale, pas une preuve de fraîcheur après modification concurrente, ni une preuve de migration ou de compatibilité en jeu.
+
+- **Récupération des sources :** contrôler `git status --short`. Clone propre : `git pull --ff-only` pour les fichiers suivis ; modifications locales : nouveau clone ou ZIP extrait dans un dossier distinct, ancien dossier laissé intact. Ne pas utiliser `git reset --hard`, supprimer `.tlc`, ni recopier une sauvegarde dans Git pour forcer une mise à jour.
+- **Références :** vérifier le clone actualisé ; préparer seulement les octets publics exacts si nécessaire. Conserver anciennes références et instances Prism ; R2 est un candidat graphique facultatif, jamais un pack serveur ni une migration.
+- **Monde joué :** le volume Docker alpha et les sauvegardes dans le répertoire local hôte sont distincts du clone. Un nouveau clone sur le même PC utilise toujours cette lignée locale, pas une deuxième campagne. Ne jamais initialiser, remplacer ou supprimer ce volume à partir d'une carte de référence. Une future promotion doit suivre le contrat de sauvegarde fermée vérifiée, copie indépendante, comparaison de version et acceptation distincte décrit dans [les portes A–E](../docs/alpha-private-handoff.md).
+- **Confidentialité :** ne pas copier des comptes, profils Prism, jetons, mondes joués, sauvegardes ou sources d'auteur privées dans un clone destiné à être partagé, ni dans un ticket/CI. La seule carte publique autorisée est l'archive de référence déjà intégrée.
 
 ## Vérification de la publication
 

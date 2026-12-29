@@ -1,5 +1,11 @@
 # Reprendre le développement
 
+## 29 décembre — mise à jour du clone et portes d'ouverture
+
+Le dernier main observé inclut #874 (`f16ffc1`, carte initiale Core 0.3.5 publique depuis le 26/12) et #878 (`a53c1f9`, quatre profils R2 clients + candidat LAB séparé, sans changement serveur). #873 et #346 ont 3 critères sur 5, 49 tickets ouverts au relevé (14 P0/27 P1/8 P2). Le jalon du 28/12 est passé sans ouverture qualifiée constatée. La pause de tests du 24/12 reste active ; ne pas relancer Minecraft, Docker, client, réseau, session ou demande joueur.
+
+Nouveau contrôle de clone en lecture seule `python -B launch/play.py verify` : bundle public exact et préparation si présente, verrou/divergence refusés, pas de ré-écriture ou lancement. [Guide](../delivery/README.md) et [README](../README.md#mettre-à-jour-le-clone-sans-perdre-la-partie). Ne pas confondre nouvelle copie de code et nouvelle partie ; sauvegardes et volume joués restent séparés, secrets/bible et lots privés non publiés. Aucun contenu nouveau dans la carte, aucun changement de l'alpha. Prochaine priorité produit exécutable après ce lot : P0 #873/#346 sur sécurité de version/migration documentaire et contenu/campagne sans essais, puis tickets P0 du plan actif. Qualification joueur distincte et suspendue.
+
 ## 25 décembre 20h55 Paris — ravitaillement, mobilier d’habitat et sélection de ressources
 
 [Point de reprise daté](progress-2026-12-25-2055.md). #862–#870 fusionnées, treize CI ordinaires vertes. Bibliothèque auteur de 9 structures + trousse de 5 recettes, sélection publique exacte (14 distinctes, 12 historiques communes identiques) : aucune installation ou empilement. 37 fiches R&D, 48 issues au dernier relevé ; #123 6/21, #121 1/7, #120 1/6, #346 3/5. Les validations monde/authentification/jeu sont suspendues. Préserver source historique #75 non associée, alpha et sauvegardes. Continuer produit et campagne avec propositions d'auteur et preuves exactes, aucun spoiler.

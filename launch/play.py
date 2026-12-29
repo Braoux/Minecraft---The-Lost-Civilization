@@ -87,6 +87,30 @@ def bundled_archive(root):
     return data
 
 
+def verify_clone(root):
+    """Check only the pinned public reference and prepared clone files, never write."""
+    state = root / ".tlc"
+    target = state / ("alpha-" + RELEASE)
+    lock = state / "prepare.lock"
+
+    def check_state():
+        if state.exists() or state.is_symlink():
+            require(is_plain(state, True), "Dossier .tlc non ordinaire.")
+        require(not lock.exists() and not lock.is_symlink(),
+                "Préparation en cours ou verrou résiduel ; conserver les fichiers.")
+
+    # This command is intentionally read-only, including on an empty clone.
+    # Do not acquire a preparation lock or create .tlc; refuse observed locks.
+    check_state()
+    bundled_archive(root)
+    check_state()
+    prepared = target.exists() or target.is_symlink()
+    if prepared:
+        validate_install(target)
+    check_state()
+    return prepared
+
+
 def prepare(root, archive, *, existing_only=False):
     state = root / ".tlc"
     target = state / ("alpha-" + RELEASE)
@@ -149,10 +173,19 @@ def ensure_eula(state):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("prepare", "start", "stop", "status", "backup"), default="prepare", nargs="?")
+    p.add_argument("action", choices=("prepare", "verify", "start", "stop", "status", "backup"), default="prepare", nargs="?")
     p.add_argument("--archive", type=Path, default=ROOT / ARCHIVE_NAME)
     args = p.parse_args(argv)
     try:
+        if args.action == "verify":
+            require(args.archive.absolute() == ROOT / ARCHIVE_NAME,
+                    "La vérification du clone utilise uniquement la carte publique intégrée.")
+            prepared = verify_clone(ROOT)
+            status = "préparation locale exacte" if prepared else "préparation locale absente"
+            print(f"TLC alpha {RELEASE} : référence publique exacte ; {status}.")
+            print("Aucune modification de fichier, de monde joué ou de volume. "
+                  "Le démarrage, la sauvegarde et la compatibilité en jeu ne sont pas vérifiés.")
+            return 0
         if args.action != "prepare":
             require(os.name == "nt", "Le lanceur hôte alpha exact exige Windows et Docker Desktop. Préparation hors jeu possible sur Linux.")
             require(sys.version_info >= (3, 11), "Python 3.11+ requis pour le lanceur alpha.")
