@@ -20,6 +20,7 @@
 | incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
 | ingenierie-par-usage | Construire parce que cela sert, pas pour cocher une quête | infrastructure | documentée | #383 | ingenierie, cooperation, survie, accessibilite |
 | instrumentation-situee | Mesurer seulement ce que l'instrument peut observer | cooperation | documentée | #120 | equipage, ingenierie, science, accessibilite |
+| jardin-par-visite | Observer le jardin au passage, sans calendrier de présence | foyer | documentée | #513 | foyer, science, ecologie, absence, accessibilite |
 | marge-commune | Une marge partagée, quatre décisions différentes | cooperation | documentée | #305 | ressources, ingenierie, equipage, voyage |
 | ouvrage-geographie | L’ouvrage explique la géographie | infrastructure | documentée | #123 | monde, infrastructure, expedition, ingenierie |
 | ouvrage-refuse | Ouvrage refusé : un débouché sans faux pont | voyage | documentée | #123 | monde, voyage, detour |

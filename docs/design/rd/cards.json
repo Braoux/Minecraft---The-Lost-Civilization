@@ -1668,6 +1668,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception courte ; durée d'aide, retrait et issue réelle inconnus."
+    },
+    {
+      "id": "jardin-par-visite",
+      "version": 1,
+      "title": "Observer le jardin au passage, sans calendrier de présence",
+      "family": "foyer",
+      "tags": [
+        "foyer",
+        "science",
+        "ecologie",
+        "absence",
+        "accessibilite"
+      ],
+      "ticket": 513,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-30",
+      "problem": "Un écosystème ajouté pour donner vie au monde risque de devenir un agenda de maintenance : attendre une saison, surveiller des compteurs ou se connecter pour sauver des ressources. La croissance aléatoire peut aussi être prise à tort pour un résultat scientifique.",
+      "intention": "Utiliser le jardin ordinaire comme endroit facultatif où voir un comportement vivant et comparer des observations à une autre visite, avant d’envisager une simulation écologique supplémentaire.",
+      "context": "Foyer libre, un joueur ou plusieurs présents à des moments différents ; aucune actualité de campagne, espèce rare imposée ou progression chronométrée. Le petit jardin générique déjà décrit reste une géométrie facultative, sans entités ou production garanties.",
+      "loop": "Le joueur peut disposer des fleurs et cultures qu’il possède près d’un refuge qu’il a construit, puis observer une abeille déjà présente et réellement visible lors d’une activité ordinaire. Noter ce qui est vu, y compris « rien vu », et les conditions du moment ; revenir si on en a envie, ou continuer son autre activité. Le partage d’une note reste choisi. Aucun objectif de compter des visites, de remplir une collection ou de prouver un effet à chaque sortie.",
+      "risk": "Une absence d’observation ne prouve ni absence d’abeille ni migration ; pluie, nuit, accessibilité, chargement, maturité des cultures, croissance aléatoire, interventions et disponibilité faussent la comparaison. L’effet de pollinisation annoncé par Vanilla n’est pas une garantie de rendement sur notre Core. Ne pas forcer chargement, capture, élevage, récolte, météo ou présence quotidienne.",
+      "variants": "A : activité libre autour d’un jardin avec fleurs choisies, possibilité de noter une observation réelle. B : activité libre équivalente sans support d’observation. C : si aucune abeille n’est présente, même activité libre et note de non-observation possible ; aucune apparition artificielle. Le modèle d’écosystème ou saison supplémentaire est une question distincte.",
+      "tech": "Réemploi du jardin facultatif #520/#505 et des notes choisies #521 ; pas de nouveau composant, entité, jauge ni scheduler. Les comportements Vanilla historiques de pollen, abri et pluie motivent la question mais leur état exact sur le profil 1.21.1 moddé reste à vérifier après la pause. Ne jamais inférer un cycle hors ligne ou une migration à partir de cette observation.",
+      "effort": "faible",
+      "fallback": "Conserver le jardin comme décoration et culture libre, ou ne pas en construire. Aucune ressource, voie, progression ou reprise liée au nombre de visites.",
+      "hypothesis": "Lors d’un petit diagnostic qualitatif futur, les joueurs qui choisissent d'observer savent distinguer un comportement vu d'une supposition de cause ou d'une non-observation ; ceux qui ignorent le jardin ne subissent ni retard ni perte. Une visite agréable sans note est valable.",
+      "test": "Après reprise seulement, observer les variantes sur un même contexte; noter météo, conditions initiales, interventions, fenêtre réellement observée et choix d'abstention. Demander ce qui a été réellement vu sans suggérer l'effet. Ne pas comparer des vitesses de croissance comme effet causal sans expérience contrôlée séparée; ne pas mesurer un bénéfice d'absence avec cette activité auto-sélectionnée.",
+      "failure": "Revoir si le dispositif pousse à attendre, empêche une tâche libre, déclenche une corvée d'entretien, fait croire qu’un animal non vu a disparu, ou oblige à exposer des observations. Retirer tout support non utile ; aucune validation écologique ou humaine issue du catalogue.",
+      "source": {
+        "name": "Mojang — Buzzy Bees Out Now In Java (2019)",
+        "url": "https://www.minecraft.net/en-us/article/buzzy-bees-out-now-in-java",
+        "observation": "Les notes officielles Java historiques décrivent la récolte de pollen, son effet sur les cultures et le retour des abeilles à l’abri dans certaines conditions. Elles ne démontrent ni présence ou cadence dans le pack TLC, ni cycle saisonnier et migration.",
+        "date": "2026-12-30"
+      },
+      "transfer": "Adapter une interaction Vanilla ordinaire à un apprentissage d’observation libre, sans imposer d’expérience formelle, de collecte ou d’effet économique. La proposition sépare exploration du vivant et inférence écologique, sans inventer une dynamique du monde.",
+      "evidence": [],
+      "related": [
+        "repas-sans-obligation",
+        "instrumentation-situee",
+        "preuves-concurrentes",
+        "souvenir-expose-choisi"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception courte ; durée d’observation et intérêt humain non mesurés."
     }
   ]
 }
