@@ -6,6 +6,16 @@
 
 Suivre [le README principal](../README.md#jouer-sur-la-carte-prédéfinie-de-tlc-windows). Windows hôte : Docker Desktop local (Engine >=28, conteneurs Linux), Python >=3.11, Prism Launcher, Java 21 et compte Minecraft Java. Lancer `Jouer-TLC.cmd`, puis importer `.tlc/alpha-0.3.5/tlc-alpha-core.mrpack` dans Prism. La vérification seule est possible sans Docker ni compte : `python -B launch/play.py verify`, puis si nécessaire `python -B launch/play.py prepare`. Les étapes de lancement sont à reprendre seulement après autorisation de qualification. L'hôte Linux du socle Core est distinct ; le lanceur alpha d'origine ne permet pas l'hébergement de cette carte sous Linux à ce stade.
 
+## Exporter uniquement le pack des invités (hors jeu)
+
+Un hôte ou un ami peut récupérer le `tlc-alpha-core.mrpack` exact sans préparer le serveur, sans Docker ni compte, en indiquant un **dossier existant hors clone**. Sous PowerShell, par exemple :
+
+```powershell
+python -B launch/play.py export-client --output-dir "$HOME\Downloads"
+```
+
+Cette commande lit exclusivement les morceaux publics versionnés, vérifie le ZIP complet et le membre client épinglé, puis revérifie l'identité du dossier et crée uniquement ce fichier (ou constate un fichier identique sans le réécrire). Le dossier doit rester sous contrôle de l'opérateur, sans renommage ou modification concurrente ; la vérification n'est pas une défense contre un hôte hostile. Un dossier symbolique/reparse, absent, interne au clone, une archive divergente ou un fichier de destination modifié est refusé. Ne jamais écraser ni effacer automatiquement un fichier, y compris si une écriture est interrompue ; choisir un autre dossier ou examiner l'erreur. Aucun monde, donnée de joueur, sauvegarde, EULA, lancement de programme ou modification de `.tlc/`. L'invité importe le fichier dans Prism et installe les dépendances officielles ; connexion et compatibilité restent non qualifiées, reprendre uniquement après directive.
+
 ## Contrat de distribution reproductible
 
 - `alpha-0.3.5/part-00.part` à `part-25.part` sont les 26 morceaux binaires contigus et ordonnés du ZIP hôte de départ exact. La taille totale est de 13 548 518 octets. Git les stocke sans conversion de fins de ligne. Ils sont des références immuables, non un monde de jeu modifiable. Aucun téléchargement supplémentaire du monde, aucune seed de substitution, aucun JAR tiers fourni.

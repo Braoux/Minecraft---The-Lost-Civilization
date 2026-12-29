@@ -111,6 +111,50 @@ def verify_clone(root):
     return prepared
 
 
+def export_client_pack(root, destination):
+    """Export the exact public client manifest only; never prepare or open a world."""
+    root = root.resolve(strict=True)
+    require(destination.is_absolute(), "Dossier de destination absolu requis.")
+    def check_destination(path):
+        # Refuse symlink/reparse ancestors rather than following an alias to other data.
+        require(all(is_plain(p, True) for p in (path, *path.parents)),
+                "Dossier de destination non ordinaire.")
+        resolved = path.resolve(strict=True)
+        require(resolved != root and root not in resolved.parents,
+                "Exporter uniquement vers un dossier distinct du clone.")
+        return resolved
+
+    destination = check_destination(destination)
+    original = destination.stat()
+    raw = bundled_archive(root)
+    name = "tlc-alpha-core.mrpack"
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        names = z.namelist()
+        require(len(names) == len(FILES) and set(names) == set(FILES),
+                "Membres ZIP divergents.")
+        member = z.getinfo(name)
+        spec = FILES[name]
+        require(not member.is_dir() and member.file_size == spec[0], "Pack client divergent.")
+        data = z.read(member)
+        check_bytes(data, spec)
+    require(check_destination(destination) == destination and
+            os.path.samestat(original, destination.stat()),
+            "Dossier de destination modifié ; export refusé.")
+    target = destination / name
+    # Exclusive creation; a conflict or incomplete write never triggers cleanup
+    # or an overwrite. Reuse an already identical, ordinary file only.
+    if target.exists() or target.is_symlink():
+        check_bytes(read_exact(target, spec[0]), spec)
+        return False
+    try:
+        with target.open("xb") as out:
+            out.write(data)
+    except FileExistsError as e:
+        raise Refused("Export concurrent ; conserver le fichier existant.") from e
+    check_bytes(read_exact(target, spec[0]), spec)
+    return True
+
+
 def prepare(root, archive, *, existing_only=False):
     state = root / ".tlc"
     target = state / ("alpha-" + RELEASE)
@@ -173,10 +217,20 @@ def ensure_eula(state):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=("prepare", "verify", "start", "stop", "status", "backup"), default="prepare", nargs="?")
+    p.add_argument("action", choices=("prepare", "verify", "export-client", "start", "stop", "status", "backup"), default="prepare", nargs="?")
     p.add_argument("--archive", type=Path, default=ROOT / ARCHIVE_NAME)
+    p.add_argument("--output-dir", type=Path, help="Dossier existant hors clone pour export-client uniquement")
     args = p.parse_args(argv)
     try:
+        if args.action == "export-client":
+            require(args.archive.absolute() == ROOT / ARCHIVE_NAME,
+                    "L’export utilise uniquement la référence publique intégrée.")
+            require(args.output_dir is not None, "Indiquer --output-dir vers un dossier existant hors clone.")
+            created = export_client_pack(ROOT, args.output_dir.absolute())
+            print("TLC alpha 0.3.5 : pack client exact " + ("exporté." if created else "déjà présent, inchangé."))
+            print("Aucun monde, serveur, fichier de joueur ou EULA préparé. Compatibilité en jeu non vérifiée.")
+            return 0
+        require(args.output_dir is None, "--output-dir réservé à export-client.")
         if args.action == "verify":
             require(args.archive.absolute() == ROOT / ARCHIVE_NAME,
                     "La vérification du clone utilise uniquement la carte publique intégrée.")
