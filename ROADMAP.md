@@ -16,7 +16,9 @@ Le **lundi 28 décembre 2026** était la cible de première partie durable ; ell
 
 [Plan de reprise de la campagne entière](docs/design/campaign-integration-roadmap.md) : 9 lots privés priorisés et 9 jalons d’expérience, non exécutés. Pour le détail, [portes A–E de livraison](docs/alpha-private-handoff.md) ; [fiche joueurs](docs/alpha-player-card-fr.md) uniquement après ouverture confirmée.
 
-**Point du 29/12, 18h :** #879, #880, #881 et #882 fusionnées, respectivement diagnostic de distribution, sommaire de reprise filtré, répétition de relèves d’équipage et calcul auteur d’effort hypothétique ; preuves hors jeu et compilation seulement. [Journal courant](docs/project-progress.md). Aucun changement de monde, de mod activé ou d’état joueur. 49 issues ouvertes (14 P0/27 P1/8 P2) au relevé.
+**Point du 29/12, 18h40 :** #888 export du seul pack client exact hors jeu, #887 support d'auteur générique facultatif et #886 bilan volontaire d'équipage inactif fusionnées ; 49 tickets ouverts, alpha inchangée, aucune nouvelle qualification joueur ou activation. Les preuves hors jeu et sources ne sont pas un usage réel. [Journal courant](docs/project-progress.md).
+
+**Point précédent du 29/12, 18h :** #879, #880, #881 et #882 fusionnées, respectivement diagnostic de distribution, sommaire de reprise filtré, répétition de relèves d’équipage et calcul auteur d’effort hypothétique ; preuves hors jeu et compilation seulement. [Journal courant](docs/project-progress.md). Aucun changement de monde, de mod activé ou d’état joueur. 49 issues ouvertes (14 P0/27 P1/8 P2) au relevé.
 
 [Point de reprise historique (25/12, 20h55)](docs/progress-2026-12-25-2055.md) : #123 6/21, #120 1/6, #121 1/7. Les critères cochés relèvent des preuves décrites, pas du jeu installé.
 

@@ -7,6 +7,10 @@
 - #878 fusionnée le 26/12 : quatre profils graphiques R2 clients (Fluide, Immersion, Qualité, Panorama) et candidat LAB séparé, références épinglées ; aucune modification serveur, shader ni qualification joueur/GPU revendiquée.
 - Nouveau contrôle hors jeu `python -B launch/play.py verify` : référence publique et fichiers de préparation locale vérifiés en lecture seule ; refus divergence, lock ou archive externe, aucun Docker/Minecraft, EULA/compte, sauvegarde ou migration. Guide de mise à jour non destructive du clone et roadmap alignés sur l'état réel. La date cible du 28/12 est passée sans ouverture qualifiée ; pas de nouvelle date annoncée.
 
+- #888 : export vérifié du seul pack client Core 0.3.5 hors clone, aucun serveur ni `.tlc` préparé ; 20 tests locaux, CI Windows/Linux verte.
+- #887 : alternative d'auteur générique et facultative pour le retour, sans nouveau canon ou registre ; contenu privé et revue distincte.
+- #886 : bilan volontaire d'équipage, lecture agrégée privée avec autorisation collective distincte et refus par défaut ; code inactif, quatre CI ordinaires vertes, présence/consentement joueur non qualifiés.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
