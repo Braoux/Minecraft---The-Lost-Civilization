@@ -1576,6 +1576,52 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Un calcul auteur et une intention de conception, aucun usage humain ou débit réel établi."
+    },
+    {
+      "id": "habitat-refuge-reaffectable",
+      "version": 1,
+      "title": "Un refuge réaffectable, pas une base perdue",
+      "family": "cooperation",
+      "tags": [
+        "espace",
+        "foyer",
+        "survie",
+        "ingenierie",
+        "accessibilite"
+      ],
+      "ticket": 558,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-29",
+      "problem": "Une seule pièce indispensable fait d'une panne fictive un arrêt total de la vie de base. Mais dupliquer systématiquement tous les équipements coûte cher et transforme l'habitat en liste de contrôle.",
+      "intention": "L'embarras intéressant est le choix d'une activité à déplacer ou à différer, tandis que le repos, le retour et la protection native gardent la priorité. Les joueurs conçoivent leurs propres espaces, sans imposer une architecture de base.",
+      "context": "Conception fictive non canonique : deux pièces habitables distinctes dans un avant-poste, plus un passage de retour déjà qualifié. Aucun vaisseau, lieu, protocole spatial réel ou mécanisme natif supposé. L'état de l'air et de l'énergie vient uniquement des fournisseurs natifs qualifiés de #512/#558, jamais de la décoration ni de ce concept.",
+      "loop": "La base libre accueille les activités ordinaires des joueurs. Une indisponibilité explicitement consentie d'une pièce ou d'un équipement, dans un scénario isolé futur, rend visible quelles activités peuvent effectivement être déplacées vers une autre pièce déjà habitable. Choisir librement de déplacer un poste de travail dont les moyens sont disponibles, de différer la tâche ou de revenir au point sûr. Une ressource réellement disponible et autorisée reste requise. Après récupération native observée, réutiliser la pièce si les joueurs le souhaitent ; aucun crédit obligatoire pour le retour ou la réparation.",
+      "risk": "Une seconde pièce ne vaut pas une protection indépendante, et des ressources dessinées ne sont pas un stock. Ne jamais prétendre qu'une zone est respirable quand le fournisseur est absent ou périmé, ni retarder un retrait pour jouer une panne. Pas de consommation hors ligne ajoutée, de verrouillage irréversible, de perte de biens ou de panne arbitraire dans une vraie base.",
+      "variants": "A : une seule salle commune, repli hors scénario déjà accessible. B : une pièce secondaire déjà utilisable pour une activité ordinaire, sans équipement en double obligatoire. C : activités réparties avec une possibilité de transfert volontaire des outils effectivement disponibles. Aucun plan n'est supérieur a priori : comparer à effort de construction similaire, avec repli réel identique. Un refuge non qualifié n'est pas une variante.",
+      "tech": "Réutiliser les systèmes natifs qualifiés de #512 et #558 pour l'atmosphère, l'énergie et les réserves ; #520 pour les activités libres, #120 seulement lors d'une opération collective pertinente. Aucun modèle d'atmosphère parallèle, simulation de pression, générateur de panne, automatisation de transfert, modification de sauvegarde ou scan de volume ajouté.",
+      "effort": "moyen",
+      "fallback": "Conserver la base et la survie ordinaire, différer la tâche ou quitter vers un repli déjà établi. Si aucune zone sûre n'est attestée, supprimer le scénario de panne ; ne jamais déduire une zone sûre à partir d'un libellé.",
+      "hypothesis": "Après qualification préalable des conditions, dans un petit essai exploratoire, une implantation flexible permet à trois groupes sur quatre d'expliquer un choix concret de relocalisation ou d'ajournement sans duplication de matériel imposée. L'abstention et le retour sont légitimes ; aucune inférence générale de sécurité ou de plaisir.",
+      "test": "Non exécuté. Après reprise autorisée uniquement, comparer des situations fictives volontairement déclenchées dans une copie, à effort de construction et repli comparables, ordre alterné si possible. Consigner ce qui était vraiment disponible, activité choisie ou différée, raisons données, perte éventuelle, et restauration native distincte. Sans possibilité sûre et vérifiée de retour, ne pas commencer. Aucun incident dans la sauvegarde jouée.",
+      "failure": "Écarter si un joueur est bloqué ou perd un bien sans consentement, si la configuration impose du grind ou une permanence, si la pièce de repli partage la cause de défaut sans que cela soit visible, si le système simule une ressource absente, ou si les choix ne changent aucune activité réelle.",
+      "source": {
+        "name": "NASA — A Safe Haven Concept for the Common Habitat in Moon, Mars, and Transit Environments (2021)",
+        "url": "https://ntrs.nasa.gov/citations/20210020788",
+        "observation": "Cette étude de concept examine des configurations qui isolent des parties compromises et conservent certaines fonctions d'habitat. Elle ne démontre ni sécurité réelle pour TLC, ni plaisir de jeu, ni un mode de fonctionnement à reproduire.",
+        "date": "2026-12-29"
+      },
+      "transfer": "Transposition strictement ludique : habiter une base flexible, choisir quelles activités poursuivre lorsque l'espace disponible change, sans importer d'architecture de sécurité spatiale ni imposer un double équipement, et sans déroger au fournisseur natif de survie. Aucune mécanique de panne ou de pression livrée.",
+      "evidence": [],
+      "related": [
+        "cabine-halte-mobile",
+        "incident-lisible",
+        "repli-maintenance",
+        "repas-sans-obligation",
+        "signal-sans-modalite-unique"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception seulement ; coût de construction et durée jouée inconnus."
     }
   ]
 }

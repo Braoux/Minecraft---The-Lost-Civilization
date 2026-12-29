@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-37 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+38 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -105,3 +105,7 @@ La fiche `signal-sans-modalite-unique` adapte la [recommandation Microsoft XAG 1
 ## Incrément 25/12 — ravitaillement fractionné et chemin libéré (#123/#120)
 
 La fiche `relais-sans-engorgement` s'appuie sur le [retour de conception de Wube, Factorio FFF #361](https://www.factorio.com/blog/post/fff-361) : limiter l'afflux en fonction de la capacité disponible évite un blocage du réseau. TLC adapte cette idée aux décisions de groupe, sans recopier l'automatisation. [Calcul auteur des vagues #863](../atlas-author-relay-waves.md) sur 250 pièces, 17 lots hypothétiques et deux politiques de tampon, sans capacité, route, stock, retour ou durée réelle établie. Ne pas imposer des rotations si une solution directe est plus plaisante et autorisée. Non adopté, aucun nouvel essai.
+
+## Incrément 29/12 — habitat réaffectable (#558/#512/#520)
+
+La fiche `habitat-refuge-reaffectable` s'appuie sur une [étude de concept NASA (2021)](https://ntrs.nasa.gov/citations/20210020788) qui explore une organisation compartimentée conservant certaines fonctions quand une partie devient indisponible. Le [guide officiel de Space Engineers](https://www.spaceengineersgame.com/new-players/grid-ai-guide/) donne un exemple de comportement de sas lié à son état de pressurisation et aux capacités disponibles. Le transfert proposé à TLC est distinct : à partir d'espaces déjà qualifiés, choisir de poursuivre une activité ailleurs, de la différer ou de quitter librement. L'hypothèse ne définit aucune procédure réelle, aucune pression fictive ni garantie de sécurité ; une pièce de repli n'est pas nécessairement indépendante. La maintenance et la cabine habitable sont des concepts complémentaires, pas des preuves. Ne rien imposer dans une base jouée. Aucun essai ou adoption.
