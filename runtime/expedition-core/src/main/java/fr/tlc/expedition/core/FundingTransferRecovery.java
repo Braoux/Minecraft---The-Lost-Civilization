@@ -77,6 +77,62 @@ public final class FundingTransferRecovery {
         public WorldFundingRegistry candidate(){return candidate;}
     }
 
+    /** Current owner-selected work and independently expected registry
+     * boundary, before any hypothetical transfer. Equality is a logical
+     * guard, never a proof of provenance or native actor/slot ownership. */
+    private static WorkFundingLedger selectedLedger(WorldFundingRegistry base,UUID expectedWorld,
+            long expectedRevision,String expectedDimension,Plan plan,Physical before,UUID actor){
+        need(base!=null&&expectedWorld!=null&&actor!=null&&expectedRevision>=0
+            &&material(expectedDimension)&&plan!=null&&before!=null
+            &&expectedWorld.equals(base.worldId())&&expectedRevision==base.revision()
+            &&expectedWorld.equals(before.worldId())&&expectedDimension.equals(before.dimension()),"current transfer scope");
+        var entry=base.works().get(plan.workId());
+        need(entry!=null&&expectedDimension.equals(entry.dimension())&&plan.equals(entry.ledger().plan()),"current transfer scope");
+        return entry.ledger();
+    }
+
+    /** Prepare one explicitly chosen personal contribution, without asking
+     * the player to submit a receipt or an expected post-state. Trusted owner
+     * supplies authenticated actor, independently current registry/scope,
+     * verified dedicated personal-to-escrow slots, and a fresh hypothetical
+     * receipt ID chosen for the selected attempt; caller must independently
+     * check the actual signed intent, consent, ownership, permissions and
+     * independently reserve this exact resulting intent before movement. A chosen amount is never silently clipped.
+     * The result is exactly the existing hypothetical Intent, not movement,
+     * a verified receipt, a reservation or an authorization. */
+    public static Intent prepareOwnDeposit(WorldFundingRegistry base,UUID expectedWorld,long expectedRevision,
+            String expectedDimension,Plan plan,Physical before,UUID authenticatedActor,UUID ownerReceiptId,
+            String chosenItem,int chosenAmount){
+        var ledger=selectedLedger(base,expectedWorld,expectedRevision,expectedDimension,plan,before,authenticatedActor);
+        need(ownerReceiptId!=null&&ledger.phase()==Phase.FUNDING&&material(chosenItem)
+            &&chosenAmount>0&&chosenAmount<=MAX_UNITS,"personal deposit selection");
+        int remainder=plan.bill().getOrDefault(chosenItem,0)-ledger.depositedTotals().getOrDefault(chosenItem,0);
+        need(chosenAmount<=remainder,"personal deposit selection");
+        // Construct the proposed receipt from trusted actor and exact plan;
+        // the player never supplies a receipt, beneficiary or candidate.
+        return deposit(base,before,plan,new Deposit(ownerReceiptId,plan.workId(),plan.exactDigest(),
+            authenticatedActor,chosenItem,chosenAmount));
+    }
+
+    /** Prepare an entire outstanding personal receipt's exact return after
+     * the work has already entered RETURNING by independent authorization.
+     * The player selects a previously presented own deposit through the
+     * trusted host; it never submits a recipient, amount or material. No
+     * partial refund, other contributor, inferred receipt or auto-cancellation.
+     * The owner independently verifies the prior deposit intent/provenance
+     * and actual reversed slots, current consent, authority and reservation.
+     * A result is hypothetical and still requires the existing transfer gate. */
+    public static Intent prepareOwnRefund(WorldFundingRegistry base,UUID expectedWorld,long expectedRevision,
+            String expectedDimension,Plan plan,Physical before,UUID authenticatedActor,UUID ownerReceiptId,
+            UUID selectedDepositId,Intent independentlyAttestedOriginal){
+        var ledger=selectedLedger(base,expectedWorld,expectedRevision,expectedDimension,plan,before,authenticatedActor);
+        need(ownerReceiptId!=null&&selectedDepositId!=null&&ledger.phase()==Phase.RETURNING,"personal return selection");
+        var owed=ledger.unreturned().get(selectedDepositId);
+        need(owed!=null&&authenticatedActor.equals(owed.contributor()),"personal return selection");
+        return refund(base,before,plan,new ReturnReceipt(ownerReceiptId,plan.workId(),plan.exactDigest(),
+            owed.receiptId(),authenticatedActor,owed.item(),owed.amount()),independentlyAttestedOriginal);
+    }
+
     public static Intent deposit(WorldFundingRegistry base,Physical before,Plan plan,Deposit proposedReceipt) {
         need(base!=null&&before!=null&&plan!=null&&proposedReceipt!=null,"missing deposit input");
         need(base.worldId().equals(before.worldId())&&base.receiptOwner(proposedReceipt.receiptId()).isEmpty(),"wrong world or reused receipt");
