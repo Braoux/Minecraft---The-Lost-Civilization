@@ -158,25 +158,37 @@ def export_client_pack(root, destination):
 def prepare(root, archive, *, existing_only=False):
     state = root / ".tlc"
     target = state / ("alpha-" + RELEASE)
+    missing = ("Aucune livraison alpha préparée dans ce clone. "
+               "Préparer séparément les fichiers du clone avec python -B launch/play.py prepare ; "
+               "ne pas supprimer ou remplacer le volume.")
+    locked = "Préparation déjà en cours ou verrou résiduel ; conserver les fichiers et demander un diagnostic."
     if state.exists() or state.is_symlink():
         require(is_plain(state, True), "Dossier .tlc non ordinaire.")
     else:
+        # Stop/status/backup never prepare a release. On a new clone even the
+        # empty state directory must remain absent.
+        require(not existing_only, missing)
         try:
             state.mkdir()
         except FileExistsError:
             require(is_plain(state, True), "Dossier .tlc non ordinaire.")
     lock = state / "prepare.lock"
+    if existing_only and not target.exists() and not target.is_symlink():
+        # No transient lock in an unprepared clone. An observed existing lock
+        # remains a refusal, never an invitation to erase it or force prepare.
+        require(not lock.exists() and not lock.is_symlink(), locked)
+        raise Refused(missing)
     try:
         lock.mkdir()
     except FileExistsError as e:
-        raise Refused("Préparation déjà en cours ou verrou résiduel ; conserver les fichiers et demander un diagnostic.") from e
+        raise Refused(locked) from e
     try:
         if target.exists() or target.is_symlink():
             validate_install(target)
             if not existing_only and (archive.exists() or archive.is_symlink()):
                 check_bytes(read_exact(archive, ARCHIVE_SIZE), (ARCHIVE_SIZE, ARCHIVE_SHA256))
             return target
-        require(not existing_only, "Aucune livraison alpha préparée dans ce clone.")
+        require(not existing_only, missing)
         if archive.exists() or archive.is_symlink():
             raw = read_exact(archive, ARCHIVE_SIZE)
             check_bytes(raw, (ARCHIVE_SIZE, ARCHIVE_SHA256))

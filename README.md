@@ -73,6 +73,9 @@ Pour faire apparaître un biplan ou un dirigeable, TLC dispose d'un candidat **A
 | Jouer ou reprendre la session | `Jouer-TLC.cmd` |
 | Arrêter proprement le serveur | `Arreter-TLC.cmd` |
 | Arrêter puis exporter une sauvegarde locale | `Sauvegarder-TLC.cmd` |
+| Vérifier ensuite la dernière sauvegarde locale, hors jeu | `server/Verifier-sauvegarde.cmd` (dans le clone local) |
+
+Ce tableau décrit la procédure de reprise ; ne pas relancer une session ou une sauvegarde de qualification pendant la pause des essais. La vérification de sauvegarde existante est indépendante : après un futur arrêt/sauvegarde autorisé, elle relit le dernier couple TAR/SHA-256 du dossier local, sans arrêter, redémarrer, restaurer ou toucher au volume. [Procédure et limites du vérificateur](server/alpha-backup-check.md). Un résultat `TLC_BACKUP_CHECK_PASS` est un contrôle d'intégrité et de format, pas une preuve de lignée, de fraîcheur par rapport à la session ni de restauration réelle. Un refus ne justifie aucune suppression.
 
 Les prochains lancements réutilisent le même volume Docker. Les sauvegardes sont stockées dans `%LOCALAPPDATA%\TLC-Campaign-Alpha\backups`. Ne jamais supprimer le volume pour résoudre une erreur, ni remplacer une sauvegarde par une nouvelle carte de référence. Un nouveau clone sur le même PC ne crée pas une deuxième campagne : le lanceur utilise une seule lignée alpha locale.
 
@@ -81,11 +84,11 @@ Les prochains lancements réutilisent le même volume Docker. Les sauvegardes so
 Le clone contient la carte **de référence**, pas le monde joué du serveur. Garder l'ancien clone, l'instance Prism Core, le volume Docker et les sauvegardes. Une mise à jour des fichiers Git n'est jamais une migration de sauvegarde.
 
 1. Dans l'ancien clone, `git status --short`. Si le clone est propre, `git pull --ff-only` peut mettre à jour uniquement les sources suivies. Si des modifications locales existent, garder le dossier tel quel et créer un **nouveau clone dans un dossier distinct** (ou extraire un ZIP neuf séparément) ; ne pas écraser, réinitialiser ou supprimer l'ancien.
-2. Dans le clone actualisé : `python -B launch/play.py verify`. Si la référence est exacte mais la préparation absente, `python -B launch/play.py prepare` est une préparation hors jeu autorisée. Si la vérification refuse, conserver l'état : pas de suppression de `.tlc`, de réparation forcée ni de re-création du monde.
+2. Dans le clone actualisé : `python -B launch/play.py verify`. Si la référence est exacte mais la préparation absente, `python -B launch/play.py prepare` est une préparation hors jeu autorisée. Si la vérification refuse, conserver l'état : pas de suppression de `.tlc`, de réparation forcée ni de re-création du monde. Sur un nouveau clone non préparé, `stop`, `status` et `backup` refusent sans créer `.tlc` ni verrou ; utiliser séparément la préparation hors jeu autorisée, ou conserver l'ancien clone préparé. Aucune réinitialisation du volume.
 3. Si le client change, préparer une nouvelle instance Prism ; conserver l'ancienne et ses paramètres. Les profils R2 sont facultatifs, côté client uniquement. Ne pas modifier le pack Docker ni empiler les mods.
 4. Ne relancer ni migrer le serveur pendant la pause des essais. Plus tard, une évolution de l'alpha réelle exige arrêt propre, sauvegarde fermée vérifiée, copie indépendante, comparaison de version et acceptation distincte. Un retour à l'ancien client ne signifie jamais écraser le monde joué par une ancienne carte.
 
-Le contrôle `verify` lit uniquement les références publiques et la préparation locale : il ne contrôle pas Docker, un monde joué, l'état d'une sauvegarde, les comptes ni la compatibilité en jeu. [Guide détaillé de distribution et de mise à jour](delivery/README.md).
+Le contrôle `verify` du clone lit uniquement les références publiques et la préparation locale : il ne contrôle pas Docker, un monde joué, les sauvegardes, les comptes ni la compatibilité en jeu. Le vérificateur TAR de la dernière sauvegarde n'est pas ce contrôle du clone et n'établit pas à lui seul une autorisation de migration. [Guide détaillé de distribution et de mise à jour](delivery/README.md).
 
 
 ### Et pour jouer avec un ami ?

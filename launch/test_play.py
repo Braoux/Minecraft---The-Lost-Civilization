@@ -1,5 +1,6 @@
 """Offline tests: synthetic zip bytes only; no Docker, launcher subprocess or Minecraft."""
 import hashlib
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -185,11 +186,54 @@ class PrepareTests(unittest.TestCase):
             self.assertFalse((self.root / ".tlc").exists())
 
     def test_existing_only_does_not_install_and_ignores_changed_source(self):
-        with self.assertRaises(play.Refused):
-            play.prepare(self.root, self.archive, existing_only=True)
+        with patch.object(Path, "mkdir", side_effect=AssertionError("no mkdir")), \
+                patch.object(play, "read_exact", side_effect=AssertionError("no source read")), \
+                patch.object(play, "bundled_archive", side_effect=AssertionError("no bundle read")):
+            with self.assertRaisesRegex(play.Refused, "Préparer séparément"):
+                play.prepare(self.root, self.archive, existing_only=True)
+        self.assertFalse((self.root / ".tlc").exists())
         target = play.prepare(self.root, self.archive)
         self.archive.write_bytes(b"corrupt source")
         self.assertEqual(play.prepare(self.root, self.archive, existing_only=True), target)
+
+    def test_existing_only_missing_target_preserves_state_without_lock(self):
+        state = self.root / ".tlc"
+        state.mkdir()
+        sentinel = state / "keep.txt"
+        sentinel.write_bytes(b"existing state retained")
+        with patch.object(Path, "mkdir", side_effect=AssertionError("no lock creation")), \
+                patch.object(play, "read_exact", side_effect=AssertionError("no source read")), \
+                patch.object(play, "bundled_archive", side_effect=AssertionError("no bundle read")):
+            with self.assertRaisesRegex(play.Refused, "Préparer séparément"):
+                play.prepare(self.root, self.archive, existing_only=True)
+        self.assertEqual(list(state.iterdir()), [sentinel])
+        self.assertEqual(sentinel.read_bytes(), b"existing state retained")
+
+    def test_existing_only_unprepared_observed_lock_preserved(self):
+        lock = self.root / ".tlc" / "prepare.lock"
+        lock.mkdir(parents=True)
+        sentinel = lock / "keep.txt"
+        sentinel.write_bytes(b"do not remove")
+        with patch.object(Path, "mkdir", side_effect=AssertionError("no lock creation")), \
+                patch.object(play, "read_exact", side_effect=AssertionError("no source read")):
+            with self.assertRaisesRegex(play.Refused, "verrou résiduel"):
+                play.prepare(self.root, self.archive, existing_only=True)
+        self.assertTrue(lock.is_dir())
+        self.assertEqual(list(lock.iterdir()), [sentinel])
+        self.assertEqual(sentinel.read_bytes(), b"do not remove")
+
+    @unittest.skipUnless(os.name == "nt", "Windows host entrypoint (mocked delegate)")
+    def test_existing_only_windows_cli_no_prepare_or_delegate(self):
+        with patch.object(play, "ROOT", self.root), \
+                patch.object(Path, "mkdir", side_effect=AssertionError("no mkdir")), \
+                patch.object(play, "read_exact", side_effect=AssertionError("no source read")), \
+                patch.object(play, "bundled_archive", side_effect=AssertionError("no bundle read")), \
+                patch.object(play.subprocess, "call", side_effect=AssertionError("no delegate")), \
+                patch.object(play, "ensure_eula", side_effect=AssertionError("no EULA")):
+            for action in ("stop", "status", "backup"):
+                with self.subTest(action=action):
+                    self.assertEqual(play.main([action]), 2)
+                    self.assertFalse((self.root / ".tlc").exists())
 
     def test_missing_archive_refused_without_install(self):
         self.archive.unlink()
