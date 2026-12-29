@@ -116,7 +116,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 ## À quel stade est le projet ?
 
-**En développement actif — état au 29 décembre 2026 (19h10). Candidat alpha de départ Core 0.3.5 téléchargeable, pas encore qualifié en partie réelle.** La carte de départ et son lanceur sont inclus dans le dépôt depuis le 26/12 ; la bible narrative et les sauvegardes personnelles restent privées. Le jalon visé du lundi 28 décembre est passé sans ouverture qualifiée constatée. La prochaine première partie durable reste conditionnée aux preuves restantes, sans nouvelle date annoncée.
+**En développement actif — état au 29 décembre 2026 (19h40). Candidat alpha de départ Core 0.3.5 téléchargeable, pas encore qualifié en partie réelle.** La carte de départ et son lanceur sont inclus dans le dépôt depuis le 26/12 ; la bible narrative et les sauvegardes personnelles restent privées. Le jalon visé du lundi 28 décembre est passé sans ouverture qualifiée constatée. La prochaine première partie durable reste conditionnée aux preuves restantes, sans nouvelle date annoncée.
 
 | Axe | Ce qui existe / ce qui reste à faire |
 | --- | --- |
