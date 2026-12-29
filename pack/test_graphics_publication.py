@@ -2,7 +2,7 @@
 import contextlib
 import io
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import stat
 import tempfile
 from types import SimpleNamespace
@@ -90,6 +90,75 @@ class GraphicsPublicationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     r1.publish_candidates(out, self.entries)
         self.assertFalse((self.root / "x").exists())
+
+    def test_posix_double_root_alias_refused(self):
+        if os.name == "nt":
+            self.skipTest("POSIX double-root spelling only")
+        alias = Path("//" + str(self.root).lstrip("/") + "/dist")
+        self.assertEqual(alias.anchor, "//")
+        with self.assertRaises(ValueError):
+            r1.publish_candidates(alias, self.entries)
+        self.assertFalse(self.out.exists())
+
+    def test_windows_ambiguous_path_syntax(self):
+        for raw in (r"C:relative", r"\folder", r"\\server\share\dist",
+                    r"\\?\C:\folder\dist", r"C:\clone\pack.",
+                    r"C:\clone\pack ", r"C:\clone\PACK~1",
+                    r"C:\clone\NUL.txt", r"C:\clone\COM¹",
+                    r"C:\clone\dist:stream"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    r1._require_output_syntax(PureWindowsPath(raw), windows=True)
+        for raw in (r"C:\normal folder\dist", r"dist\alternative"):
+            r1._require_output_syntax(PureWindowsPath(raw), windows=True)
+
+    def test_actual_windows_trailing_alias_refused(self):
+        if os.name != "nt":
+            self.skipTest("Windows directory spelling only")
+        original = self.root / "ordinary"
+        original.mkdir()
+        for suffix in (".", " "):
+            alias = Path(str(original) + suffix)
+            with self.subTest(suffix=suffix):
+                with self.assertRaises(ValueError):
+                    r1.publish_candidates(alias, self.entries)
+        self.assertEqual(list(original.iterdir()), [])
+
+    def test_actual_windows_short_alias_if_available(self):
+        if os.name != "nt":
+            self.skipTest("Windows 8.3 spelling only")
+        import ctypes
+        from ctypes import wintypes
+        original = self.root / "Long Directory Name For Alias"
+        original.mkdir()
+        short_name = ctypes.WinDLL("kernel32", use_last_error=True).GetShortPathNameW
+        short_name.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+        short_name.restype = wintypes.DWORD
+        buf = ctypes.create_unicode_buffer(32768)
+        size = short_name(str(original), buf, len(buf))
+        if not 0 < size < len(buf) or Path(buf.value) == original:
+            self.skipTest("distinct short alias unavailable")
+        alias = Path(buf.value)
+        self.assertTrue(alias.is_dir())
+        with self.assertRaises(ValueError):
+            r1.publish_candidates(alias / "dist", self.entries)
+        self.assertEqual(list(original.iterdir()), [])
+
+    def test_canonical_alias_guard_before_any_write(self):
+        parent = self.root / "ordinary"
+        parent.mkdir()
+        actual = self.root / "actual"
+        actual.mkdir()
+        real_resolve = Path.resolve
+        def interpose(path, *args, **kwargs):
+            if path == parent:
+                return actual
+            return real_resolve(path, *args, **kwargs)
+        with patch.object(Path, "resolve", interpose):
+            with self.assertRaises(ValueError):
+                r1.publish_candidates(parent / "dist", self.entries)
+        self.assertEqual(list(parent.iterdir()), [])
+        self.assertEqual(list(actual.iterdir()), [])
 
     def test_target_directory_refused_before_any_file(self):
         self.out.mkdir()

@@ -170,6 +170,33 @@ def _read_identical(path, expected, original):
             "Fichier de sortie existant différent.")
 
 
+def _require_output_syntax(path, *, windows):
+    require(".." not in path.parts, "Dossier de sortie invalide.")
+    if not windows:
+        require(path.anchor != "//", "Préfixe de chemin ambigu.")
+        return
+    require(not path.anchor or path.is_absolute(), "Chemin relatif à un lecteur refusé.")
+    require(not path.drive.startswith("\\\\"), "Chemin UNC ou périphérique refusé.")
+    components = path.parts[1:] if path.anchor else path.parts
+    for part in components:
+        stem = part.split(".", 1)[0].rstrip(" ").upper()
+        reserved = (stem in {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$"}
+                    or re.fullmatch(r"(?:COM|LPT)[1-9¹²³]", stem) is not None)
+        require(not reserved and not part.endswith((" ", ".")) and "~" not in part
+                and not any(c in '<>:"|?*' or ord(c) < 32 or ord(c) == 127 for c in part),
+                "Composant Windows ambigu ou réservé.")
+
+
+def _require_destination_scope(canonical_out):
+    clone = HERE.parent
+    dist = clone / "dist"
+    require(canonical_out.parent != canonical_out and canonical_out != clone
+            and canonical_out not in clone.parents
+            and (clone not in canonical_out.parents or canonical_out == dist
+                 or dist in canonical_out.parents),
+            "Dans le clone, choisir seulement dist ou un sous-dossier dédié.")
+
+
 def publish_candidates(out, entries):
     """Preflight all known targets, then create exclusively or reuse exact bytes.
 
@@ -182,16 +209,11 @@ def publish_candidates(out, entries):
             "Famille de sorties inconnue.")
     require(all(type(data) is bytes and 0 < len(data) <= MAX_OUTPUT_BYTES
                 for data in entries.values()), "Taille de sortie invalide.")
-    require(isinstance(out, Path) and ".." not in out.parts,
-            "Dossier de sortie invalide.")
+    require(isinstance(out, Path), "Dossier de sortie invalide.")
+    _require_output_syntax(out, windows=os.name == "nt")
     out = out.absolute()
-    require(out.parent != out and not out.drive.startswith("\\\\"),
-            "Choisir un dossier de sortie distinct et ordinaire.")
-    clone = HERE.parent
-    dist = clone / "dist"
-    require(out != clone and out not in clone.parents and
-            (clone not in out.parents or out == dist or dist in out.parents),
-            "Dans le clone, choisir seulement dist ou un sous-dossier dédié.")
+    _require_output_syntax(out, windows=os.name == "nt")
+    require(out.parent != out, "Choisir un dossier de sortie distinct et ordinaire.")
 
     # Check every existing ancestor lexically, before reading any target.
     # Do not resolve through a symlink/junction or create arbitrary ancestors.
@@ -217,8 +239,16 @@ def publish_candidates(out, entries):
             dirs[path] = info
 
     def guard_dirs():
+        # Resolve only after the lexical no-link ancestor checks above.
+        # Reject ordinary aliases as well (e.g. alternate spelling of a clone
+        # directory); compare scope on the actual canonical output path.
         for path, original in dirs.items():
             _same_plain(path, original, True)
+            require(path.resolve(strict=True) == path, "Alias de dossier refusé.")
+        canonical_out = (out.resolve(strict=True) if out in dirs
+                         else out.parent.resolve(strict=True) / out.name)
+        require(canonical_out == out, "Alias de sortie refusé.")
+        _require_destination_scope(canonical_out)
 
     # Full known-conflict preflight before any write, including the opt-in lab.
     targets = {}
