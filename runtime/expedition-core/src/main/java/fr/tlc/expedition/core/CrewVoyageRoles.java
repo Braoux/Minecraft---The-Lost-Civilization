@@ -299,9 +299,14 @@ public final class CrewVoyageRoles {
     /** Model one causal fact accepted by future trusted native adapter. Its event ID
      * is session-local and one-use across all roles; no native action performed here.
      * A generation change revokes old authorization but never rewrites past evidence.
+     * Credit requires independently observed operational clearance on this
+     * exact owner tick and current fence; a standing status is not enough.
+     * A forward stale-tick refusal creates no event and does not infer a
+     * physical fault. Actual observation loss is independently invalidated.
      */
-    public synchronized Result observeContribution(Fence expected,UUID actor,Role role,UUID event){
-        if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||operational!=OperationalState.CLEARED||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
+    public synchronized Result observeContribution(Fence expected,UUID actor,Role role,UUID event,long nativeTick){
+        if(!current(expected)||phase!=Phase.ACTIVE||mode!=Mode.TEAM||!full()||!owns(actor,role)||event==null)return Result.REFUSED;
+        if(!acceptOwnerTick(nativeTick)||operational!=OperationalState.CLEARED||clearanceTick!=nativeTick)return Result.REFUSED;
         if(observations.containsKey(event))return Result.DUPLICATE;
         if(observations.size()>=MAX_OBSERVATIONS)return Result.REFUSED;
         record(new Contribution(event,actor,role));return Result.APPLIED;
@@ -360,9 +365,12 @@ public final class CrewVoyageRoles {
 
     /** Call only at an observed safe arrival after independent native route/return evidence.
      * Even MODEL_COMPLETE is purely hypothetical and never an unlock.
+     * The owner must independently refresh operational evidence on the same
+     * native tick and current fence, even after an apparent safe arrival.
      */
-    public synchronized Result modelComplete(Fence expected,boolean arrivalObserved){
-        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||operational!=OperationalState.CLEARED||!safe||!arrivalObserved||!full()
+    public synchronized Result modelComplete(Fence expected,boolean arrivalObserved,long nativeTick){
+        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!safe||!arrivalObserved||!full())return Result.REFUSED;
+        if(!acceptOwnerTick(nativeTick)||operational!=OperationalState.CLEARED||clearanceTick!=nativeTick
             ||!matching(Role.values(),0,new HashSet<>(),Set.copyOf(owners.values())))return Result.REFUSED;
         phase=Phase.MODEL_COMPLETE;changed();return Result.APPLIED;
     }

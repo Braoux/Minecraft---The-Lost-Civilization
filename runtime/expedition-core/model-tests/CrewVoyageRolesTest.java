@@ -33,7 +33,7 @@ public final class CrewVoyageRolesTest {
         var v=fresh(TEAM);check(v.observe(f(v),CREW,true)==APPLIED);
         check(v.claim(f(v),A,DRIVER)==APPLIED);check(v.claim(f(v),B,ENGINEER)==APPLIED);
         check(v.claim(f(v),C,NAVIGATION)==APPLIED);check(v.claim(f(v),D,OPERATIONS)==APPLIED);
-        confirmAll(v);check(v.beginOrResume(f(v),100)==APPLIED);return v;
+        confirmAll(v);check(v.beginOrResume(f(v),100)==APPLIED);clear(v,100);return v;
     }
     private static void concurrentClaim() throws Exception {
         var v=fresh(TEAM);check(v.observe(f(v),CREW,true)==APPLIED);
@@ -121,13 +121,13 @@ public final class CrewVoyageRolesTest {
     }
     private static void operationalInterlock(){
         var v=team();
-        check(v.observeContribution(f(v),A,DRIVER,id(900))==APPLIED);
+        check(v.observeContribution(f(v),A,DRIVER,id(900),100)==APPLIED);
         var active=f(v);
         check(v.observeOperationalBlockers(active,Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE),101)==APPLIED);
         check(v.snapshot().phase()==PAUSED_UNCREDITED&&v.snapshot().operationalState()==CrewVoyageRoles.OperationalState.INHIBITED);
         check(v.snapshot().owners().size()==4&&v.snapshot().observedRoles().equals(Set.of(DRIVER)));
-        check(v.observeContribution(f(v),B,ENGINEER,id(901))==REFUSED);
-        check(v.modelComplete(f(v),true)==REFUSED);
+        check(v.observeContribution(f(v),B,ENGINEER,id(901),101)==REFUSED);
+        check(v.modelComplete(f(v),true,101)==REFUSED);
         check(v.observeOperationalClearance(active,Set.of(CrewVoyageRoles.OperationalBlocker.RESOURCE),101)==REFUSED); // stale callback
         check(v.setReadiness(f(v),A,DRIVER,true,101)==REFUSED);
         check(v.observeOperationalBlockers(f(v),Set.of(CrewVoyageRoles.OperationalBlocker.PROPULSION),102)==APPLIED);
@@ -141,8 +141,8 @@ public final class CrewVoyageRolesTest {
         check(v.beginOrResume(f(v),104)==REFUSED); // fresh confirmations still needed
         confirmAll(v,104);
         check(v.beginOrResume(f(v),105)==REFUSED); // stale clearance not sufficient
-        clear(v,105);check(v.beginOrResume(f(v),105)==APPLIED);
-        check(v.observeContribution(f(v),A,DRIVER,id(900))==DUPLICATE); // historic contribution retained
+        clear(v,105);check(v.beginOrResume(f(v),105)==APPLIED);clear(v,105);
+        check(v.observeContribution(f(v),A,DRIVER,id(900),105)==DUPLICATE); // historic contribution retained
         check(v.invalidateOperationalEvidence(f(v),106)==APPLIED);
         check(v.snapshot().phase()==PAUSED_UNCREDITED&&v.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
         var checkpoint=v.checkpoint(f(v)).orElseThrow();
@@ -154,15 +154,59 @@ public final class CrewVoyageRolesTest {
         var practice=fresh(PRACTICE);
         check(practice.observeOperationalClearance(f(practice),Set.of(),100)==REFUSED);
     }
+    private static void freshOperationalCredit(){
+        var v=team();
+        // team() refreshes once after start; later owner tick must first refresh again.
+        check(v.observeContribution(f(v),A,DRIVER,id(920),101)==REFUSED);
+        check(v.snapshot().phase()==ACTIVE&&v.snapshot().observedRoles().isEmpty());
+        clear(v,101);
+        check(v.observeContribution(f(v),A,DRIVER,id(920),101)==APPLIED);
+        check(v.observeContribution(f(v),B,ENGINEER,id(921),101)==APPLIED);
+        check(v.observeContribution(f(v),C,NAVIGATION,id(922),101)==APPLIED);
+        check(v.observeContribution(f(v),D,OPERATIONS,id(923),101)==APPLIED);
+        check(v.modelComplete(f(v),true,102)==REFUSED); // standing CLEARED not enough even at arrival
+        check(v.observeContribution(f(v),A,DRIVER,id(920),102)==REFUSED); // duplicate too, no fresh tick
+        check(v.snapshot().phase()==ACTIVE);
+        // Same-tick role change invalidates fence clearance even if role is
+        // exchanged back and all four historical contributors still match.
+        check(v.offerExchange(f(v),B,ENGINEER,NAVIGATION)==APPLIED);
+        check(v.acceptExchange(f(v),C)==APPLIED);
+        check(v.observeContribution(f(v),B,NAVIGATION,id(924),102)==REFUSED);
+        check(v.modelComplete(f(v),true,102)==REFUSED);
+        clear(v,102);
+        check(v.observeContribution(f(v),B,NAVIGATION,id(924),102)==APPLIED);
+        check(v.modelComplete(f(v),true,102)==APPLIED);
+
+        var badClock=team();
+        check(badClock.observeContribution(f(badClock),A,DRIVER,id(930),101)==REFUSED);
+        check(badClock.observeContribution(f(badClock),A,DRIVER,id(930),100)==REFUSED);
+        check(badClock.snapshot().phase()==PAUSED_UNCREDITED&&badClock.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
+        check(badClock.snapshot().observedRoles().isEmpty());
+        clear(badClock,101);confirmAll(badClock,101);check(badClock.beginOrResume(f(badClock),101)==APPLIED);
+        check(badClock.observeContribution(f(badClock),A,DRIVER,id(930),101)==REFUSED); // same tick but begin changed fence
+        clear(badClock,101);check(badClock.observeContribution(f(badClock),A,DRIVER,id(930),101)==APPLIED);
+        check(badClock.invalidateOperationalEvidence(f(badClock),102)==APPLIED);
+        check(badClock.modelComplete(f(badClock),true,102)==REFUSED);
+        check(badClock.observeContribution(f(badClock),B,ENGINEER,id(931),102)==REFUSED);
+        var terminal=team();
+        check(terminal.observeContribution(f(terminal),A,DRIVER,id(940),100)==APPLIED);
+        check(terminal.observeContribution(f(terminal),B,ENGINEER,id(941),100)==APPLIED);
+        check(terminal.observeContribution(f(terminal),C,NAVIGATION,id(942),100)==APPLIED);
+        check(terminal.observeContribution(f(terminal),D,OPERATIONS,id(943),100)==APPLIED);
+        check(terminal.modelComplete(f(terminal),true,101)==REFUSED);
+        check(terminal.modelComplete(f(terminal),true,100)==REFUSED);
+        check(terminal.snapshot().phase()==PAUSED_UNCREDITED&&terminal.snapshot().observedRoles().size()==4);
+
+    }
     public static void main(String[] args) throws Exception {
-        concurrentClaim();readiness();operationalInterlock();
+        concurrentClaim();readiness();operationalInterlock();freshOperationalCredit();
         var v=team();var start=f(v);
         check(v.claim(f(v),A,ENGINEER)==REFUSED);check(v.release(f(v),A,ENGINEER)==REFUSED);
         check(v.claim(f(v),E,ENGINEER)==REFUSED);
-        check(v.observeContribution(f(v),A,DRIVER,id(101))==APPLIED);
-        check(v.observeContribution(f(v),A,DRIVER,id(101))==DUPLICATE);
-        check(v.observeContribution(f(v),B,ENGINEER,id(101))==DUPLICATE);
-        check(v.observeContribution(f(v),E,ENGINEER,id(102))==REFUSED);
+        check(v.observeContribution(f(v),A,DRIVER,id(101),100)==APPLIED);
+        check(v.observeContribution(f(v),A,DRIVER,id(101),100)==DUPLICATE);
+        check(v.observeContribution(f(v),B,ENGINEER,id(101),100)==DUPLICATE);
+        check(v.observeContribution(f(v),E,ENGINEER,id(102),100)==REFUSED);
         check(v.snapshot().observedRoles().equals(Set.of(DRIVER))&&v.snapshot().distinctContributors()==1);
         check(v.offerExchange(f(v),A,DRIVER,ENGINEER)==APPLIED);
         var offered=f(v);check(v.snapshot().owners().get(DRIVER).equals(A));
@@ -170,25 +214,25 @@ public final class CrewVoyageRolesTest {
         check(v.acceptExchange(start,B)==REFUSED);check(v.acceptExchange(offered,B)==APPLIED);
         check(v.acceptExchange(offered,B)==REFUSED);
         check(v.snapshot().owners().get(DRIVER).equals(B)&&v.snapshot().owners().get(ENGINEER).equals(A));
-        check(v.observeContribution(start,A,DRIVER,id(102))==REFUSED);
-        check(v.observeContribution(f(v),A,ENGINEER,id(101))==DUPLICATE);
-        check(v.observeContribution(f(v),A,ENGINEER,id(102))==APPLIED);
-        check(v.observeContribution(f(v),C,NAVIGATION,id(103))==APPLIED);
-        check(v.observeContribution(f(v),D,OPERATIONS,id(104))==APPLIED);
+        check(v.observeContribution(start,A,DRIVER,id(102),100)==REFUSED);
+        clear(v,100);check(v.observeContribution(f(v),A,ENGINEER,id(101),100)==DUPLICATE);
+        check(v.observeContribution(f(v),A,ENGINEER,id(102),100)==APPLIED);
+        check(v.observeContribution(f(v),C,NAVIGATION,id(103),100)==APPLIED);
+        check(v.observeContribution(f(v),D,OPERATIONS,id(104),100)==APPLIED);
         check(v.snapshot().observedRoles().size()==4&&v.snapshot().distinctContributors()==3);
         var beforeRead=v.snapshot();
         check(v.complementaryRecordForHolder(f(v),A).orElseThrow()==false);
         check(v.complementaryRecordForHolder(f(v),E).isEmpty());
         check(v.complementaryRecordForHolder(start,A).isEmpty());
         check(v.snapshot().equals(beforeRead));
-        check(v.modelComplete(f(v),true)==REFUSED); // four roles, only three contributors
-        check(v.observeContribution(f(v),B,DRIVER,id(105))==APPLIED);
+        check(v.modelComplete(f(v),true,100)==REFUSED); // four roles, only three contributors
+        check(v.observeContribution(f(v),B,DRIVER,id(105),100)==APPLIED);
         check(v.complementaryRecordForHolder(f(v),A).orElseThrow());
-        check(v.modelComplete(f(v),false)==REFUSED); // no independent arrival observation
-        check(v.modelComplete(f(v),true)==APPLIED); // matching B driver, A engineer, C/D remain
-        check(v.snapshot().phase()==MODEL_COMPLETE && v.modelComplete(f(v),true)==REFUSED);
+        check(v.modelComplete(f(v),false,100)==REFUSED); // no independent arrival observation
+        check(v.modelComplete(f(v),true,100)==APPLIED); // matching B driver, A engineer, C/D remain
+        check(v.snapshot().phase()==MODEL_COMPLETE && v.modelComplete(f(v),true,100)==REFUSED);
         check(v.complementaryRecordForHolder(f(v),A).isEmpty());
-        check(v.observeContribution(f(v),B,DRIVER,id(106))==REFUSED);
+        check(v.observeContribution(f(v),B,DRIVER,id(106),100)==REFUSED);
 
         var w=team();check(w.observe(f(w),CREW,false)==APPLIED); // moving; pilot handoff refused
         check(w.release(f(w),A,DRIVER)==REFUSED);check(w.offerExchange(f(w),A,DRIVER,ENGINEER)==REFUSED);
@@ -202,7 +246,7 @@ public final class CrewVoyageRolesTest {
         check(w.pendingExchange().isEmpty());check(w.acceptExchange(pending,C)==REFUSED);
         check(w.complementaryRecordForHolder(f(w),B).isEmpty());
         check(w.observe(pending,CREW,true)==REFUSED); // stale rejoin cannot restore
-        check(w.observeContribution(f(w),B,ENGINEER,id(200))==REFUSED);
+        check(w.observeContribution(f(w),B,ENGINEER,id(200),100)==REFUSED);
         check(w.beginOrResume(f(w),100)==REFUSED);
         check(w.observe(f(w),CREW,true)==APPLIED); // actual new presence, no role restoration
         check(!w.snapshot().owners().containsKey(NAVIGATION));
@@ -222,37 +266,37 @@ public final class CrewVoyageRolesTest {
 
         // Preserve evidence through voluntary handoff/disconnect, while never assigning
         // a rejoined actor's old role implicitly or accepting an old event again.
-        var retained=team();check(retained.observeContribution(f(retained),A,DRIVER,id(401))==APPLIED);
+        var retained=team();check(retained.observeContribution(f(retained),A,DRIVER,id(401),100)==APPLIED);
         var old=f(retained);check(retained.observe(f(retained),Set.of(B,C,D),false)==APPLIED);
         check(retained.observe(f(retained),CREW,true)==APPLIED);check(retained.claim(f(retained),A,DRIVER)==APPLIED);
         confirmAll(retained);check(retained.beginOrResume(f(retained),100)==APPLIED);
-        check(retained.observeContribution(old,A,DRIVER,id(402))==REFUSED);
-        check(retained.observeContribution(f(retained),A,DRIVER,id(401))==DUPLICATE);
+        check(retained.observeContribution(old,A,DRIVER,id(402),100)==REFUSED);
+        clear(retained,100);check(retained.observeContribution(f(retained),A,DRIVER,id(401),100)==DUPLICATE);
         check(retained.snapshot().observedRoles().equals(Set.of(DRIVER)));
         // Four distinct historical contributors but a three-person matching: A did
         // only driver and engineer, B/C both navigation, D operations.
-        var hall=team();check(hall.observeContribution(f(hall),A,DRIVER,id(410))==APPLIED);
+        var hall=team();check(hall.observeContribution(f(hall),A,DRIVER,id(410),100)==APPLIED);
         check(hall.offerExchange(f(hall),A,DRIVER,ENGINEER)==APPLIED);check(hall.acceptExchange(f(hall),B)==APPLIED);
-        check(hall.observeContribution(f(hall),A,ENGINEER,id(411))==APPLIED);
-        check(hall.observeContribution(f(hall),C,NAVIGATION,id(412))==APPLIED);
+        clear(hall,100);check(hall.observeContribution(f(hall),A,ENGINEER,id(411),100)==APPLIED);
+        check(hall.observeContribution(f(hall),C,NAVIGATION,id(412),100)==APPLIED);
         check(hall.offerExchange(f(hall),B,DRIVER,NAVIGATION)==APPLIED);check(hall.acceptExchange(f(hall),C)==APPLIED);
-        check(hall.observeContribution(f(hall),B,NAVIGATION,id(413))==APPLIED);
-        check(hall.observeContribution(f(hall),D,OPERATIONS,id(414))==APPLIED);
+        clear(hall,100);check(hall.observeContribution(f(hall),B,NAVIGATION,id(413),100)==APPLIED);
+        check(hall.observeContribution(f(hall),D,OPERATIONS,id(414),100)==APPLIED);
         check(hall.snapshot().observedRoles().size()==4&&hall.snapshot().distinctContributors()==4);
-        check(hall.modelComplete(f(hall),true)==REFUSED);
-        check(hall.observeContribution(f(hall),C,DRIVER,id(415))==APPLIED);
-        check(hall.modelComplete(f(hall),true)==APPLIED);
+        check(hall.modelComplete(f(hall),true,100)==REFUSED);
+        check(hall.observeContribution(f(hall),C,DRIVER,id(415),100)==APPLIED);
+        check(hall.modelComplete(f(hall),true,100)==APPLIED);
 
         var solo=fresh(PRACTICE);check(solo.observe(f(solo),Set.of(A),true)==APPLIED);
         for(var role:CrewVoyageRoles.Role.values()){
             check(solo.claim(f(solo),A,role)==APPLIED);check(solo.beginOrResume(f(solo),100)==REFUSED);
-            check(solo.observeContribution(f(solo),A,role,id(500+role.ordinal()))==REFUSED);
+            check(solo.observeContribution(f(solo),A,role,id(500+role.ordinal()),100)==REFUSED);
             check(solo.release(f(solo),A,role)==APPLIED);
         }
-        check(solo.modelComplete(f(solo),true)==REFUSED);check(solo.snapshot().observedRoles().isEmpty());
-        var cap=team();for(int i=0;i<CrewVoyageRoles.MAX_OBSERVATIONS;i++) check(cap.observeContribution(f(cap),A,DRIVER,id(10000+i))==APPLIED);
-        check(cap.observeContribution(f(cap),A,DRIVER,id(10000))==DUPLICATE);
-        check(cap.observeContribution(f(cap),A,DRIVER,id(99999))==REFUSED);
+        check(solo.modelComplete(f(solo),true,100)==REFUSED);check(solo.snapshot().observedRoles().isEmpty());
+        var cap=team();for(int i=0;i<CrewVoyageRoles.MAX_OBSERVATIONS;i++) check(cap.observeContribution(f(cap),A,DRIVER,id(10000+i),100)==APPLIED);
+        check(cap.observeContribution(f(cap),A,DRIVER,id(10000),100)==DUPLICATE);
+        check(cap.observeContribution(f(cap),A,DRIVER,id(99999),100)==REFUSED);
         check(cap.observe(f(cap),Set.of(B,C,D),false)==APPLIED); // cap cannot obstruct revocation
         var wrongVehicle=new CrewVoyageRoles.Fence(id(50),id(61),f(cap).incarnation(),f(cap).revision());
         check(cap.observe(wrongVehicle,CREW,true)==REFUSED);

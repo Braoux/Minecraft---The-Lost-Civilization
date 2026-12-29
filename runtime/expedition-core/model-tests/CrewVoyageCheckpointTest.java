@@ -37,10 +37,11 @@ public final class CrewVoyageCheckpointTest {
         check(v.observe(f(v),CREW,true)==APPLIED);
         for(int i=0;i<4;i++)check(v.claim(f(v),ACTORS[i],Role.values()[i])==APPLIED);
         confirmAll(v);check(v.beginOrResume(f(v),100)==APPLIED);
+        check(v.observeOperationalClearance(f(v),Set.of(),100)==DUPLICATE); // fresh synthetic credit after fence change
     }
     private static CrewVoyageRoles credited(){
         var v=fresh(Mode.TEAM);claimTeam(v);
-        for(int i=0;i<4;i++)check(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(200+i))==APPLIED);
+        for(int i=0;i<4;i++)check(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(200+i),100)==APPLIED);
         return v;
     }
     private static Checkpoint sampleCheckpoint(){
@@ -62,17 +63,18 @@ public final class CrewVoyageCheckpointTest {
             &&r.snapshot().owners().isEmpty()&&r.snapshot().aboard()==0&&r.pendingExchange().isEmpty()
             &&r.snapshot().operationalState()==CrewVoyageRoles.OperationalState.UNVERIFIED);
         check(r.snapshot().observedRoles().size()==4&&r.snapshot().distinctContributors()==4);
-        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
+        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true,100)==REFUSED);
         check(r.observe(f(r),Set.of(A,B,C),true)==APPLIED);
         check(r.claim(f(r),A,DRIVER)==APPLIED&&r.claim(f(r),B,ENGINEER)==APPLIED
             &&r.claim(f(r),C,NAVIGATION)==APPLIED);
-        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
+        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true,100)==REFUSED);
         check(r.observe(f(r),CREW,false)==APPLIED);
         check(r.claim(f(r),D,OPERATIONS)==APPLIED&&r.beginOrResume(f(r),100)==REFUSED);
         check(r.observe(f(r),CREW,true)==APPLIED);confirmAll(r);check(r.beginOrResume(f(r),100)==APPLIED);
-        for(int i=0;i<4;i++)check(r.observeContribution(f(r),ACTORS[i],Role.values()[i],id(200+i))==DUPLICATE);
-        check(r.modelComplete(f(r),false)==REFUSED);
-        check(r.modelComplete(f(r),true)==APPLIED); // synthetic arrival only, no campaign effect
+        check(r.observeOperationalClearance(f(r),Set.of(),100)==DUPLICATE);
+        for(int i=0;i<4;i++)check(r.observeContribution(f(r),ACTORS[i],Role.values()[i],id(200+i),100)==DUPLICATE);
+        check(r.modelComplete(f(r),false,100)==REFUSED);
+        check(r.modelComplete(f(r),true,100)==APPLIED); // synthetic arrival only, no campaign effect
         check(r.checkpoint(f(r)).isEmpty());
     }
     private static void codecTests()throws Exception{
@@ -110,7 +112,7 @@ public final class CrewVoyageCheckpointTest {
     }
     private static void lifecycleTests()throws Exception{
         var v=fresh(Mode.TEAM);Fence origin=f(v);check(v.checkpoint(origin).isEmpty());claimTeam(v);
-        check(v.observeContribution(f(v),A,DRIVER,id(300))==APPLIED);
+        check(v.observeContribution(f(v),A,DRIVER,id(300),100)==APPLIED);
         var saved=v.checkpoint(f(v)).orElseThrow();Fence checkpointFence=f(v);
         check(v.offerExchange(f(v),A,DRIVER,ENGINEER)==APPLIED&&v.checkpoint(f(v)).isEmpty());
         check(v.cancelExchange(f(v),B)==APPLIED);
@@ -123,22 +125,22 @@ public final class CrewVoyageCheckpointTest {
             &&!f(restored).incarnation().equals(origin.incarnation()));
         check(restored.observe(origin,CREW,true)==REFUSED); // same revision, wrong incarnation
         check(restored.observe(checkpointFence,CREW,true)==REFUSED);
-        claimTeam(restored);check(restored.observeContribution(f(restored),A,DRIVER,id(300))==DUPLICATE);
-        check(restored.modelComplete(f(restored),true)==REFUSED); // only one historical contribution
-        check(restored.observeContribution(f(restored),B,ENGINEER,id(301))==APPLIED);
+        claimTeam(restored);check(restored.observeContribution(f(restored),A,DRIVER,id(300),100)==DUPLICATE);
+        check(restored.modelComplete(f(restored),true,100)==REFUSED); // only one historical contribution
+        check(restored.observeContribution(f(restored),B,ENGINEER,id(301),100)==APPLIED);
         var now=restored.checkpoint(f(restored)).orElseThrow();check(now.extendsPrior(saved));
         check(saved.ledger().size()==1&&now.ledger().size()==2); // immutable prior
         var solo=fresh(Mode.PRACTICE);check(solo.observe(f(solo),Set.of(A),true)==APPLIED);
         check(solo.claim(f(solo),A,DRIVER)==APPLIED&&solo.checkpoint(f(solo)).isEmpty());
         // Saturation survives a checkpoint; replay cannot free capacity.
         var cap=fresh(Mode.TEAM);claimTeam(cap);
-        for(int i=0;i<MAX_OBSERVATIONS;i++)check(cap.observeContribution(f(cap),A,DRIVER,id(10000+i))==APPLIED);
+        for(int i=0;i<MAX_OBSERVATIONS;i++)check(cap.observeContribution(f(cap),A,DRIVER,id(10000+i),100)==APPLIED);
         var data=CrewVoyageCheckpointCodec.encode(SCOPE,cap.checkpoint(f(cap)).orElseThrow());
         check(data.length==CrewVoyageCheckpointCodec.MAX_BYTES);
         var again=CrewVoyageRoles.recover(SESSION,VEHICLE,CrewVoyageCheckpointCodec.decode(SCOPE,data));
-        claimTeam(again);check(again.observeContribution(f(again),A,DRIVER,id(10000))==DUPLICATE);
-        check(again.observeContribution(f(again),B,ENGINEER,id(99999))==REFUSED);
-        check(again.modelComplete(f(again),true)==REFUSED);
+        claimTeam(again);check(again.observeContribution(f(again),A,DRIVER,id(10000),100)==DUPLICATE);
+        check(again.observeContribution(f(again),B,ENGINEER,id(99999),100)==REFUSED);
+        check(again.modelComplete(f(again),true,100)==REFUSED);
     }
     public static void main(String[] args)throws Exception{
         if(args.length==2&&args[0].equals("--write")){

@@ -89,12 +89,13 @@ public final class CrewCheckpointProof {
         // confirmation or native clock/authority assertion.
         for(int i=0;i<4;i++)must(v.setReadiness(f(v),ACTORS[i],Role.values()[i],true,100)==Result.APPLIED);
         must(v.beginOrResume(f(v),100)==Result.APPLIED);
+        must(v.observeOperationalClearance(f(v),Set.of(),100)==Result.DUPLICATE); // synthetic refresh at new fence
     }
     // Synthetic identity/ledger regenerated independently in each process.
     private static Checkpoint fixture(){
         var v=new CrewVoyageRoles(SCOPE.session(),SCOPE.vehicle(),Mode.TEAM);
         claim(v);
-        for(int i=0;i<4;i++)must(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(100+i))==Result.APPLIED);
+        for(int i=0;i<4;i++)must(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(100+i),100)==Result.APPLIED);
         return v.checkpoint(f(v)).orElseThrow();
     }
     private static CompoundTag read(Path file)throws IOException{
@@ -122,8 +123,8 @@ public final class CrewCheckpointProof {
             must(v.snapshot().phase()==Phase.PAUSED_UNCREDITED&&!v.snapshot().safe()&&v.snapshot().aboard()==0
                 &&v.snapshot().owners().isEmpty()&&v.beginOrResume(f(v),100)==Result.REFUSED);
             claim(v);
-            for(int i=0;i<4;i++)must(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(100+i))==Result.DUPLICATE);
-            must(v.modelComplete(f(v),false)==Result.REFUSED);
+            for(int i=0;i<4;i++)must(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(100+i),100)==Result.DUPLICATE);
+            must(v.modelComplete(f(v),false,100)==Result.REFUSED);
             var wrong=new CrewVoyageSavedData.Expected(SCOPE,"0".repeat(64));boolean denied=false;
             try{CrewVoyageSavedData.requireExisting(storage,wrong);}catch(IllegalStateException refused){denied=true;}
             must(denied&&!loaded.isDirty()&&Arrays.equals(before,Files.readAllBytes(file)));
