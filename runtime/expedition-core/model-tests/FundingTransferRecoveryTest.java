@@ -1,4 +1,5 @@
 import fr.tlc.expedition.core.FundingTransferRecovery;
+import fr.tlc.expedition.core.FundingTransferIntentCodec;
 import fr.tlc.expedition.core.WorldFundingRegistry;
 import static fr.tlc.expedition.core.FundingTransferRecovery.*;
 import static fr.tlc.expedition.core.WorkFundingLedger.*;
@@ -71,6 +72,54 @@ public final class FundingTransferRecoveryTest {
         rejects(()->refund(returning,new Physical(WORLD,DIM,slot(21,2),slot(22,0),WIT),plan,r,intent));
         rejects(()->refund(returning,returnBefore,plan,r,back));
         rejects(()->refund(returning,returnBefore,plan,r,null));
+        var personal=prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(5,0),d.contributor(),d.receiptId(),ITEM,2);
+        yes(personal.base().equals(intent.base())&&personal.candidate().equals(intent.candidate())&&personal.after().equals(intent.after()));
+        var encoded=FundingTransferIntentCodec.encode(personal,null);
+        var reopened=FundingTransferIntentCodec.restore(encoded,FundingTransferIntentCodec.commitment(encoded),base,null);
+        yes(reopened.candidate().equals(personal.candidate())&&reopened.after().equals(personal.after()));
+        rejects(()->prepareOwnDeposit(base,WORLD,0,DIM,plan,snapshot(5,0),d.contributor(),id(6),ITEM,2));
+        rejects(()->prepareOwnDeposit(base,OTHER,base.revision(),DIM,plan,snapshot(5,0),d.contributor(),id(6),ITEM,2));
+        rejects(()->prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(5,0),null,id(6),ITEM,2));
+        rejects(()->prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(5,0),d.contributor(),id(6),ITEM,3)); // no clipping
+        rejects(()->prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(5,0),d.contributor(),id(6),"minecraft:dirt",1));
+        rejects(()->prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(5,0),d.contributor(),null,ITEM,1));
+        rejects(()->prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,snapshot(1,0),d.contributor(),id(6),ITEM,2));
+        rejects(()->prepareOwnDeposit(intent.candidate(),WORLD,intent.candidate().revision(),DIM,plan,intent.after(),d.contributor(),id(6),ITEM,1)); // no remainder
+        var ownBack=prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,returnBefore,d.contributor(),r.receiptId(),d.receiptId(),personal);
+        yes(ownBack.candidate().equals(back.candidate())&&ownBack.after().equals(back.after()));
+        var encodedReturn=FundingTransferIntentCodec.encode(ownBack,personal);
+        var reopenedReturn=FundingTransferIntentCodec.restore(encodedReturn,FundingTransferIntentCodec.commitment(encodedReturn),returning,personal);
+        yes(reopenedReturn.candidate().equals(ownBack.candidate())&&reopenedReturn.after().equals(ownBack.after()));
+        yes(returning.works().get(plan.workId()).ledger().returns().isEmpty()); // no committed receipt
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,returnBefore,id(999),r.receiptId(),d.receiptId(),personal));
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision()-1,DIM,plan,returnBefore,d.contributor(),r.receiptId(),d.receiptId(),personal));
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,returnBefore,d.contributor(),d.receiptId(),d.receiptId(),personal));
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,returnBefore,d.contributor(),r.receiptId(),id(999),personal));
+        rejects(()->prepareOwnRefund(funded,WORLD,funded.revision(),DIM,plan,returnBefore,d.contributor(),r.receiptId(),d.receiptId(),personal)); // no implied cancel
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,returnBefore,d.contributor(),r.receiptId(),d.receiptId(),null));
+        rejects(()->prepareOwnRefund(returning,WORLD,returning.revision(),DIM,plan,changedComponents,d.contributor(),r.receiptId(),d.receiptId(),personal));
+        rejects(()->prepareOwnRefund(back.candidate(),WORLD,back.candidate().revision(),DIM,plan,back.after(),d.contributor(),id(8),d.receiptId(),personal));
+        // Two contributors: the chosen exact receipt is returned, never a
+        // different contributor or the rest of the ledger.
+        var teamPlan=new Plan(id(31),"a".repeat(64),Map.of(ITEM,4));
+        var teamBase=WorldFundingRegistry.open(WORLD).provision(WORLD,0,DIM,teamPlan);
+        UUID alice=id(32),bob=id(33),aReceipt=id(34),bReceipt=id(35);
+        var aDeposit=prepareOwnDeposit(teamBase,WORLD,teamBase.revision(),DIM,teamPlan,snapshot(4,0),alice,aReceipt,ITEM,2);
+        var bobBefore=new Physical(WORLD,DIM,slot(23,3),slot(24,0),WIT);
+        var bDeposit=prepareOwnDeposit(aDeposit.candidate(),WORLD,aDeposit.candidate().revision(),DIM,teamPlan,bobBefore,bob,bReceipt,ITEM,2);
+        var teamReturning=bDeposit.candidate().requestReturn(WORLD,bDeposit.candidate().revision(),DIM,teamPlan);
+        var aliceReturnBefore=new Physical(WORLD,DIM,slot(21,2),slot(20,2),WIT);
+        rejects(()->prepareOwnRefund(teamReturning,WORLD,teamReturning.revision(),DIM,teamPlan,aliceReturnBefore,alice,id(36),bReceipt,bDeposit));
+        rejects(()->prepareOwnRefund(teamReturning,WORLD,teamReturning.revision(),DIM,teamPlan,aliceReturnBefore,alice,id(36),aReceipt,bDeposit));
+        var own=prepareOwnRefund(teamReturning,WORLD,teamReturning.revision(),DIM,teamPlan,aliceReturnBefore,alice,id(36),aReceipt,aDeposit);
+        var candidateLedger=own.candidate().works().get(teamPlan.workId()).ledger();
+        yes(candidateLedger.phase()==Phase.RETURNING&&candidateLedger.unreturned().size()==1&&candidateLedger.unreturned().containsKey(bReceipt));
+        yes(candidateLedger.returns().get(id(36)).contributor().equals(alice)&&candidateLedger.returns().get(id(36)).amount()==2);
+        yes(teamReturning.works().get(teamPlan.workId()).ledger().unreturned().size()==2);
+        rejects(()->prepareOwnRefund(own.candidate(),WORLD,own.candidate().revision(),DIM,teamPlan,aliceReturnBefore,alice,id(37),aReceipt,aDeposit)); // cannot return same receipt twice
+        var bobReturnBefore=new Physical(WORLD,DIM,slot(24,2),slot(23,1),WIT);
+        var bobOwn=prepareOwnRefund(own.candidate(),WORLD,own.candidate().revision(),DIM,teamPlan,bobReturnBefore,bob,id(37),bReceipt,bDeposit);
+        yes(bobOwn.candidate().works().get(teamPlan.workId()).ledger().phase()==Phase.RETURNED);
         System.out.println("FundingTransferRecovery: "+assertions+" assertions passed");
     }
 }
