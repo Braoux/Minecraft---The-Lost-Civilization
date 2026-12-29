@@ -27,6 +27,9 @@
 - #899 : contribution et restitution personnelles préparées dans le modèle existant, exactes, sans transfert ni nouveau registre ; 75 assertions et quatre CI ordinaires vertes, source inactive.
 - #244 : seul le protocole documentaire futur est vérifié (1/3), pas le raccord ni les deux clients. Nouvelle séquence d'auteur privée à quatre postes conservée et relue sans nouveau lieu, actif, canon ou implantation.
 
+- #901 : défaut opérationnel et résolution complète au sein du modèle TEAM, preuve courante même tick/fence avant début, crédit et clôture ; 2 715 assertions et quatre CI ordinaires, inactif en jeu.
+- Contrat de télémétrie distante facultative #517, perte de contact et nouvelle mesure, repli sans centre, transport réel HOLD. #505 seul premier critère de backlog vérifié. Nouvelle boucle d'enquête d'auteur privée relue, aucun actif, canon ou implantation.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
