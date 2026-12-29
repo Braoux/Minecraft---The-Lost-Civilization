@@ -215,6 +215,17 @@ public final class CrewVoyageRoles {
         }
         return false;
     }
+    /** Voluntary aggregate debrief for a current holder only. This returns
+     * only whether the four-person matching predicate is satisfied, never
+     * individual evidence, physical arrival, safety, or permission to finish.
+     * The owner must independently authorize disclosure of this aggregate.
+     * A false result can change after another genuine contribution. */
+    synchronized Optional<Boolean> complementaryRecordForHolder(Fence expected, UUID actor){
+        if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||actor==null
+            ||!aboard.contains(actor)||!owners.containsValue(actor)||!full())return Optional.empty();
+        return Optional.of(matching(Role.values(),0,new HashSet<>(),Set.copyOf(owners.values())));
+    }
+
     /** Call only at an observed safe arrival after independent native route/return evidence.
      * Even MODEL_COMPLETE is purely hypothetical and never an unlock.
      */
