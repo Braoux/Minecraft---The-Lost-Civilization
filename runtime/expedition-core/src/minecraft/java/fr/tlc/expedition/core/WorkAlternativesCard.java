@@ -3,6 +3,11 @@ package fr.tlc.expedition.core;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Item;
 
 /** Private, passive #123 comparison of two disclosed equivalent-purpose plans.
  * No host invocation, installation, event, inventory read, transaction or mutation. */
@@ -63,6 +68,33 @@ public final class WorkAlternativesCard {
             +" de sécurité ou de performance. Les matériaux peuvent être différents ; voir chaque devis."));
         text.append(Component.literal("\nAucune option recommandée ni sélectionnée : vous pouvez comparer,"
             +" reporter, choisir un détour ou revenir plus tard. Aucun dépôt, transfert ou travail lancé."));
+        return Optional.of(text);
+    }
+    /** Explicit detail of the already authorized two quotes. Never
+     * uses receipts, stock, other actors, work IDs or any raw item key in the
+     * message. The normal summary remains separate and unchanged. */
+    static Optional<Component> renderMaterials(WorkFundingBoardPresenter.Selection a,
+            WorkFundingBoardPresenter.Selection b,Comparison comparison){
+        var summary=render(a,b,comparison);
+        if(summary.isEmpty())return Optional.empty();
+        var rows=WorkFundingBoard.differences(a.exactPlan(),b.exactPlan());
+        if(rows.isEmpty())return Optional.empty();
+        MutableComponent text=Component.literal("CHANTIER — Différences de matériaux prévues (B par rapport à A)");
+        if(rows.get().isEmpty())text.append(Component.literal("\nAucun type ni quantité ne diffère entre ces devis."));
+        var seen=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Item,Boolean>());
+        for(var row:rows.get()){
+            var key=ResourceLocation.tryParse(row.material());
+            if(key==null)return Optional.empty();
+            var item=BuiltInRegistries.ITEM.getOptional(key).orElse(Items.AIR);
+            if(item==Items.AIR||!key.equals(BuiltInRegistries.ITEM.getKey(item))||!seen.add(item))
+                return Optional.empty();
+            text.append(Component.literal("\n")).append(Component.translatable(item.getDescriptionId()))
+                .append(Component.literal(" : A "+row.first()+" | B "+row.second()+" | écart "+(row.delta()>0?"+":"")+row.delta()));
+        }
+        text.append(Component.literal("\nSeuls les matériaux dont la quantité prévue diffère sont affichés. "
+            +"Zéro signifie absent du devis concerné, pas du monde ou du stock. "
+            +"N'en déduisez ni achat, matériaux disponibles, manque de financement, coût réel, sécurité ou travaux à exécuter. "
+            +"Aucune variante choisie, aucune contribution ni transfert."));
         return Optional.of(text);
     }
     private static String row(String label, WorkFootprintCard.Summary s){
