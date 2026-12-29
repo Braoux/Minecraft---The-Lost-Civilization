@@ -44,3 +44,8 @@ La légende suggérée ci-dessus a maintenant trois [recettes de bannières facu
 ## Photographie : préparation de l'image, pas de tableau placé
 
 Le [convertisseur auteur privé](private-photo-variant-author.md) produit une texture et une variante de tableau à partir d'une seule image sélectionnée. Une illustration synthétique originale (non un vrai cliché) a été réellement convertie hors jeu, relue et visualisée ; aucun item, tag aléatoire ou recette de tableau. Le choix du tableau natif et la conservation de sa variante au retrait ne sont pas prouvés et restent HOLD. Les pixels restent visibles aux clients disposant du pack : le partage d'une photo exige un choix et une vérification d'audience, pas seulement la suppression des métadonnées. Aucun cliché joueur, capture automatique, affichage réel, monde ou test.
+
+
+## Guide de préparation de l'annotation, candidat source
+
+Le même guide signé d'instruments propose maintenant `/tlc-cartes annoter` quand une carte remplie et une bannière bleue, jaune ou orange exactes sont tenues dans les deux mains distinctes. [Contrat et limites](../../runtime/expedition-core/EXPEDITION-MAP-PREPARATION.md#préparer-volontairement-lannotation-dune-carte-avec-un-repère-521). La couleur suggère uniquement un mot facultatif de légende, pas le motif, le nom de l'objet ou l'icône réellement affichée. Les vérifications de droit et de partage et l'action Vanilla restent manuelles; aucune carte, bannière ou lieu ne change par ce guide. Cette nouvelle source n'est ni compilée dans la CI ordinaire du noyau pur, ni activée, ni qualifiée en jeu. La procédure manuelle ci-dessus reste libre, y compris d'autres couleurs ou aucune annotation.
