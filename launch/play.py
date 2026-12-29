@@ -115,12 +115,17 @@ def export_client_pack(root, destination):
     """Export the exact public client manifest only; never prepare or open a world."""
     root = root.resolve(strict=True)
     require(destination.is_absolute(), "Dossier de destination absolu requis.")
-    # Refuse symlink/reparse ancestors rather than following an alias to other data.
-    require(all(is_plain(p, True) for p in (destination, *destination.parents)),
-            "Dossier de destination non ordinaire.")
-    destination = destination.resolve(strict=True)
-    require(destination != root and root not in destination.parents,
-            "Exporter uniquement vers un dossier distinct du clone.")
+    def check_destination(path):
+        # Refuse symlink/reparse ancestors rather than following an alias to other data.
+        require(all(is_plain(p, True) for p in (path, *path.parents)),
+                "Dossier de destination non ordinaire.")
+        resolved = path.resolve(strict=True)
+        require(resolved != root and root not in resolved.parents,
+                "Exporter uniquement vers un dossier distinct du clone.")
+        return resolved
+
+    destination = check_destination(destination)
+    original = destination.stat()
     raw = bundled_archive(root)
     name = "tlc-alpha-core.mrpack"
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -132,6 +137,9 @@ def export_client_pack(root, destination):
         require(not member.is_dir() and member.file_size == spec[0], "Pack client divergent.")
         data = z.read(member)
         check_bytes(data, spec)
+    require(check_destination(destination) == destination and
+            os.path.samestat(original, destination.stat()),
+            "Dossier de destination modifié ; export refusé.")
     target = destination / name
     # Exclusive creation; a conflict or incomplete write never triggers cleanup
     # or an overwrite. Reuse an already identical, ordinary file only.

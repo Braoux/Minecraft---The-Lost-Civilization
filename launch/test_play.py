@@ -155,6 +155,10 @@ class PrepareTests(unittest.TestCase):
             dest = Path(external)
             self.assertEqual(play.main(["export-client"]), 2)
             self.assertEqual(play.main(["export-client", "--output-dir", str(self.root)]), 2)
+            inner = self.root / "subdirectory"
+            inner.mkdir()
+            self.assertEqual(play.main(["export-client", "--output-dir", str(inner)]), 2)
+            self.assertEqual(list(inner.iterdir()), [])
             self.assertEqual(play.main(["prepare", "--output-dir", str(dest)]), 2)
             self.assertEqual(play.main(["export-client", "--output-dir", str(dest / "absent")]), 2)
             self.assertEqual(play.main(["export-client", "--output-dir", str(dest),
@@ -162,6 +166,22 @@ class PrepareTests(unittest.TestCase):
             (folder / "part-00.part").write_bytes(b"!" * 100)
             self.assertEqual(play.main(["export-client", "--output-dir", str(dest)]), 2)
             self.assertEqual(list(dest.iterdir()), [])
+            self.assertFalse((self.root / ".tlc").exists())
+
+    def test_client_export_rejects_symbolic_destination(self):
+        data = self.archive.read_bytes()
+        _, count = self.make_bundle(data, 100)
+        with tempfile.TemporaryDirectory() as external:
+            actual = Path(external) / "actual"
+            actual.mkdir()
+            alias = Path(external) / "alias"
+            try:
+                alias.symlink_to(actual, target_is_directory=True)
+            except OSError:
+                self.skipTest("directory symlink creation unavailable")
+            with patch.multiple(play, ROOT=self.root, PART_SIZE=100, PART_COUNT=count):
+                self.assertEqual(play.main(["export-client", "--output-dir", str(alias)]), 2)
+            self.assertEqual(list(actual.iterdir()), [])
             self.assertFalse((self.root / ".tlc").exists())
 
     def test_existing_only_does_not_install_and_ignores_changed_source(self):
