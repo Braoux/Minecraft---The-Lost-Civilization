@@ -33,6 +33,10 @@
 - #903 : composition source des lecteurs de matériaux, empreintes effectives et 54 emplacements typés ; 90 assertions, quatre CI ordinaires et relecture GO, aucune lecture native ni transfert.
 - Alternative atlas A3 privée et non adoptée (221 cellules déclaratives), et lot d'auteur de continuité volontaire distinct, relus indépendamment. A2/B de #123 restent HOLD, aucun site/canon/monde modifié. #517 1/3 au périmètre conception.
 
+- #906 : raccord pur des observations typées vers l'intention personnelle, propriétaire seul fournit Frame complète et vrai témoin extérieur ; 112 assertions et quatre CI ordinaires vertes, ressources protégées et scope liés, fraîcheur/provenance/transaction réelles HOLD, aucun mouvement.
+- #905 : 38e fiche R&D non adoptée sur la réaffectation libre d'une activité d'habitat, CI catalogue hors jeu verte. #361 premier critère de livraison configurations + guide déjà vérifié (1/7), aucune nouvelle preuve GPU/playtest.
+- Seconde alternative atlas privée distincte d'A3, revue comparative et sept fichiers exacts ; nouveau lot d'auteur privé v0.1.1 revu, sans nouveau canon/lieu/actif ni implantation.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
