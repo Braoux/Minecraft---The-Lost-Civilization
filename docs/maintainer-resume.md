@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 21h10, contribution personnelle et coopération causale
+
+#899 fusionnée, main `1b98fc7a` : choix personnel exact et restitution d'un reçu propre encore dû, réemploi des factories/registre/codec d'intention V1, aucun mouvement, réservation réelle ni mutation de base ; 75 assertions, quatre CI ordinaires vertes, trois fichiers exacts après fusion. #244 critère 3 documentaire GO (1/3), protocole à deux futurs clients non exécuté, opt-in inactif par défaut. #121 conception toujours HOLD faute de source #75 associée. Séquence d'auteur privée à quatre fonctions causales, 19 sources exactes, revue GO conservation uniquement, aucun lieu ou actif nouveau. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter les répétitions de préparation ou micro-guides.
+
 ## 29 décembre — 20h40, édition du carnet et progrès des critères documentaires
 
 #897 fusionnée, main `887a1be7` : retrait privé signé de sélection multiple et annulation du masque exact au sein du CAS existant, 72 assertions pures, quatre CI ordinaires vertes, six fichiers relus exacts ; aucune modification des partages de phases, activation, stockage ou usage réel. #383 3/4 et #373 2/4 : quatrième critère documentaire de chaque ticket vérifié après revue indépendante ; #354 contient le protocole futur non exécuté. #390 reste 2/4. Nouvelle brique auteur privée sèche et inerte, 71 placements, revue GO provenance et conservation. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter nouveaux retraits ou guides redondants.
