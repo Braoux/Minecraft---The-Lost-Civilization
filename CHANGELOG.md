@@ -37,6 +37,10 @@
 - #905 : 38e fiche R&D non adoptée sur la réaffectation libre d'une activité d'habitat, CI catalogue hors jeu verte. #361 premier critère de livraison configurations + guide déjà vérifié (1/7), aucune nouvelle preuve GPU/playtest.
 - Seconde alternative atlas privée distincte d'A3, revue comparative et sept fichiers exacts ; nouveau lot d'auteur privé v0.1.1 revu, sans nouveau canon/lieu/actif ni implantation.
 
+- #908 : album d'auteur privé de 1–8 images choisies, conversion existante épinglée et paire de packs déterministe ; 5 tests synthétiques locaux, CI narrative verte (conversion conditionnelle selon Pillow exact). Aucun CLI, vraie photo, pose, partage ou activation qualifiés.
+- #909 : contrat candidat Director et trois situations fictives, réemploi des frontières existantes, reprise et effets séparés, sans aucun moteur ajouté ni preuve d'effet.
+- #910 : préflight borné des cinq recettes contre archives explicitement fournies, ZIP32 et collisions/doublons contrôlés, 21 tests synthétiques et CI verte ; couverture externe inconnue, aucune installation. Lot éditorial privé de 40 entrées, toutes HOLD, aucun crédit ni canon nouveau.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.
