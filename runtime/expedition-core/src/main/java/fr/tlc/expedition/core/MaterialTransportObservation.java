@@ -148,6 +148,54 @@ public final class MaterialTransportObservation {
         @Override public String toString() { return "MaterialObservationFrame[redacted]"; }
     }
 
+    /** Narrow bridge for one two-slot transfer. The trusted owner must
+     * independently assemble the COMPLETE frame for exactly these 54 slots,
+     * with an actual, separately measured outside-boundary digest excluding
+     * ALL 54 enumerated slots (never the declared expected boundary pin).
+     * Scope/tick/ordinal/witness are the same composite observation. The pair
+     * alone is insufficient; no Frame, observation, authority or receipt is
+     * manufactured here. Shape/equality checks do not prove external origin.
+     *
+     * The two selected slots are mutable within the proposed intent; merge
+     * the 52 independently observed remaining slots into the exact protected
+     * witness required by FundingTransferRecovery.Physical. No item or count
+     * from either selected slot is included in that protected witness. */
+    public static java.util.Optional<FundingTransferRecovery.Physical> transferPhysical(
+            DedicatedBarrelPair pair,Frame complete){
+        if(pair==null||complete==null||complete.sample()!=Sample.COMPLETE
+            ||!pair.scope().equals(complete.scope())||pair.tick()!=complete.tick()
+            ||pair.ordinal()!=complete.ordinal()||!pair.witness().equals(complete.witness())
+            ||!pair.slots().equals(complete.slots())||!pin(complete.outsideDigest())
+            ||complete.outsideDigest().equals("0".repeat(64))
+            ||pair.scope().boundaryDigest().equals("0".repeat(64))
+            ||pair.scope().boundaryDigest().equals(complete.outsideDigest()))return java.util.Optional.empty();
+        var scope=pair.scope();
+        // Canonical ASCII fields are validated by the existing records:
+        // UUIDs, registry names, fixed hex digests and bounded integers only.
+        // Include exact attempt/selection and declared scope separately from
+        // actual outside observation. Exclude tick/ordinal/sample witness so
+        // before/after within the same attempt can compare identical guards.
+        StringBuilder text=new StringBuilder("tlc-dedicated-barrel-protected-v1\n");
+        text.append(scope.world()).append('\n').append(scope.dimension()).append('\n')
+            .append(scope.site()).append('\n').append(scope.session()).append('\n').append(scope.attempt()).append('\n')
+            .append(scope.epoch()).append('\n').append(scope.boundaryDigest()).append('\n').append(complete.outsideDigest()).append('\n')
+            .append(pair.sourceId()).append('\n').append(pair.sourceIndex()).append('\n')
+            .append(pair.destinationId()).append('\n').append(pair.destinationIndex()).append('\n');
+        for(Slot slot:pair.unselectedSlots()){
+            text.append(slot.containerId()).append('\n').append(slot.index()).append('\n').append(slot.capacity()).append('\n')
+                .append(slot.count()).append('\n').append(slot.count()==0?"-":slot.item()).append('\n')
+                .append(slot.count()==0?"-":slot.componentsDigest()).append('\n');
+        }
+        try{
+            byte[] raw=text.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            String guard=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(raw));
+            return java.util.Optional.of(new FundingTransferRecovery.Physical(scope.world(),scope.dimension(),
+                pair.selectedSource(),pair.selectedDestination(),guard));
+        }catch(java.security.NoSuchAlgorithmException impossible){
+            throw new IllegalStateException("protected material digest unavailable");
+        }
+    }
+
     public enum OperationResult { OBSERVED, UNKNOWN }
     /** An independent native owner must witness the authorized actual
      * operation and its exact temporal scope, no extra unobserved changes.

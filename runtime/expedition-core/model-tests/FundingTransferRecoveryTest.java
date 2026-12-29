@@ -45,8 +45,70 @@ public final class FundingTransferRecoveryTest {
         // Redacted representation never exports slot identities or contents.
         yes(pair.toString().equals("DedicatedBarrelPair[redacted]"));
     }
+    private static void composedTransfer(){
+        // All exterior digests and slots are synthetic independent inputs;
+        // equality here exercises only pure composition, never native proof.
+        var scope=new MaterialTransportObservation.Scope(WORLD,DIM,id(320),id(321),id(322),1,WIT);
+        UUID src=id(330),dst=id(331),witness=id(332),nextWitness=id(333);
+        String outside="d".repeat(64);
+        var slots=new ArrayList<Slot>();
+        for(int i=0;i<27;i++)slots.add(new Slot(src,i,64,i==5?ITEM:null,i==5?COMP:null,i==5?12:0));
+        for(int i=0;i<27;i++)slots.add(new Slot(dst,i,64,i==8?ITEM:null,i==8?COMP:null,i==8?4:0));
+        var pair=new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,slots);
+        var frame=new MaterialTransportObservation.Frame(scope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots);
+        var phys=MaterialTransportObservation.transferPhysical(pair,frame).orElseThrow();
+        yes(phys.source().equals(pair.selectedSource())&&phys.destination().equals(pair.selectedDestination()));
+        yes(!phys.witnessDigest().equals(outside)&&!phys.witnessDigest().equals(WIT));
+        yes(MaterialTransportObservation.transferPhysical(pair,frame).orElseThrow().equals(phys));
+        yes(MaterialTransportObservation.transferPhysical(pair,null).isEmpty());
+        yes(MaterialTransportObservation.transferPhysical(null,frame).isEmpty());
+        var unknown=new MaterialTransportObservation.Frame(scope,40,1,witness,MaterialTransportObservation.Sample.UNKNOWN,null,List.of());
+        yes(MaterialTransportObservation.transferPhysical(pair,unknown).isEmpty());
+        for(var bad:List.of(
+            new MaterialTransportObservation.Frame(scope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,WIT,slots),
+            new MaterialTransportObservation.Frame(scope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,"0".repeat(64),slots),
+            new MaterialTransportObservation.Frame(scope,41,1,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots),
+            new MaterialTransportObservation.Frame(scope,40,2,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots),
+            new MaterialTransportObservation.Frame(scope,40,1,nextWitness,MaterialTransportObservation.Sample.COMPLETE,outside,slots),
+            new MaterialTransportObservation.Frame(scope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots.subList(0,53))))
+            yes(MaterialTransportObservation.transferPhysical(pair,bad).isEmpty());
+        var plan=new Plan(id(340),"a".repeat(64),Map.of(ITEM,3));
+        var base=WorldFundingRegistry.open(WORLD).provision(WORLD,0,DIM,plan);
+        var intent=prepareOwnDeposit(base,WORLD,base.revision(),DIM,plan,phys,id(341),id(342),ITEM,3);
+        var post=new ArrayList<>(slots);post.set(5,intent.after().source());post.set(35,intent.after().destination());
+        var pairAfter=new MaterialTransportObservation.DedicatedBarrelPair(scope,41,2,nextWitness,src,5,dst,8,post);
+        var frameAfter=new MaterialTransportObservation.Frame(scope,41,2,nextWitness,MaterialTransportObservation.Sample.COMPLETE,outside,post);
+        yes(MaterialTransportObservation.transferPhysical(pairAfter,frameAfter).orElseThrow().equals(intent.after()));
+        expect(intent,intent.candidate(),MaterialTransportObservation.transferPhysical(pairAfter,frameAfter).orElseThrow(),Decision.AFTER_WITH_RECEIPT_MATCH);
+        var divergent=new ArrayList<>(post);divergent.set(0,new Slot(src,0,64,ITEM,COMP,1));
+        var changedPair=new MaterialTransportObservation.DedicatedBarrelPair(scope,41,2,nextWitness,src,5,dst,8,divergent);
+        yes(MaterialTransportObservation.transferPhysical(changedPair,frameAfter).isEmpty()); // no mismatched component,
+        // even when an owner independently supplies a matching changed frame,
+        // the protected witness cannot falsely match the intended after state.
+        var changedFrame=new MaterialTransportObservation.Frame(scope,41,2,nextWitness,MaterialTransportObservation.Sample.COMPLETE,outside,divergent);
+        expect(intent,intent.candidate(),MaterialTransportObservation.transferPhysical(changedPair,changedFrame).orElseThrow(),Decision.SCOPE_OR_WITNESS_CONFLICT);
+        var changedComponents=new ArrayList<>(divergent);changedComponents.set(0,new Slot(src,0,64,ITEM,"f".repeat(64),1));
+        var componentPair=new MaterialTransportObservation.DedicatedBarrelPair(scope,41,2,nextWitness,src,5,dst,8,changedComponents);
+        var componentFrame=new MaterialTransportObservation.Frame(scope,41,2,nextWitness,MaterialTransportObservation.Sample.COMPLETE,outside,changedComponents);
+        yes(!MaterialTransportObservation.transferPhysical(componentPair,componentFrame).orElseThrow().witnessDigest()
+            .equals(MaterialTransportObservation.transferPhysical(changedPair,changedFrame).orElseThrow().witnessDigest()));
+        var outsideChanged=new MaterialTransportObservation.Frame(scope,41,2,nextWitness,MaterialTransportObservation.Sample.COMPLETE,"e".repeat(64),post);
+        expect(intent,intent.candidate(),MaterialTransportObservation.transferPhysical(pairAfter,outsideChanged).orElseThrow(),Decision.SCOPE_OR_WITNESS_CONFLICT);
+        var otherSelection=new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,6,dst,8,slots);
+        yes(!MaterialTransportObservation.transferPhysical(otherSelection,frame).orElseThrow().witnessDigest().equals(phys.witnessDigest()));
+        var otherScope=new MaterialTransportObservation.Scope(WORLD,DIM,id(320),id(321),id(323),1,WIT);
+        var frameOther=new MaterialTransportObservation.Frame(otherScope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots);
+        yes(MaterialTransportObservation.transferPhysical(pair,frameOther).isEmpty());
+        var pairOther=new MaterialTransportObservation.DedicatedBarrelPair(otherScope,40,1,witness,src,5,dst,8,slots);
+        yes(!MaterialTransportObservation.transferPhysical(pairOther,frameOther).orElseThrow().witnessDigest().equals(phys.witnessDigest()));
+        var zeroScope=new MaterialTransportObservation.Scope(WORLD,DIM,id(320),id(321),id(322),1,"0".repeat(64));
+        var zeroPair=new MaterialTransportObservation.DedicatedBarrelPair(zeroScope,40,1,witness,src,5,dst,8,slots);
+        var zeroFrame=new MaterialTransportObservation.Frame(zeroScope,40,1,witness,MaterialTransportObservation.Sample.COMPLETE,outside,slots);
+        yes(MaterialTransportObservation.transferPhysical(zeroPair,zeroFrame).isEmpty());
+
+    }
     public static void main(String[] args) {
-        dedicatedPair();
+        dedicatedPair();composedTransfer();
         var plan=new Plan(id(1),"a".repeat(64),Map.of(ITEM,2));
         var base=WorldFundingRegistry.open(WORLD).provision(WORLD,0,DIM,plan);
         var d=new Deposit(id(2),plan.workId(),plan.exactDigest(),id(6),ITEM,2);
