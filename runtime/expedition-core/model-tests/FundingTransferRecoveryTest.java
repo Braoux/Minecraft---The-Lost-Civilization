@@ -1,4 +1,5 @@
 import fr.tlc.expedition.core.FundingTransferRecovery;
+import fr.tlc.expedition.core.MaterialTransportObservation;
 import fr.tlc.expedition.core.FundingTransferIntentCodec;
 import fr.tlc.expedition.core.WorldFundingRegistry;
 import static fr.tlc.expedition.core.FundingTransferRecovery.*;
@@ -15,7 +16,37 @@ public final class FundingTransferRecoveryTest {
     private static void yes(boolean value){assertions++;if(!value)throw new AssertionError();}
     private static void rejects(Runnable r){assertions++;try{r.run();}catch(IllegalArgumentException ex){return;}throw new AssertionError("invalid accepted");}
     private static void expect(Intent i,WorldFundingRegistry registry,Physical actual,Decision d){yes(classify(i,registry,actual)==d);}
+    private static void dedicatedPair(){
+        var scope=new MaterialTransportObservation.Scope(WORLD,DIM,id(300),id(301),id(302),1,WIT);
+        UUID src=id(310),dst=id(311),witness=id(312);
+        var slots=new ArrayList<Slot>();
+        for(int i=0;i<27;i++)slots.add(new Slot(src,i,64,i==5?ITEM:null,i==5?COMP:null,i==5?12:0));
+        for(int i=0;i<27;i++)slots.add(new Slot(dst,i,64,i==8?ITEM:null,i==8?COMP:null,i==8?4:0));
+        var pair=new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,slots);
+        yes(pair.selectedSource().equals(slots.get(5))&&pair.selectedDestination().equals(slots.get(35)));
+        yes(pair.unselectedSlots().size()==52&&!pair.unselectedSlots().contains(pair.selectedSource())&&!pair.unselectedSlots().contains(pair.selectedDestination()));
+        yes(pair.scope().equals(scope)&&pair.tick()==40&&pair.ordinal()==1&&pair.witness().equals(witness));
+        var copy=new ArrayList<>(slots);copy.set(5,new Slot(src,5,64,ITEM,COMP,1));yes(!pair.selectedSource().equals(copy.get(5)));
+        boolean immutable=false;try{pair.unselectedSlots().clear();}catch(UnsupportedOperationException ok){immutable=true;}yes(immutable);
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,slots.subList(0,53)));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,src,8,slots));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,27,dst,8,slots));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,-1,1,witness,src,5,dst,8,slots));
+        var swapped=new ArrayList<>(slots);Collections.swap(swapped,0,1);
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,swapped));
+        var alias=new ArrayList<>(slots);alias.set(27,new Slot(src,0,64,null,null,0));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,alias));
+        var notPlain=new ArrayList<>(slots);notPlain.set(5,new Slot(src,5,64,"minecraft:dirt",COMP,12));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,notPlain));
+        var missingFingerprint=new ArrayList<>(slots);missingFingerprint.set(5,new Slot(src,5,64,ITEM,"0".repeat(64),12));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,missingFingerprint));
+        var smaller=new ArrayList<>(slots);smaller.set(5,new Slot(src,5,32,ITEM,COMP,12));
+        rejects(()->new MaterialTransportObservation.DedicatedBarrelPair(scope,40,1,witness,src,5,dst,8,smaller));
+        // Redacted representation never exports slot identities or contents.
+        yes(pair.toString().equals("DedicatedBarrelPair[redacted]"));
+    }
     public static void main(String[] args) {
+        dedicatedPair();
         var plan=new Plan(id(1),"a".repeat(64),Map.of(ITEM,2));
         var base=WorldFundingRegistry.open(WORLD).provision(WORLD,0,DIM,plan);
         var d=new Deposit(id(2),plan.workId(),plan.exactDigest(),id(6),ITEM,2);

@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import fr.tlc.expedition.core.FundingTransferRecovery.Slot;
+import fr.tlc.expedition.core.MaterialTransportObservation.DedicatedBarrelPair;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -57,7 +59,12 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
         @Override public String toString(){return "MaterialBarrelSnapshot[redacted]";}
     }
     private record Loaded(ChunkHolder holder,LevelChunk chunk){ }
-    private record Read(Loaded loaded,BlockState state,Barrel barrel){ }
+    private record Read(Loaded loaded,BlockState state,Barrel barrel,List<Slot> fingerprinted){
+        private Read{fingerprinted=List.copyOf(fingerprinted);}
+    }
+    private record Captured(Snapshot snapshot,DedicatedBarrelPair pair){
+        @Override public String toString(){return "MaterialBarrelCapture[redacted]";}
+    }
     private static boolean validId(UUID id){return id!=null&&!ZERO.equals(id);}
     /** Owner chooses independently attested world/site/attempt and dedicated
      * references. This constructor does not prove that authority or site scope. */
@@ -102,7 +109,8 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
         if(i==Items.POLISHED_ANDESITE&&exactItem(i,"polished_andesite"))return PlainMaterial.POLISHED_ANDESITE;
         return null;
     }
-    private Read read(BarrelBlockEntity b,BlockPos pos,UUID id,int selected,boolean sourceSide,Set<ItemStack> seenStacks){
+    private Read read(BarrelBlockEntity b,BlockPos pos,UUID id,int selected,boolean sourceSide,
+            Set<ItemStack> seenStacks,NativePlainMasonryComponents codec){
         Loaded anchor=sourceSide?sourceAnchor:destinationAnchor;
         Loaded l=loaded(pos);
         if(l==null||(anchor!=null&&!sameLoaded(l,anchor))||b.getClass()!=BarrelBlockEntity.class
@@ -118,41 +126,101 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
         // getItem may unpack a loot table. No getItems access or capability.
         if(b.getLootTable()!=null||b.getContainerSize()!=SLOTS||b.getMaxStackSize()!=64)return null;
         List<Cell> cells=new ArrayList<>(SLOTS);
+        List<Slot> exact=new ArrayList<>(SLOTS);
         for(int i=0;i<SLOTS;i++){
             if(b.getLootTable()!=null){closed=true;return null;}
             var stack=b.getItem(i);
-            if(stack.isEmpty()){cells.add(new Cell(i,null,0));continue;}
+            if(stack.isEmpty()){
+                cells.add(new Cell(i,null,0));
+                if(codec!=null)exact.add(new Slot(id,i,64,null,null,0));
+                continue;
+            }
             if(!seenStacks.add(stack))return null; // disallow aliased mutable nonempty stacks across both barrels
-            var item=material(stack.getItem());int count=stack.getCount();
+            Item nativeItem=stack.getItem();var item=material(nativeItem);int count=stack.getCount();
             // Refuse all patched/non-default components and non-plain stack limits.
             if(item==null||!stack.getComponentsPatch().isEmpty()||stack.getMaxStackSize()!=64||count<1||count>64)return null;
+            if(codec!=null){
+                // Fingerprint the actual stack in this very read, never a
+                // reconstructed exemplar or a hash of the material name.
+                if(!codec.matchesScope(server,scope.epoch()))return null;
+                var observed=codec.fingerprint(stack,scope.epoch());
+                if(b.getLootTable()!=null){closed=true;return null;}
+                if(observed.isEmpty()||!codec.matchesScope(server,scope.epoch()))return null;
+                if(b.getLootTable()!=null){closed=true;return null;}
+                var stillHeld=b.getItem(i);
+                if(b.getLootTable()!=null){closed=true;return null;}
+                if(stillHeld!=stack||stack.isEmpty()||stack.getItem()!=nativeItem||stack.getCount()!=count
+                    ||!stack.getComponentsPatch().isEmpty()||stack.getMaxStackSize()!=64)return null;
+                String key=switch(item){
+                    case STONE->"minecraft:stone";case COBBLESTONE->"minecraft:cobblestone";
+                    case STONE_BRICKS->"minecraft:stone_bricks";case POLISHED_ANDESITE->"minecraft:polished_andesite";
+                };
+                exact.add(new Slot(id,i,64,key,observed.get().digest(),count));
+            }
             cells.add(new Cell(i,item,count));
         }
         if(b.getLootTable()!=null){closed=true;return null;}
-        return new Read(l,state,new Barrel(id,selected,cells));
+        return new Read(l,state,new Barrel(id,selected,cells),exact);
     }
-    private static boolean same(Read a,Read b){return a!=null&&b!=null&&sameLoaded(a.loaded(),b.loaded())&&a.state()==b.state()&&a.barrel().equals(b.barrel());}
+    /** Final identity-only check after the composed reads, no inventory getter. */
+    private boolean stillLoaded(Read before,BarrelBlockEntity barrel,BlockPos pos){
+        var now=loaded(pos);
+        if(before==null||!sameLoaded(before.loaded(),now)||barrel.isRemoved()
+            ||barrel.getClass()!=BarrelBlockEntity.class||now.chunk().getBlockEntities().get(pos)!=barrel
+            ||now.chunk().getBlockState(pos)!=before.state()||barrel.getBlockState()!=before.state()
+            ||barrel.getLootTable()!=null){
+            closed=true;return false;
+        }
+        return true;
+    }
+    private static boolean same(Read a,Read b){return a!=null&&b!=null&&sameLoaded(a.loaded(),b.loaded())&&a.state()==b.state()&&a.barrel().equals(b.barrel())&&a.fingerprinted().equals(b.fingerprinted());}
     /** Owner provides exact current scope, tick, monotone ordinal and independent
      * unique witness reference. This result is only selected+rest slots of two
      * known barrels; never a complete transport Frame or recovery Physical. */
     Optional<Snapshot> sample(MaterialTransportObservation.Scope expected,long tick,long ordinal,UUID witness){
+        return capture(expected,tick,ordinal,witness,null).map(Captured::snapshot);
+    }
+
+    /** Explicit composition of the two already locked readers. The complete
+     * observed slots are now typed, but the outside-boundary observation and
+     * independent authorized operation/transfer witness are still absent.
+     * Never fall back to un-fingerprinted counts on any codec refusal. */
+    Optional<DedicatedBarrelPair> sampleFingerprinted(MaterialTransportObservation.Scope expected,long tick,
+            long ordinal,UUID witness,NativePlainMasonryComponents codec){
+        if(codec==null)return Optional.empty();
+        return capture(expected,tick,ordinal,witness,codec).flatMap(c->Optional.ofNullable(c.pair()));
+    }
+
+    private Optional<Captured> capture(MaterialTransportObservation.Scope expected,long tick,long ordinal,UUID witness,
+            NativePlainMasonryComponents codec){
         if(Thread.currentThread()!=lane||closed||!ACTIVATION||sampling||!scope.equals(expected)
             ||tick<0||tick<lastTick||ordinal<0||ordinal<=lastOrdinal||!validId(witness)
             ||witnesses.contains(witness)||witnesses.size()>=MAX_SAMPLES)return Optional.empty();
         sampling=true;
         try{
-            if(!live()||tick!=level.getGameTime())return Optional.empty();
+            if(!live()||tick!=level.getGameTime()||(codec!=null&&!codec.matchesScope(server,scope.epoch())))return Optional.empty();
             // Burn the admitted witness/ordinal/tick before ANY actual inventory read: no replay after failure.
             witnesses.add(witness);lastOrdinal=ordinal;lastTick=tick;
             Set<ItemStack> firstStacks=Collections.newSetFromMap(new IdentityHashMap<>());
-            var a=read(source,sourcePos,sourceId,sourceSelected,true,firstStacks);if(closed)return Optional.empty();
-            var b=read(destination,destinationPos,destinationId,destinationSelected,false,firstStacks);
+            var a=read(source,sourcePos,sourceId,sourceSelected,true,firstStacks,codec);if(closed||(codec!=null&&a==null))return Optional.empty();
+            var b=read(destination,destinationPos,destinationId,destinationSelected,false,firstStacks,codec);
             if(!live()||level.getGameTime()!=tick||a==null||b==null)return Optional.empty();
             Set<ItemStack> lastStacks=Collections.newSetFromMap(new IdentityHashMap<>());
-            var c=read(source,sourcePos,sourceId,sourceSelected,true,lastStacks);if(closed)return Optional.empty();
-            var d=read(destination,destinationPos,destinationId,destinationSelected,false,lastStacks);
-            if(!live()||level.getGameTime()!=tick||!same(a,c)||!same(b,d))return Optional.empty();
-            return Optional.of(new Snapshot(scope,tick,ordinal,witness,a.barrel(),b.barrel()));
+            var c=read(source,sourcePos,sourceId,sourceSelected,true,lastStacks,codec);if(closed||(codec!=null&&c==null))return Optional.empty();
+            var d=read(destination,destinationPos,destinationId,destinationSelected,false,lastStacks,codec);
+            if(!live()||level.getGameTime()!=tick||!same(a,c)||!same(b,d)
+                ||(codec!=null&&!codec.matchesScope(server,scope.epoch())))return Optional.empty();
+            DedicatedBarrelPair pair=null;
+            if(codec!=null){
+                if(a.fingerprinted().size()!=SLOTS||b.fingerprinted().size()!=SLOTS)return Optional.empty();
+                var slots=new ArrayList<Slot>(SLOTS*2);
+                slots.addAll(a.fingerprinted());slots.addAll(b.fingerprinted());
+                pair=new DedicatedBarrelPair(scope,tick,ordinal,witness,sourceId,sourceSelected,destinationId,destinationSelected,slots);
+                if(!live()||level.getGameTime()!=tick||!codec.matchesScope(server,scope.epoch())
+                    ||!stillLoaded(c,source,sourcePos)||!stillLoaded(d,destination,destinationPos)
+                    ||!live()||level.getGameTime()!=tick||!codec.matchesScope(server,scope.epoch()))return Optional.empty();
+            }
+            return Optional.of(new Captured(new Snapshot(scope,tick,ordinal,witness,a.barrel(),b.barrel()),pair));
         }catch(RuntimeException|LinkageError failure){closed=true;return Optional.empty();}
         finally{sampling=false;}
     }
