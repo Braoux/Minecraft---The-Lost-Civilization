@@ -14,6 +14,10 @@ on:
       - 'tools/campaign-content-pack.py'
       - 'tests/test_campaign_content_pack.py'
       - 'docs/campaign-content-pack.md'
+      - 'tools/build-private-photo-album.py'
+      - 'tools/build-private-photo-variant.py'
+      - 'tests/test_private_photo_album.py'
+      - 'docs/design/private-photo-variant-author.md'
 
 permissions:
   contents: read
@@ -30,3 +34,4 @@ jobs:
       - run: python3 -B tests/test_recap_fixture.py
       - run: python3 -B tests/test_science_observation_bench.py
       - run: python3 -B tests/test_campaign_content_pack.py
+      - run: python3 -B tests/test_private_photo_album.py
