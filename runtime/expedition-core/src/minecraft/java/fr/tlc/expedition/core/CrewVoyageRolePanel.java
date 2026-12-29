@@ -59,7 +59,13 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     interface Authority {
         /** Separate current authorization for aggregate model disclosure.
          * Old hosts deny; local board access alone never authorizes this read.
-         * Owner must independently account for the crew's disclosure choice. */
+         * Owner must independently account for the crew's disclosure choice.
+         * For this debrief both authority callbacks (including currentBoard)
+         * must be synchronous, read-only and nonreentrant on the owner lane.
+         * No callback may alter consent, board/presence, owner model or scope;
+         * the owner must hold the currently observed board/presence and
+         * disclosure authorization stable on that lane through the private
+         * send. Refuse when this guarantee cannot be established. */
         default boolean currentAggregateDebriefAllowed(ServerPlayer actor,ServerLevel level,Fence expected){return false;}
         boolean dockBriefAllowed(ServerPlayer actor, ServerLevel level, Fence expected);
         Optional<BoardAccess> currentBoard(ServerPlayer actor, ServerLevel level, Fence expected);
@@ -684,7 +690,13 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             +"Aucune personne ou action précise n’est identifiée. Discutez ensemble des prochaines opérations utiles.");
         var refreshed=current(actor,listener);
         if(refreshed.isEmpty()||!refreshed.get().equals(expected)
-            ||!authority.currentAggregateDebriefAllowed(actor,level,fence)
+            ||!authority.currentAggregateDebriefAllowed(actor,level,fence))return false;
+        // Reject observed board/presence drift even after the second
+        // disclosure check. The contract still requires both authorities
+        // to be stable and side-effect free until the send; repeated reads
+        // alone cannot establish that guarantee.
+        var finalBoard=current(actor,listener);
+        if(finalBoard.isEmpty()||!finalBoard.get().equals(expected)
             ||!result.equals(owner.complementaryRecordForHolder(fence,id))
             ||!snapshot.equals(owner.snapshot())||!live(actor,listener)||!currentDispatcher()
             ||level.getGameTime()!=tick)return false;
