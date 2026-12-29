@@ -25,12 +25,16 @@ public final class CrewVoyageCheckpointTest {
     private static final Set<UUID> CREW=Set.of(A,B,C,D);
     private static final UUID[] ACTORS={A,B,C,D};
     private static Fence f(CrewVoyageRoles v){return v.snapshot().fence();}
+    private static void confirmAll(CrewVoyageRoles v){
+        for(var e:v.snapshot().owners().entrySet())
+            check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,100)==APPLIED);
+    }
     private static void check(boolean b){checks++;if(!b)throw new AssertionError("checkpoint check "+checks);}
     private static CrewVoyageRoles fresh(Mode mode){return new CrewVoyageRoles(SESSION,VEHICLE,mode);}
     private static void claimTeam(CrewVoyageRoles v){
         check(v.observe(f(v),CREW,true)==APPLIED);
         for(int i=0;i<4;i++)check(v.claim(f(v),ACTORS[i],Role.values()[i])==APPLIED);
-        check(v.beginOrResume(f(v))==APPLIED);
+        confirmAll(v);check(v.beginOrResume(f(v),100)==APPLIED);
     }
     private static CrewVoyageRoles credited(){
         var v=fresh(Mode.TEAM);claimTeam(v);
@@ -55,14 +59,14 @@ public final class CrewVoyageCheckpointTest {
         check(r.snapshot().phase()==PAUSED_UNCREDITED&&!r.snapshot().safe()
             &&r.snapshot().owners().isEmpty()&&r.snapshot().aboard()==0&&r.pendingExchange().isEmpty());
         check(r.snapshot().observedRoles().size()==4&&r.snapshot().distinctContributors()==4);
-        check(r.beginOrResume(f(r))==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
+        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
         check(r.observe(f(r),Set.of(A,B,C),true)==APPLIED);
         check(r.claim(f(r),A,DRIVER)==APPLIED&&r.claim(f(r),B,ENGINEER)==APPLIED
             &&r.claim(f(r),C,NAVIGATION)==APPLIED);
-        check(r.beginOrResume(f(r))==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
+        check(r.beginOrResume(f(r),100)==REFUSED&&r.modelComplete(f(r),true)==REFUSED);
         check(r.observe(f(r),CREW,false)==APPLIED);
-        check(r.claim(f(r),D,OPERATIONS)==APPLIED&&r.beginOrResume(f(r))==REFUSED);
-        check(r.observe(f(r),CREW,true)==APPLIED&&r.beginOrResume(f(r))==APPLIED);
+        check(r.claim(f(r),D,OPERATIONS)==APPLIED&&r.beginOrResume(f(r),100)==REFUSED);
+        check(r.observe(f(r),CREW,true)==APPLIED);confirmAll(r);check(r.beginOrResume(f(r),100)==APPLIED);
         for(int i=0;i<4;i++)check(r.observeContribution(f(r),ACTORS[i],Role.values()[i],id(200+i))==DUPLICATE);
         check(r.modelComplete(f(r),false)==REFUSED);
         check(r.modelComplete(f(r),true)==APPLIED); // synthetic arrival only, no campaign effect

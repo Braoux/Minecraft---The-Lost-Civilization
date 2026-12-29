@@ -23,6 +23,7 @@ public final class CrewVoyageRoles {
     public enum Phase { PREPARATION, ACTIVE, PAUSED_UNCREDITED, MODEL_COMPLETE }
     public enum Result { APPLIED, REFUSED, DUPLICATE }
     public static final int MAX_ABOARD=8, MAX_OBSERVATIONS=1024;
+    public static final long READY_TICKS=2400;
     /** Session stays stable across a checkpoint; incarnation never grants authority across a restart. */
     public record Fence(UUID session, UUID vehicle, UUID incarnation, long revision) {}
     /** Internal causal evidence, server-side only; never export actors or events in a player report. */
@@ -48,7 +49,7 @@ public final class CrewVoyageRoles {
     }
     public record Offer(UUID proposer, Role from, UUID recipient, Role to, Fence fence) {}
     /** Internal authority snapshot, not an exportable player report. */
-    public record Snapshot(Fence fence,Phase phase,boolean safe,Map<Role,UUID> owners,
+    public record Snapshot(Fence fence,Phase phase,boolean safe,Map<Role,UUID> owners,Mode mode,
                            int aboard, Set<Role> observedRoles, int distinctContributors, boolean pendingExchange) {}
 
     private final UUID session,vehicle,incarnation=UUID.randomUUID();
@@ -61,6 +62,9 @@ public final class CrewVoyageRoles {
     private final EnumMap<Role,Set<UUID>> contributions=new EnumMap<>(Role.class);
     private final Map<UUID,Contribution> observations=new LinkedHashMap<>();
     private Offer offer;
+    // Voluntary preparation only; never checkpointed, exported or inferred
+    // from presence or assignment. A change of physical authority clears it.
+    private final EnumMap<Role,Long> readyTicks=new EnumMap<>(Role.class);
 
     public CrewVoyageRoles(UUID session,UUID vehicle,Mode mode){
         this.session=Objects.requireNonNull(session);this.vehicle=Objects.requireNonNull(vehicle);this.mode=Objects.requireNonNull(mode);
@@ -68,14 +72,14 @@ public final class CrewVoyageRoles {
     }
     private Fence fence(){return new Fence(session,vehicle,incarnation,revision);}
     private boolean current(Fence expected){return fence().equals(expected) && phase!=Phase.MODEL_COMPLETE && revision<Long.MAX_VALUE;}
-    private void changed(){revision++;offer=null;}
+    private void changed(){revision++;offer=null;readyTicks.clear();}
     private boolean owns(UUID actor,Role role){return actor!=null && role!=null && aboard.contains(actor) && actor.equals(owners.get(role));}
     private boolean full(){return owners.size()==Role.values().length && aboard.containsAll(owners.values()) && new HashSet<>(owners.values()).size()==4;}
     private boolean driverSafe(Role a,Role b){return safe || (a!=Role.DRIVER && b!=Role.DRIVER);}
     public synchronized Snapshot snapshot(){
         Set<Role> roles=new HashSet<>();contributions.forEach((role, actors)->{if(!actors.isEmpty())roles.add(role);});
         Set<UUID> actors=new HashSet<>();contributions.values().forEach(actors::addAll);
-        return new Snapshot(fence(),phase,safe,Map.copyOf(owners),aboard.size(),Set.copyOf(roles),actors.size(),offer!=null);
+        return new Snapshot(fence(),phase,safe,Map.copyOf(owners),mode,aboard.size(),Set.copyOf(roles),actors.size(),offer!=null);
     }
     public synchronized Optional<Offer> pendingExchange(){return Optional.ofNullable(offer);}
 
@@ -156,12 +160,42 @@ public final class CrewVoyageRoles {
         if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!owns(actor,role))return Result.REFUSED;
         phase=Phase.PAUSED_UNCREDITED;changed();return Result.APPLIED;
     }
+    /** Four voluntary confirmations, bound to the exact current assignments,
+     * same preparation generation and owner tick. No movement, vote disclosure,
+     * automatic resumption or other player's confirmation. A role/presence/
+     * safety/exchange/phase change clears all choices. A vote alone advances
+     * only the fence, preserving the other confirmations. */
+    public synchronized Result setReadiness(Fence expected,UUID actor,Role role,boolean ready,long tick){
+        if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED)
+            ||!owns(actor,role)||tick<0)return Result.REFUSED;
+        if(!ready){
+            if(readyTicks.remove(role)==null)return Result.DUPLICATE;
+            revision++;return Result.APPLIED;
+        }
+        if(!safe||!full()||offer!=null||readyTicks.values().stream().anyMatch(t->t>tick))return Result.REFUSED;
+        var prior=readyTicks.put(role,tick);
+        if(prior!=null&&prior==tick)return Result.DUPLICATE;
+        revision++;return Result.APPLIED;
+    }
+
+    /** Trusted owner invalidation if a connection/presence authority is
+     * replaced or discontinuous even when the subsequent UUID set is equal.
+     * This is not a new grant; callers must separately revoke physical
+     * ownership/presence when appropriate. Never restores readiness. */
+    public synchronized Result invalidateReadiness(Fence expected){
+        if(!current(expected)||mode!=Mode.TEAM)return Result.REFUSED;
+        if(readyTicks.isEmpty())return Result.DUPLICATE;
+        changed();return Result.APPLIED;
+    }
+
     /** Explicit trusted owner decision to begin/resume the credited-team
-     * model after its independently verified conditions are satisfied. Never
-     * invoke automatically merely because safe/full happens to be true. Not
-     * a gate on free movement/activities or a player control route. */
-    public synchronized Result beginOrResume(Fence expected){
-        if(!current(expected)||mode!=Mode.TEAM||phase==Phase.ACTIVE||!safe||!full())return Result.REFUSED;
+     * model only after four fresh voluntary readiness choices and its
+     * independently verified physical conditions/decision are satisfied.
+     * Tick is supplied by the actual owner, never the player. No movement. */
+    public synchronized Result beginOrResume(Fence expected,long tick){
+        if(!current(expected)||mode!=Mode.TEAM||phase==Phase.ACTIVE||!safe||!full()||offer!=null
+            ||tick<0||readyTicks.size()!=Role.values().length
+            ||readyTicks.values().stream().anyMatch(t->t>tick||tick-t>READY_TICKS))return Result.REFUSED;
         phase=Phase.ACTIVE;changed();return Result.APPLIED;
     }
     /** Model one causal fact accepted by future trusted native adapter. Its event ID
