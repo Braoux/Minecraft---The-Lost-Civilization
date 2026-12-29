@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 19h40, choix des matières et intégration minimale
+
+#893 fusionnée, main `9084cd95` : comparatif de matières par geste distinct et autorité séparée, refus du détail par défaut, quatre CI ordinaires vertes ; source inactive, aucune consommation/pose ou preuve joueur. Planche privée entre deux supports existants exacts, zéro option par défaut, aucune nouvelle structure/implantation. [Ordre minimal d'intégration](product-integration-2026-12-24.md) et [journal](project-progress.md) alignés ; 27/14 sources sélectives, aucun JAR ni déploiement. R&D fiche existante ouvrage-geographie v3, non adoptée. 49 tickets : #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. Pause des essais natifs du 24/12 maintenue, ni nouvelle qualification, ni demande joueur. Ne pas refaire ce comparatif ou une variante redondante ; prochaine unité produit indépendante ou source auteur exacte.
+
 ## 29 décembre — 19h10, téléchargement client et navigation du carnet
 
 #891/#890 fusionnées, dernier main observé `6ace5c0f`. Le MRPack Core 0.3.5 exact déjà autorisé est téléchargeable directement (2070 octets, SHA256 dans le guide), vérifié byte à byte avec le membre de l'archive par CI Windows/Linux ; aucune nouvelle carte ni pack. #890 suggestions de commandes de navigation du carnet candidat (inactif, pas d'exécution automatique, droits courants), trois CI ordinaires vertes. Nouveau petit actif d'auteur relatif privé fabriqué et relu, facultatif, sans canon, site, pose ni usage. [Journal](project-progress.md). 49 tickets ouverts ; #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. Pause des essais natifs du 24/12 maintenue ; aucun lancement, activation, intervention joueur, sauvegarde ou contenu privé divulgué. Éviter la répétition de ces lots ; reprendre une unité P0 fonctionnelle indépendante ou auteur exact.
