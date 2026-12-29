@@ -36,20 +36,54 @@ public final class CrewVoyageRoles {
             Objects.requireNonNull(event);Objects.requireNonNull(actor);Objects.requireNonNull(role);
         }
     }
+    private static List<Contribution> checkedLedger(UUID session,UUID vehicle,List<Contribution> ledger){
+        Objects.requireNonNull(session);Objects.requireNonNull(vehicle);
+        if(ledger.size()>MAX_OBSERVATIONS)throw new IllegalArgumentException("crew checkpoint bound");
+        var stable=List.copyOf(ledger);
+        Set<UUID> seen=new HashSet<>();
+        for(var item:stable)if(!seen.add(item.event()))throw new IllegalArgumentException("duplicate crew event");
+        return stable;
+    }
     /** Safe checkpoint only: no owners, presence, offer, safety or credited terminal state. */
     public record Checkpoint(UUID session,UUID vehicle,List<Contribution> ledger) {
-        public Checkpoint {
-            Objects.requireNonNull(session);Objects.requireNonNull(vehicle);Objects.requireNonNull(ledger);
-            if(ledger.size()>MAX_OBSERVATIONS)throw new IllegalArgumentException("crew checkpoint bound");
-            ledger=List.copyOf(ledger);
-            Set<UUID> seen=new HashSet<>();
-            for(var item:ledger)if(!seen.add(item.event()))throw new IllegalArgumentException("duplicate crew event");
-        }
+        public Checkpoint {ledger=checkedLedger(session,vehicle,ledger);}
         /** External storage must still enforce exact prior digest and save boundary. */
         public boolean extendsPrior(Checkpoint prior){
             return prior!=null&&session.equals(prior.session)&&vehicle.equals(prior.vehicle)
                 &&ledger.size()>=prior.ledger.size()&&ledger.subList(0,prior.ledger.size()).equals(prior.ledger);
         }
+    }
+    /** Historical terminal MODEL evidence, never a recoverable checkpoint or
+     * proof of a real arrival. The four selected event references already
+     * belong to the same causal ledger; no separate player/role ledger. */
+    public record Completion(UUID session,UUID vehicle,List<Contribution> ledger,Map<Role,UUID> matchingEvents){
+        public Completion{
+            ledger=checkedLedger(session,vehicle,ledger);
+            if(matchingEvents==null||matchingEvents.size()!=Role.values().length)
+                throw new IllegalArgumentException("invalid crew completion");
+            var byId=new LinkedHashMap<UUID,Contribution>();
+            for(var c:ledger)byId.put(c.event(),c);
+            var actors=new HashSet<UUID>();
+            var chosen=new EnumMap<Role,UUID>(Role.class);
+            for(Role role:Role.values()){
+                UUID event=matchingEvents.get(role);
+                var c=event==null?null:byId.get(event);
+                if(c==null||c.role()!=role||!actors.add(c.actor()))
+                    throw new IllegalArgumentException("invalid crew completion");
+                chosen.put(role,event);
+            }
+            var canonical=new EnumMap<Role,UUID>(Role.class);
+            if(!selectMatchingEvents(ledger,Role.values(),0,new HashSet<>(),actors,canonical)||!canonical.equals(chosen))
+                throw new IllegalArgumentException("noncanonical crew completion");
+            matchingEvents=Map.copyOf(chosen);
+        }
+        /** Historical prefix only; exact prior digest, world save and terminal
+         * authority still require an independent owner transaction. */
+        public boolean extendsPrior(Checkpoint prior){
+            return prior!=null&&session.equals(prior.session())&&vehicle.equals(prior.vehicle())
+                &&ledger.size()>=prior.ledger().size()&&ledger.subList(0,prior.ledger().size()).equals(prior.ledger());
+        }
+        @Override public String toString(){return "CrewCompletion[redacted]";}
     }
     public record Offer(UUID proposer, Role from, UUID recipient, Role to, Fence fence) {}
     /** Internal authority snapshot, not an exportable player report. */
@@ -352,6 +386,33 @@ public final class CrewVoyageRoles {
             used.remove(a);
         }
         return false;
+    }
+    /** Deterministically select the first usable witness per distinct actor
+     * in actual ledger order, backtracking over at most the four terminal
+     * crew members per role. No new event, claim, authority or arrival fact. */
+    private static boolean selectMatchingEvents(Iterable<Contribution> ledger,Role[] roles,int at,Set<UUID> used,Set<UUID> crew,EnumMap<Role,UUID> chosen){
+        if(at==roles.length)return true;
+        Role role=roles[at];var tried=new HashSet<UUID>();
+        for(var c:ledger){
+            UUID actor=c.actor();
+            if(c.role()!=role||!crew.contains(actor)||!tried.add(actor)||!used.add(actor))continue;
+            chosen.put(role,c.event());
+            if(selectMatchingEvents(ledger,roles,at+1,used,crew,chosen))return true;
+            chosen.remove(role);used.remove(actor);
+        }
+        return false;
+    }
+    /** Terminal historical receipt only. All live authority was frozen by
+     * MODEL_COMPLETE; no callers may reopen it as an active checkpoint.
+     * Exact terminal fence selects an existing model result, not a proof of
+     * current physical state, independent arrival or actual world save. */
+    public synchronized Optional<Completion> completionForSave(Fence expected){
+        if(expected==null||!fence().equals(expected)||mode!=Mode.TEAM||phase!=Phase.MODEL_COMPLETE
+            ||!safe||!full()||offer!=null)return Optional.empty();
+        var selected=new EnumMap<Role,UUID>(Role.class);
+        if(!selectMatchingEvents(observations.values(),Role.values(),0,new HashSet<>(),Set.copyOf(owners.values()),selected))
+            return Optional.empty();
+        return Optional.of(new Completion(session,vehicle,List.copyOf(observations.values()),selected));
     }
     /** Voluntary aggregate debrief for a current holder only. This returns
      * only whether the four-person matching predicate is satisfied, never
