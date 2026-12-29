@@ -47,18 +47,27 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
          * and eligible at this same site, for equivalent purpose. Establish
          * compiler evidence origin, integrity, freshness and exact common scope;
          * both selections use the same anchored, reconciled current registry.
-         * The independently authorized pair must include the detailed quote
-         * read of EACH plan if the actor explicitly chooses the materials
-         * comparison. A summary-only permission is not enough for that choice;
-         * the owner must deny that call rather than infer it from a summary.
-         * Both callbacks must maintain this genuine gesture, the current
-         * selection/pair authorization and installed-site scope through the
-         * private send on the owner lane; synchronous, pure, nonreentrant;
-         * refuse if the owner cannot establish this continuity.
          * No client work ID, cached proof, side effect or authority expansion.
          * Existing owners that cannot establish this return no comparison. */
         default Optional<Alternatives> currentAlternatives(ServerPlayer actor,ServerLevel level,
                 BlockPos installedSite) {
+            return Optional.empty();
+        }
+
+        /** Same owner and pair schema, explicit materials comparison only.
+         * Independently establish the genuine voluntary detailed-quote
+         * gesture for this exact actor/listener, site, primary and tick,
+         * and the existing detailed read authorization for BOTH plans.
+         * A summary-only permission or the old callback is never sufficient.
+         * Perform all currentAlternatives provenance/scope checks too, not
+         * a fallback or separate source of authority. Existing owners deny.
+         * All callbacks must be synchronous, read-only and nonreentrant;
+         * hold this genuine gesture, the authorized pair and current scope
+         * stable on the owner lane through the individual send. Refuse when
+         * continuity cannot be established. */
+        default Optional<Alternatives> currentAlternativesMaterials(ServerPlayer actor,
+                ServerGamePacketListenerImpl exactListener,ServerLevel level,BlockPos installedSite,
+                long requestTick,Selection primary){
             return Optional.empty();
         }
 
@@ -435,7 +444,9 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             var primary=authority.current(actor,level,at);
             if(primary==null||primary.isEmpty()||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
-            var pair=authority.currentAlternatives(actor,level,at);
+            var pair=materials
+                ? authority.currentAlternativesMaterials(actor,listener,level,at,tick,primary.get())
+                : authority.currentAlternatives(actor,level,at);
             if(pair==null||pair.isEmpty()||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             var exact=pair.get();
@@ -451,7 +462,9 @@ public final class WorkFundingBoardPresenter implements AutoCloseable {
             var lastPrimary=authority.current(actor,level,at);
             if(!primary.equals(lastPrimary)||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
-            var lastPair=authority.currentAlternatives(actor,level,at);
+            var lastPair=materials
+                ? authority.currentAlternativesMaterials(actor,listener,level,at,tick,lastPrimary.get())
+                : authority.currentAlternatives(actor,level,at);
             if(!pair.equals(lastPair)||!preparationLive(actor,listener,at,tick))
                 return comparisonUnavailable(actor,listener,at);
             actor.sendSystemMessage(card.get());
