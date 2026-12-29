@@ -8,7 +8,8 @@ if errorlevel 1 (
   py -3 -B pack\build_graphics_r2.py
 )
 if errorlevel 1 (
-  echo Generation refusee. Aucun fichier du serveur ni sauvegarde n'a ete modifie.
+  echo Generation refusee. Conservez les anciens fichiers et consultez le guide Graphismes R2.
+  echo Aucun fichier existant n'est ecrase automatiquement.
   pause
   exit /b 1
 )

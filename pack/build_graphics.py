@@ -3,7 +3,9 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
+import stat
 import re
 from urllib.parse import quote
 import zipfile
@@ -126,6 +128,153 @@ def verify_artifacts(base, lock, directory):
     print(f"{len(index['files'])} artifact sizes and both hashes verified.")
 
 
+# Publication is deliberately narrower than a generic file writer. Only complete
+# reviewed R1/R2 output filenames are accepted; no game/world file is opened.
+R1_OUTPUTS = frozenset(f"tlc-alpha-0.3.5-graphics-{p}.mrpack" for p in PROFILES)
+R2_OUTPUTS = frozenset(f"tlc-alpha-0.3.5-graphics-r2-{p}.mrpack"
+                       for p in ("fluide", "immersion", "qualite", "panorama"))
+LAB_OUTPUT = "graphics-lab/tlc-unified-graphics-r2-lab.mrpack"
+MAX_OUTPUT_BYTES = 1 << 20
+
+
+def _lstat_missing(path):
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
+def _plain_stat(info, directory):
+    kind = stat.S_ISDIR if directory else stat.S_ISREG
+    return (info is not None and kind(info.st_mode)
+            and not (getattr(info, "st_file_attributes", 0)
+                     & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+            and info.st_ino != 0
+            and (directory or info.st_nlink == 1))
+
+
+def _same_plain(path, original, directory):
+    current = _lstat_missing(path)
+    require(_plain_stat(current, directory) and os.path.samestat(original, current),
+            "Destination modifiée ou non ordinaire ; conserver les fichiers.")
+    return current
+
+
+def _read_identical(path, expected, original):
+    current = _same_plain(path, original, False)
+    require(current.st_size == len(expected), "Fichier de sortie existant différent.")
+    with path.open("rb") as stream:
+        seen = stream.read(len(expected) + 1)
+    after = _same_plain(path, original, False)
+    require(after.st_size == len(expected) and seen == expected,
+            "Fichier de sortie existant différent.")
+
+
+def publish_candidates(out, entries):
+    """Preflight all known targets, then create exclusively or reuse exact bytes.
+
+    The caller owns an ordinary, stable output directory and operates exclusively.
+    No overwrite or cleanup, not a transaction and not a hostile-race defense.
+    Only the final output directory and the fixed lab child may be created.
+    """
+    require(type(entries) is dict and frozenset(entries) in
+            (R1_OUTPUTS, R2_OUTPUTS, R2_OUTPUTS | {LAB_OUTPUT}),
+            "Famille de sorties inconnue.")
+    require(all(type(data) is bytes and 0 < len(data) <= MAX_OUTPUT_BYTES
+                for data in entries.values()), "Taille de sortie invalide.")
+    require(isinstance(out, Path) and ".." not in out.parts,
+            "Dossier de sortie invalide.")
+    out = out.absolute()
+    require(out.parent != out and not out.drive.startswith("\\\\"),
+            "Choisir un dossier de sortie distinct et ordinaire.")
+    clone = HERE.parent
+    dist = clone / "dist"
+    require(out != clone and out not in clone.parents and
+            (clone not in out.parents or out == dist or dist in out.parents),
+            "Dans le clone, choisir seulement dist ou un sous-dossier dédié.")
+
+    # Check every existing ancestor lexically, before reading any target.
+    # Do not resolve through a symlink/junction or create arbitrary ancestors.
+    dirs = {}
+    for parent in reversed(out.parents):
+        info = _lstat_missing(parent)
+        require(_plain_stat(info, True), "Parent absent ou non ordinaire.")
+        dirs[parent] = info
+
+    allowed_dirs = [out]
+    if LAB_OUTPUT in entries:
+        allowed_dirs.append(out / "graphics-lab")
+    missing_dirs = []
+    for path in allowed_dirs:
+        if path.parent in missing_dirs:
+            info = None
+        else:
+            info = _lstat_missing(path)
+        if info is None:
+            missing_dirs.append(path)
+        else:
+            require(_plain_stat(info, True), "Dossier de sortie non ordinaire.")
+            dirs[path] = info
+
+    def guard_dirs():
+        for path, original in dirs.items():
+            _same_plain(path, original, True)
+
+    # Full known-conflict preflight before any write, including the opt-in lab.
+    targets = {}
+    guard_dirs()
+    for name, data in entries.items():
+        path = out / name
+        info = None if path.parent in missing_dirs else _lstat_missing(path)
+        if info is not None:
+            require(_plain_stat(info, False), "Fichier de sortie non ordinaire.")
+            _read_identical(path, data, info)
+        targets[path] = (data, info)
+
+    # The operation is not batch-atomic. If a later I/O error occurs, preserve
+    # already created files or an incomplete path for the operator to inspect.
+    guard_dirs()
+    for path in missing_dirs:
+        require(_lstat_missing(path) is None, "Création concurrente ; conserver les fichiers.")
+        path.mkdir()
+        info = _lstat_missing(path)
+        require(_plain_stat(info, True), "Dossier créé non ordinaire.")
+        dirs[path] = info
+        guard_dirs()
+
+    result = []
+    for path, (data, original) in targets.items():
+        guard_dirs()
+        if original is not None:
+            _read_identical(path, data, original)
+            result.append((path, False))
+            continue
+        require(_lstat_missing(path) is None, "Création concurrente ; conserver les fichiers.")
+        with path.open("xb") as stream:
+            require(stream.write(data) == len(data), "Écriture incomplète ; conserver le fichier.")
+        info = _lstat_missing(path)
+        require(_plain_stat(info, False), "Sortie créée non ordinaire.")
+        _read_identical(path, data, info)
+        targets[path] = (data, info)
+        result.append((path, True))
+    guard_dirs()
+    for path, (data, info) in targets.items():
+        _read_identical(path, data, info)
+    return result
+
+
+def publish_or_refuse(out, entries):
+    try:
+        for path, created in publish_candidates(out, entries):
+            state = "créé" if created else "identique, conservé"
+            name = path.relative_to(out.absolute()).as_posix()
+            print(f"{path}  sha256={hashlib.sha256(entries[name]).hexdigest()} ({state})")
+    except (OSError, ValueError):
+        raise SystemExit("Sortie graphismes refusée : conserver les anciens fichiers ; "
+                         "choisir un autre dossier de sortie ordinaire, parent déjà présent. "
+                         "Aucune suppression ou écrasement automatique.") from None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=HERE.parent / "dist")
@@ -137,11 +286,10 @@ def main():
     if args.verify_artifacts:
         verify_artifacts(base, lock, args.verify_artifacts)
     if not args.check:
-        args.out.mkdir(parents=True, exist_ok=True)
-        for profile, data in artifacts.items():
-            path = args.out / f"tlc-alpha-0.3.5-graphics-{profile}.mrpack"
-            path.write_bytes(data)
-            print(f"{path}  sha256={hashlib.sha256(data).hexdigest()}")
+        publish_or_refuse(args.out, {
+            f"tlc-alpha-0.3.5-graphics-{profile}.mrpack": data
+            for profile, data in artifacts.items()
+        })
     print("Three isolated client profiles validated; Core server unchanged.")
 
 

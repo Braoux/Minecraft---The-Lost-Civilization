@@ -195,12 +195,10 @@ def main(argv=None):
         if args.include_unified_lab:
             verify_artifacts(index_for(base, first, second, LAB), args.verify_artifacts)
     if not args.check:
-        for profile, data in result.items():
-            path = (args.out / "graphics-lab" / "tlc-unified-graphics-r2-lab.mrpack") if profile == LAB else (
-                args.out / f"tlc-alpha-0.3.5-graphics-r2-{profile}.mrpack")
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-            print(f"{path}  sha256={hashlib.sha256(data).hexdigest()}")
+        r1.publish_or_refuse(args.out, {
+            (r1.LAB_OUTPUT if profile == LAB else f"tlc-alpha-0.3.5-graphics-r2-{profile}.mrpack"): data
+            for profile, data in result.items()
+        })
     print(f"{len(result)} candidate packs validated; no changes to any game world/server.")
 
 
