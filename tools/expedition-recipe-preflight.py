@@ -58,7 +58,8 @@ def metadata(raw):
     pack = obj["pack"]
     require(type(pack) is dict and set(pack) == {"description", "pack_format"})
     require(type(pack["pack_format"]) is int and pack["pack_format"] == 48)
-    require(type(pack["description"]) is str and 0 < len(pack["description"]) <= 512)
+    require(type(pack["description"]) is str and 0 < len(pack["description"]) <= 512
+            and pack["description"].isprintable())
 
 
 def resource_name(name):
@@ -82,6 +83,29 @@ def read_simple_pack(blob, expected_sha):
         require(sig == 0x06054B50 and disk == disk_cd == comment == 0
                 and n_local == n_total and 2 <= n_total <= MAX_MEMBERS
                 and offset + size == eo and 0 < offset < eo)
+        # Parse central records ourselves before asking zipfile to index them.
+        # A tolerant central-directory parser must not normalize/truncate names
+        # or permit a per-entry disk start, ZIP64 sentinel or hidden extra field.
+        records = []
+        cursor = offset
+        for _ in range(n_total):
+            require(cursor <= eo - 46)
+            rec = struct.unpack_from("<I6H3I5H2I", blob, cursor)
+            (signature, made, needed, flags, method, stamp, date, crc, compressed,
+             expanded, n, extra, comment_len, disk_start, internal, external, pos) = rec
+            require(signature == 0x02014B50 and needed in (10, 20)
+                    and flags in (0, 0x800)
+                    and method in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                    and disk_start == extra == comment_len == 0
+                    and 0 < compressed <= MAX_ARCHIVE and 0 < expanded <= MAX_EXPANDED
+                    and 0 <= pos <= offset - 30 and 0 < n <= 240
+                    and cursor + 46 + n <= eo)
+            name = blob[cursor + 46:cursor + 46 + n].decode("ascii", errors="strict")
+            require(resource_name(name))
+            records.append((name, made, needed, flags, method, stamp, date, crc,
+                            compressed, expanded, internal, external, pos))
+            cursor += 46 + n
+        require(cursor == eo)
         files = {}
         intervals = []
         payloads = []
@@ -93,11 +117,21 @@ def read_simple_pack(blob, expected_sha):
                     and all(resource_name(name) for name in names)
                     and "pack.mcmeta" in names)
             require(sum(entry.file_size for entry in entries) <= MAX_EXPANDED)
-            for entry in entries:
+            for entry, rec in zip(entries, records):
+                (name, made, needed, flags, method, stamp, date, crc, compressed,
+                 expanded, internal, external, pos) = rec
+                require(entry.filename == name
+                        and entry.create_system == (made >> 8)
+                        and entry.create_version == (made & 0xFF)
+                        and entry.extract_version == needed and entry.reserved == 0
+                        and entry.flag_bits == flags and entry.compress_type == method
+                        and entry.CRC == crc and entry.compress_size == compressed
+                        and entry.file_size == expanded and entry.internal_attr == internal
+                        and entry.external_attr == external and entry.header_offset == pos)
                 mode = (entry.external_attr >> 16) & 0xFFFF
                 require(entry.orig_filename == entry.filename and not entry.is_dir()
                         and stat.S_IFMT(mode) in (0, stat.S_IFREG)
-                        and not (entry.external_attr & 0x10)
+                        and not (entry.external_attr & 0x10) and entry.volume == 0
                         and entry.flag_bits in (0, 0x800)
                         and entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
                         and not entry.extra and not entry.comment
@@ -106,12 +140,14 @@ def read_simple_pack(blob, expected_sha):
                 pos = entry.header_offset
                 require(type(pos) is int and 0 <= pos <= offset - 30)
                 head = struct.unpack_from("<I5H3I2H", blob, pos)
-                signature, _, flags, method, _, _, crc, compressed, expanded, n, extra = head
+                (local_sig, local_needed, local_flags, local_method, local_stamp,
+                 local_date, local_crc, local_compressed, local_expanded, n, extra) = head
                 name_raw = entry.filename.encode("ascii")
-                require(signature == 0x04034B50 and flags == entry.flag_bits
-                        and method == entry.compress_type and crc == entry.CRC
-                        and compressed == entry.compress_size and expanded == entry.file_size
-                        and extra == 0 and n == len(name_raw)
+                require(local_sig == 0x04034B50 and local_needed == needed
+                        and local_flags == flags and local_method == method
+                        and local_stamp == stamp and local_date == date
+                        and local_crc == crc and local_compressed == compressed
+                        and local_expanded == expanded and extra == 0 and n == len(name_raw)
                         and blob[pos + 30:pos + 30 + n] == name_raw)
                 finish = pos + 30 + n + compressed
                 require(finish <= offset)

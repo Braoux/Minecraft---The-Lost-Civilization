@@ -147,6 +147,39 @@ class PreflightTests(unittest.TestCase):
                 with self.assertRaises(m.Refusal):
                     self.inspect(blob)
 
+    def test_reject_central_disk_start(self):
+        blob = bytearray(pack([(S,b"x")]))
+        central = struct.unpack_from("<I",blob,len(blob)-22+16)[0]
+        struct.pack_into("<H",blob,central+34,1)
+        with self.assertRaises(m.Refusal):
+            self.inspect(bytes(blob))
+
+    def test_reject_final_central_name_overrun(self):
+        blob = bytearray(pack([(S,b"x")]))
+        end = len(blob)-22
+        central = struct.unpack_from("<I",blob,end+16)[0]
+        n, extra, comment = struct.unpack_from("<3H",blob,central+28)
+        last = central+46+n+extra+comment
+        size = struct.unpack_from("<H",blob,last+28)[0]
+        self.assertEqual(last+46+size,end)
+        struct.pack_into("<H",blob,last+28,size+1)
+        with self.assertRaises(m.Refusal):
+            self.inspect(bytes(blob))
+
+    def test_reject_local_central_version_disagreement(self):
+        blob = bytearray(pack([(S,b"x")]))
+        version = struct.unpack_from("<H",blob,4)[0]
+        struct.pack_into("<H",blob,4,10 if version == 20 else 20)
+        with self.assertRaises(m.Refusal):
+            self.inspect(bytes(blob))
+
+    def test_reject_description_control_or_surrogate(self):
+        for description in ("line\\nnext", "\\ud800"):
+            meta = ('{"pack":{"description":"' + description + '","pack_format":48}}').encode("ascii")
+            with self.subTest():
+                with self.assertRaises(m.Refusal):
+                    self.inspect(pack([(S,b"x")],meta=meta))
+
     def test_expanded_bound(self):
         a=pack([(S,b"x"*m.MAX_EXPANDED)],compression=zipfile.ZIP_DEFLATED)
         with self.assertRaises(m.Refusal):
