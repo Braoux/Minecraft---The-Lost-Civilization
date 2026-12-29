@@ -143,7 +143,8 @@ final class NativePlainMasonryComponents implements AutoCloseable {
     /** Narrow composition guard: same actual server/lane and independent
      * owner epoch. It cannot grant an observation or authenticate the pins. */
     boolean matchesScope(MinecraftServer expectedServer,long expectedOwnerEpoch){
-        return ACTIVATION&&server==expectedServer&&ownerEpoch==expectedOwnerEpoch&&live();
+        return ACTIVATION&&Thread.currentThread()==lane&&!sampling&&server==expectedServer
+            &&ownerEpoch==expectedOwnerEpoch&&live();
     }
 
     /** Synchronously consumed transient observed stack from the future exact

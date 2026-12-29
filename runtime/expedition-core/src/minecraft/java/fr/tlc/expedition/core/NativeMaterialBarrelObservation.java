@@ -26,8 +26,9 @@ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** Inactive private observation only; no component digest, outside witness,
- * operation authority, ledger/receipt, mutation, event, registration or discovery. */
+/** Inactive private observation only: the legacy path reads counts, the
+ * composed path also fingerprints the actual stack. Neither establishes
+ * outside witness, operation authority, ledger/receipt, mutation, registration or discovery. */
 final class NativeMaterialBarrelObservation implements AutoCloseable {
     private static final boolean ACTIVATION=false;
     private static final int SLOTS=27, MAX_SAMPLES=128;
@@ -110,7 +111,8 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
         return null;
     }
     private Read read(BarrelBlockEntity b,BlockPos pos,UUID id,int selected,boolean sourceSide,
-            Set<ItemStack> seenStacks,NativePlainMasonryComponents codec){
+            Set<ItemStack> seenStacks,NativePlainMasonryComponents codec,long tick){
+        if(codec!=null&&!fingerprintScope(codec,tick))return null;
         Loaded anchor=sourceSide?sourceAnchor:destinationAnchor;
         Loaded l=loaded(pos);
         if(l==null||(anchor!=null&&!sameLoaded(l,anchor))||b.getClass()!=BarrelBlockEntity.class
@@ -124,12 +126,20 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
         if(anchor==null){if(sourceSide)sourceAnchor=l;else destinationAnchor=l;}
         // Loot must be absent BEFORE any inventory getter: RandomizableContainer
         // getItem may unpack a loot table. No getItems access or capability.
-        if(b.getLootTable()!=null||b.getContainerSize()!=SLOTS||b.getMaxStackSize()!=64)return null;
+        if(codec!=null&&!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
+        if(b.getLootTable()!=null||b.getContainerSize()!=SLOTS)return null;
+        if(codec!=null&&!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
+        if(b.getMaxStackSize()!=64)return null;
         List<Cell> cells=new ArrayList<>(SLOTS);
         List<Slot> exact=new ArrayList<>(SLOTS);
         for(int i=0;i<SLOTS;i++){
+            if(codec!=null&&!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
             if(b.getLootTable()!=null){closed=true;return null;}
             var stack=b.getItem(i);
+            if(codec!=null){
+                if(!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
+                if(b.getLootTable()!=null){closed=true;return null;}
+            }
             if(stack.isEmpty()){
                 cells.add(new Cell(i,null,0));
                 if(codec!=null)exact.add(new Slot(id,i,64,null,null,0));
@@ -142,12 +152,15 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
             if(codec!=null){
                 // Fingerprint the actual stack in this very read, never a
                 // reconstructed exemplar or a hash of the material name.
-                if(!codec.matchesScope(server,scope.epoch()))return null;
+                if(!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
                 var observed=codec.fingerprint(stack,scope.epoch());
-                if(b.getLootTable()!=null){closed=true;return null;}
-                if(observed.isEmpty()||!codec.matchesScope(server,scope.epoch()))return null;
+                // Codec calls can change validity. No extra getter on a
+                // stale holder, BE, state, tick, lane, epoch or codec.
+                if(!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
+                if(observed.isEmpty())return null;
                 if(b.getLootTable()!=null){closed=true;return null;}
                 var stillHeld=b.getItem(i);
+                if(!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
                 if(b.getLootTable()!=null){closed=true;return null;}
                 if(stillHeld!=stack||stack.isEmpty()||stack.getItem()!=nativeItem||stack.getCount()!=count
                     ||!stack.getComponentsPatch().isEmpty()||stack.getMaxStackSize()!=64)return null;
@@ -159,19 +172,31 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
             }
             cells.add(new Cell(i,item,count));
         }
+        if(codec!=null&&!fingerprintReadLive(l,state,b,pos,codec,tick))return null;
         if(b.getLootTable()!=null){closed=true;return null;}
         return new Read(l,state,new Barrel(id,selected,cells),exact);
     }
-    /** Final identity-only check after the composed reads, no inventory getter. */
-    private boolean stillLoaded(Read before,BarrelBlockEntity barrel,BlockPos pos){
-        var now=loaded(pos);
-        if(before==null||!sameLoaded(before.loaded(),now)||barrel.isRemoved()
-            ||barrel.getClass()!=BarrelBlockEntity.class||now.chunk().getBlockEntities().get(pos)!=barrel
-            ||now.chunk().getBlockState(pos)!=before.state()||barrel.getBlockState()!=before.state()
-            ||barrel.getLootTable()!=null){
+    /** On the admitted composed path, scope loss is terminal. Called
+     * before accessing the next barrel, not only after an entire capture. */
+    private boolean fingerprintScope(NativePlainMasonryComponents codec,long tick){
+        if(!live()||level.getGameTime()!=tick||!codec.matchesScope(server,scope.epoch())
+            ||!live()||level.getGameTime()!=tick){
             closed=true;return false;
         }
         return true;
+    }
+    /** Bounded identity/no-loot fence around both inventory getters and
+     * codec invocation. No inventory getter here, no new holder or chunk. */
+    private boolean fingerprintReadLive(Loaded expected,BlockState state,BarrelBlockEntity barrel,BlockPos pos,
+            NativePlainMasonryComponents codec,long tick){
+        if(!fingerprintScope(codec,tick))return false;
+        var now=loaded(pos);
+        if(!sameLoaded(expected,now)||barrel.isRemoved()||barrel.getClass()!=BarrelBlockEntity.class
+            ||now.chunk().getBlockEntities().get(pos)!=barrel||now.chunk().getBlockState(pos)!=state
+            ||barrel.getBlockState()!=state||barrel.getLootTable()!=null){
+            closed=true;return false;
+        }
+        return fingerprintScope(codec,tick);
     }
     private static boolean same(Read a,Read b){return a!=null&&b!=null&&sameLoaded(a.loaded(),b.loaded())&&a.state()==b.state()&&a.barrel().equals(b.barrel())&&a.fingerprinted().equals(b.fingerprinted());}
     /** Owner provides exact current scope, tick, monotone ordinal and independent
@@ -202,23 +227,24 @@ final class NativeMaterialBarrelObservation implements AutoCloseable {
             // Burn the admitted witness/ordinal/tick before ANY actual inventory read: no replay after failure.
             witnesses.add(witness);lastOrdinal=ordinal;lastTick=tick;
             Set<ItemStack> firstStacks=Collections.newSetFromMap(new IdentityHashMap<>());
-            var a=read(source,sourcePos,sourceId,sourceSelected,true,firstStacks,codec);if(closed||(codec!=null&&a==null))return Optional.empty();
-            var b=read(destination,destinationPos,destinationId,destinationSelected,false,firstStacks,codec);
-            if(!live()||level.getGameTime()!=tick||a==null||b==null)return Optional.empty();
+            var a=read(source,sourcePos,sourceId,sourceSelected,true,firstStacks,codec,tick);if(closed||(codec!=null&&a==null))return Optional.empty();
+            var b=read(destination,destinationPos,destinationId,destinationSelected,false,firstStacks,codec,tick);
+            if((codec!=null&&!fingerprintScope(codec,tick))||!live()||level.getGameTime()!=tick||a==null||b==null)
+                return Optional.empty();
             Set<ItemStack> lastStacks=Collections.newSetFromMap(new IdentityHashMap<>());
-            var c=read(source,sourcePos,sourceId,sourceSelected,true,lastStacks,codec);if(closed||(codec!=null&&c==null))return Optional.empty();
-            var d=read(destination,destinationPos,destinationId,destinationSelected,false,lastStacks,codec);
-            if(!live()||level.getGameTime()!=tick||!same(a,c)||!same(b,d)
-                ||(codec!=null&&!codec.matchesScope(server,scope.epoch())))return Optional.empty();
+            var c=read(source,sourcePos,sourceId,sourceSelected,true,lastStacks,codec,tick);if(closed||(codec!=null&&c==null))return Optional.empty();
+            var d=read(destination,destinationPos,destinationId,destinationSelected,false,lastStacks,codec,tick);
+            if((codec!=null&&!fingerprintScope(codec,tick))||!live()||level.getGameTime()!=tick||!same(a,c)||!same(b,d))
+                return Optional.empty();
             DedicatedBarrelPair pair=null;
             if(codec!=null){
                 if(a.fingerprinted().size()!=SLOTS||b.fingerprinted().size()!=SLOTS)return Optional.empty();
                 var slots=new ArrayList<Slot>(SLOTS*2);
                 slots.addAll(a.fingerprinted());slots.addAll(b.fingerprinted());
                 pair=new DedicatedBarrelPair(scope,tick,ordinal,witness,sourceId,sourceSelected,destinationId,destinationSelected,slots);
-                if(!live()||level.getGameTime()!=tick||!codec.matchesScope(server,scope.epoch())
-                    ||!stillLoaded(c,source,sourcePos)||!stillLoaded(d,destination,destinationPos)
-                    ||!live()||level.getGameTime()!=tick||!codec.matchesScope(server,scope.epoch()))return Optional.empty();
+                if(!fingerprintScope(codec,tick)||!fingerprintReadLive(c.loaded(),c.state(),source,sourcePos,codec,tick)
+                    ||!fingerprintReadLive(d.loaded(),d.state(),destination,destinationPos,codec,tick)
+                    ||!fingerprintScope(codec,tick))return Optional.empty();
             }
             return Optional.of(new Captured(new Snapshot(scope,tick,ordinal,witness,a.barrel(),b.barrel()),pair));
         }catch(RuntimeException|LinkageError failure){closed=true;return Optional.empty();}
