@@ -1,5 +1,12 @@
 # Changelog
 
+## Non publié — 30 décembre 2026
+
+**Pas de nouvelle release joueur ni migration ; pause native maintenue.**
+- #917 : génération de profils graphiques R1/R2 sans écrasement, preflight familial et alias usuels refusés ; 6 CI hors jeu vertes, Windows 18 tests (1 non applicable), Linux 42 (2 non applicables). Octets des packs inchangés, pas de qualification GPU ni garantie transactionnelle multifichiers.
+- #918 : transcription volontaire d’une sélection privée vers le seul livre éditable vierge tenu, verrou exact et refus sticky en cas d’incertitude jusqu’à présentation ; 654 assertions pures, compilation ABI 14 unités/73 classes, 4 CI ordinaires. Route désactivée, aucune copie native, persistance du livre ni activation.
+- #916 : 40e concept R&D non adopté, jardin observé au passage. Actif d’auteur privé inerte (64 placements) préservé et relu sans équipement installé, site, canon ou effet. 49 tickets ouverts, aucun critère de jeu coché.
+
 ## Non publié — 29 décembre 2026
 
 **Pas de nouvelle release joueur ni migration de sauvegarde ; pause de qualification du 24/12 maintenue.**
