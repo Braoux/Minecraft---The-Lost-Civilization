@@ -1622,6 +1622,52 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception seulement ; coût de construction et durée jouée inconnus."
+    },
+    {
+      "id": "secours-sans-attente-imposee",
+      "version": 1,
+      "title": "Un secours à choisir, jamais une attente imposée",
+      "family": "cooperation",
+      "tags": [
+        "survie",
+        "cooperation",
+        "accessibilite",
+        "absence",
+        "expedition"
+      ],
+      "ticket": 512,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-29",
+      "problem": "Une mécanique de secours qui immobilise le joueur jusqu'à l'arrivée d'un équipier transforme une belle entraide en attente, en particulier si l'autre joueur est absent, déconnecté ou hors portée. Une sortie gratuite systématique ferait au contraire disparaître les enjeux matériels de l'expédition.",
+      "intention": "Faire de l'assistance une possibilité choisie et réversible, sans confondre l'état réel du joueur avec une demande d'aide. Le joueur conserve une issue normale du jeu ou un retrait déjà qualifié même si personne ne répond ; un groupe peut renoncer au trajet sans perdre de progression par décision du système.",
+      "context": "Cas public fictif non canonique d'une sortie avec une difficulté réellement supportée par le jeu, présence variable 1/2/4 joueurs. Aucune localisation, danger forcé, état d'incapacité ou procédure médicale réelle n'est défini par cette fiche. Ne pas déduire une détresse, une respiration ou un lieu sûr d'un guide, d'un refus ou de l'absence de réponse.",
+      "loop": "Le joueur rencontre une difficulté observée. Le système natif reste l'autorité sur son état et ses options ; il peut poursuivre, choisir le retour standard déjà disponible ou solliciter volontairement une aide locale si elle est réellement qualifiée. Une simple demande ne divulgue pas automatiquement sa position ou son état de santé. Un équipier autorisé et effectivement présent peut proposer une aide matérielle, sans achat automatique ni mouvement imposé. Le demandeur peut retirer sa demande ; l'absence de réponse n'est jamais un accord. Vérifier la résolution réelle ou l'issue normale, sans crédit d'équipage ni récompense supplémentaire.",
+      "risk": "Le secours ne doit pas créer un gel artificiel, une invulnérabilité, une duplication, un suivi de position, un mécanisme de grief ou une deuxième jauge. L'urgence réelle en jeu reste gérée par le mod ou Vanilla. Aucun enrôlement automatique, révélation de données d'un joueur, réanimation supposée, saut de prérequis, nouvelle perte forcée ou promesse de sécurité. L'interface de choix ne doit pas ajouter un chronomètre arbitraire au danger natif.",
+      "variants": "A : retour normal du jeu sans nouveau mécanisme de détresse (témoin). B : même état, possibilité volontaire d'aide locale si disponible, retrait de la demande à tout moment. C : profil solo/absence avec la même issue prévue par le jeu, aucun temps d'attente imposé pour obtenir une réponse. Aucune variante n'accorde de retour garanti ou de gain gratuit ; si le retrait réel n'est pas vérifié, retirer le mécanisme additionnel.",
+      "tech": "Réutiliser le futur fournisseur physiologique #512/#558 et les droits/consentements de #120/#517/#507 ; le guide ExpeditionSafetyGuide actuel ne lit que l'équipement de son propre acteur, pas l'état d'un autre, et reste inactif. Pas de source de dégâts, de téléportation, de protocole radio, de registre d'état vital ni d'API de transport ajoutés par cette fiche. Conserver le mode Vanilla si aucun mécanisme qualifié.",
+      "effort": "moyen",
+      "fallback": "Conserver les mécaniques normales du jeu et une route de retour effectivement établie, sans imposer une attente supplémentaire, une perte arbitraire ou un secours magique. Aucun événement de détresse ne doit créer une impasse de la campagne.",
+      "hypothesis": "Après qualification technique indépendante, dans un petit essai de conception, au moins trois groupes sur quatre savent expliquer le choix d'une réaction, et chaque joueur peut refuser ou retirer l'aide supplémentaire sans être immobilisé par son interface. C'est un seuil exploratoire local ; aucune garantie de survie, de confort ou de qualité vécue.",
+      "test": "Non exécuté. Après reprise autorisée, comparer A et B/C dans scénarios consentis identiques sur copie, avec l'issue du jeu de base et les préconditions réellement établies. Observer compréhension, choix de l'aide ou retrait, retour effectif, absence/reconnexion, contrôle du matériel et de l'audience, erreurs. Comparaison si possible contrebalancée, sans interpréter une absence comme consentement. Pas de scénario si le mod ne permet pas une résolution sûre et réversible.",
+      "failure": "Écarter si un joueur doit attendre une réponse, se voit imposer un mouvement, perd des biens en dehors du comportement normal attendu, révèle une position ou un état sans accord, obtient un gain répété ou crédit fictif, ou ne peut terminer la demande sans un autre joueur. Ne pas présenter les aides logicielles comme une validation de sécurité.",
+      "source": {
+        "name": "Rare — Sea of Thieves, historique des notes 2.0.14 et 2.6.0",
+        "url": "https://www.seaofthieves.com/de/release-notes/2.0.14",
+        "observation": "Les notes 2.0.14 décrivent l'introduction d'un secours par équipier dont l'attente peut être passée volontairement en mode Adventure. Les notes 2.6.0 décrivent ensuite un ajustement du temps de retour des joueurs solo. Ces observations historiques ne prouvent pas la qualité actuelle ni la transposition Minecraft.",
+        "date": "2026-12-29"
+      },
+      "transfer": "Inspiration de conception : séparer solidarité et droit de quitter l'attente, sans reprendre une réanimation, règle de mort, interface, univers, objet ou chronomètre distinctif. L'assistance de TLC s'appuie uniquement sur un mécanisme qualifié, avec consentement de partage séparé, retrait et voie solo/absence.",
+      "evidence": [],
+      "related": [
+        "repli-maintenance",
+        "relance-absent",
+        "coordination-sans-chronometre",
+        "signal-sans-modalite-unique",
+        "habitat-refuge-reaffectable"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception courte ; durée d'aide, retrait et issue réelle inconnus."
     }
   ]
 }

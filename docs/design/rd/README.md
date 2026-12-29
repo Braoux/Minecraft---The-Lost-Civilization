@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-38 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+39 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -109,3 +109,7 @@ La fiche `relais-sans-engorgement` s'appuie sur le [retour de conception de Wube
 ## Incrément 29/12 — habitat réaffectable (#558/#512/#520)
 
 La fiche `habitat-refuge-reaffectable` s'appuie sur une [étude de concept NASA (2021)](https://ntrs.nasa.gov/citations/20210020788) qui explore une organisation compartimentée conservant certaines fonctions quand une partie devient indisponible. Le [guide officiel de Space Engineers](https://www.spaceengineersgame.com/new-players/grid-ai-guide/) donne un exemple de comportement de sas lié à son état de pressurisation et aux capacités disponibles. Le transfert proposé à TLC est distinct : à partir d'espaces déjà qualifiés, choisir de poursuivre une activité ailleurs, de la différer ou de quitter librement. L'hypothèse ne définit aucune procédure réelle, aucune pression fictive ni garantie de sécurité ; une pièce de repli n'est pas nécessairement indépendante. La maintenance et la cabine habitable sont des concepts complémentaires, pas des preuves. Ne rien imposer dans une base jouée. Aucun essai ou adoption.
+
+## Incrément 29/12 — assistance sans attente imposée (#512/#517/#120)
+
+La fiche `secours-sans-attente-imposee` transpose un choix social : les [notes historiques de Rare 2.0.14](https://www.seaofthieves.com/de/release-notes/2.0.14) décrivent une attente de secours volontairement contournable, et les [notes 2.6.0](https://www.seaofthieves.com/release-notes/2.6.0) un ajustement pour le jeu solo. Le [guide Microsoft XAG 116 archivé](https://learn.microsoft.com/en-gb/xbox/accessibility/xbox-accessibility-guidelines/116) concerne les limites de temps d'interface hors mécanique essentielle ; il n'interdit pas le danger du jeu. L'adaptation à TLC concerne uniquement le choix d'une aide et sa révocation sans nouvelle attente ni révélation automatique, distincts de l'état réel, du retour natif et de la réussite collective. Ne pas imposer de sauvetage ni modifier les règles de mort, ne pas ajouter de jauge et ne pas simuler un secours quand les moyens manquent. Aucune adoption, qualification ou interaction physique.
