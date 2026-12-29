@@ -70,6 +70,60 @@ class PrepareTests(unittest.TestCase):
             play.prepare(self.root, self.root / play.ARCHIVE_NAME)
         self.assertFalse((self.root / ".tlc" / ("alpha-" + play.RELEASE)).exists())
 
+    def test_verify_clone_without_preparing_or_using_external_zip(self):
+        data = self.archive.read_bytes()
+        folder, count = self.make_bundle(data, 100)
+        self.archive.write_bytes(b"ignored local zip")
+        original = {p.name: p.read_bytes() for p in folder.iterdir()}
+        with patch.multiple(play, PART_SIZE=100, PART_COUNT=count):
+            self.assertFalse(play.verify_clone(self.root))
+        self.assertFalse((self.root / ".tlc").exists())
+        self.assertEqual({p.name: p.read_bytes() for p in folder.iterdir()}, original)
+        self.assertEqual(self.archive.read_bytes(), b"ignored local zip")
+
+    def test_verify_clone_prepared_and_refuse_changed_target_without_repair(self):
+        data = self.archive.read_bytes()
+        _, count = self.make_bundle(data, 100)
+        target = play.prepare(self.root, self.archive)
+        before = {p.name: p.read_bytes() for p in target.iterdir()}
+        with patch.multiple(play, PART_SIZE=100, PART_COUNT=count):
+            self.assertTrue(play.verify_clone(self.root))
+            self.assertEqual({p.name: p.read_bytes() for p in target.iterdir()}, before)
+            (target / "alpha-world.zip").write_bytes(b"keep changed file")
+            with self.assertRaises(play.Refused):
+                play.verify_clone(self.root)
+        self.assertEqual((target / "alpha-world.zip").read_bytes(), b"keep changed file")
+        self.assertFalse((self.root / ".tlc" / "prepare.lock").exists())
+
+    def test_verify_clone_refuses_corrupt_bundle_even_with_prepared_reference(self):
+        data = self.archive.read_bytes()
+        folder, count = self.make_bundle(data, 100)
+        target = play.prepare(self.root, self.archive)
+        before = {p.name: p.read_bytes() for p in target.iterdir()}
+        (folder / "part-00.part").write_bytes(b"!" * 100)
+        with patch.multiple(play, PART_SIZE=100, PART_COUNT=count), self.assertRaises(play.Refused):
+            play.verify_clone(self.root)
+        self.assertEqual({p.name: p.read_bytes() for p in target.iterdir()}, before)
+
+    def test_verify_clone_refuses_existing_lock_without_removing_it(self):
+        lock = self.root / ".tlc" / "prepare.lock"
+        lock.mkdir(parents=True)
+        with patch.object(play, "bundled_archive", side_effect=AssertionError("no read during observed lock")):
+            with self.assertRaises(play.Refused):
+                play.verify_clone(self.root)
+        self.assertTrue(lock.is_dir())
+
+    def test_verify_entry_point_never_delegates_or_prepares(self):
+        data = self.archive.read_bytes()
+        _, count = self.make_bundle(data, 100)
+        with patch.multiple(play, ROOT=self.root, PART_SIZE=100, PART_COUNT=count), \
+                patch.object(play, "prepare", side_effect=AssertionError("no prepare")), \
+                patch.object(play.subprocess, "call", side_effect=AssertionError("no subprocess")), \
+                patch.object(play, "ensure_eula", side_effect=AssertionError("no EULA access")):
+            self.assertEqual(play.main(["verify"]), 0)
+            self.assertEqual(play.main(["verify", "--archive", str(self.archive)]), 2)
+        self.assertFalse((self.root / ".tlc").exists())
+
     def test_existing_only_does_not_install_and_ignores_changed_source(self):
         with self.assertRaises(play.Refused):
             play.prepare(self.root, self.archive, existing_only=True)

@@ -6,7 +6,7 @@ Construisez votre maison, cultivez vos terres, développez un atelier. Partez en
 
 ## Jouer sur la carte prédéfinie de TLC (Windows)
 
-**La carte de départ Core 0.3.5 est incluse dans le dépôt.** Aucun fichier ZIP supplémentaire n'est nécessaire : chaque nouvelle installation récupère la même carte de référence, et non un monde aléatoire.
+**La carte de départ Core 0.3.5 est incluse dans le dépôt.** Aucun fichier ZIP supplémentaire n'est nécessaire : chaque nouvelle installation récupère la même carte de référence, et non un monde aléatoire. La préparation et la vérification hors jeu sont possibles dès maintenant. Les étapes de démarrage et de connexion ci-dessous restent en attente de reprise des essais (directive du 24/12).
 
 ### Prérequis
 
@@ -31,7 +31,9 @@ cd Minecraft---The-Lost-Civilization
 
 Sans Git, cliquer sur **Code → Download ZIP** sur GitHub puis extraire entièrement le dossier.
 
-**2. Démarrer le serveur**
+Vérifier la carte publique et, si elle existe, la préparation locale sans rien modifier : `python -B launch/play.py verify`. Une préparation absente n'est pas une erreur ; `python -B launch/play.py prepare` peut alors créer les fichiers de livraison hors jeu. En cas de refus, conserver le clone et ne supprimer aucun dossier ni volume.
+
+**2. Démarrer le serveur (après reprise des essais)**
 
 Ouvrir Docker Desktop et double-cliquer sur `Jouer-TLC.cmd` à la racine du dossier. Accepter personnellement l'EULA Minecraft puis renseigner le ou les pseudos Minecraft Java autorisés (1 à 4).
 
@@ -74,6 +76,18 @@ Pour faire apparaître un biplan ou un dirigeable, TLC dispose d'un candidat **A
 
 Les prochains lancements réutilisent le même volume Docker. Les sauvegardes sont stockées dans `%LOCALAPPDATA%\TLC-Campaign-Alpha\backups`. Ne jamais supprimer le volume pour résoudre une erreur, ni remplacer une sauvegarde par une nouvelle carte de référence. Un nouveau clone sur le même PC ne crée pas une deuxième campagne : le lanceur utilise une seule lignée alpha locale.
 
+### Mettre à jour le clone sans perdre la partie
+
+Le clone contient la carte **de référence**, pas le monde joué du serveur. Garder l'ancien clone, l'instance Prism Core, le volume Docker et les sauvegardes. Une mise à jour des fichiers Git n'est jamais une migration de sauvegarde.
+
+1. Dans l'ancien clone, `git status --short`. Si le clone est propre, `git pull --ff-only` peut mettre à jour uniquement les sources suivies. Si des modifications locales existent, garder le dossier tel quel et créer un **nouveau clone dans un dossier distinct** (ou extraire un ZIP neuf séparément) ; ne pas écraser, réinitialiser ou supprimer l'ancien.
+2. Dans le clone actualisé : `python -B launch/play.py verify`. Si la référence est exacte mais la préparation absente, `python -B launch/play.py prepare` est une préparation hors jeu autorisée. Si la vérification refuse, conserver l'état : pas de suppression de `.tlc`, de réparation forcée ni de re-création du monde.
+3. Si le client change, préparer une nouvelle instance Prism ; conserver l'ancienne et ses paramètres. Les profils R2 sont facultatifs, côté client uniquement. Ne pas modifier le pack Docker ni empiler les mods.
+4. Ne relancer ni migrer le serveur pendant la pause des essais. Plus tard, une évolution de l'alpha réelle exige arrêt propre, sauvegarde fermée vérifiée, copie indépendante, comparaison de version et acceptation distincte. Un retour à l'ancien client ne signifie jamais écraser le monde joué par une ancienne carte.
+
+Le contrôle `verify` lit uniquement les références publiques et la préparation locale : il ne contrôle pas Docker, un monde joué, l'état d'une sauvegarde, les comptes ni la compatibilité en jeu. [Guide détaillé de distribution et de mise à jour](delivery/README.md).
+
+
 ### Et pour jouer avec un ami ?
 
 Un joueur qui rejoint ton serveur n'a besoin que de Prism, Java 21, d'un compte Minecraft Java et du **pack client exact**. Il n'a pas besoin de Docker ni de la carte. Voir [Rejoindre la partie d'un autre hôte](#rejoindre-la-partie-dun-autre-hôte-joueurs-invités). L'adresse `127.0.0.1:25578` n'est utilisable que depuis le PC hôte ; l'accès distant doit être configuré et validé séparément.
@@ -102,7 +116,7 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 
 ## À quel stade est le projet ?
 
-**En développement actif — mise à disposition du 26 décembre 2026. Candidat alpha de départ Core 0.3.5 téléchargeable, pas encore qualifié en partie réelle.** La carte de départ et son lanceur sont maintenant inclus dans le dépôt ; la bible narrative et les sauvegardes personnelles restent privées. La cible est une première partie durable le lundi 28 décembre ; c'est un objectif, pas une ouverture confirmée.
+**En développement actif — état au 29 décembre 2026. Candidat alpha de départ Core 0.3.5 téléchargeable, pas encore qualifié en partie réelle.** La carte de départ et son lanceur sont inclus dans le dépôt depuis le 26/12 ; la bible narrative et les sauvegardes personnelles restent privées. Le jalon visé du lundi 28 décembre est passé sans ouverture qualifiée constatée. La prochaine première partie durable reste conditionnée aux preuves restantes, sans nouvelle date annoncée.
 
 | Axe | Ce qui existe / ce qui reste à faire |
 | --- | --- |
@@ -112,15 +126,15 @@ Le scénario, les lieux cachés et les solutions ne sont pas publiés. [Constitu
 | **Laboratoire et véhicules** | Une version a déjà été essayée par le commanditaire ; les retours sur direction, vitesse, navigation et locomotion sont consignés. Le candidat unifié plus récent de onze stations possède des preuves serveur fermé ; un client graphique de développement a séparément atteint le menu sans authentification. Ce ne sont pas des preuves d'une nouvelle release joueur validée. Conduite, marche à bord, plongée, vol, équipe de quatre et reset en vraie session restent des critères séparés. [#546](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/546) · [catalogue](lab/playable/CATALOG.md) · [socle unifié](lab/playable/unified/README.md) |
 | **Campagne et territoire** | Première interaction vérifiée côté serveur sur une copie de développement ; version de départ préservée. Des modèles, structures et contrats d'auteur privés ont été fabriqués et revus ; aucun contenu nouveau n'a été activé dans la sauvegarde livrée. [#75](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/75) · [#56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56) · [#123](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/123) |
 | **Fonctionnalités et progression** | Bibliothèques inactives séparées : core 27 sources, carnet 13 sources alternatives. Contrats de progression, préparation, partage volontaire et aide de terrain en développement ; source compilée ne signifie pas mod installé ou usage réel. [Inventaire](runtime/expedition-core/INACTIVE-LIBRARY-BUILD.md) · [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120) · [#521](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/521) |
-| **Espace et rendu** | Trois profils clients graphiques candidats générés (Fluide, Immersion, Horizon), avec versions et empreintes exactes ; sans changement serveur ni shader. Le voyage piloté à quatre, l'habitat mobile et les performances réelles restent à démontrer. [#339](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/339) · [#558](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/558) · [#361](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/361) |
+| **Espace et rendu** | Quatre profils clients graphiques R2 candidats (Fluide, Immersion, Qualité, Panorama), plus profil de laboratoire séparé ; sans changement serveur ni shader. Contrôles de références et de menu synthétique historiques, pas de qualification GPU joueur. Le voyage piloté à quatre, l'habitat mobile et les performances réelles restent à démontrer. [#339](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/339) · [#558](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/558) · [#361](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/361) |
 
 **Priorité actuelle :** développer le contenu et les fonctionnalités utiles à la campagne, préparer des évolutions additives et préserver les sauvegardes de l'alpha. Les qualifications techniques et essais joueurs sont suspendus sur décision du 24 décembre à 22h01. Les CI ordinaires de compilation et contrôle documentaire restent distinctes de la qualification de jeu. Aucun nouveau test Minecraft ni changement de sauvegarde n'est revendiqué depuis cette directive.
 
-**Dernière livraison (26 décembre) :** [#874](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/874) fusionnée : carte de départ publique intégrée au clone, lanceurs à la racine, préparation vérifiée hors jeu sur Windows/Linux, 12 tests et 9 contrôles CI réussis. Lancement réel et sauvegarde en situation de jeu encore à qualifier.
+**Livraisons du 26 décembre :** [#874](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/874) fusionnée : carte de départ publique intégrée au clone, lanceurs à la racine, préparation vérifiée hors jeu sur Windows/Linux, 12 tests et 9 contrôles CI réussis. [#878](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/878) fusionnée : quatre profils graphiques R2 clients + candidat laboratoire isolé, références épinglées ; 24 tests R1/R2 et contrôles historiques décrits dans la PR. Lancement réel, sauvegarde/reprise, connexion et expérience graphique sur les PC restent à qualifier. Aucun shader, mise à niveau serveur ou migration de sauvegarde.
 
 Dernières évolutions de contenu (25 décembre, 20h55 Paris) : [préparation des matériaux d’une halte](runtime/expedition-core/SIGNED-CAMP-GUIDE.md), [briefing local à plusieurs sujets](runtime/expedition-core/LOCAL-DEPARTURE-BRIEFING.md), [ravitaillement par vagues](docs/design/atlas-author-relay-waves.md), [aménagement intérieur de vie commune](docs/design/habitat-communal-interior-pattern.md), [continuité narrative](docs/design/campaign-continuity-composition-author-v01.md), [neuf structures d’auteur](docs/design/expedition-structure-library.md) et [sélection des 14 ressources génériques](docs/design/expedition-materials-selection-v1.md). #862–#870 fusionnées, treize CI ordinaires vertes ; #869 liste personnelle du ravitaillement librement choisie, non activée. [37 concepts R&D non adoptés](docs/design/rd/README.md). Ni source compilée ni fabrication d’auteur ne vaut installation. [Point de reprise et preuves](docs/progress-2026-12-25-2055.md), [journal historique](docs/project-progress.md).
 
-**Suivi de l’ouverture :** [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) conserve 3 critères cochés sur 5 (ce n’est pas un pourcentage d’achèvement du jeu) ; 48 issues sont ouvertes au dernier relevé (13 P0, 27 P1, 8 P2 selon les titres). Les deux critères restants exigent démarrage réel, sauvegarde/relecture, preuve de parcours réel et qualification du candidat public de départ ; aucun nouveau contenu facultatif ne les remplace. L’ensemble de la campagne, les véhicules avancés et les shaders ne sont pas des prérequis à la première partie privée.
+**Suivi de l’ouverture :** [#346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346) conserve 3 critères cochés sur 5 (ce n’est pas un pourcentage d’achèvement du jeu) ; 49 issues sont ouvertes au relevé du 29/12 (14 P0, 27 P1, 8 P2 selon les titres), dont #873 toujours ouvert (3 critères sur 5). Les deux critères restants exigent démarrage réel, sauvegarde/relecture, preuve de parcours réel et qualification du candidat public de départ ; aucun nouveau contenu facultatif ne les remplace. L’ensemble de la campagne, les véhicules avancés et les shaders ne sont pas des prérequis à la première partie privée.
 
 ## Installation du socle de développement (sans carte prédéfinie)
 
