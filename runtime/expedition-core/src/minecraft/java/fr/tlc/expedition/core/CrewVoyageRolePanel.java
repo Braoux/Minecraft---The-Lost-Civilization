@@ -151,7 +151,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private record Current(Snapshot snapshot, Offer offer, Set<UUID> present, boolean driverSafe) {
         @Override public String toString(){return "Current[redacted]";}
     }
-    private enum Kind { CLAIM, RELEASE, MOVE_TO_VACANT, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY, AGGREGATE_DEBRIEF }
+    private enum Kind { CLAIM, RELEASE, MOVE_TO_VACANT, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY, AGGREGATE_DEBRIEF, READY, WITHDRAW_READY }
     private record Action(Kind kind, Role from, Role to){}
     private record Prompt(ServerPlayer actor, ServerGamePacketListenerImpl listener,
                           Fence fence, UUID nonce, long tick, Map<String,Action> actions) {
@@ -294,6 +294,11 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             }
             if(safe(c,own,own))a.put("release",new Action(Kind.RELEASE,own,null));
             if(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED){
+                if(s.mode()==Mode.TEAM){
+                    a.put("retrait",new Action(Kind.WITHDRAW_READY,own,null));
+                    if(c.driverSafe()&&s.owners().size()==Role.values().length&&c.offer()==null)
+                        a.put("pret",new Action(Kind.READY,own,null));
+                }
                 for(Role to:Role.values())if(to!=own&&!s.owners().containsKey(to)&&safe(c,own,to))
                     a.put("move."+code(to),new Action(Kind.MOVE_TO_VACANT,own,to));
             }
@@ -592,6 +597,8 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 case MODEL_COMPLETE->"modèle terminé (pas de déblocage de campagne)";
             };
             text.append(Component.literal("\nSuivi de l'équipage : "+credit+"."));
+            if(assigned!=null&&s.mode()==Mode.TEAM&&(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED))
+                text.append(Component.literal("\nLa reprise du suivi exige quatre confirmations volontaires récentes, les preuves réelles du propriétaire et sa décision distincte. Un changement de poste, présence, sûreté ou offre efface les confirmations. Aucun vote d'autrui affiché ; vous pouvez attendre ou retirer le vôtre."));
             if(assigned!=null&&s.phase()==Phase.ACTIVE)
                 text.append(Component.literal("\nVous pouvez suspendre le suivi pour discuter ou réorganiser : vos postes et contributions enregistrées restent, une proposition d'échange en attente est annulée. Aucun freinage ni arrêt du véhicule ; reprise seulement par l'autorité existante après conditions vérifiées."));
             var offer=c.offer();
@@ -620,6 +627,8 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                         case PAUSE_CREDIT->"Suspendre le suivi de l'équipage (pas le véhicule)";
                         case PERSONAL_HISTORY->"Relire mes catégories de contribution enregistrées (historique)";
                         case AGGREGATE_DEBRIEF->"Consulter le bilan collectif si le partage est autorisé";
+                        case READY->"Je suis volontaire pour le suivi de cette équipe (pas un départ)";
+                        case WITHDRAW_READY->"Retirer ma confirmation de préparation";
                     };
                     String command="/"+COMMAND+" "+entry.getKey()+" "+nonce;
                     text.append(Component.literal("\n["+caption+"]")
@@ -766,12 +775,21 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 case ACCEPT->owner.acceptExchange(f,id);
                 case CANCEL->owner.cancelExchange(f,id);
                 case PAUSE_CREDIT->owner.pauseCredited(f,id,action.from());
+                case READY->owner.setReadiness(f,id,action.from(),true,tick);
+                case WITHDRAW_READY->owner.setReadiness(f,id,action.from(),false,tick);
                 case PERSONAL_HISTORY, AGGREGATE_DEBRIEF->throw new IllegalStateException("read-only choice");
             };
+            if(result==Result.DUPLICATE&&action.kind()==Kind.WITHDRAW_READY){
+                if(live(actor,listener)&&currentDispatcher()&&level.getGameTime()==tick)
+                    actor.sendSystemMessage(Component.literal("Aucune confirmation personnelle à retirer. Aucun poste libéré."));
+                return 1;
+            }
             if(result!=Result.APPLIED)return refused(actor,listener);
             applied=true;
-            if(live(actor,listener))actor.sendSystemMessage(Component.literal(action.kind()==Kind.PAUSE_CREDIT
+            if(live(actor,listener)&&currentDispatcher()&&level.getGameTime()==tick)actor.sendSystemMessage(Component.literal(action.kind()==Kind.PAUSE_CREDIT
                 ?"Suspension du suivi d'équipage prise en compte. Vos postes et contributions enregistrées sont conservés par cette suspension. Aucun freinage, déplacement ou arrêt. Relisez le tableau."
+                :action.kind()==Kind.READY?"Votre confirmation volontaire est prise en compte dans le modèle, pour 2400 ticks au plus et tant que les conditions restent inchangées. Vous pouvez la retirer. Aucun départ ni reprise automatique."
+                :action.kind()==Kind.WITHDRAW_READY?"Votre confirmation est retirée. Aucun poste libéré ni arrêt du véhicule."
                 :"Choix pris en compte. Relisez le tableau. Aucun déplacement ni crédit de voyage."));
             return 1;
         }catch(RuntimeException|LinkageError invalid){retire();return applied?1:0;}finally{endEntry();}

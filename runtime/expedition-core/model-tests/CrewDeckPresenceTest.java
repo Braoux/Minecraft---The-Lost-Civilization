@@ -43,7 +43,7 @@ public final class CrewDeckPresenceTest {
         var a=UUID.randomUUID();var roles=new CrewVoyageRoles(UUID.randomUUID(),UUID.randomUUID(),CrewVoyageRoles.Mode.TEAM);
         must(roles.observe(roles.snapshot().fence(),Set.of(a),false)==CrewVoyageRoles.Result.APPLIED);
         must(roles.claim(roles.snapshot().fence(),a,CrewVoyageRoles.Role.DRIVER)==CrewVoyageRoles.Result.REFUSED);
-        must(roles.beginOrResume(roles.snapshot().fence())==CrewVoyageRoles.Result.REFUSED);
+        must(roles.beginOrResume(roles.snapshot().fence(),100)==CrewVoyageRoles.Result.REFUSED);
         must(roles.claim(roles.snapshot().fence(),a,CrewVoyageRoles.Role.ENGINEER)==CrewVoyageRoles.Result.APPLIED);
         must(roles.observe(roles.snapshot().fence(),null,false)==CrewVoyageRoles.Result.REFUSED);
         must(roles.snapshot().aboard()==0&&roles.snapshot().owners().isEmpty());

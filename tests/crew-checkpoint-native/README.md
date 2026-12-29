@@ -40,3 +40,7 @@ Le banc exact a réussi après résolution de deux causes d'infrastructure : ord
     TLC_CREW_NATIVE_STORAGE_PASS processes=3 recovered=1 corrupt_refused=1 checkpoint_unchanged=1 source_unchanged=1 synthetic_model=1 player_proof=0
 
 Le readback et le refus sont de vrais résultats SavedData de Minecraft. Les contributions et présences du modèle sont synthétiques, aucune preuve d'authentification effective côté joueur, de reprise de la campagne ou de vol. Le runner élimine son monde temporaire après succès ; pas de données de jeu réelles ni d'artefact de ce monde publié.
+
+## Adaptation source au contrat de préparation TEAM (#120)
+
+Le banc historique a été adapté exclusivement en source : son helper de réclamation synthétique émet maintenant quatre confirmations **synthétiques** au tick choisi 100, et appelle `beginOrResume(fence,100)` ; le refus à la restauration utilise aussi ce contrat à deux arguments. Le digest/codec du checkpoint reste inchangé (ni les votes, ni l'horloge transitoire ne sont sérialisés). Les anciens résultats ci-dessus concernent les sources historiquement exécutées, pas cette révision. Aucun pin d'artefact, runner, workflow, garde de réseau ou activation n'est modifié ; aucune nouvelle exécution native pendant la pause. La vraie autorité d'horloge, de présence et de consentement ne peut pas être dérivée du tick synthétique 100 ou du test de stockage.
