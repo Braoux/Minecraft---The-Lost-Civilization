@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-39 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+40 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -113,3 +113,7 @@ La fiche `habitat-refuge-reaffectable` s'appuie sur une [étude de concept NASA 
 ## Incrément 29/12 — assistance sans attente imposée (#512/#517/#120)
 
 La fiche `secours-sans-attente-imposee` transpose un choix social : les [notes historiques de Rare 2.0.14](https://www.seaofthieves.com/de/release-notes/2.0.14) décrivent une attente de secours volontairement contournable, et les [notes 2.6.0](https://www.seaofthieves.com/release-notes/2.6.0) un ajustement pour le jeu solo. Le [guide Microsoft XAG 116 archivé](https://learn.microsoft.com/en-gb/xbox/accessibility/xbox-accessibility-guidelines/116) concerne les limites de temps d'interface hors mécanique essentielle ; il n'interdit pas le danger du jeu. L'adaptation à TLC concerne uniquement le choix d'une aide et sa révocation sans nouvelle attente ni révélation automatique, distincts de l'état réel, du retour natif et de la réussite collective. Ne pas imposer de sauvetage ni modifier les règles de mort, ne pas ajouter de jauge et ne pas simuler un secours quand les moyens manquent. Aucune adoption, qualification ou interaction physique.
+
+## Incrément 30/12 — jardin observé au passage (#513/#520/#521)
+
+La fiche `jardin-par-visite` part des [notes historiques Java de Mojang sur les abeilles](https://www.minecraft.net/en-us/article/buzzy-bees-out-now-in-java) : pollen, cultures et abri dépendent de comportements visibles et de conditions de jeu. Réemployer le jardin générique facultatif et le carnet choisi ; observer un animal réellement présent sans attendre un résultat, noter aussi une non-observation, continuer librement. L’absence de l’animal observé ne prouve ni disparition ni migration ; la croissance aléatoire, la météo, le chargement et les interventions empêchent d’attribuer un rendement à cette visite. Aucun changement de règles, nouvel animal, jauge ou simulation hors ligne. Cette piste non adoptée ne qualifie ni Core moddé ni cycle saisonnier de #513. Aucun essai.
