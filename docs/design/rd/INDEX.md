@@ -15,6 +15,7 @@
 | densite-de-supports-choisie | Deux supports utiles plutôt qu’une accumulation de décor | narration | documentée | #56 | environnement, mystere, rythme, accessibilite, observation |
 | dette-retour | Retour qui change l'effort | infrastructure | documentée | #123 | monde, infrastructure |
 | fonction-lisible | La fonction du lieu avant le récit | narration | documentée | #56 | environnement, exploration, architecture, decouverte, vie-quotidienne |
+| habitat-refuge-reaffectable | Un refuge réaffectable, pas une base perdue | cooperation | documentée | #558 | espace, foyer, survie, ingenierie, accessibilite |
 | haltes-utiles | Haltes qui changent la suite | voyage | documentée | #123 | monde, voyage |
 | incident-lisible | Panne à diagnostic observable | cooperation | documentée | #120 | equipage, cooperation |
 | ingenierie-par-usage | Construire parce que cela sert, pas pour cocher une quête | infrastructure | documentée | #383 | ingenierie, cooperation, survie, accessibilite |
