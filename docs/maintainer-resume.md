@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 20h40, édition du carnet et progrès des critères documentaires
+
+#897 fusionnée, main `887a1be7` : retrait privé signé de sélection multiple et annulation du masque exact au sein du CAS existant, 72 assertions pures, quatre CI ordinaires vertes, six fichiers relus exacts ; aucune modification des partages de phases, activation, stockage ou usage réel. #383 3/4 et #373 2/4 : quatrième critère documentaire de chaque ticket vérifié après revue indépendante ; #354 contient le protocole futur non exécuté. #390 reste 2/4. Nouvelle brique auteur privée sèche et inerte, 71 placements, revue GO provenance et conservation. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter nouveaux retraits ou guides redondants.
+
 ## 29 décembre — 20h15, coopération volontaire et continuité
 
 #895 fusionnée, main `996db6b2` : quatre confirmations personnelles fraîches et révocables plus la décision distincte du propriétaire pour début/reprise du suivi TEAM. Invalidation à rupture d'autorité, protection contre recul du tick, prompt ancien interdit même sans vote ; aucun vote dans checkpoint. 2 481 assertions et quatre CI ordinaires vertes, neuf fichiers identiques après fusion. Adaptation source du banc historique, non rejoué ; présence et vrais joueurs toujours HOLD. Séquence d’auteur privée v0.1.1, 15 sources exactes, 6 moments et 2 approches volontaires, revue GO conservation uniquement. #120 reste 1/6 ; 49 tickets, alpha et sauvegardes intactes, pause essais natifs. [Journal](project-progress.md). Poursuivre un vrai lot indépendant sans refaire ce consentement ou ajouter des guides équivalents.
