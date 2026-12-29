@@ -30,6 +30,9 @@
 - #901 : défaut opérationnel et résolution complète au sein du modèle TEAM, preuve courante même tick/fence avant début, crédit et clôture ; 2 715 assertions et quatre CI ordinaires, inactif en jeu.
 - Contrat de télémétrie distante facultative #517, perte de contact et nouvelle mesure, repli sans centre, transport réel HOLD. #505 seul premier critère de backlog vérifié. Nouvelle boucle d'enquête d'auteur privée relue, aucun actif, canon ou implantation.
 
+- #903 : composition source des lecteurs de matériaux, empreintes effectives et 54 emplacements typés ; 90 assertions, quatre CI ordinaires et relecture GO, aucune lecture native ni transfert.
+- Alternative atlas A3 privée et non adoptée (221 cellules déclaratives), et lot d'auteur de continuité volontaire distinct, relus indépendamment. A2/B de #123 restent HOLD, aucun site/canon/monde modifié. #517 1/3 au périmètre conception.
+
 ## Non publié — 25 décembre 2026 (état à 20h55 Paris)
 
 **Aucune nouvelle release joueur ni migration de sauvegarde.** Alpha privée Core 0.3.5 remise auparavant et préservée. La pause de qualification du 24/12 reste active ; les CI ordinaires hors jeu et revues statiques ne valent pas une validation jouée.

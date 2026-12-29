@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 22h15, lecture de matériaux et atlas prospectif
+
+#903 fusionnée, main `3e955205` : composition des lecteurs existants de deux barils, surprise de scope/identité/tick/loot ou relecture divergente refuse sans repli. Record privé 54 emplacements, aucune frontière extérieure ou preuve de transfert ; 90 assertions pures, quatre CI ordinaires vertes, cinq fichiers exacts après fusion. A3 macro-topologie déclarative privée et indépendante, 221 cellules, cinq fichiers exactement relus, aucune allocation de lieu/arc, hydrologie ou échelle mesurée. A2 et B1–4 HOLD. Second lot auteur privé, 17 sources, 6 moments et 2 approches volontaires, pas de substitution #75. #517 1/3 conception vérifiée, 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter de refaire les deux lecteurs ou les micro-guides. Pas de relance native.
+
 ## 29 décembre — 21h50, interverrou opérationnel et contrat de télémétrie
 
 #901 fusionnée, main `d80112c1` : défauts observés suspendent le suivi TEAM ; résolution complète indépendante, contrôles frais même tick/fence avant début/reprise, chaque crédit et clôture, plus confirmations volontaires distinctes. 2 715 assertions pures, quatre CI ordinaires vertes, sept fichiers exacts après fusion ; pas de fournisseur natif, mouvement, panne physique, réparation, sauvegarde ou activation. #505 1/5 critères de l'épopée après revue documentaire. #517 [contrat de conception](design/remote-telemetry-contract.md) précise repli et état distant, pas d'antenne/transport ni mesure en jeu. Lot d'auteur privé v0.1.1 revu, 16 sources exactes, deux observations indépendantes, 6 moments et 6 cas, aucun actif/pose. 49 tickets, alpha/sauvegardes intactes et pause du 24/12. [Journal](project-progress.md). Poursuivre un vrai lot indépendant, éviter de refaire interverrou, micro-guides ou audits déjà validés.
