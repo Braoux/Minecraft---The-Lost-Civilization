@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 29 décembre — 20h15, coopération volontaire et continuité
+
+#895 fusionnée, main `996db6b2` : quatre confirmations personnelles fraîches et révocables plus la décision distincte du propriétaire pour début/reprise du suivi TEAM. Invalidation à rupture d'autorité, protection contre recul du tick, prompt ancien interdit même sans vote ; aucun vote dans checkpoint. 2 481 assertions et quatre CI ordinaires vertes, neuf fichiers identiques après fusion. Adaptation source du banc historique, non rejoué ; présence et vrais joueurs toujours HOLD. Séquence d’auteur privée v0.1.1, 15 sources exactes, 6 moments et 2 approches volontaires, revue GO conservation uniquement. #120 reste 1/6 ; 49 tickets, alpha et sauvegardes intactes, pause essais natifs. [Journal](project-progress.md). Poursuivre un vrai lot indépendant sans refaire ce consentement ou ajouter des guides équivalents.
+
 ## 29 décembre — 19h40, choix des matières et intégration minimale
 
 #893 fusionnée, main `9084cd95` : comparatif de matières par geste distinct et autorité séparée, refus du détail par défaut, quatre CI ordinaires vertes ; source inactive, aucune consommation/pose ou preuve joueur. Planche privée entre deux supports existants exacts, zéro option par défaut, aucune nouvelle structure/implantation. [Ordre minimal d'intégration](product-integration-2026-12-24.md) et [journal](project-progress.md) alignés ; 27/14 sources sélectives, aucun JAR ni déploiement. R&D fiche existante ouvrage-geographie v3, non adoptée. 49 tickets : #873/#346 3/5, #120 1/6, #123 6/21, #521 0/3 inchangés. Pause des essais natifs du 24/12 maintenue, ni nouvelle qualification, ni demande joueur. Ne pas refaire ce comparatif ou une variante redondante ; prochaine unité produit indépendante ou source auteur exacte.
