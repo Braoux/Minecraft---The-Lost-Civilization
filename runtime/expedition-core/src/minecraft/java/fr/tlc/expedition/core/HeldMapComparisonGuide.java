@@ -25,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.CompassItem;
+import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.MapDecorations;
 import net.minecraft.world.item.component.MapPostProcessing;
@@ -40,7 +41,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 public final class HeldMapComparisonGuide implements AutoCloseable {
     private static final String COMMAND="tlc-cartes", ARGUMENT="tlc_map_action";
     private static final int MAX_REQUESTERS=256;
-    private static final Set<String> ACTIONS=Set.of("aide","comparer","preparer","examiner main","examiner secondaire");
+    private static final Set<String> ACTIONS=Set.of("aide","comparer","preparer","examiner main","examiner secondaire","annoter");
     private static final int MAX_DECLARED_DECORS=64;
     private record Bound(ServerPlayer player,ServerGamePacketListenerImpl listener){
         @Override public String toString(){return "Bound[redacted]";}
@@ -283,6 +284,64 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
         return text+"\nAucun objet, emplacement ou donnée cartographique modifié ou partagé.";
     }
 
+    /** A prospective manual map annotation, using only two explicitly held
+     * exact Vanilla types. The banner base colour suggests a convention, never
+     * its custom name, pattern, origin, placement or actual map decorations. */
+    private enum MarkerBase {
+        BLUE("bleue","Retour envisagé"),
+        YELLOW("jaune","À revoir"),
+        ORANGE("orange","Détour proposé");
+        final String colour,legend;
+        MarkerBase(String colour,String legend){this.colour=colour;this.legend=legend;}
+    }
+    private record AnnotationKit(ItemStack map,ItemStack banner,MapId reference,MarkerBase base,boolean mapInMain){
+        @Override public String toString(){return "AnnotationKit[redacted]";}
+    }
+    private static MarkerBase markerBase(Item item){
+        if(item==Items.BLUE_BANNER&&exactItem(item,"blue_banner",BannerItem.class))return MarkerBase.BLUE;
+        if(item==Items.YELLOW_BANNER&&exactItem(item,"yellow_banner",BannerItem.class))return MarkerBase.YELLOW;
+        if(item==Items.ORANGE_BANNER&&exactItem(item,"orange_banner",BannerItem.class))return MarkerBase.ORANGE;
+        return null;
+    }
+    private static AnnotationKit annotationKit(ItemStack main,ItemStack off){
+        if(main==null||off==null||main==off||main.getClass()!=ItemStack.class||off.getClass()!=ItemStack.class
+            ||main.isEmpty()||off.isEmpty())return null;
+        final boolean mapInMain=main.getItem()==Items.FILLED_MAP;
+        var map=mapInMain?main:off;
+        var banner=mapInMain?off:main;
+        if(map.getItem()!=Items.FILLED_MAP||!exactItem(map.getItem(),"filled_map",MapItem.class))return null;
+        var base=markerBase(banner.getItem());
+        if(base==null||map.has(DataComponents.MAP_POST_PROCESSING))return null;
+        var id=map.get(DataComponents.MAP_ID);
+        if(id==null||id.id()<0)return null;
+        // Never get saved map data or banner data/name/pattern, nor interpret
+        // the MapId as a key/field outside the actual held item.
+        return new AnnotationKit(map,banner,id,base,mapInMain);
+    }
+    private static boolean sameAnnotationKit(AnnotationKit a,AnnotationKit b){
+        return a!=null&&b!=null&&a.map()==b.map()&&a.banner()==b.banner()
+            &&a.reference()==b.reference()&&a.base()==b.base()&&a.mapInMain()==b.mapInMain();
+    }
+    private AnnotationKit annotationKit(Bound actor,long acceptedTick){
+        if(!live(actor)||acceptedTick<0||level.getGameTime()!=acceptedTick)return null;
+        return annotationKit(actor.player().getMainHandItem(),actor.player().getOffhandItem());
+    }
+    private String annotationAdvice(Bound actor,long acceptedTick){
+        String unknown="Préparation d'annotation non confirmée. Tenez une carte remplie Vanilla à référence présente, sans traitement déclaré, et une bannière Vanilla bleue, jaune ou orange dans deux mains distinctes. Les autres couleurs restent libres ; aucun geste n'est imposé.";
+        var first=annotationKit(actor,acceptedTick);
+        var second=first==null?null:annotationKit(actor,acceptedTick);
+        if(!sameAnnotationKit(first,second))return unknown;
+        String text="Préparation personnelle d'un repère cartographique (objets tenus, instantané).\n"
+            +"Carte remplie avec référence tenue ; bannière de base "+second.base().colour+" tenue. Convention facultative proposée pour cette couleur : « "+second.base().legend+" ». "
+            +"Ni le nom ni le motif de la bannière, ni la recette, ni le contenu de la carte ne sont vérifiés.\n"
+            +"Si vous voulez réellement annoter, choisissez un lieu déjà reconnu où vous êtes autorisé à poser la bannière. Avant le geste manuel Vanilla avec votre carte, vérifiez l'accord des personnes concernées : des copies peuvent partager les mêmes données. "
+            +"Si le partage ou le droit est indéterminé, abstenez-vous ; vous pouvez garder vos notes ou choisir un autre repère. "
+            +"Vérifiez vous-même ce qui apparaît, sans déduire une destination, un retour sûr ni une découverte d'un marqueur. Retirer un repère ne révoque pas ce que quelqu'un a déjà vu.\n"
+            +"Aucune lecture des données de carte, vérification de pose, modification ni partage effectués par le guide.";
+        if(!sameAnnotationKit(second,annotationKit(actor,acceptedTick))||!live(actor)||level.getGameTime()!=acceptedTick)return unknown;
+        return text;
+    }
+
     private int execute(CommandContext<CommandSourceStack> context){
         try{
             if(!host()||!registered||context==null)return 0;
@@ -300,7 +359,10 @@ public final class HeldMapComparisonGuide implements AutoCloseable {
                 result="Cartographie facultative. Tenez deux cartes remplies Vanilla, puis /"
                     +COMMAND+" comparer, ou /"+COMMAND+" preparer pour les instruments réellement tenus.\n/"
                     +COMMAND+" examiner main | examiner secondaire : métadonnées déclarées d'une carte ou boussole tenue dans la seule main choisie."
+                    +"\n/"+COMMAND+" annoter : préparation d'un repère si une carte remplie et une bannière de couleur conventionnelle sont tenues."
                     +" Aucun partage ni changement de carte. Vous pouvez aussi repartir sans rien lire.";
+            }else if(action.equals("annoter")){
+                result=annotationAdvice(b,acceptedTick);
             }else if(action.equals("examiner main")||action.equals("examiner secondaire")){
                 result=examine(b,action.equals("examiner main"),acceptedTick);
             }else{
