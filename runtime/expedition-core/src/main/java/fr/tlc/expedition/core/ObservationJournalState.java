@@ -46,7 +46,7 @@ public final class ObservationJournalState {
    names.add(switch(o){case FIRST_A->"1 a";case FIRST_B->"1 b";case SECOND_A->"2 a";case SECOND_B->"2 b";});
   return Optional.of(String.join(" ",names));
  }
- /** Atomic selection: any absent or previously shared selected category
+ /** Atomic selection: any absent or currently marked shared selected category
   * refuses the entire multi-edit. Historical single selection semantics stay. */
  public Change erasePrivateSelection(UUID actor,int mask){
   if(actor==null||mask<1||mask>15)return Change.REFUSED;
