@@ -35,6 +35,7 @@
 | repere-a-seconde-lecture | Le repère familier prend un second sens | narration | documentée | #56 | decouverte, memoire, exploration, cooperation, retour |
 | repetition-transfert | Répéter un geste, transférer une méthode | cooperation | documentée | #305 | atelier, ingenierie, accessibilite, cooperation |
 | repli-maintenance | Choisir la capacité de réparation avant le départ | cooperation | documentée | #120 | equipage, ingenierie, voyage, ressources, reprise |
+| secours-sans-attente-imposee | Un secours à choisir, jamais une attente imposée | cooperation | documentée | #512 | survie, cooperation, accessibilite, absence, expedition |
 | signal-sans-modalite-unique | Le même état, plusieurs voies de perception | cooperation | documentée | #515 | accessibilite, audio, equipage, observation, mystere |
 | solution-equivalente | Prouver le résultat, pas recopier le plan | ingenierie | documentée | #56 | choix, ingenierie, observation, cooperation, liberte |
 | souvenir-expose-choisi | Un retour raconté par un souvenir choisi | absence | documentée | #505 | foyer, cooperation, absence, campagne, cartographie |
