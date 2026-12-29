@@ -1,5 +1,9 @@
 # Journal de reprise
 
+## 29 décembre — répétition volontaire de passation à quai (#120/#407, candidat source)
+
+Base main `3a3fd512549c0e0d726d45d7b7abd5ed3f488479`. [Pupitre existant](../runtime/expedition-core/CREW-VOYAGE-ROLE-PANEL.md) : 4 fiches distinctes, 3 questions chacune, préparation de relève à deux volontaires, observations et inconnues non enregistrées. Lecture privée au quai exact autorisé, même lane/fence/tick/acteur/connexion/quotas et contrôles de lecture du manuel ; aucun transfert, action physique, accès, crédit ni sûreté inférée. Catalogue séparé, six livres et stock historique inchangés. CI ordinaire à constater, activation false, aucun test natif, joueur, serveur, alpha ou traitement privé. #120 reste 1/6 ; #407 ouvert.
+
 ## 29 décembre — carnet de reprise filtré (#521, candidat source)
 
 Base main exacte `798c7c876a3310d40c0577404279c0df6182cbda`. Nouveau filtre volontaire des états incomplets, ambigus ou documentés dans le même sommaire [#521](../runtime/expedition-core/EXPEDITION-RECAP.md) ; réemploi de SharedPhaseNotes et de l’overlay propriétaire inactif, aucune valeur nouvelle ni note privée lue, huit lignes, même filtre en pagination, relecture exacte phase/état sous même audience/lane/tick avant affichage. Helper pur et tests de modèle hors jeu (CI ordinaire à constater), groupe notebook séparé porté à 14 unités ; ancien roster et preuves conservés sans les réutiliser, core27 et source historique inchangés. Aucun store, nouvelle progression, monde, sauvegarde, canon, secret, accès hôte, lancement ni qualification native — #521 reste ouvert.
