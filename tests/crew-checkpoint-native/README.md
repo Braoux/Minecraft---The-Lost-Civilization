@@ -48,3 +48,5 @@ Le banc historique a été adapté exclusivement en source : son helper de récl
 Une adaptation source ultérieure au contrat d'interverrou opérationnel TEAM ajoute une attestation **synthétique** initiale des systèmes au même tick 100 avant les quatre confirmations synthétiques. Aucun motif réel ni contrôle physique n'est lu par ce banc de stockage. Le code historique exécuté est distinct : ne pas assimiler ses anciens résultats à cette révision. Aucun changement de runner, de workflow ou d'armement, aucun essai natif.
 
 La révision suivante adapte également chaque contribution/clôture du banc historique aux signatures avec `tickNatif` explicite (100 synthétique), et renouvelle l'attestation synthétique après le changement de fence de début/reprise. Les anciens résultats native restent attachés à leur source passée ; l'adaptation n'exécute ni n'arme le banc, et n'est pas une preuve de fraîcheur native réelle.
+
+L'attestation synthétique est renouvelée aussi après le dernier vote avant le début/reprise, puisqu'un vote accepté change le fence. Aucun nouveau résultat natif ni armement.

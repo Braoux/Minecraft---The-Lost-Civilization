@@ -30,6 +30,7 @@ public final class CrewVoyageCheckpointTest {
         check(clear==APPLIED||clear==DUPLICATE);
         for(var e:v.snapshot().owners().entrySet())
             check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,100)==APPLIED);
+        check(v.observeOperationalClearance(f(v),Set.of(),100)==DUPLICATE); // synthetic refresh after final vote
     }
     private static void check(boolean b){checks++;if(!b)throw new AssertionError("checkpoint check "+checks);}
     private static CrewVoyageRoles fresh(Mode mode){return new CrewVoyageRoles(SESSION,VEHICLE,mode);}

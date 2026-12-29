@@ -88,6 +88,7 @@ public final class CrewCheckpointProof {
         // Synthetic readiness in this storage fixture, no real player
         // confirmation or native clock/authority assertion.
         for(int i=0;i<4;i++)must(v.setReadiness(f(v),ACTORS[i],Role.values()[i],true,100)==Result.APPLIED);
+        must(v.observeOperationalClearance(f(v),Set.of(),100)==Result.DUPLICATE); // synthetic refresh after final vote
         must(v.beginOrResume(f(v),100)==Result.APPLIED);
         must(v.observeOperationalClearance(f(v),Set.of(),100)==Result.DUPLICATE); // synthetic refresh at new fence
     }

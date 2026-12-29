@@ -257,19 +257,20 @@ public final class CrewVoyageRoles {
      * same preparation generation and owner tick. No movement, vote disclosure,
      * automatic resumption or other player's confirmation. A role/presence/
      * safety/exchange/phase change clears all choices. A vote alone advances
-     * only the fence, preserving the other confirmations. */
+     * only the fence and expires its operational clearance tick, preserving
+     * the other confirmations and operational status. */
     public synchronized Result setReadiness(Fence expected,UUID actor,Role role,boolean ready,long tick){
         if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED)
             ||!owns(actor,role))return Result.REFUSED;
         if(!acceptOwnerTick(tick))return Result.REFUSED;
         if(!ready){
             if(readyTicks.remove(role)==null)return Result.DUPLICATE;
-            revision++;return Result.APPLIED;
+            revision++;clearanceTick=-1;return Result.APPLIED;
         }
         if(!safe||!full()||offer!=null||operational!=OperationalState.CLEARED)return Result.REFUSED;
         var prior=readyTicks.put(role,tick);
         if(prior!=null&&prior==tick)return Result.DUPLICATE;
-        revision++;return Result.APPLIED;
+        revision++;clearanceTick=-1;return Result.APPLIED;
     }
 
     /** Trusted owner invalidation if a connection/presence authority is

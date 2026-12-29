@@ -26,6 +26,7 @@ public final class CrewVoyageRolesTest {
         clear(v,tick);
         for(var e:v.snapshot().owners().entrySet())
             check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,tick)==APPLIED);
+        clear(v,tick); // final vote changed fence, refresh exact final scope
     }
     private static void check(boolean yes){checks++;if(!yes)throw new AssertionError("check "+checks);}
     private static CrewVoyageRoles.Fence f(CrewVoyageRoles v){return v.snapshot().fence();}
@@ -198,8 +199,39 @@ public final class CrewVoyageRolesTest {
         check(terminal.snapshot().phase()==PAUSED_UNCREDITED&&terminal.snapshot().observedRoles().size()==4);
 
     }
+    private static void readinessClearanceFence(){
+        var v=fresh(TEAM);
+        check(v.observe(f(v),CREW,true)==APPLIED);
+        check(v.claim(f(v),A,DRIVER)==APPLIED&&v.claim(f(v),B,ENGINEER)==APPLIED);
+        check(v.claim(f(v),C,NAVIGATION)==APPLIED&&v.claim(f(v),D,OPERATIONS)==APPLIED);
+        clear(v,100);
+        for(var e:v.snapshot().owners().entrySet())check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,100)==APPLIED);
+        check(v.beginOrResume(f(v),100)==REFUSED); // old clearance, four current votes
+        clear(v,100);
+        var beforeDuplicate=f(v);
+        check(v.setReadiness(beforeDuplicate,A,DRIVER,true,100)==DUPLICATE&&f(v).equals(beforeDuplicate));
+        check(v.setReadiness(f(v),A,DRIVER,false,100)==APPLIED);
+        check(v.beginOrResume(f(v),100)==REFUSED);
+        check(v.setReadiness(f(v),A,DRIVER,true,100)==APPLIED);
+        check(v.beginOrResume(f(v),100)==REFUSED); // new vote still needs fresh exact-fence clearance
+        clear(v,100);
+        var freshFence=f(v);
+        check(v.setReadiness(freshFence,A,DRIVER,true,100)==DUPLICATE&&f(v).equals(freshFence));
+        check(v.beginOrResume(f(v),100)==APPLIED); // others retained; duplicate didn't invalidate
+
+        var expired=fresh(TEAM);
+        check(expired.observe(f(expired),CREW,true)==APPLIED);
+        check(expired.claim(f(expired),A,DRIVER)==APPLIED&&expired.claim(f(expired),B,ENGINEER)==APPLIED);
+        check(expired.claim(f(expired),C,NAVIGATION)==APPLIED&&expired.claim(f(expired),D,OPERATIONS)==APPLIED);
+        confirmAll(expired,100);
+        long late=100+CrewVoyageRoles.READY_TICKS+1;
+        clear(expired,late);
+        check(expired.beginOrResume(f(expired),late)==REFUSED); // fresh clearance, expired votes
+        confirmAll(expired,late);
+        check(expired.beginOrResume(f(expired),late)==APPLIED);
+    }
     public static void main(String[] args) throws Exception {
-        concurrentClaim();readiness();operationalInterlock();freshOperationalCredit();
+        concurrentClaim();readiness();operationalInterlock();freshOperationalCredit();readinessClearanceFence();
         var v=team();var start=f(v);
         check(v.claim(f(v),A,ENGINEER)==REFUSED);check(v.release(f(v),A,ENGINEER)==REFUSED);
         check(v.claim(f(v),E,ENGINEER)==REFUSED);
