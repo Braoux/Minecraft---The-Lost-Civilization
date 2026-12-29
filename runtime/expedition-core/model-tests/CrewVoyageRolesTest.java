@@ -58,11 +58,18 @@ public final class CrewVoyageRolesTest {
         check(v.observeContribution(f(v),C,NAVIGATION,id(103))==APPLIED);
         check(v.observeContribution(f(v),D,OPERATIONS,id(104))==APPLIED);
         check(v.snapshot().observedRoles().size()==4&&v.snapshot().distinctContributors()==3);
+        var beforeRead=v.snapshot();
+        check(v.complementaryRecordForHolder(f(v),A).orElseThrow()==false);
+        check(v.complementaryRecordForHolder(f(v),E).isEmpty());
+        check(v.complementaryRecordForHolder(start,A).isEmpty());
+        check(v.snapshot().equals(beforeRead));
         check(v.modelComplete(f(v),true)==REFUSED); // four roles, only three contributors
         check(v.observeContribution(f(v),B,DRIVER,id(105))==APPLIED);
+        check(v.complementaryRecordForHolder(f(v),A).orElseThrow());
         check(v.modelComplete(f(v),false)==REFUSED); // no independent arrival observation
         check(v.modelComplete(f(v),true)==APPLIED); // matching B driver, A engineer, C/D remain
         check(v.snapshot().phase()==MODEL_COMPLETE && v.modelComplete(f(v),true)==REFUSED);
+        check(v.complementaryRecordForHolder(f(v),A).isEmpty());
         check(v.observeContribution(f(v),B,DRIVER,id(106))==REFUSED);
 
         var w=team();check(w.observe(f(w),CREW,false)==APPLIED); // moving; pilot handoff refused
@@ -75,6 +82,7 @@ public final class CrewVoyageRolesTest {
         check(w.observe(f(w),Set.of(A,B,D),false)==APPLIED); // recipient left; revocation
         check(w.snapshot().phase()==PAUSED_UNCREDITED && !w.snapshot().owners().containsKey(NAVIGATION));
         check(w.pendingExchange().isEmpty());check(w.acceptExchange(pending,C)==REFUSED);
+        check(w.complementaryRecordForHolder(f(w),B).isEmpty());
         check(w.observe(pending,CREW,true)==REFUSED); // stale rejoin cannot restore
         check(w.observeContribution(f(w),B,ENGINEER,id(200))==REFUSED);
         check(w.beginOrResume(f(w))==REFUSED);

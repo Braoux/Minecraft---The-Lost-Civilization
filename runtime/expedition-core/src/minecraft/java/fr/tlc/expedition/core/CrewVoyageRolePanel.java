@@ -57,6 +57,16 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
      * seat occupancy, client request or model state itself into proof. Dock
      * reading may be permitted without an onboard presence witness. */
     interface Authority {
+        /** Separate current authorization for aggregate model disclosure.
+         * Old hosts deny; local board access alone never authorizes this read.
+         * Owner must independently account for the crew's disclosure choice.
+         * For this debrief both authority callbacks (including currentBoard)
+         * must be synchronous, read-only and nonreentrant on the owner lane.
+         * No callback may alter consent, board/presence, owner model or scope;
+         * the owner must hold the currently observed board/presence and
+         * disclosure authorization stable on that lane through the private
+         * send. Refuse when this guarantee cannot be established. */
+        default boolean currentAggregateDebriefAllowed(ServerPlayer actor,ServerLevel level,Fence expected){return false;}
         boolean dockBriefAllowed(ServerPlayer actor, ServerLevel level, Fence expected);
         Optional<BoardAccess> currentBoard(ServerPlayer actor, ServerLevel level, Fence expected);
         /** Additional independent owner assertion: the local quay is for the
@@ -141,7 +151,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
     private record Current(Snapshot snapshot, Offer offer, Set<UUID> present, boolean driverSafe) {
         @Override public String toString(){return "Current[redacted]";}
     }
-    private enum Kind { CLAIM, RELEASE, MOVE_TO_VACANT, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY }
+    private enum Kind { CLAIM, RELEASE, MOVE_TO_VACANT, OFFER, ACCEPT, CANCEL, PAUSE_CREDIT, PERSONAL_HISTORY, AGGREGATE_DEBRIEF }
     private record Action(Kind kind, Role from, Role to){}
     private record Prompt(ServerPlayer actor, ServerGamePacketListenerImpl listener,
                           Fence fence, UUID nonce, long tick, Map<String,Action> actions) {
@@ -277,7 +287,11 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             // Suspending only the model's credit must never depend on the
             // driver's physical safe-handoff predicate. It does NOT control
             // the vehicle, release a role, or establish safe state.
-            if(s.phase()==Phase.ACTIVE)a.put("pause",new Action(Kind.PAUSE_CREDIT,own,null));
+            if(s.phase()==Phase.ACTIVE){
+                a.put("pause",new Action(Kind.PAUSE_CREDIT,own,null));
+                if(s.owners().size()==Role.values().length)
+                    a.put("bilan",new Action(Kind.AGGREGATE_DEBRIEF,own,null));
+            }
             if(safe(c,own,own))a.put("release",new Action(Kind.RELEASE,own,null));
             if(s.phase()==Phase.PREPARATION||s.phase()==Phase.PAUSED_UNCREDITED){
                 for(Role to:Role.values())if(to!=own&&!s.owners().containsKey(to)&&safe(c,own,to))
@@ -605,6 +619,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                         case CANCEL->"Annuler cette proposition";
                         case PAUSE_CREDIT->"Suspendre le suivi de l'équipage (pas le véhicule)";
                         case PERSONAL_HISTORY->"Relire mes catégories de contribution enregistrées (historique)";
+                        case AGGREGATE_DEBRIEF->"Consulter le bilan collectif si le partage est autorisé";
                     };
                     String command="/"+COMMAND+" "+entry.getKey()+" "+nonce;
                     text.append(Component.literal("\n["+caption+"]")
@@ -652,6 +667,37 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         // the actual category set too, not only the owner snapshot.
         if(refreshed.isEmpty()||!refreshed.get().equals(expected)
             ||!personal.equals(owner.recordedRolesForPresentActor(fence,id))
+            ||!snapshot.equals(owner.snapshot())||!live(actor,listener)||!currentDispatcher()
+            ||level.getGameTime()!=tick)return false;
+        actor.sendSystemMessage(body);return true;
+    }
+    /** One intentional request, no notification. The only displayed bit
+     * is the aggregate matching predicate, with independent disclosure
+     * authority and exact re-observation; no individual record is rendered. */
+    private boolean presentAggregateDebrief(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Current expected,long tick){
+        Snapshot snapshot=expected.snapshot();Fence fence=snapshot.fence();UUID id=actor.getUUID();
+        if(!live(actor,listener)||!currentDispatcher()||level.getGameTime()!=tick
+            ||!expected.present().contains(id)||!authority.currentAggregateDebriefAllowed(actor,level,fence)
+            ||!live(actor,listener)||!currentDispatcher()||level.getGameTime()!=tick
+            ||!snapshot.equals(owner.snapshot()))return false;
+        var result=owner.complementaryRecordForHolder(fence,id);
+        if(result.isEmpty())return false;
+        Component body=Component.literal((result.get()
+            ?"Le modèle contient quatre contributions complémentaires de quatre membres actuellement titulaires."
+            :"Le modèle ne confirme pas encore quatre contributions complémentaires de quatre membres actuellement titulaires.")
+            +" Ce bilan ne confirme ni départ, sécurité, arrivée, réussite, ni déblocage. "
+            +"Aucune personne ou action précise n’est identifiée. Discutez ensemble des prochaines opérations utiles.");
+        var refreshed=current(actor,listener);
+        if(refreshed.isEmpty()||!refreshed.get().equals(expected)
+            ||!authority.currentAggregateDebriefAllowed(actor,level,fence))return false;
+        // Reject observed board/presence drift even after the second
+        // disclosure check. The contract still requires both authorities
+        // to be stable and side-effect free until the send; repeated reads
+        // alone cannot establish that guarantee.
+        var finalBoard=current(actor,listener);
+        if(finalBoard.isEmpty()||!finalBoard.get().equals(expected)
+            ||!result.equals(owner.complementaryRecordForHolder(fence,id))
             ||!snapshot.equals(owner.snapshot())||!live(actor,listener)||!currentDispatcher()
             ||level.getGameTime()!=tick)return false;
         actor.sendSystemMessage(body);return true;
@@ -708,6 +754,8 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
             // model mutation. History never reaches the switch below.
             if(action.kind()==Kind.PERSONAL_HISTORY)
                 return presentPersonalHistory(actor,listener,observed.get(),tick)?1:refused(actor,listener);
+            if(action.kind()==Kind.AGGREGATE_DEBRIEF)
+                return presentAggregateDebrief(actor,listener,observed.get(),tick)?1:refused(actor,listener);
             if(!currentDispatcher()||!live(actor,listener)||level.getGameTime()!=tick)return 0;
             Fence f=p.fence();UUID id=actor.getUUID();
             Result result=switch(action.kind()){
@@ -718,7 +766,7 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
                 case ACCEPT->owner.acceptExchange(f,id);
                 case CANCEL->owner.cancelExchange(f,id);
                 case PAUSE_CREDIT->owner.pauseCredited(f,id,action.from());
-                case PERSONAL_HISTORY->throw new IllegalStateException("read-only choice");
+                case PERSONAL_HISTORY, AGGREGATE_DEBRIEF->throw new IllegalStateException("read-only choice");
             };
             if(result!=Result.APPLIED)return refused(actor,listener);
             applied=true;
