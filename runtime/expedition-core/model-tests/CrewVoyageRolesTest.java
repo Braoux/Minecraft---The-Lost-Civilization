@@ -17,9 +17,10 @@ public final class CrewVoyageRolesTest {
     private static final UUID A=id(1),B=id(2),C=id(3),D=id(4),E=id(5);
     private static final Set<UUID> CREW=Set.of(A,B,C,D);
     private static CrewVoyageRoles fresh(CrewVoyageRoles.Mode mode){return new CrewVoyageRoles(id(50),id(60),mode);}
-    private static void confirmAll(CrewVoyageRoles v){
+    private static void confirmAll(CrewVoyageRoles v){confirmAll(v,100);}
+    private static void confirmAll(CrewVoyageRoles v,long tick){
         for(var e:v.snapshot().owners().entrySet())
-            check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,100)==APPLIED);
+            check(v.setReadiness(f(v),e.getValue(),e.getKey(),true,tick)==APPLIED);
     }
     private static void check(boolean yes){checks++;if(!yes)throw new AssertionError("check "+checks);}
     private static CrewVoyageRoles.Fence f(CrewVoyageRoles v){return v.snapshot().fence();}
@@ -59,37 +60,55 @@ public final class CrewVoyageRolesTest {
         check(v.beginOrResume(f(v),100)==REFUSED);
         check(v.setReadiness(f(v),D,OPERATIONS,true,100)==APPLIED);
         check(v.snapshot().phase()==PREPARATION); // no automatic start
-        check(v.beginOrResume(f(v),99)==REFUSED); // tick rollback
-        check(v.beginOrResume(f(v),100+CrewVoyageRoles.READY_TICKS+1)==REFUSED); // expired
-        check(v.setReadiness(f(v),A,DRIVER,false,101)==APPLIED);
-        check(v.beginOrResume(f(v),101)==REFUSED);
-        check(v.setReadiness(f(v),A,DRIVER,true,101)==APPLIED);
+        long expired=100+CrewVoyageRoles.READY_TICKS+1;
+        check(v.beginOrResume(f(v),expired)==REFUSED); // failure still advances high-water
+        var beforeRollback=f(v);
+        check(v.beginOrResume(beforeRollback,expired-1)==REFUSED); // cannot resurrect expired votes
+        check(!beforeRollback.equals(f(v))); // observed backwards clock invalidates old prompts
+        check(v.setReadiness(f(v),A,DRIVER,true,expired-1)==REFUSED);
+        check(v.beginOrResume(f(v),expired)==REFUSED); // discarded all old votes
+        confirmAll(v,expired);
+        long now=expired+1;
+        check(v.setReadiness(f(v),A,DRIVER,false,now)==APPLIED);
+        check(v.beginOrResume(f(v),now-1)==REFUSED); // withdrawal recorded watermark
+        check(v.beginOrResume(f(v),now)==REFUSED);
+        confirmAll(v,now);
         check(v.offerExchange(f(v),A,DRIVER,ENGINEER)==APPLIED);
-        check(v.beginOrResume(f(v),101)==REFUSED);
-        check(v.setReadiness(f(v),A,DRIVER,true,101)==REFUSED); // pending exchange
-        check(v.cancelExchange(f(v),A)==APPLIED);
-        check(v.beginOrResume(f(v),101)==REFUSED); // old votes revoked
-        confirmAll(v);
+        check(v.beginOrResume(f(v),now)==REFUSED);
+        check(v.setReadiness(f(v),A,DRIVER,true,now)==REFUSED); // pending exchange
+        var pending=f(v);
+        check(v.invalidateReadiness(pending)==APPLIED); // empty readiness, but exchange/prompt pending
+        check(v.pendingExchange().isEmpty());
+        check(v.cancelExchange(pending,A)==REFUSED);
+        check(v.setReadiness(pending,A,DRIVER,true,now)==REFUSED);
+        var emptyPrompt=f(v);
+        check(v.invalidateReadiness(emptyPrompt)==APPLIED); // even empty with no exchange
+        check(v.setReadiness(emptyPrompt,A,DRIVER,true,now)==REFUSED); // same UUID discontinuity
+        check(v.beginOrResume(f(v),now-1)==REFUSED); // watermark survives change and invalidation
+        check(v.beginOrResume(f(v),now)==REFUSED);
+        confirmAll(v,now);
         var invalidated=f(v);
         check(v.invalidateReadiness(invalidated)==APPLIED);
         check(v.invalidateReadiness(invalidated)==REFUSED);
-        check(v.beginOrResume(f(v),100)==REFUSED); // same UUID set, new connection authority
-        confirmAll(v);
+        check(v.beginOrResume(f(v),now)==REFUSED); // same UUID set, new connection authority
+        confirmAll(v,now);
         check(v.observe(f(v),CREW,false)==APPLIED);
         check(v.observe(f(v),CREW,true)==APPLIED);
-        check(v.beginOrResume(f(v),100)==REFUSED); // no ABA resurrection
-        confirmAll(v);
-        check(v.beginOrResume(f(v),100+CrewVoyageRoles.READY_TICKS)==APPLIED);
-        check(v.setReadiness(f(v),B,ENGINEER,false,100)==REFUSED);
+        check(v.beginOrResume(f(v),now)==REFUSED); // no ABA resurrection
+        confirmAll(v,now);
+        now+=CrewVoyageRoles.READY_TICKS;
+        check(v.beginOrResume(f(v),now)==APPLIED); // inclusive exact expiry boundary
+        check(v.setReadiness(f(v),B,ENGINEER,false,now)==REFUSED);
         check(v.pauseCredited(f(v),B,ENGINEER)==APPLIED);
-        check(v.beginOrResume(f(v),100)==REFUSED); // new vote after pause
-        confirmAll(v);
+        check(v.beginOrResume(f(v),now-1)==REFUSED); // watermark through active/pause
+        check(v.beginOrResume(f(v),now)==REFUSED); // new vote after pause
+        confirmAll(v,now);
         check(v.observe(f(v),Set.of(A,B,C),true)==APPLIED);
         check(v.observe(f(v),CREW,true)==APPLIED);
         check(v.claim(f(v),D,OPERATIONS)==APPLIED);
-        check(v.beginOrResume(f(v),100)==REFUSED);
-        confirmAll(v);
-        check(v.beginOrResume(f(v),100)==APPLIED);
+        check(v.beginOrResume(f(v),now)==REFUSED);
+        confirmAll(v,now);
+        check(v.beginOrResume(f(v),now)==APPLIED);
     }
     public static void main(String[] args) throws Exception {
         concurrentClaim();readiness();

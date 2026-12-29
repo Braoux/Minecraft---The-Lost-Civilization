@@ -65,6 +65,10 @@ public final class CrewVoyageRoles {
     // Voluntary preparation only; never checkpointed, exported or inferred
     // from presence or assignment. A change of physical authority clears it.
     private final EnumMap<Role,Long> readyTicks=new EnumMap<>(Role.class);
+    // Per-incarnation high-water. Never reset by a vote, refusal, phase,
+    // ownership change or invalidation. The native owner supplies this tick.
+    // No persistence or transfer to a recovered incarnation.
+    private long readinessHighWater=-1;
 
     public CrewVoyageRoles(UUID session,UUID vehicle,Mode mode){
         this.session=Objects.requireNonNull(session);this.vehicle=Objects.requireNonNull(vehicle);this.mode=Objects.requireNonNull(mode);
@@ -160,6 +164,18 @@ public final class CrewVoyageRoles {
         if(!current(expected)||mode!=Mode.TEAM||phase!=Phase.ACTIVE||!owns(actor,role))return Result.REFUSED;
         phase=Phase.PAUSED_UNCREDITED;changed();return Result.APPLIED;
     }
+    /** The caller already authenticated current model authority. An observed
+     * backwards native tick is a discontinuity: invalidate prompts and
+     * confirmations and preserve the high-water until fresh time catches up.
+     * Even a forward attempt which is later refused advances the watermark. */
+    private boolean acceptReadinessTick(long tick){
+        if(tick<0||tick<readinessHighWater){
+            changed();return false;
+        }
+        readinessHighWater=tick;
+        return true;
+    }
+
     /** Four voluntary confirmations, bound to the exact current assignments,
      * same preparation generation and owner tick. No movement, vote disclosure,
      * automatic resumption or other player's confirmation. A role/presence/
@@ -167,12 +183,13 @@ public final class CrewVoyageRoles {
      * only the fence, preserving the other confirmations. */
     public synchronized Result setReadiness(Fence expected,UUID actor,Role role,boolean ready,long tick){
         if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED)
-            ||!owns(actor,role)||tick<0)return Result.REFUSED;
+            ||!owns(actor,role))return Result.REFUSED;
+        if(!acceptReadinessTick(tick))return Result.REFUSED;
         if(!ready){
             if(readyTicks.remove(role)==null)return Result.DUPLICATE;
             revision++;return Result.APPLIED;
         }
-        if(!safe||!full()||offer!=null||readyTicks.values().stream().anyMatch(t->t>tick))return Result.REFUSED;
+        if(!safe||!full()||offer!=null)return Result.REFUSED;
         var prior=readyTicks.put(role,tick);
         if(prior!=null&&prior==tick)return Result.DUPLICATE;
         revision++;return Result.APPLIED;
@@ -183,8 +200,10 @@ public final class CrewVoyageRoles {
      * This is not a new grant; callers must separately revoke physical
      * ownership/presence when appropriate. Never restores readiness. */
     public synchronized Result invalidateReadiness(Fence expected){
-        if(!current(expected)||mode!=Mode.TEAM)return Result.REFUSED;
-        if(readyTicks.isEmpty())return Result.DUPLICATE;
+        if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED))
+            return Result.REFUSED;
+        // An empty map does not mean there are no outstanding UI prompts.
+        // Advance the fence and clear any exchange even in that case.
         changed();return Result.APPLIED;
     }
 
@@ -193,8 +212,10 @@ public final class CrewVoyageRoles {
      * independently verified physical conditions/decision are satisfied.
      * Tick is supplied by the actual owner, never the player. No movement. */
     public synchronized Result beginOrResume(Fence expected,long tick){
-        if(!current(expected)||mode!=Mode.TEAM||phase==Phase.ACTIVE||!safe||!full()||offer!=null
-            ||tick<0||readyTicks.size()!=Role.values().length
+        if(!current(expected)||mode!=Mode.TEAM||(phase!=Phase.PREPARATION&&phase!=Phase.PAUSED_UNCREDITED))
+            return Result.REFUSED;
+        if(!acceptReadinessTick(tick))return Result.REFUSED;
+        if(!safe||!full()||offer!=null||readyTicks.size()!=Role.values().length
             ||readyTicks.values().stream().anyMatch(t->t>tick||tick-t>READY_TICKS))return Result.REFUSED;
         phase=Phase.ACTIVE;changed();return Result.APPLIED;
     }

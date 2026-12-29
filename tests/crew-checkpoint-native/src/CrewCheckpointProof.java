@@ -84,7 +84,10 @@ public final class CrewCheckpointProof {
     private static void claim(CrewVoyageRoles v){
         must(v.observe(f(v),CREW,true)==Result.APPLIED);
         for(int i=0;i<4;i++)must(v.claim(f(v),ACTORS[i],Role.values()[i])==Result.APPLIED);
-        must(v.beginOrResume(f(v))==Result.APPLIED);
+        // Synthetic readiness in this storage fixture, no real player
+        // confirmation or native clock/authority assertion.
+        for(int i=0;i<4;i++)must(v.setReadiness(f(v),ACTORS[i],Role.values()[i],true,100)==Result.APPLIED);
+        must(v.beginOrResume(f(v),100)==Result.APPLIED);
     }
     // Synthetic identity/ledger regenerated independently in each process.
     private static Checkpoint fixture(){
@@ -116,7 +119,7 @@ public final class CrewCheckpointProof {
             var loaded=CrewVoyageSavedData.requireExisting(storage,expected);
             var v=CrewVoyageRoles.recover(SCOPE.session(),SCOPE.vehicle(),loaded.checkpoint());
             must(v.snapshot().phase()==Phase.PAUSED_UNCREDITED&&!v.snapshot().safe()&&v.snapshot().aboard()==0
-                &&v.snapshot().owners().isEmpty()&&v.beginOrResume(f(v))==Result.REFUSED);
+                &&v.snapshot().owners().isEmpty()&&v.beginOrResume(f(v),100)==Result.REFUSED);
             claim(v);
             for(int i=0;i<4;i++)must(v.observeContribution(f(v),ACTORS[i],Role.values()[i],id(100+i))==Result.DUPLICATE);
             must(v.modelComplete(f(v),false)==Result.REFUSED);
