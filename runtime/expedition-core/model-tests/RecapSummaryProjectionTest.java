@@ -35,6 +35,11 @@ public final class RecapSummaryProjectionTest {
         check(Filter.fromToken("unknown")==null);
         check(Filter.ALL.suffix().isEmpty());
         check(Filter.INCOMPLETE.suffix().equals(" incompletes"));
+        check(RecapSummaryProjection.recapArguments(Filter.ALL,1).orElseThrow().equals("reprise sommaire 1"));
+        check(RecapSummaryProjection.recapArguments(Filter.AMBIGUOUS,2).orElseThrow().equals("reprise sommaire ambigues 2"));
+        check(RecapSummaryProjection.recapArguments(Filter.ALL,0).isEmpty());
+        check(RecapSummaryProjection.recapArguments(Filter.ALL,RecapSummaryProjection.MAX_PAGES+1).isEmpty());
+        check(RecapSummaryProjection.recapArguments(null,1).isEmpty());
 
         var rows=new ArrayList<SharedPhaseNotes.View>();
         for(int i=0;i<27;i++)rows.add(row(i,Comparison.values()[i%3]));
@@ -43,6 +48,12 @@ public final class RecapSummaryProjectionTest {
         check(page(snapshot,Filter.ALL,1).lines().size()==8);
         check(page(snapshot,Filter.ALL,1).lines().get(7).phase()==7);
         check(page(snapshot,Filter.ALL,1).hasNext());
+        var displayed=page(snapshot,Filter.ALL,1);
+        check(RecapSummaryProjection.chosenPhaseArguments(displayed,snapshot.get(7)).orElseThrow().equals("carnet rapprocher 7"));
+        check(RecapSummaryProjection.chosenPhaseArguments(displayed,snapshot.get(8)).isEmpty());
+        check(RecapSummaryProjection.chosenPhaseArguments(displayed,new Line(7, snapshot.get(7).comparison()==Comparison.AMBIGUOUS?Comparison.INCOMPLETE:Comparison.AMBIGUOUS)).isEmpty());
+        check(RecapSummaryProjection.chosenPhaseArguments(displayed,null).isEmpty());
+        check(RecapSummaryProjection.chosenPhaseArguments(null,snapshot.get(0)).isEmpty());
         for(Filter filter:List.of(Filter.INCOMPLETE,Filter.AMBIGUOUS,Filter.TWO_POSTS)){
             var first=page(snapshot,filter,1);
             var second=page(snapshot,filter,2);

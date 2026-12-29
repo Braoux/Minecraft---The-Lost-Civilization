@@ -21,6 +21,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -456,13 +458,17 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         if(line.equals("reprise")){
             if(!notebookQuota(actor)){respond(actor,Change.REFUSED);return true;}
             if(!attached(actor,session))return true;
-            actor.sendSystemMessage(Component.literal("Reprise facultative. Rien n'est révélé sans votre choix.\n"
-                + PREFIX+" carnet perso : relire vos lectures personnelles, sans ordre chronologique.\n"
-                + PREFIX+" reprise sommaire : consulter les états des comparaisons volontairement partagées avec le public actuel, sans leurs valeurs.\n"
-                + PREFIX+" reprise sommaire incompletes (ou ambigues, documentees) : choisir un type d’état, sans afficher les valeurs.\n"
-                + PREFIX+" view : lire le détail partagé (valeurs et phases).\n"
-                + PREFIX+" carnet rapprocher <phase> : croiser vos notes avec une phase choisie ; ce rapprochement peut permettre de déduire certaines lectures.\n"
-                + "Vous pouvez aussi repartir sans rien lire. Un nouveau public n'hérite pas automatiquement des partages précédents."));
+            long tick=level.getGameTime();
+            MutableComponent menu=Component.literal("Reprise facultative. Rien n'est révélé sans votre choix.");
+            appendSuggestion(menu,"Relire mes lectures personnelles (valeurs privées)","carnet perso");
+            appendSuggestion(menu,"Sommaire sans valeurs","reprise sommaire");
+            appendSuggestion(menu,"Comparaisons à compléter (sans valeurs)","reprise sommaire incompletes");
+            appendSuggestion(menu,"Comparaisons ambiguës (sans valeurs)","reprise sommaire ambigues");
+            appendSuggestion(menu,"Deux postes documentés (sans valeurs)","reprise sommaire documentees");
+            appendSuggestion(menu,"Lire le détail partagé (valeurs et phases)","view");
+            menu.append(Component.literal("\nUn clic prépare seulement le texte de la commande ; choisissez ensuite de l'envoyer. "
+                +"Vous pouvez aussi repartir sans rien lire. Un nouveau public n'hérite pas automatiquement des partages précédents."));
+            if(attached(actor,session)&&level.getGameTime()==tick&&tick>=0)actor.sendSystemMessage(menu);
             return true;
         }
         var recap=RECAP.matcher(line);
@@ -659,6 +665,15 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         return RecapSummaryProjection.capture(projected.get());
     }
 
+    /** Suggest only: no automatic execution or disclosure. Server routes
+     * still require a separately submitted signed request. The literal
+     * command also remains visible for clients without clickable chat. */
+    private static void appendSuggestion(MutableComponent body,String label,String arguments){
+        String command=PREFIX+" "+arguments;
+        body.append(Component.literal("\n["+label+"] "+command)
+            .withStyle(style->style.withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,command))));
+    }
+
     /** Explicit filtered or historical unfiltered local summary. Validate the
      * entire status projection again after rendering and before presenting. */
     private void showRecap(ServerPlayer actor,AuthoredPhaseTrialHost.Session session,
@@ -675,28 +690,36 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         var chosen=RecapSummaryProjection.page(first.get(),filter,page);
         if(chosen.isEmpty()){if(attached(actor,session))respond(actor,Change.REFUSED);return;}
         var selection=chosen.get();
-        final String result;
+        final MutableComponent result;
         if(selection.lines().isEmpty()){
-            result=(filter==RecapSummaryProjection.Filter.ALL
+            result=Component.literal((filter==RecapSummaryProjection.Filter.ALL
                 ? (page==1?"Aucune comparaison volontairement partagée avec ce public.":"Aucune comparaison sur cette page.")
                 : "Aucune comparaison correspondant à ce filtre sur cette page du public actuel.")
-                +" Cela ne prouve aucune absence. Vous pouvez changer votre choix ou repartir sans lire.";
+                +" Cela ne prouve aucune absence. Vous pouvez changer votre choix ou repartir sans lire.");
         }else{
-            StringBuilder body=new StringBuilder("Sommaire du public actuel : ").append(filter.label())
-                .append(". États des lectures partagées, sans leurs valeurs. Ordre des phases locales uniquement.");
+            result=Component.literal("Sommaire du public actuel : "+filter.label()
+                +". États des lectures partagées, sans leurs valeurs. Ordre des phases locales uniquement.");
             for(var row:selection.lines()){
                 String state=switch(row.comparison()){
                     case INCOMPLETE -> "incomplet : au moins un poste sans lecture partagée ; inconnu, non absent";
                     case AMBIGUOUS -> "ambigu : lectures partagées divergentes ; conclusion ouverte";
                     case TWO_POSTS_SAME_PHASE -> "deux postes documentés dans la même phase ; pas de simultanéité ni de causalité prouvée";
                 };
-                body.append("\nPhase ").append(row.phase()).append(" | ").append(state);
+                result.append(Component.literal("\nPhase "+row.phase()+" | "+state));
+                var chosenPhase=RecapSummaryProjection.chosenPhaseArguments(selection,row);
+                if(chosenPhase.isEmpty())return;
+                appendSuggestion(result,"Rapprocher cette phase avec mon carnet (déductions possibles)",chosenPhase.get());
             }
-            if(selection.hasNext())body.append("\nSuite : ").append(PREFIX).append(" reprise sommaire")
-                .append(filter.suffix()).append(" ").append(page+1);
-            body.append("\nFaits : état des lectures effectivement partagées. Une hypothèse, un indice futur ou une solution ne sont pas déduits. Détail facultatif : ").append(PREFIX).append(" view");
-            result=body.toString();
+            result.append(Component.literal("\nFaits : état des lectures effectivement partagées. Une hypothèse, un indice futur ou une solution ne sont pas déduits."));
         }
+        // Keep the selected filter on both directions. A stale suggestion
+        // selects the new current projection, not a prior audience snapshot.
+        if(page>1)appendSuggestion(result,"Page précédente",RecapSummaryProjection.recapArguments(filter,page-1).orElseThrow());
+        if(selection.hasNext())appendSuggestion(result,"Page suivante",RecapSummaryProjection.recapArguments(filter,page+1).orElseThrow());
+        appendSuggestion(result,"Changer de filtre / retour neutre","reprise");
+        appendSuggestion(result,"Lire le détail partagé (valeurs et phases)","view");
+        result.append(Component.literal("\nLes clics préparent seulement une commande à envoyer volontairement. "
+            +"Toute nouvelle demande relit le public actuel ; aucune suggestion ne conserve un ancien droit."));
         // A withdrawal/addition may change the summary even at the same
         // audience revision. Recheck all status lines including page/filter
         // membership. If only a value changes and phase/status remain identical,
@@ -707,7 +730,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             if(attached(actor,session))respond(actor,Change.REFUSED);return;
         }
         if(!attached(actor,session)||level.getGameTime()!=tick)return;
-        actor.sendSystemMessage(Component.literal(result));
+        actor.sendSystemMessage(result);
     }
 
     /** Reuse the current authorized phase list; never request an arbitrary
