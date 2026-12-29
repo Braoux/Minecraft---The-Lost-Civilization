@@ -364,6 +364,31 @@ public final class CrewVoyageRolePanel implements AutoCloseable {
         }catch(RuntimeException|LinkageError refused){retire();return false;}finally{endEntry();}
     }
 
+    /** A chosen verbal rehearsal at the reviewed quay, for any of the four
+     * roles. No proof, assignment, live data, condition or handoff mutation.
+     * Owner must explicitly qualify the chosen local gesture as for the
+     * existing manual. Not a command, callback registration or remote route. */
+    public boolean presentDockHandoff(ServerPlayer actor,ServerGamePacketListenerImpl listener,
+            Role chosen){
+        if(!beginEntry(actor,listener))return false;
+        try{
+            if(chosen==null||!live(actor,listener))return false;
+            long tick=level.getGameTime();Fence f=owner.snapshot().fence();
+            if(!manualQuota(actor.getUUID(),tick)||!dockManualScope(actor,listener,f,tick))return false;
+            var questions=CrewAirshipBriefing.handoffQuestions(chosen);
+            if(questions.size()!=3)return false;
+            MutableComponent text=Component.literal("Répéter une passation — "+label(chosen)
+                +"\nDeux volontaires peuvent comparer leurs réponses oralement : constat, doute, information à transmettre.");
+            for(String question:questions){
+                if(question.isBlank()||question.length()>140||question.lines().count()!=1)return false;
+                text.append(Component.literal("\n• "+question));
+            }
+            text.append(Component.literal("\nSi vous ne savez pas, dites « inconnu ». Cette répétition facultative ne change aucun poste, n'enregistre aucune réponse et ne vaut ni transfert, ni départ, ni sûreté."));
+            if(!dockManualScope(actor,listener,f,tick))return false;
+            actor.sendSystemMessage(text);return true;
+        }catch(RuntimeException|LinkageError refused){retire();return false;}finally{endEntry();}
+    }
+
     private boolean repairActorScope(ServerPlayer actor,ServerGamePacketListenerImpl listener,
             Fence fence,long tick){
         return live(actor,listener)&&sameOwner(fence)&&level.getGameTime()==tick

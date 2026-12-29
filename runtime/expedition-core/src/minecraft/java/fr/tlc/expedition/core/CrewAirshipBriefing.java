@@ -92,6 +92,30 @@ public final class CrewAirshipBriefing {
         };
     }
 
+    /** A voluntary verbal handoff rehearsal for two future crew members.
+     * Literal prompts, not readings or instructions to operate controls.
+     * Separate from the six historical books, no item or state created. */
+    static List<String> handoffQuestions(Role role){
+        return switch(Objects.requireNonNull(role)){
+            case DRIVER->List.of(
+                "Quel déplacement est réellement constaté, et qu'est-ce qui reste inconnu ?",
+                "Quel prochain repère a été annoncé par navigation ?",
+                "Quelles limites ont été signalées par machines ? Que faut-il encore vérifier ?");
+            case ENGINEER->List.of(
+                "Quelles réserves ont réellement été constatées et lesquelles restent inconnues ?",
+                "Quelle modification ou anomalie a été observée depuis la dernière escale ?",
+                "Quelle limite reste à transmettre au pilote, et quel manque aux opérations ?");
+            case NAVIGATION->List.of(
+                "Quel repère a été observé, et quelle hypothèse reste à vérifier ?",
+                "Quelle option de route ou de retour a été discutée, sans la considérer sûre ?",
+                "Quelle incertitude faut-il transmettre au pilote et aux opérations ?");
+            case OPERATIONS->List.of(
+                "Quel matériel a réellement été compté, et quel manque reste inconnu ?",
+                "Quelle observation ou intervention reste à reprendre ?",
+                "Quel point faut-il transmettre aux machines et à navigation ?");
+        };
+    }
+
     /** Voluntary shared manual notes, editable with the vanilla book UI.
      * Never auto-read, auto-export, author-sign or treat as native evidence. */
     public static ItemStack sharedLogTemplate(){
