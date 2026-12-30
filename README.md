@@ -31,7 +31,7 @@ cd Minecraft---The-Lost-Civilization
 
 Sans Git, cliquer sur **Code → Download ZIP** sur GitHub puis extraire entièrement le dossier.
 
-Vérifier la carte publique et, si elle existe, la préparation locale sans rien modifier : `python -B launch/play.py verify`. Une préparation absente n'est pas une erreur ; `python -B launch/play.py prepare` peut alors créer les fichiers de livraison hors jeu. En cas de refus, conserver le clone et ne supprimer aucun dossier ni volume.
+Vérifier la carte publique, le pack client direct versionné et, si elle existe, la préparation locale sans rien modifier : `python -B launch/play.py verify`. Une préparation absente n'est pas une erreur ; `python -B launch/play.py prepare` peut alors créer les fichiers de livraison hors jeu. En cas de refus, conserver le clone et ne supprimer aucun dossier ni volume.
 
 **2. Démarrer le serveur (après reprise des essais)**
 
