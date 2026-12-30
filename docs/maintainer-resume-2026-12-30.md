@@ -10,6 +10,8 @@
 - #929 : #38/#32 reste sans fenêtre comparative complète avec témoin zéro, #354 sans manifeste d’auteur apparié, #390 sans effet/contrôle négatif natif ni pertinence du site ; préserver preuves partielles.
 - #930 : AeroIE candidat civil indépendant, sources et artefacts non appariés ; warp intra-dimension annoncé distinct de vol/transit et quatre rôles. Deux nouveaux lots d'auteur privés, GO conservation/conception uniquement, aucune implantation. Ne pas répéter ces recherches et supports.
 
+- Dernier lot (03h37) : [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120#issuecomment-8207536197) candidat privé de 20 noms civils FR originaux, source exacte contrôlée mais inventaire binaire/droits/compatibilité et affichage non vérifiés ; [#515](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/515#issuecomment-8207529830) trois effets sonores génériques originaux et conservés, aucune lecture, intégration ou accessibilité qualifiées. Ne pas redistribuer, activer, refaire ou assimiler à des effets réels.
+
 ## Sélection de la prochaine tranche
 
 1. Relire main, [roadmap](../ROADMAP.md), [journal courant](project-progress-2026-12-30.md), tickets P0/P1 et PR ouvertes. Sélectionner la tâche réalisable de plus haute priorité qui change réellement le produit, pas une abstraction ou un contrôle redondant.
