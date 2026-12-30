@@ -42,4 +42,5 @@
 | solution-equivalente | Prouver le résultat, pas recopier le plan | ingenierie | documentée | #56 | choix, ingenierie, observation, cooperation, liberte |
 | souvenir-expose-choisi | Un retour raconté par un souvenir choisi | absence | documentée | #505 | foyer, cooperation, absence, campagne, cartographie |
 | tension-reversible | Tension adaptative sans escalade punitive | rythme | documentée | #122 | campagne, rythme |
+| tortue-au-passage | Distinguer un déplacement vu d'une migration supposée | exploration | documentée | #513 | ecologie, exploration, absence, monde, accessibilite |
 | trace-avant-travaux | Conserver une trace avant de modifier un ouvrage | mystere | documentée | #514 | campagne, archeologie, ingenierie, cooperation |

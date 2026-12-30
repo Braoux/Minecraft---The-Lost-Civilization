@@ -1759,6 +1759,51 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception courte ; durée d'interaction, transport et qualité vécue non mesurés."
+    },
+    {
+      "id": "tortue-au-passage",
+      "version": 1,
+      "title": "Distinguer un déplacement vu d'une migration supposée",
+      "family": "exploration",
+      "tags": [
+        "ecologie",
+        "exploration",
+        "absence",
+        "monde",
+        "accessibilite"
+      ],
+      "ticket": 513,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-30",
+      "problem": "Une espèce aperçue à deux moments sur une côte peut donner l'illusion d'une migration, alors que l'identité de l'animal, son origine, le contexte et les intervalles non observés sont inconnus. Une simulation saisonnière ajoutée trop tôt risquerait de créer attente et corvées.",
+      "intention": "Faire d'une rencontre ordinaire avec une tortue sauvage déjà présente une occasion facultative de distinguer déplacement visible entre eau et terre, deux rencontres disjointes et retour natal seulement si les preuves correspondantes existent.",
+      "context": "Sortie côtière ordinaire, sans localisation de campagne, un joueur ou plusieurs à leur rythme ; espèces, accès et conditions réellement observables, sans capture ni présence artificielle. Aucun site ou comportement du Core n'est qualifié.",
+      "loop": "Si une tortue réellement présente est visible depuis un accès sûr, le joueur peut poursuivre sa tâche ou observer brièvement sans intervenir. Si la continuité d'identité est effectivement observable, il peut relever le mouvement eau/terre du même individu; sinon conserver des rencontres distinctes ou « rien vu ». Il peut choisir librement une autre visite seulement si elle convient à son propre trajet, ou ne jamais revenir. Le partage d'une note personnelle reste facultatif.",
+      "risk": "Une apparence semblable, deux vues indépendantes, un animal hors champ, une absence ultérieure ou une ponte observée sans origine authentifiée ne prouvent pas retour natal, migration ou cycle saisonnier. Les interventions/chargements, eau, heure, contexte et identité peuvent être inconnus. Ne pas appâter, reproduire, capturer, nommer, transporter, déplacer d'œufs, altérer l'habitat, forcer chargement/météo ou attendre un animal pour obtenir un résultat. Le vrai repli du joueur reste indépendant de l'observation.",
+      "variants": "A : sortie ordinaire sans observation ni support, même accès/progression. B : observation facultative depuis accès réel sûr si animal déjà visible, continuité ou perte de vue explicitement distinguée. C : non-observation, contexte incertain ou rencontres disjointes, aucune source de déplacement ou retour affirmée. Aucun cycle régional supplémentaire proposé.",
+      "tech": "Réemploi du vivant Vanilla et notes facultatives #521, comportement de tortue décrit historiquement par Mojang. Aucune nouvelle entité, simulation, calendrier, capteur, timer, collecte, modification d'animal, charge forcée ou mesure de migration. La ponte liée à la plage d'origine après reproduction est une description documentaire, pas un comportement spontanément constaté dans le Core 1.21.1. La qualification réelle reste bloquée pendant la pause.",
+      "effort": "faible",
+      "fallback": "Observer ou ne pas observer au gré d'une activité libre; partir par un accès réellement sûr si souhaité. Ne jamais attendre, provoquer ou reconstruire un déplacement manquant. Aucune ressource, route ou progression ne dépend du constat.",
+      "hypothesis": "Lorsqu'une rencontre réelle et volontaire survient, les joueurs distinguent ce qu'ils ont vu en continu du même animal, deux rencontres disjointes et une non-observation, sans conclure automatiquement à un retour natal ou à une migration. Les personnes qui ignorent l'activité n'ont aucun coût ou retard imposé.",
+      "test": "Après reprise seulement, vérifier séparément les comportements réels du Core sur contexte isolé et autorisé. Observer des sorties volontaires avec ou sans rencontre réellement disponible, sans provoquer le mouvement; noter uniquement contexte connu, continuité observable, perte de vue, choix de partir/abstention et ce que les joueurs disent avoir vu. Aucun résultat de migration ne vient de la simple compréhension ou d'une ponte sans provenance. Le cycle/migration, les zones déchargées, plusieurs clients et la persistance restent des qualifications distinctes du ticket #513.",
+      "failure": "Omettre si le dispositif pousse à attendre, poursuivre une tortue, se mettre en danger, manipuler l'animal ou ses œufs, surveiller quotidiennement, inférer même identité après perte de vue ou revendique saison/migration depuis une non-observation. Toute absence de preuve reste inconnue; aucune clôture du #513.",
+      "source": {
+        "name": "Mojang — Mob Menagerie: Turtle (1er juin 2023)",
+        "url": "https://www.minecraft.net/en-us/article/turtle",
+        "observation": "Présentation officielle historique : les tortues fréquentent terre et eau; le document décrit la ponte sur leur plage d'origine après reproduction. Rien n'atteste une migration saisonnière spontanée, le trajet d'un individu ou le comportement sur le Core TLC.",
+        "date": "2026-12-30"
+      },
+      "transfer": "Adaptation originale à une situation de vie libre TLC : distinguer une observation réellement continue d'un rapprochement de deux rencontres sans transformer cela en chasse, reproduction ou système de migration. Pas de reproduction d'assets ou d'interface.",
+      "evidence": [],
+      "related": [
+        "jardin-par-visite",
+        "compagnon-au-choix",
+        "carte-revisable",
+        "instrumentation-situee"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception courte, sans moteur; disponibilité, durée, qualité d'observation et intérêt joueur inconnus."
     }
   ]
 }
