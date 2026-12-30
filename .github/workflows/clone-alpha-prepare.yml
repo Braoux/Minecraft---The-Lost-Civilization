@@ -5,6 +5,8 @@ on:
       - 'launch/**'
       - 'delivery/**'
       - '.gitattributes'
+      - 'Verifier-TLC.cmd'
+      - 'Preparer-TLC.cmd'
       - 'Jouer-TLC.cmd'
       - 'Arreter-TLC.cmd'
       - 'Sauvegarder-TLC.cmd'
@@ -26,6 +28,36 @@ jobs:
       - run: python -B -m unittest discover -s launch -v
       - name: Verify clean clone without preparing or launching
         run: python -B launch/play.py verify
+      - name: Verify through the Windows launcher without creating state
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd /d "%RUNNER_TEMP%" || exit /b 1
+          if exist "%GITHUB_WORKSPACE%\.tlc" exit /b 1
+          call "%GITHUB_WORKSPACE%\Verifier-TLC.cmd" <nul
+          if errorlevel 1 exit /b %errorlevel%
+          if exist "%GITHUB_WORKSPACE%\.tlc" exit /b 1
+          rem Exact refusal and exit-code preservation from a disposable incomplete clone.
+          set "TLC_NEGATIVE=%RUNNER_TEMP%\tlc-clone-wrapper-refusal-%GITHUB_RUN_ID%-%GITHUB_RUN_ATTEMPT%"
+          if exist "%TLC_NEGATIVE%" exit /b 1
+          mkdir "%TLC_NEGATIVE%\launch"
+          if errorlevel 1 exit /b %errorlevel%
+          copy /b "%GITHUB_WORKSPACE%\Verifier-TLC.cmd" "%TLC_NEGATIVE%\Verifier-TLC.cmd" >nul
+          if errorlevel 1 exit /b %errorlevel%
+          copy /b "%GITHUB_WORKSPACE%\launch\play.py" "%TLC_NEGATIVE%\launch\play.py" >nul
+          if errorlevel 1 exit /b %errorlevel%
+          call "%TLC_NEGATIVE%\Verifier-TLC.cmd" <nul
+          if not "%ERRORLEVEL%"=="2" exit /b 1
+          if exist "%TLC_NEGATIVE%\.tlc" exit /b 1
+          exit /b 0
+      - name: Prepare through the Windows launcher without starting a server
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd /d "%RUNNER_TEMP%" || exit /b 1
+          call "%GITHUB_WORKSPACE%\Preparer-TLC.cmd" <nul
+          if errorlevel 1 exit /b %errorlevel%
+          if not exist "%GITHUB_WORKSPACE%\.tlc\alpha-0.3.5\tlc-alpha-core.mrpack" exit /b 1
       - name: Verify the exact public world bundle without launching Minecraft
         run: python -B launch/play.py prepare
       - name: Confirm direct client manifest matches the pinned archive member
