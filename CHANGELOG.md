@@ -15,6 +15,10 @@
 - #924 : référence physique distincte facultative dans le fournisseur d’observation, garde de continuité et retour à une qualification stable, code inactif. 1 742 assertions pures, compile ABI des fermetures distinctes ; correction du roster 58 classes exactes inactives et trois pins, preuve historique 55 inchangée, 5 CI ordinaires. Aucun test natif, calibration ni indice prouvé.
 - Séquence d’auteur avancée de 1 850 mots, 17 sources épinglées, six moments/huit cas : participation libre et limites de conclusion, revue GO privée. Aucun nouvel actif, canon ou implantation. 49 tickets, alpha inchangée.
 
+- #927 : le contrôle `verify` du clone inclut désormais le pack client direct public exact déjà distribué, refus absence/divergence/lien symbolique/reparse, lecture seule. CI clone Windows 25/25 et Linux 25 dont 1 non applicable ; autres actions inchangées, aucune compatibilité joueur établie.
+- #926 : 41e concept R&D non adopté, choix du compagnon au foyer ou à pied ; ni progression, soin, sûreté, conduite ou transport automatique.
+- Enquête intermédiaire d’auteur relue (1 779 mots FR, six moments, sept cas) et complément privé de l’index existant (16 lots, 18 manifestes, 51 sorties/notes, 105 sources vérifiées, corrections de portée et provenance). Aucun nouvel actif, canon, implantation ou adoption. Audit code P0/P1 : garder les portes d'intégration/authentification réelles, pas de duplications. 49 tickets, alpha/pause inchangées.
+
 ## Non publié — 29 décembre 2026
 
 **Pas de nouvelle release joueur ni migration de sauvegarde ; pause de qualification du 24/12 maintenue.**
