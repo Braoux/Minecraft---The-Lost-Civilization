@@ -1,5 +1,9 @@
 # Reprendre le développement
 
+## 30 décembre — 02h36, vaisseau candidat et composition d’auteur
+
+[#645](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/645#issuecomment-8206152339) étude indépendante de l’AeroIE : artefacts référencés distincts, sources amont non appariées, warp intra-dimension annoncé ≠ vol/transit qualifié, quatre postes et habitat HOLD. Nouvelle séquence privée conditionnelle (26 sources, 1 797 mots, GO auteur) et fiche artistique v0.1.1 privée (neuf références, cinq matériaux Vanilla existants, double GO auteur, #361 1/7). Aucun contenu public, canon, actif, pose ou résultat. 49 tickets, code/alpha/sauvegardes inchangés, pause native maintenue. [Journal](project-progress.md). Poursuivre les vrais lots indépendants, pas refaire l'étude ou le support.
+
 ## 30 décembre — 02h05, continuité d’auteur et portes historiques
 
 Séquence privée originale, 1 792 mots et 17 références plus roadmap, deux approches, revue indépendante GO auteur seulement ; [#56](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/56#issuecomment-8205605800). Rapprochement historique [#38](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/38#issuecomment-8205550439) : témoin zéro et vraie fenêtre comparative complète non prouvés, #32 reste en attente. #354 (manifeste auteur exact) et #390 (effet/contrôle négatif/site et suite physique) HOLD malgré acquis antérieurs. 49 tickets, aucun changement de critère ni code/alpha/sauvegarde, pause native maintenue. Pas de doublon de primitives inactives. [Journal](project-progress.md). Poursuivre un vrai lot indépendant d’auteur/produit.
