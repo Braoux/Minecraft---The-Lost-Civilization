@@ -1713,6 +1713,52 @@
       ],
       "decision": "non-adoptée",
       "estimate": "Conception courte ; durée d’observation et intérêt humain non mesurés."
+    },
+    {
+      "id": "compagnon-au-choix",
+      "version": 1,
+      "title": "Emmener ou laisser son compagnon, sans en faire une obligation",
+      "family": "foyer",
+      "tags": [
+        "foyer",
+        "absence",
+        "expedition",
+        "animaux",
+        "accessibilite"
+      ],
+      "ticket": 520,
+      "status": "documentée",
+      "author": "Dot / TLC R&D",
+      "date": "2026-12-30",
+      "problem": "Le compagnon devient vite un équipement à optimiser, un passager imposé, ou une source d’inquiétude à chaque expédition. Une promesse de téléportation, de refuge sûr ou de retour automatique peut masquer les vrais risques de Vanilla et des véhicules moddés.",
+      "intention": "Préserver l’attachement à un animal choisi en donnant au propriétaire un vrai choix de présence : vie et petite sortie ordinaire, repos dans un espace qu’il aménage, ou départ sans compagnon. La campagne et la progression ne dépendent jamais de cet animal.",
+      "context": "Foyer libre, joueur seul ou groupe de quatre ; chien/loup ou chat déjà acquis légitimement. Le propriétaire peut ignorer la mécanique et les autres peuvent partir ou construire normalement. Le banc historique ne qualifie ni apprivoisement, ni identité d’un animal joueur, ni transport.",
+      "loop": "Avant une sortie terrestre ordinaire, le propriétaire décide volontairement de laisser l’animal près de sa base ou de le faire suivre par l’interaction Vanilla si celle-ci est réellement disponible. Il peut préparer un lieu de repos simple, observer son compagnon, utiliser l’équipement ordinaire réellement possédé ou différer le départ; au retour il choisit de lui rendre visite ou non. Aucune attente, collecte d’animaux, tâche d’entretien journalière, mission ou score lié à ce choix.",
+      "risk": "Une posture assise n’est pas confinement, sécurité, persistance, protection contre absence ou garantie que l’animal sera retrouvé. Follow/téléportation natifs, danger, dégâts, chargement, dimension, véhicule mobile et propriété doivent rester distincts. Ne jamais embarquer un animal de force, appeler celui d’un tiers, effacer ou faire apparaître un remplaçant, transférer un animal dans un véhicule/une autre dimension sans preuve indépendante. Un animal perdu n'est pas rétabli fictivement ni une cause de softlock.",
+      "variants": "A : l’animal reste volontairement au foyer aménagé par son propriétaire; activité libre, aucune visite obligatoire au retour. B : courte sortie terrestre ordinaire avec le compagnon réellement suivi, sans véhicule ni objectif additionnel. Témoin : même sortie sans animal et sans refuge; mêmes opportunités de progression. Si l’interaction n’est pas établie, s’en tenir à la vie libre Vanilla et ne pas annoncer un mode de transport, de garde ou d’assistance.",
+      "tech": "Réemploi des interactions stock documentées et de la conception #520/#519, sans nouvel équipement, scheduler, liste de compagnons, spawn, effet, IA ni système de soin. L’audit de source compagnon #756 et le banc #519/#520 n’établissent pas l’interaction authentique, l’attachement ou le comportement sur corps mobile. L’intégration n’est pas une garantie de sécurité sur le Core.",
+      "effort": "faible",
+      "fallback": "Conserver l’animal et le foyer selon les règles Vanilla, ne pas proposer l’option non qualifiée, garder accès et retour de l'expédition inchangés. Le joueur peut choisir de ne pas posséder d’animal.",
+      "hypothesis": "Lors d’un petit diagnostic qualitatif futur, les joueurs comprennent que les deux options ne changent pas le droit de progresser, que rester n’est pas une protection absolue, et qu’accompagner à pied n’implique pas embarquer dans un véhicule. Le choix du propriétaire reste respecté sans attendre le groupe.",
+      "test": "Après reprise seulement, observer les variantes auto-sélectionnées dans une même sortie fictive ordinaire et le témoin. Relever animation, véritable action et comportements observés, raison du choix, abstention, retour et compréhension des limites. Ne pas mettre en danger d’animal auquel un joueur tient pour tester; utiliser un monde jetable et des preuves séparées pour propriété, décharge, persistance, absence, téléportation ou véhicule.",
+      "failure": "Revoir ou retirer si une récompense impose présence, si l’animal devient un consommable, si le groupe force le choix, si un absent est pénalisé, si l’interface masque une perte ou si une expédition nécessite d’attendre/ramener le compagnon. Ni code compilé ni promenade ordinaire n’attestent la sûreté d’un transport.",
+      "source": {
+        "name": "Mojang — Wolf et Cat (présentations officielles)",
+        "url": "https://www.minecraft.net/en-us/article/wolf",
+        "observation": "La présentation officielle décrit le loup apprivoisé qui peut suivre ou rester assis selon l’interaction du propriétaire, ainsi que l’armure de loup. L’article officiel Cat décrit aussi l’alternative assis/suivre. Ce sont des descriptions générales Vanilla, pas une preuve de transport ni de sûreté sur le profil TLC.",
+        "date": "2026-12-30"
+      },
+      "transfer": "Transposition originale TLC : permettre une vraie décision sociale et un joyeux retour libre sans transformer un compagnon en prérequis, un compteur ou un mécanisme d’invocation. Travail de game design, pas nouvelle règle animale ni reproduction d’une interface.",
+      "evidence": [],
+      "related": [
+        "jardin-par-visite",
+        "repas-sans-obligation",
+        "souvenir-expose-choisi",
+        "relance-absent",
+        "secours-sans-attente-imposee"
+      ],
+      "decision": "non-adoptée",
+      "estimate": "Conception courte ; durée d'interaction, transport et qualité vécue non mesurés."
     }
   ]
 }

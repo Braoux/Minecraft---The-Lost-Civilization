@@ -1,6 +1,6 @@
 # R&D Game Design — bibliothèque publique (#124, #305)
  
-40 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
+41 concepts distincts, sources, risques, variantes, hypothèses, critères et liens. Ce catalogue est une **sélection non canonique** et n'indique pas quelles pistes seront utilisées dans la campagne. Les preuves et cartes privées ne sont pas incluses. Aucun concept n'est automatiquement adopté.
 
 - Consulter : `python3 catalogue.py --ticket 123`, `python3 catalogue.py --tag equipage --full`, `python3 catalogue.py --query repli --full`.
 - Régénérer l'index : `python3 catalogue.py > INDEX.md`. Tester : `python3 catalogue.py --test`.
@@ -117,3 +117,7 @@ La fiche `secours-sans-attente-imposee` transpose un choix social : les [notes h
 ## Incrément 30/12 — jardin observé au passage (#513/#520/#521)
 
 La fiche `jardin-par-visite` part des [notes historiques Java de Mojang sur les abeilles](https://www.minecraft.net/en-us/article/buzzy-bees-out-now-in-java) : pollen, cultures et abri dépendent de comportements visibles et de conditions de jeu. Réemployer le jardin générique facultatif et le carnet choisi ; observer un animal réellement présent sans attendre un résultat, noter aussi une non-observation, continuer librement. L’absence de l’animal observé ne prouve ni disparition ni migration ; la croissance aléatoire, la météo, le chargement et les interventions empêchent d’attribuer un rendement à cette visite. Aucun changement de règles, nouvel animal, jauge ou simulation hors ligne. Cette piste non adoptée ne qualifie ni Core moddé ni cycle saisonnier de #513. Aucun essai.
+
+## Incrément 30/12 — compagnon choisi, pas passager imposé (#520/#519)
+
+La fiche `compagnon-au-choix` réemploie le comportement ordinaire décrit par les [présentations officielles Mojang du loup](https://www.minecraft.net/en-us/article/wolf) et du [chat](https://www.minecraft.net/en-us/article/cat) : possibilité de rester assis ou de suivre un propriétaire, et armure de loup. L'adaptation concerne la décision libre de garder un compagnon au foyer ou l'emmener à pied quand cette interaction existe réellement ; le joueur peut ne pas avoir d'animal, aucune progression ni récompense ne dépend de sa présence. Assis ne garantit ni confinement, ni sécurité, ni persistance, ni transport en véhicule. Les qualifications acteur, propriétés, visibilité, mobilité, décharge et persistance restent séparées (#520/#519, audit #756). Aucun spawn, mutation, garde automatique, test ou adoption ajouté.
