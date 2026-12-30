@@ -33,9 +33,9 @@ Ces incréments sont fusionnés et CI ordinaires vertes à leur périmètre, pas
 
 Les [sources originales de campagne](design/campaign-source-recovery-status.md) auparavant indisponibles sont maintenant retrouvées et vérifiées, sans modifier la règle de confidentialité ni les preuves d'intégration. Revue privée de continuité favorable au stade auteur; [transition spatiale](design/campaign-spatial-transition-author-v01.md) fondée sur relations qualitatives falsifiables, quatre fonctions et repli, besoin/route/retour réel non établi. [Repère d'observation](design/observation-reference-pattern.md) #765 et [préparation habitat fixe](design/space-habitat-preparation-fr.md) #766 sont des candidats de produit, non activés ni installés; ne pas confondre habitat fixe et mobile. R&D 27 non adoptée. #764 raccord de devis réseau fusionnée (e9d47e8), quatre CI ordinaires vertes ; fournisseur réel HOLD. [Continuité de première session](design/first-session-continuity-author-v01.md) préparée hors monde.
 
-## Ordre de livraison minimal — mise à jour 29 décembre, 19h30
+## Ordre de livraison minimal — mise à jour 30 décembre, 01h20
 
-**Ne pas attendre que tous les lots soient raccordés.** Les briques ci-dessous sont des incréments de produit distincts, pas une liste à activer simultanément. Le premier lancement de Core 0.3.5 reste indépendant de toutes ces additions. Les cases de qualification ne changent pas pendant la pause.
+**Ne pas attendre que tous les lots soient raccordés.** Les briques ci-dessous sont des incréments de produit distincts, pas une liste à activer simultanément. Le premier lancement de Core 0.3.5 reste indépendant de toutes ces additions. [Matrice technique #923](design/off-vehicle-core-compatibility.md) : #505 2/5 critères documentaires, preuve de compatibilité effective et démonstration intégrée restent ouvertes. [Référence facultative #924](../runtime/expedition-core/PHASE-OBSERVATION-ADAPTER.md) dans l’overlay d’observation, source inactive; requalification réelle et autorité indépendantes. Les cases de qualification ne changent pas pendant la pause.
 
 | Tranche proposée | Sélection minimale / provenance existante | Porte indépendante restante |
 |---|---|---|
