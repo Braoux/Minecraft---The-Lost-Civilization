@@ -2,6 +2,12 @@
 
 [Index de suivi](progress-current.md) · [journal historique jusqu’à 02h36](project-progress.md) · [reprise actuelle](maintainer-resume-2026-12-30.md). Les preuves et critères antérieurs restent dans le journal historique.
 
+## 30 décembre — 03h37, libellés de véhicules et effets perceptifs d’auteur
+
+- [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120#issuecomment-8207536197) : lacune de localisation française constatée au niveau des sources du [commit amont 1.3.3](https://github.com/Creators-of-Aeronautics/Simulated-Project/commit/900122e4bbc2e06f990ab6dd75ecd3842f70e28b) (Simulated/Aeronautics/Offroad : trois fichiers FR vides). Candidat privé effectivement fabriqué : 20 noms civils originaux courts, 13/6/1, quatre membres ZIP de ressources format 34, 1 932 octets. Vérification indépendante de l’archive, six blobs amont, clés exactes présentes EN et absentes FR dans cette source. Les 337 clés Create ciblées existent déjà en FR dans la source 6.0.10 ; aucune traduction Create/Sable modifiée. Appariement avec le JAR installé, droits/notices, conflits de packs et affichage réel restent non qualifiés ; aucun contenu tiers copié, aucune distribution ni activation.
+- [#515](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/515#issuecomment-8207529830) : trois effets sonores originaux non musicaux, non vocaux, pour des états génériques (lecture disponible, indisponible, refus). Trois WAV PCM16 mono 32 kHz de 160/336/288 ms, trois OGG mono, archive privée de 46 215 octets et neuf membres, générateur et manifeste inclus. Relecture indépendante exacte des octets et CRC ; durées/mesures hors jeu, pas de lecture ou écoute humaine. Pas de signal de sûreté, réussite, présence ou radio ; équivalent texte/forme et contexte autorisé exact requis. Aucun raccord, pack installé ni nouveau test.
+- 49 tickets (14 P0/27 P1/8 P2), aucune case supplémentaire et aucune fermeture. Aucun code du dépôt ni profil modifié, ni alpha/sauvegarde, ni test natif. Préserver les deux lots comme contenus d’auteur distincts, ne pas les présenter comme intégrés ou accessibles en jeu.
+
 ## 30 décembre — 02h38, continuité documentaire
 
 - Le journal historique et la reprise historique sont conservés à leurs chemins exacts, avec une seule note ajoutée en fin de fichier. Leurs sections et lignes précédentes ne sont ni déplacées ni réécrites. La navigation depuis le README et la roadmap mène à l’index permanent ; les liens des points antérieurs restent historiques.
