@@ -104,6 +104,18 @@ def verify_clone(root):
     check_state()
     bundled_archive(root)
     check_state()
+    # The separately published guest pack is another public delivery artifact.
+    # Do not let verification of the enclosing archive hide a damaged local copy.
+    client_parent = root / "delivery" / "client"
+    client_release = client_parent / RELEASE
+    client_pack = client_release / "tlc-alpha-core.mrpack"
+    require(all(p.exists() and is_plain(p, True) for p in (client_parent, client_release)),
+            "Dossier du pack client direct absent ou non ordinaire.")
+    require(client_pack.exists() and is_plain(client_pack),
+            "Pack client direct absent ou non ordinaire.")
+    spec = FILES["tlc-alpha-core.mrpack"]
+    check_bytes(read_exact(client_pack, spec[0]), spec)
+    check_state()
     prepared = target.exists() or target.is_symlink()
     if prepared:
         validate_install(target)
@@ -248,7 +260,7 @@ def main(argv=None):
                     "La vérification du clone utilise uniquement la carte publique intégrée.")
             prepared = verify_clone(ROOT)
             status = "préparation locale exacte" if prepared else "préparation locale absente"
-            print(f"TLC alpha {RELEASE} : référence publique exacte ; {status}.")
+            print(f"TLC alpha {RELEASE} : référence publique et pack client direct exacts ; {status}.")
             print("Aucune modification de fichier, de monde joué ou de volume. "
                   "Le démarrage, la sauvegarde et la compatibilité en jeu ne sont pas vérifiés.")
             return 0

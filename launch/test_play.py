@@ -48,6 +48,9 @@ class PrepareTests(unittest.TestCase):
         parts = [data[i:i+size] for i in range(0, len(data), size)]
         for i, part in enumerate(parts):
             (folder / f"part-{i:02d}.part").write_bytes(part)
+        direct = self.root / "delivery" / "client" / play.RELEASE
+        direct.mkdir(parents=True)
+        (direct / "tlc-alpha-core.mrpack").write_bytes(self.contents["tlc-alpha-core.mrpack"])
         return folder, len(parts)
 
     def test_clone_only_prepares_exact_world(self):
@@ -105,6 +108,41 @@ class PrepareTests(unittest.TestCase):
         with patch.multiple(play, PART_SIZE=100, PART_COUNT=count), self.assertRaises(play.Refused):
             play.verify_clone(self.root)
         self.assertEqual({p.name: p.read_bytes() for p in target.iterdir()}, before)
+
+    def test_verify_clone_refuses_missing_or_corrupt_direct_pack_without_writes(self):
+        data = self.archive.read_bytes()
+        _, count = self.make_bundle(data, 100)
+        pack = self.root / "delivery" / "client" / play.RELEASE / "tlc-alpha-core.mrpack"
+        newest = self.contents[pack.name]
+        with patch.multiple(play, PART_SIZE=100, PART_COUNT=count):
+            self.assertFalse(play.verify_clone(self.root))
+            pack.unlink()
+            with self.assertRaisesRegex(play.Refused, "Pack client direct"):
+                play.verify_clone(self.root)
+            self.assertFalse(pack.exists())
+            pack.write_bytes(bytes([newest[0] ^ 1]) + newest[1:])
+            with self.assertRaisesRegex(play.Refused, "Empreinte invalide"):
+                play.verify_clone(self.root)
+            self.assertEqual(pack.read_bytes(), bytes([newest[0] ^ 1]) + newest[1:])
+            self.assertFalse((self.root / ".tlc").exists())
+
+    def test_verify_clone_refuses_symbolic_direct_pack_even_if_identical(self):
+        data = self.archive.read_bytes()
+        _, count = self.make_bundle(data, 100)
+        pack = self.root / "delivery" / "client" / play.RELEASE / "tlc-alpha-core.mrpack"
+        other = self.root / "exact-pack"
+        other.write_bytes(pack.read_bytes())
+        pack.unlink()
+        try:
+            pack.symlink_to(other)
+        except OSError:
+            self.skipTest("file symlink creation unavailable")
+        with patch.multiple(play, PART_SIZE=100, PART_COUNT=count):
+            with self.assertRaisesRegex(play.Refused, "Pack client direct"):
+                play.verify_clone(self.root)
+        self.assertTrue(pack.is_symlink())
+        self.assertEqual(other.read_bytes(), self.contents[pack.name])
+        self.assertFalse((self.root / ".tlc").exists())
 
     def test_verify_clone_refuses_existing_lock_without_removing_it(self):
         lock = self.root / ".tlc" / "prepare.lock"
