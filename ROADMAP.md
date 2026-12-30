@@ -1,5 +1,7 @@
 # Roadmap — The Lost Civilization
 
+[Journal et reprise actuels](docs/progress-current.md) · [archives jusqu’au 30 décembre, 02h36](docs/project-progress.md).
+
 **Ordre de travail actif au 30 décembre 2026.** La décision du 24/12 à 22h01 prévaut : **pause des essais techniques, développement de la campagne et des fonctionnalités produit.** Ne lancer aucune nouvelle qualification de mod, essai de serveur ou client, banc QA, enquête exclusivement destinée aux tests, demande de session joueur ou première connexion/réseau avant nouvelle instruction du commanditaire. Les CI ordinaires hors jeu applicables aux sources/documents modifiés restent distinctes. Ne jamais fermer un critère d'expérience sur une preuve de compilation.
 
 ## Notre objectif de livraison
@@ -84,7 +86,7 @@ Les anciens numéros détaillés de jalons et estimations restent documentés à
 ## Discipline de pilotage et historique
 
 - Les critères précis sont dans les [tickets GitHub](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues) ; 49 issues ouvertes au relevé du 29 décembre (14 P0, 27 P1, 8 P2 selon les titres). Une PR fusionnée ne clôt pas une issue dont l'acceptation reste incomplète. Traiter le travail réalisable de plus haute priorité, ouvrir une branche et lier le ticket, revoir les dépendances et préserver les preuves.
-- Ne pas réarmer une ancienne directive de validation avant d'avoir reçu la reprise des essais. [Journal précis](docs/project-progress.md) et [reprise](docs/maintainer-resume.md) assurent la continuité d'une instance à une autre.
+- Ne pas réarmer une ancienne directive de validation avant d'avoir reçu la reprise des essais. [L’index permanent de suivi](docs/progress-current.md) (journal actif et reprise courte) assure la continuité d'une instance à une autre.
 - Préserver l'alpha Core 0.3.5, ne pas substituer une carte d'autre lignée, conserver les constructions, inventaires et progression. L'absence de source historique reste un HOLD propre, pas une permission de reconstruire. Toute modification réelle est additive, sur copie, après autorité et garanties de sauvegarde.
 - Ne jamais publier les données privées de campagne, localisations, identifiants, secrets ou fichiers de sauvegarde. L'exception du 26/12 couvre uniquement les octets de la carte de départ exacte Core 0.3.5, pas ses éventuelles localisations dérivées, les futures sauvegardes ou la bible. Aucun secret privé dans les comptes rendus publics.
 - Aucune dépense, élargissement de permission ou action irréversible sans autorisation. Les quatre joueurs actifs sont obligatoires pour les premiers grands voyages collectifs, jamais pour la survie libre.
