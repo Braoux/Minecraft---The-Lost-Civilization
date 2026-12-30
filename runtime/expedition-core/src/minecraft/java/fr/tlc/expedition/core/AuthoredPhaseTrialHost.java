@@ -56,9 +56,25 @@ public final class AuthoredPhaseTrialHost {
  public AuthoredPhaseTrialHost(ServerLevel level,UUID trial,int quietTicks,
      AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
      Predicate<ServerPlayer> member,BiPredicate<ServerPlayer,Post> access,PhaseObservationNativeAdapter.AudienceAuthority audience){
+  this(level,trial,quietTicks,first,second,null,member,access,audience,false);
+ }
+ /** The reference is selected only by the author, never routed as a third
+  * player post. No reference-less fallback if this selection cannot open. */
+ public AuthoredPhaseTrialHost(ServerLevel level,UUID trial,int quietTicks,
+     AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
+     AuthoredPhaseObservationProvider.Reference reference,Predicate<ServerPlayer> member,BiPredicate<ServerPlayer,Post> access,
+     PhaseObservationNativeAdapter.AudienceAuthority audience){
+  this(level,trial,quietTicks,first,second,Objects.requireNonNull(reference),member,access,audience,true);
+ }
+ private AuthoredPhaseTrialHost(ServerLevel level,UUID trial,int quietTicks,
+     AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
+     AuthoredPhaseObservationProvider.Reference reference,Predicate<ServerPlayer> member,BiPredicate<ServerPlayer,Post> access,
+     PhaseObservationNativeAdapter.AudienceAuthority audience,boolean required){
+  if(required&&!AuthoredPhaseObservationProvider.referenceEnabled())throw new IllegalStateException("observation reference disabled");
   this.level=Objects.requireNonNull(level);server=level.getServer();requireThread();
   this.first=new Site(first.pos(),first.face());this.second=new Site(second.pos(),second.face());
-  provider=new AuthoredPhaseObservationProvider(level,first,second,member,access);
+  provider=required?new AuthoredPhaseObservationProvider(level,first,second,reference,member,access)
+      :new AuthoredPhaseObservationProvider(level,first,second,member,access);
   adapter=new PhaseObservationNativeAdapter(level,trial,quietTicks,provider,Objects.requireNonNull(audience));
  }
  private void requireThread(){if(!server.isSameThread())throw new IllegalStateException("server thread required");}
@@ -208,7 +224,7 @@ public final class AuthoredPhaseTrialHost {
  }
  public void close(){
   requireThread();if(closed)return;
-  closed=true;actors.clear();adapter.close();
+  closed=true;actors.clear();provider.retireReference();adapter.close();
  }
 }
 

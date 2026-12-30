@@ -14,14 +14,14 @@ HELPER_PINS={
   "weather_archive.py": "b36cddd9650d0bde6528ecc21d05c3ec98defd4a8586f5b0b7c33667f88ab487"
 }
 SOURCE_PINS={
-  "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/TrialClock.java": "7244e753017002d6029dd23a8a3b0e4c101f291900c7688c092d925d36e22391",
+  "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/TrialClock.java": "4d6be3c786f547082cafce034858db7c15a21c6eca04eb0822404959e6a86d59",
   "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/SharedPhaseNotes.java": "1ca6dc24244d471d58f226c2fca06997a7e3feb502917be4fd6a9fca704e678a",
   "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/PhaseObservationCoordinator.java": "2dd2e4de18ce2fcf9ff41b3ce38362afacfab1dd892d8251750258e45062adb5",
   "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/AudienceRevisionFence.java": "59b387746d4c508bbc9d68b021569de6f106bbcd497331295b57cfa451bcd08e",
   "runtime/expedition-core/src/main/java/fr/tlc/expedition/core/ExpeditionAudienceRoster.java": "ac4919c03f4ea0386e8a2adbeea69192a1e9dfb052145058b09b2349d489dd9f",
   "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/PhaseObservationNativeAdapter.java": "83eb0562b6fa42b73b96a48281c082d5ccca45879561f6d04cd6053d52973e2f",
-  "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseObservationProvider.java": "6469870c8f73bf22da839a72a57cec76815e2d2f475a9d7a742ef35fd7076658",
-  "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseTrialHost.java": "c08d54fb3443410e771e5aaaa33b60ebfc8964256f961f98c49a28a5bb9d4e87",
+  "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseObservationProvider.java": "0496ea506bd00077168b9e3226381ae6ae0c9ee645f2e320c67c893d08e52d04",
+  "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredPhaseTrialHost.java": "2580444155689869881b729c7527c985d036cff7198bd5c2934e876280570bca",
   "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialConsentCommands.java": "fdad0da4e42d594b05e2505769b7dc2bfaed77be5ac623c24ccf3122f2edea82",
   "runtime/expedition-core/src/minecraft/java/fr/tlc/expedition/core/AuthoredTrialLabLifecycle.java": "e312466df12140209a6e1110550b21d52e8b6cb661dcb4df579e0b574e1e001c",
   "tests/neutral-discovery-lab/src/main/java/fr/tlc/discovery/lab/NeutralDiscoveryLab.java": "1811093c1a7030d5e35a43b6ad6b202f717d5ff1b7ff9a4088f788bf42fc191d",
@@ -39,6 +39,8 @@ CLASS_SET=set([
   "fr/tlc/discovery/lab/NeutralDiscoveryLabMod.class",
   "fr/tlc/expedition/core/AudienceRevisionFence.class",
   "fr/tlc/expedition/core/AuthoredPhaseObservationProvider$1.class",
+  "fr/tlc/expedition/core/AuthoredPhaseObservationProvider$Loaded.class",
+  "fr/tlc/expedition/core/AuthoredPhaseObservationProvider$Reference.class",
   "fr/tlc/expedition/core/AuthoredPhaseObservationProvider$Spec.class",
   "fr/tlc/expedition/core/AuthoredPhaseObservationProvider.class",
   "fr/tlc/expedition/core/AuthoredPhaseTrialHost$Bound.class",
@@ -82,6 +84,7 @@ CLASS_SET=set([
   "fr/tlc/expedition/core/SharedPhaseNotes.class",
   "fr/tlc/expedition/core/TrialClock$Frame.class",
   "fr/tlc/expedition/core/TrialClock$Post.class",
+  "fr/tlc/expedition/core/TrialClock$ReferenceContinuity.class",
   "fr/tlc/expedition/core/TrialClock$Token.class",
   "fr/tlc/expedition/core/TrialClock$Value.class",
   "fr/tlc/expedition/core/TrialClock.class"
@@ -184,7 +187,7 @@ def build(w,lab,java,d):
     run_compile(w,[str(java/"bin/javac"),"-proc:none","--release","21","-classpath",":".join(map(str,refs)),"-d",str(out),*map(str,paths)],
       lab,lab/"compile-private.log",{"HOME":str(lab/"home"),"JAVA_HOME":str(java),"PATH":str(java/"bin")+":/usr/bin:/bin","LANG":"C.UTF-8"})
     cg("class_roster");cs=w.r.files(out,8<<20);roster_counts=class_counts(cs)
-    need(roster_counts==(0,0));need(len(CLASS_SET)==55)
+    need(roster_counts==(0,0));need(len(CLASS_SET)==58)
     cg("jar_write");jar=lab/"tlc-neutral-discovery-lab.jar"
     with ZipFile(jar,"x",compression=ZIP_DEFLATED) as z:
         for n,p in sorted(cs.items()):
@@ -194,7 +197,7 @@ def build(w,lab,java,d):
     cg("jar_verify")
     with ZipFile(jar) as z:need(z.testzip() is None and set(z.namelist())==CLASS_SET|{"META-INF/neoforge.mods.toml"} and len(z.namelist())==len(CLASS_SET)+1)
     cg("final_pins");verify_pins()
-    print("TLC_NEUTRAL_DISCOVERY_ACTIVATED_COMPILE ready=1 classes=55 minecraft=0 actors=0",flush=True)
+    print("TLC_NEUTRAL_DISCOVERY_ACTIVATED_COMPILE ready=1 classes=58 minecraft=0 actors=0",flush=True)
     return jar
 def props(nonce):
     return {"level-name":WORLD_PREFIX+nonce,"level-seed":"5052026","level-type":"minecraft:flat","generate-structures":"false",
