@@ -10,7 +10,9 @@
 - #929 : #38/#32 reste sans fenêtre comparative complète avec témoin zéro, #354 sans manifeste d’auteur apparié, #390 sans effet/contrôle négatif natif ni pertinence du site ; préserver preuves partielles.
 - #930 : AeroIE candidat civil indépendant, sources et artefacts non appariés ; warp intra-dimension annoncé distinct de vol/transit et quatre rôles. Deux nouveaux lots d'auteur privés, GO conservation/conception uniquement, aucune implantation. Ne pas répéter ces recherches et supports.
 
-- Dernier lot (03h37) : [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120#issuecomment-8207536197) candidat privé de 20 noms civils FR originaux, source exacte contrôlée mais inventaire binaire/droits/compatibilité et affichage non vérifiés ; [#515](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/515#issuecomment-8207529830) trois effets sonores génériques originaux et conservés, aucune lecture, intégration ou accessibilité qualifiées. Ne pas redistribuer, activer, refaire ou assimiler à des effets réels.
+- Lot précédent (03h37) : [#120](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/120#issuecomment-8207536197) candidat privé de 20 noms civils FR originaux, source exacte contrôlée mais inventaire binaire/droits/compatibilité et affichage non vérifiés ; [#515](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/515#issuecomment-8207529830) trois effets sonores génériques originaux et conservés, aucune lecture, intégration ou accessibilité qualifiées. Ne pas redistribuer, activer, refaire ou assimiler à des effets réels.
+
+- Dernier lot (04h04) : [#933](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/933) deux double-clics Windows hors jeu, vérification et préparation distinctes et existantes ; CI ordinaire Windows/Linux et trois autres vertes. #873/#346 3/5. Complément #515 archive de ressources privée conservée, aucun déclencheur/usage. Ne pas relancer Jouer, Docker ou le jeu pendant la pause.
 
 ## Sélection de la prochaine tranche
 
