@@ -82,7 +82,7 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
             Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access,
             boolean enablePrivateNotebook) {
-        this(level,trial,quietTicks,first,second,eligibleAtSite,access,enablePrivateNotebook,null);
+        this(level,trial,quietTicks,first,second,eligibleAtSite,access,enablePrivateNotebook,null,null);
     }
 
     /** Explicit owner injection only. The historical lifecycle uses neither
@@ -91,12 +91,27 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
             AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
             Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access,
             PersonalNotebookOwner durableNotebook) {
-        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false,Objects.requireNonNull(durableNotebook));
+        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false,Objects.requireNonNull(durableNotebook),null);
+    }
+    /** Optional reference-bearing shared experiment; exact author selection,
+     * same existing host/route, no reference-less fallback. Disabled at source. */
+    public AuthoredTrialConsentCommands(ServerLevel level,UUID trial,int quietTicks,
+            AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
+            AuthoredPhaseObservationProvider.Reference reference,Predicate<ServerPlayer> eligibleAtSite,
+            BiPredicate<ServerPlayer,Post> access){
+        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false,null,Objects.requireNonNull(reference));
+    }
+    public AuthoredTrialConsentCommands(ServerLevel level,UUID trial,int quietTicks,
+            AuthoredPhaseObservationProvider.Spec first,AuthoredPhaseObservationProvider.Spec second,
+            AuthoredPhaseObservationProvider.Reference reference,Predicate<ServerPlayer> eligibleAtSite,
+            BiPredicate<ServerPlayer,Post> access,PersonalNotebookOwner durableNotebook){
+        this(level,trial,quietTicks,first,second,eligibleAtSite,access,false,Objects.requireNonNull(durableNotebook),Objects.requireNonNull(reference));
     }
     private AuthoredTrialConsentCommands(ServerLevel level, UUID trial, int quietTicks,
             AuthoredPhaseObservationProvider.Spec first, AuthoredPhaseObservationProvider.Spec second,
             Predicate<ServerPlayer> eligibleAtSite, BiPredicate<ServerPlayer, Post> access,
-            boolean enablePrivateNotebook,PersonalNotebookOwner durableNotebook) {
+            boolean enablePrivateNotebook,PersonalNotebookOwner durableNotebook,AuthoredPhaseObservationProvider.Reference reference) {
+        if(reference!=null&&!AuthoredPhaseObservationProvider.referenceEnabled())throw new IllegalStateException("observation reference disabled");
         this.level = Objects.requireNonNull(level);
         server = level.getServer();
         requireThread();
@@ -108,8 +123,9 @@ public final class AuthoredTrialConsentCommands implements AutoCloseable {
         roster = new ExpeditionAudienceRoster(trial, UUID.randomUUID());
         // Site eligibility and current audience are separate: revocation of the audience
         // does not prevent an otherwise eligible actor from deleting their quarantined data.
-        host = new AuthoredPhaseTrialHost(level, trial, quietTicks, first, second, eligibleAtSite, access,
-            (scope, actor) -> scope == level ? current(actor) : Optional.empty());
+        PhaseObservationNativeAdapter.AudienceAuthority audience=(scope, actor) -> scope == level ? current(actor) : Optional.empty();
+        host = reference==null?new AuthoredPhaseTrialHost(level, trial, quietTicks, first, second, eligibleAtSite, access,audience)
+            :new AuthoredPhaseTrialHost(level, trial, quietTicks, first, second, reference,eligibleAtSite, access,audience);
         notebook = enablePrivateNotebook ? new ObservationJournalState() : null;
     }
 

@@ -6,6 +6,33 @@ public final class TrialClock {
  public enum Post { FIRST,SECOND }
  public record Frame(long tick,Value first,Value second){public Frame{Objects.requireNonNull(first);Objects.requireNonNull(second);if(tick<0)throw new IllegalArgumentException("tick");}boolean known(){return first!=Value.UNKNOWN&&second!=Value.UNKNOWN;}}
  public record Token(UUID trial,long phase){public Token{Objects.requireNonNull(trial);if(phase<0)throw new IllegalArgumentException("phase");}}
+ /** Pure continuity latch for an explicitly installed physical reference.
+  * Opaque anchor identity and exact-state result come from an independent
+  * native owner, not from a client or this class. Any observed loss in a
+  * tick remains unknown for that tick; a rollback retires this latch. */
+ public static final class ReferenceContinuity {
+  private long highTick=-1;private boolean failed,closed,unknownNext;
+  private Object holder,chunk;
+  public boolean maySample(long tick){
+   if(closed)return false;
+   if(tick<0||tick<highTick){retire();return false;}
+   // The next actual sampled tick must also be unknown. A failed preview
+   // can be nonmutating in the adapter; this ensures the authoritative
+   // advance cannot silently keep an old qualified phase after recovery.
+   if(tick>highTick){highTick=tick;failed=unknownNext;unknownNext=false;}
+   return !failed;
+  }
+  public boolean observe(long tick,Object currentHolder,Object currentChunk,boolean exactReference){
+   if(!maySample(tick))return false;
+   if(currentHolder==null||currentChunk==null){holder=null;chunk=null;return fail();}
+   boolean changed=holder!=null&&(holder!=currentHolder||chunk!=currentChunk);
+   holder=currentHolder;chunk=currentChunk;
+   return changed||!exactReference?fail():true;
+  }
+  private boolean fail(){failed=true;unknownNext=true;return false;}
+  /** Owner-observed scope loss; never reuse an old reference owner. */
+  public void retire(){closed=true;holder=null;chunk=null;}
+ }
  private final UUID trial;private final int quietTicks;private Frame last;private Frame candidate;private Frame stable;private long phase=-1;private int count;private boolean gap;
  public TrialClock(UUID trial,int quietTicks){this.trial=Objects.requireNonNull(trial);if(quietTicks<2||quietTicks>40)throw new IllegalArgumentException("quietTicks");this.quietTicks=quietTicks;}
  private static boolean same(Frame a,Frame b){return a!=null&&b!=null&&a.first==b.first&&a.second==b.second;}
