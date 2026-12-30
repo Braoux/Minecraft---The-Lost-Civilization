@@ -11,6 +11,10 @@
 - #921 : reçu terminal modèle séparé des checkpoints actifs, quatre contributions, compatibilité v1 octet pour octet ; 2 830 assertions pures, compilation ABI 20 classes et quatre CI ordinaires, terminal natif verrouillé. Aucune preuve d’arrivée, crédit, sauvegarde durable ou autorité indépendante.
 - Lot d’auteur avancé privé 6 moments/2 approches/7 cas et modèle documentaire littéral unique (25 sources), relu, non installable et aucun registre manquant reconstitué. Recherche produit #644 sur fichier officiel NextSpace inchangé, limites Creative vs survie ; aucune adoption ou qualification. 49 tickets, aucun critère de jeu coché.
 
+- #923 : spécifications sans spoilers et matrice technique des neuf axes/dix tickets hors véhicules, références exactes et preuves acquises/HOLD ; critère documentaire #505 vérifié (2/5), aucun test en plus.
+- #924 : référence physique distincte facultative dans le fournisseur d’observation, garde de continuité et retour à une qualification stable, code inactif. 1 742 assertions pures, compile ABI des fermetures distinctes ; correction du roster 58 classes exactes inactives et trois pins, preuve historique 55 inchangée, 5 CI ordinaires. Aucun test natif, calibration ni indice prouvé.
+- Séquence d’auteur avancée de 1 850 mots, 17 sources épinglées, six moments/huit cas : participation libre et limites de conclusion, revue GO privée. Aucun nouvel actif, canon ou implantation. 49 tickets, alpha inchangée.
+
 ## Non publié — 29 décembre 2026
 
 **Pas de nouvelle release joueur ni migration de sauvegarde ; pause de qualification du 24/12 maintenue.**
