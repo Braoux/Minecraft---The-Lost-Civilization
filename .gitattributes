@@ -33,3 +33,5 @@
 /Jouer-TLC.cmd text eol=crlf
 /Arreter-TLC.cmd text eol=crlf
 /Sauvegarder-TLC.cmd text eol=crlf
+/Verifier-TLC.cmd text eol=crlf
+/Preparer-TLC.cmd text eol=crlf

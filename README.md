@@ -31,7 +31,7 @@ cd Minecraft---The-Lost-Civilization
 
 Sans Git, cliquer sur **Code → Download ZIP** sur GitHub puis extraire entièrement le dossier.
 
-Vérifier la carte publique, le pack client direct versionné et, si elle existe, la préparation locale sans rien modifier : `python -B launch/play.py verify`. Une préparation absente n'est pas une erreur ; `python -B launch/play.py prepare` peut alors créer les fichiers de livraison hors jeu. En cas de refus, conserver le clone et ne supprimer aucun dossier ni volume.
+**Hors jeu, même pendant la pause :** double-cliquer sur `Verifier-TLC.cmd` à la racine pour vérifier la carte publique, le pack client direct et, si elle existe, la préparation locale sans rien modifier. Une préparation absente n'est pas une erreur ; double-cliquer alors sur `Preparer-TLC.cmd` pour préparer exclusivement les fichiers de livraison dans le clone. Python 3.11+ est nécessaire, mais ni Docker ni Minecraft ni compte. Ces deux scripts n'acceptent pas d'archive alternative et ne démarrent rien ; ne pas utiliser `Jouer-TLC.cmd` pendant la pause des essais. En terminal (Windows/Linux), mêmes opérations : `python -B launch/play.py verify`, puis si nécessaire `python -B launch/play.py prepare`. En cas de refus, conserver le clone et ne supprimer aucun dossier ni volume.
 
 **2. Démarrer le serveur (après reprise des essais)**
 
@@ -70,7 +70,9 @@ Pour faire apparaître un biplan ou un dirigeable, TLC dispose d'un candidat **A
 
 | Action | Fichier à lancer |
 | --- | --- |
-| Jouer ou reprendre la session | `Jouer-TLC.cmd` |
+| Vérifier le clone hors jeu | `Verifier-TLC.cmd` |
+| Préparer les fichiers hors jeu, si absents | `Preparer-TLC.cmd` |
+| Jouer ou reprendre la session (après reprise autorisée) | `Jouer-TLC.cmd` |
 | Arrêter proprement le serveur | `Arreter-TLC.cmd` |
 | Arrêter puis exporter une sauvegarde locale | `Sauvegarder-TLC.cmd` |
 | Vérifier ensuite la dernière sauvegarde locale, hors jeu | `server/Verifier-sauvegarde.cmd` (dans le clone local) |
@@ -84,7 +86,7 @@ Les prochains lancements réutilisent le même volume Docker. Les sauvegardes so
 Le clone contient la carte **de référence**, pas le monde joué du serveur. Garder l'ancien clone, l'instance Prism Core, le volume Docker et les sauvegardes. Une mise à jour des fichiers Git n'est jamais une migration de sauvegarde.
 
 1. Dans l'ancien clone, `git status --short`. Si le clone est propre, `git pull --ff-only` peut mettre à jour uniquement les sources suivies. Si des modifications locales existent, garder le dossier tel quel et créer un **nouveau clone dans un dossier distinct** (ou extraire un ZIP neuf séparément) ; ne pas écraser, réinitialiser ou supprimer l'ancien.
-2. Dans le clone actualisé : `python -B launch/play.py verify`. Si la référence est exacte mais la préparation absente, `python -B launch/play.py prepare` est une préparation hors jeu autorisée. Si la vérification refuse, conserver l'état : pas de suppression de `.tlc`, de réparation forcée ni de re-création du monde. Sur un nouveau clone non préparé, `stop`, `status` et `backup` refusent sans créer `.tlc` ni verrou ; utiliser séparément la préparation hors jeu autorisée, ou conserver l'ancien clone préparé. Aucune réinitialisation du volume.
+2. Dans le clone actualisé : `Verifier-TLC.cmd` sous Windows (ou `python -B launch/play.py verify`). Si la référence est exacte mais la préparation absente, `Preparer-TLC.cmd` (ou `python -B launch/play.py prepare`) est une préparation hors jeu autorisée. Si la vérification refuse, conserver l'état : pas de suppression de `.tlc`, de réparation forcée ni de re-création du monde. Sur un nouveau clone non préparé, `stop`, `status` et `backup` refusent sans créer `.tlc` ni verrou ; utiliser séparément la préparation hors jeu autorisée, ou conserver l'ancien clone préparé. Aucune réinitialisation du volume.
 3. Si le client change, préparer une nouvelle instance Prism ; conserver l'ancienne et ses paramètres. Les profils R2 sont facultatifs, côté client uniquement. Ne pas modifier le pack Docker ni empiler les mods.
 4. Ne relancer ni migrer le serveur pendant la pause des essais. Plus tard, une évolution de l'alpha réelle exige arrêt propre, sauvegarde fermée vérifiée, copie indépendante, comparaison de version et acceptation distincte. Un retour à l'ancien client ne signifie jamais écraser le monde joué par une ancienne carte.
 
@@ -102,7 +104,7 @@ Un joueur qui rejoint ton serveur n'a besoin que de Prism, Java 21, d'un compte 
 - **Vérifié :** reconstitution de l'archive de référence dans un clone neuf, préparation et reprise hors jeu sous Windows et Linux, 12 tests unitaires et 9 contrôles CI verts pour la distribution ([PR #874](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/874), [CI](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/51926320826)) ; diagnostic en lecture seule #879, 17/17 tests hors jeu par environnement Windows/Linux ; export du pack client seul #888, 20 tests locaux et [CI Windows/Linux](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/52576114577) vertes ; téléchargement direct de ce même pack #891, [CI d'égalité des octets](https://github.com/Braoux/Minecraft---The-Lost-Civilization/actions/runs/52581629684) verte sur les deux OS.
 - **Reste à valider :** démarrage réel Docker/Windows, connexion Minecraft authentifiée, partie et sauvegarde/reprise en jeu. Cette version est un candidat alpha, pas une campagne complète ni une ouverture publique qualifiée. Les essais de jeu restent soumis à la reprise de qualification.
 
-Pour préparer les fichiers sans lancer de serveur, sous Windows ou Linux, exécuter `python -B launch/play.py prepare` (ou `python3` selon le système). L'hébergement de la carte prédéfinie via le lanceur actuel est **Windows uniquement** ; le socle technique de développement peut être lancé séparément sous Linux.
+Pour préparer les fichiers sans lancer de serveur, double-cliquer sous Windows sur `Preparer-TLC.cmd`, ou exécuter sous Windows/Linux `python -B launch/play.py prepare` (ou `python3` selon le système). L'hébergement de la carte prédéfinie via le lanceur actuel est **Windows uniquement** ; le socle technique de développement peut être lancé séparément sous Linux.
 
 [Guide de distribution](delivery/README.md) · [Suivi de la livraison #873](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/873) · [Qualification #346](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/346)
 
