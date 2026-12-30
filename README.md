@@ -291,10 +291,10 @@ Pour reprendre, garder le même dossier, le même nom de projet et relancer la c
 
 ### Rejoindre la partie d'un autre hôte (joueurs invités)
 
-Un invité n'a pas à héberger son propre serveur. Il peut recevoir le pack client exact de l'hôte ; le candidat public de départ peut également être préparé hors jeu depuis le clone. La partie et l'accès distant doivent être confirmés par l'hôte.
+Un invité n'a pas à héberger son propre serveur. Le pack client exact de cette alpha est téléchargeable directement ; aucune carte, aucun clone, ni Git, Python ou Docker chez l’invité. La partie et l'accès distant doivent être confirmés par l'hôte.
 
-1. Attendre que le propriétaire confirme l'ouverture et fournisse **le pack client exact**. Un joueur n'a besoin que de ce pack, pas du paquet hôte ni de la sauvegarde.
-2. Installer Prism Launcher, configurer son compte Minecraft Java et Java 21, puis importer le fichier `.mrpack` remis par l'hôte dans une instance dédiée.
+1. Attendre que le propriétaire confirme l'ouverture et la version de la session ; pour Core 0.3.5, télécharger le **[pack client exact (.mrpack)](https://raw.githubusercontent.com/Braoux/Minecraft---The-Lost-Civilization/3bb37d2dfb929240f9217bab7ef8b37d373e633f/delivery/client/0.3.5/tlc-alpha-core.mrpack)**, pas le paquet hôte ni la sauvegarde. Ne pas utiliser cette procédure pour rejoindre pendant la pause des essais.
+2. Installer Prism Launcher, configurer son compte Minecraft Java et Java 21, puis importer ce fichier `.mrpack` dans une nouvelle instance dédiée.
 3. Communiquer son pseudo Java exact à l'hôte pour la whitelist (jamais ses identifiants). Lancer l'instance et rejoindre l'adresse que l'hôte communique via le menu Multijoueur.
 4. Si l'on héberge soi-même l'alpha, utiliser `Jouer-TLC.cmd` à la racine du clone, ou l'ancien ZIP hôte exact en possession du propriétaire. **Ne pas utiliser les commandes du Core de développement pour la campagne**. Le serveur de l'alpha utilise son propre volume et le port local 25578. Les accès extérieurs éventuels sont gérés par l'hôte seul via la procédure Playit validée, après qualification locale ; les invités n'installent ni Playit ni VPN. Ne pas utiliser une ancienne archive de laboratoire comme monde officiel.
 
