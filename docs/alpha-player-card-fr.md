@@ -1,11 +1,11 @@
 # The Lost Civilization — fiche des joueurs de l'alpha privée
 
-**À transmettre uniquement lorsque l'hôte a confirmé que la première session est ouverte.** Cette fiche est indépendante de la campagne et ne contient aucun lieu, secret, compte, adresse ou solution. Le pack client privé exact remis par l'hôte est indispensable ; le paquet hôte et la sauvegarde ne sont pas distribués aux joueurs.
+**À transmettre uniquement lorsque l'hôte a confirmé que la première session est ouverte.** Cette fiche est indépendante de la campagne et ne contient aucun lieu, secret, compte, adresse ou solution. Le [pack client Core 0.3.5 exact](https://raw.githubusercontent.com/Braoux/Minecraft---The-Lost-Civilization/3bb37d2dfb929240f9217bab7ef8b37d373e633f/delivery/client/0.3.5/tlc-alpha-core.mrpack) est public et téléchargeable directement ; le paquet hôte et sa sauvegarde ne sont pas nécessaires aux invités et ne sont pas distribués avec ce fichier.
 
 ## Se préparer (à faire lorsque la session est annoncée)
 
 - Avoir un compte Minecraft **Java Edition** valide. Transmettre uniquement son pseudo Minecraft Java exact à l'hôte pour la liste blanche ; ne jamais partager mot de passe, clé, jeton ou compte.
-- Installer Prism Launcher depuis sa source officielle si nécessaire, ajouter son compte Microsoft/Minecraft via le lanceur, puis importer le **paquet client Core 0.3.5 exact** fourni par l'hôte dans une instance dédiée. Ne pas mélanger le laboratoire, un pack plus récent ou une instance de survie existante. Java 21 et les versions modifiées sont ceux du profil ; ne pas mettre les mods à jour individuellement.
+- Installer Prism Launcher depuis sa source officielle si nécessaire, ajouter son compte Microsoft/Minecraft via le lanceur, puis importer le **[pack client Core 0.3.5 exact](https://raw.githubusercontent.com/Braoux/Minecraft---The-Lost-Civilization/3bb37d2dfb929240f9217bab7ef8b37d373e633f/delivery/client/0.3.5/tlc-alpha-core.mrpack)** (`.mrpack`, 2 070 octets, SHA-256 `bb131536dd0024e3bed59836cab048b29adf9150ece062279c9b8d2209fb539e`) dans une nouvelle instance dédiée. Ni Git, ni Python, ni Docker, ni carte à installer côté invité. Ne pas mélanger le laboratoire, un pack plus récent ou une instance de survie existante. Utiliser Java 21 (64 bits) et conserver les versions de mods du profil ; ne pas mettre les mods à jour individuellement.
 - Conserver d'abord le rendu du profil : aucun shader imposé. Ajuster les options visuelles locales si nécessaire, sans modifier la liste des mods. Les performances sur chaque PC restent à observer.
 
 ## Rejoindre la partie
