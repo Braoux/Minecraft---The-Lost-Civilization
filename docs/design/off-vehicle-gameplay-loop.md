@@ -2,6 +2,8 @@
 
 **Proposition P1 de conception, non adoptée et non exécutée.** Priorité après les laboratoires P0 (#282), sans modifier l'alpha privée (#346), le candidat #75 ni le canon. Cette note est entièrement fictive ; aucune localisation, solution ou donnée d'auteur.
 
+La [matrice technique des neuf axes](off-vehicle-core-compatibility.md) complète ces spécifications sur le socle exact, avec dépendances, licences déclarées, côté client/serveur, niveaux de preuve et portes restantes. Elle ne modifie pas l'ordre de livraison ni ne constitue une qualification native.
+
 ## Réemploi et ordre de travail
 
 | Axe | Acquis et niveau de preuve | Suite proposée |
