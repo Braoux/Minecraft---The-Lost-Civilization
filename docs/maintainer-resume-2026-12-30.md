@@ -14,6 +14,8 @@
 
 - Dernier lot (04h04) : [#933](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/933) deux double-clics Windows hors jeu, vérification et préparation distinctes et existantes ; CI ordinaire Windows/Linux et trois autres vertes. #873/#346 3/5. Complément #515 archive de ressources privée conservée, aucun déclencheur/usage. Ne pas relancer Jouer, Docker ou le jeu pendant la pause.
 
+- Dernier lot (04h36) : [#935](https://github.com/Braoux/Minecraft---The-Lost-Civilization/pull/935) remise invités/Playit corrigée, pack public exact épinglé et vérifié, lancement local authentifié avant association/tunnel après reprise. [#520](https://github.com/Braoux/Minecraft---The-Lost-Civilization/issues/520#issuecomment-8208799588) candidat jeu convivial original (règles FR, trois cartes et quatre exemples), revue auteur seule ; aucun usage en jeu, pose ou adoption. Ne pas répéter ces lots. Aucune nouvelle case ni fermeture.
+
 ## Sélection de la prochaine tranche
 
 1. Relire main, [roadmap](../ROADMAP.md), [journal courant](project-progress-2026-12-30.md), tickets P0/P1 et PR ouvertes. Sélectionner la tâche réalisable de plus haute priorité qui change réellement le produit, pas une abstraction ou un contrôle redondant.
